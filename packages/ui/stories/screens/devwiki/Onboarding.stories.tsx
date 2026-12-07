@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button, Card, FirstRunLayout, Tag, TagGroup, TextField } from '../../../src/index.js';
-import { Failed, Loading, brand, phone, wireframe } from './shared.js';
+import { Failed, Loading, brand, devwiki, phone, wireframe } from './shared.js';
 
 // devwiki onboarding, the stack completion step (GemsForge/ui#17; dev-wiki-api #47). Onboarding.screen.json.
 const meta = { title: 'Screens/devwiki/Onboarding', parameters: { layout: 'fullscreen' }, globals: wireframe } satisfies Meta;
@@ -51,3 +51,7 @@ export const EmptyState: Story = {
 export const ErrorState: Story = { render: () => <Step><Failed what="the stack suggestions" /></Step> };
 export const SuccessState: Story = { render: () => <Step><Completed /></Step> };
 export const SuccessStateMobile: Story = { globals: phone, render: () => <Step><Completed /></Step> };
+
+// The approved wireframe in the devwiki theme (#18): only the theme global changes.
+export const Production: Story = { ...SuccessState, globals: devwiki };
+export const ProductionMobile: Story = { ...SuccessState, globals: { ...devwiki, ...phone } };

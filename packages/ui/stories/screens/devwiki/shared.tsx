@@ -9,6 +9,8 @@ import { AppShell, Button, Card, Tag, type AppShellNavItem } from '../../../src/
 export const wireframe = { theme: 'wireframe' } as const;
 /** The phone story of each screen: the same screen at a 390px-class viewport. */
 export const phone = { viewport: { value: 'mobile2' } } as const;
+/** The production look (GemsForge/ui#18): the same screen in the devwiki theme, with no component changes. */
+export const devwiki = { theme: 'devwiki' } as const;
 
 export const PARTS = ['Request', 'Entry point', 'Routing', 'Logic', 'Data', 'Response'] as const;
 export type Part = (typeof PARTS)[number];
@@ -33,6 +35,8 @@ const nav = (current: Section): AppShellNavItem[] => [
 /** The devwiki wordmark as text: "dev" bold, "wiki" light (the logo itself is devwiki's to supply). */
 export const brand = (
   <a href="#map" style={{ color: 'inherit', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>
+    {/* The logo mark: a dark forest circle with a bold lowercase "d." (the brief's §5; --accent is forest in the devwiki theme). */}
+    <span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: '1.75em', height: '1.75em', marginInlineEnd: '0.4em', borderRadius: '50%', background: 'var(--accent)', color: 'var(--on-accent)', fontWeight: 800 }}>d.</span>
     <strong>dev</strong>
     <span style={{ fontWeight: 300 }}>wiki</span>
   </a>
@@ -80,8 +84,11 @@ export function Schematic({ selected, lit = 0, children }: { selected?: Part; li
   );
 }
 
+/** The four rarities in the devwiki brief; the frame colour shows rarity, and the text always names it. */
+export type Rarity = 'Common' | 'Rare' | 'Epic' | 'Legendary';
+
 /** Stand-in for a collectible card: frame, title band with part and number, rarity as text, stacks row. */
-export function CollectibleCard({ part, number, rarity, question, stacks, children }: { part: Part; number: number; rarity: string; question: string; stacks: string[]; children?: ReactNode }) {
+export function CollectibleCard({ part, number, rarity, question, stacks, children }: { part: Part; number: number; rarity: Rarity; question: string; stacks: string[]; children?: ReactNode }) {
   return (
     <Card title={`${part} · Card ${String(number).padStart(2, '0')}`} hint={`Rarity: ${rarity}`} variant="featured" lead={question}>
       <div className="gf-stack">
