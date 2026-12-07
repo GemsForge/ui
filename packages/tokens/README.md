@@ -17,7 +17,7 @@ The GemsForge design tokens, themes and framework-free components. Products inst
 | `dist/brand/` | Brand exports for design and video tools: Canva, Google Slides, Keynote and Pages, Office theme colours, a hex and RGB sheet for CapCut, and the [brand sheet](dist/brand/brand-sheet.html). How to load each: [dist/brand/README.md](dist/brand/README.md). Generated |
 | `components/components.css` | Buttons, cards, badges, alerts, form fields, navigation, segmented control, layout helpers |
 | `catalog/index.html` | Every token and component in every theme and mode |
-| `docs/` | [Tokens](docs/tokens.md), [components](docs/components.md), [kit adapters](docs/adapters.md), [adopting in a product](docs/adopting.md), [contrast report](docs/contrast.md) |
+| `docs/` | [Tokens](docs/tokens.md), [components](docs/components.md), [fonts](docs/fonts.md), [kit adapters](docs/adapters.md), [adopting in a product](docs/adopting.md), [contrast report](docs/contrast.md) |
 
 ## Commands
 
