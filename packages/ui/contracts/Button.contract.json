@@ -30,7 +30,7 @@
     "default": "md"
   },
   "props": [
-    { "name": "children", "type": "ReactNode", "description": "The label text.", "required": true },
+    { "name": "children", "type": "ReactNode", "description": "The label text. Required except for an icon-only button, which has no visible text and sets label instead." },
     { "name": "variant", "type": "'solid' | 'outline' | 'ghost'", "default": "solid", "description": "Visual weight. Solid for the main action, outline for secondary actions, ghost on images or dark bands." },
     { "name": "tone", "type": "'primary' | 'neutral' | 'danger'", "default": "primary", "description": "Meaning. Danger only for destructive actions, and never as the only cue." },
     { "name": "size", "type": "'md' | 'lg'", "default": "md", "description": "Height; both meet the 44px touch target." },
@@ -49,7 +49,7 @@
   "states": ["default", "hover", "focus-visible", "pressed", "disabled", "loading"],
   "slots": [
     { "name": "startIcon", "description": "Icon before the label." },
-    { "name": "label", "description": "The label text.", "required": true },
+    { "name": "label", "description": "The label text (children); an icon-only button has none and is named by the label prop." },
     { "name": "endIcon", "description": "Icon after the label." },
     { "name": "spinner", "description": "Shown while loading, in place of startIcon." }
   ],

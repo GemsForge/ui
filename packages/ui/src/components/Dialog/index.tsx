@@ -20,7 +20,7 @@ export interface DialogProps extends Omit<DialogHTMLAttributes<HTMLDialogElement
   /** Controlled by the parent. */
   open: boolean;
   /** Runs on Escape and on the close button (when dismissible). Set `open` to false here. */
-  onClose?: () => void;
+  onClose: () => void;
   title: ReactNode;
   description?: ReactNode;
   /** Buttons, main action last. */

@@ -1,7 +1,7 @@
 // TextField (GemsForge/ui#7). Contract: contracts/TextField.contract.json. Seeded from the tax client
 // admin TextField and Field (label tied to the control, hint tied with aria-describedby, onChange(value));
 // styled by @gemsforge/tokens .gf-field, .gf-label, .gf-input, .gf-hint, .gf-error.
-import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type Ref, type TextareaHTMLAttributes } from 'react';
+import { forwardRef, useId, type InputHTMLAttributes, type Ref, type TextareaHTMLAttributes } from 'react';
 import { cx } from '../../internal/cx.js';
 
 export type TextFieldKind = 'text' | 'number' | 'email' | 'phone' | 'url';
@@ -18,7 +18,7 @@ type NativeProps = Omit<InputHTMLAttributes<HTMLInputElement> & TextareaHTMLAttr
 
 export interface TextFieldProps extends NativeProps {
   /** Visible label. Required even when hidden. */
-  label: ReactNode;
+  label: string;
   /** false hides the label visually only; it stays the accessible name. */
   showLabel?: boolean;
   value?: string;
@@ -32,9 +32,9 @@ export interface TextFieldProps extends NativeProps {
   /** Width that hints at the expected length. */
   width?: 'xs' | 'short' | 'medium' | 'long';
   /** Help text under the label, tied with aria-describedby. */
-  hint?: ReactNode;
+  hint?: string;
   /** Error text: sets aria-invalid and is announced. */
-  error?: ReactNode;
+  error?: string;
   required?: boolean;
   disabled?: boolean;
   readOnly?: boolean;

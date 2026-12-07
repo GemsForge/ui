@@ -16,7 +16,8 @@ export interface ThemeInfo {
 }
 
 export interface ThemeState {
-  theme: string;
+  /** The theme name; undefined only when the theme list is empty. */
+  theme: string | undefined;
   mode: Mode;
 }
 
@@ -55,8 +56,8 @@ export function normalizeState(
   { themes = BRAND_THEMES, defaultTheme = DEFAULT_THEME, defaultMode = 'system' }: ThemeOptions = {},
 ): ThemeState {
   const names = themes.map((t) => t.name);
-  const requested = typeof state?.theme === 'string' ? state.theme : undefined;
-  const theme = requested && names.includes(requested) ? requested : names.includes(defaultTheme) ? defaultTheme : (names[0] ?? defaultTheme);
+  // With an empty theme list there is no theme to fall back to, so theme is undefined (as in the JS version).
+  const theme = typeof state?.theme === 'string' && names.includes(state.theme) ? state.theme : names.includes(defaultTheme) ? defaultTheme : names[0];
   const mode = isMode(state?.mode) ? state.mode : isMode(defaultMode) ? defaultMode : 'system';
   return { theme, mode };
 }
@@ -82,7 +83,8 @@ export function writeStored(storage: ThemeStorage | null | undefined, key: strin
 /** Sets data-theme and data-mode on an element (normally <html>). "system" removes data-mode so CSS follows the OS. */
 export function applyTheme(element: Element | null | undefined, { theme, mode }: ThemeState): void {
   if (!element) return;
-  element.setAttribute('data-theme', theme);
+  // String(): an empty theme list leaves theme undefined, written as before ("undefined").
+  element.setAttribute('data-theme', String(theme));
   if (mode === 'light' || mode === 'dark') element.setAttribute('data-mode', mode);
   else element.removeAttribute('data-mode');
 }
