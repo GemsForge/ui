@@ -1,0 +1,145 @@
+{
+  "name": "Settings",
+  "purpose": "devwiki settings: the only place the workspace stack changes, and the \"Only show my stack\" setting that hides Peek (dev-wiki-api #48).",
+  "frame": {
+    "template": "AppShell",
+    "regions": {
+      "brand": {
+        "content": "devwiki wordmark: dev bold, wiki light, linking to the map"
+      },
+      "actions": {
+        "components": [
+          {
+            "component": "Button",
+            "variant": "ghost",
+            "content": "Due-for-review count, linking to the review queue"
+          }
+        ]
+      },
+      "nav": {
+        "content": "Map, Collection, Settings; Settings is current"
+      }
+    }
+  },
+  "template": "SettingsLayout",
+  "regions": {
+    "title": {
+      "content": "Settings"
+    },
+    "sections": {
+      "content": "Workspace stack (current), Study, Account"
+    },
+    "content": {
+      "components": [
+        {
+          "component": "Card",
+          "props": {
+            "title": "Workspace stack"
+          },
+          "content": "Workspace stack: what it labels, and that Peek doesn't change it"
+        },
+        {
+          "component": "TagGroup",
+          "props": {
+            "label": "Your stack"
+          },
+          "content": "The workspace stack"
+        },
+        {
+          "component": "Button",
+          "variant": "outline",
+          "content": "Change stack"
+        },
+        {
+          "component": "Card",
+          "props": {
+            "title": "Study"
+          },
+          "content": "Study"
+        },
+        {
+          "component": "FieldGroup",
+          "props": {
+            "legend": "Other stacks",
+            "hint": "Parts devwiki filled in for you still show."
+          },
+          "content": "Checkbox: Only show my stack (hides Peek and other-stack examples)"
+        }
+      ]
+    }
+  },
+  "states": {
+    "loading": {
+      "description": "Your settings is loading: the main object keeps its place and says Loading (aria-busy); the rail waits.",
+      "regions": {
+        "content": {
+          "components": [
+            {
+              "component": "Card",
+              "variant": "quiet",
+              "props": {
+                "title": "Your settings"
+              },
+              "content": "Loading\u2026"
+            }
+          ]
+        }
+      }
+    },
+    "empty": {
+      "description": "No stack chosen yet: the stack section asks for one.",
+      "regions": {
+        "content": {
+          "components": [
+            {
+              "component": "Card",
+              "props": {
+                "title": "Workspace stack"
+              },
+              "content": "No stack yet. Pick one and your map is labelled in it."
+            },
+            {
+              "component": "Button",
+              "content": "Choose your stack"
+            }
+          ]
+        }
+      }
+    },
+    "error": {
+      "description": "your settings could not load: a card says so in text and offers Try again; navigation still works.",
+      "regions": {
+        "content": {
+          "components": [
+            {
+              "component": "Card",
+              "variant": "quiet",
+              "props": {
+                "title": "Couldn't load your settings"
+              },
+              "content": "Check your connection, then try again."
+            },
+            {
+              "component": "Button",
+              "variant": "outline",
+              "content": "Try again"
+            }
+          ]
+        }
+      }
+    },
+    "success": {
+      "description": "The workspace stack with Change stack, and the Only show my stack setting."
+    }
+  },
+  "breakpoints": [
+    {
+      "at": "base",
+      "description": "Tab bar; the section links sit above the settings."
+    },
+    {
+      "at": "md",
+      "description": "Sidebar; the section links sit beside the settings, which keep a readable width."
+    }
+  ]
+}

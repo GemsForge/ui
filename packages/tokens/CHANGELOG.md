@@ -1,5 +1,16 @@
 # @gemsforge/tokens
 
+## 0.3.0
+
+### Minor Changes
+
+- 5cb76de: Add the `devwiki` product theme (light and dark): P1 "forest at night" colours and Bricolage Grotesque headings from the devwiki design brief. The token catalog offers it.
+- 3f5d356: Components (#17): `.gf-focus` styles FocusLayout (one main object, a slim rail beside it from 900px and below it on a phone). Legends and labels inside a featured card or `.gf-inverse` now use `--on-dark`; they were unreadable there (1.18:1 in the Wireframe theme).
+
+### Patch Changes
+
+- 8692359: Add the cross-platform font guide (`docs/fonts.md`): roles, platform map with fallbacks, licences and setup.
+
 ## 0.2.0
 
 ### Minor Changes

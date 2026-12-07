@@ -1,0 +1,143 @@
+{
+  "name": "MatchCheck",
+  "purpose": "devwiki \"match\" check: files from several stacks matched to the job they do, answered with the keyboard, explained (dev-wiki-api #51).",
+  "frame": {
+    "template": "AppShell",
+    "regions": {
+      "brand": {
+        "content": "devwiki wordmark: dev bold, wiki light, linking to the map"
+      },
+      "actions": {
+        "components": [
+          {
+            "component": "Button",
+            "variant": "ghost",
+            "content": "Due-for-review count, linking to the review queue"
+          }
+        ]
+      },
+      "nav": {
+        "content": "Map, Collection, Settings; Map is current"
+      }
+    }
+  },
+  "template": "FocusLayout",
+  "regions": {
+    "title": {
+      "content": "Match each file to its job"
+    },
+    "lead": {
+      "content": "The names change between stacks; the jobs don't."
+    },
+    "content": {
+      "components": [
+        {
+          "component": "Card",
+          "variant": "featured",
+          "content": "Three files, three jobs"
+        },
+        {
+          "component": "FieldGroup",
+          "props": {
+            "legend": "Program.cs (ASP.NET Core)"
+          },
+          "content": "One per file: file name in monospace and its stack; one radio per job"
+        },
+        {
+          "component": "Button",
+          "content": "Check answers"
+        }
+      ],
+      "content": "After Check answers, a status message says which are right and why."
+    },
+    "rail": {
+      "components": [
+        {
+          "component": "Card",
+          "variant": "quiet",
+          "content": "Question 2 of 2"
+        },
+        {
+          "component": "Button",
+          "variant": "ghost",
+          "content": "Back to the deck"
+        }
+      ]
+    }
+  },
+  "states": {
+    "loading": {
+      "description": "The Routing check is loading: the main object keeps its place and says Loading (aria-busy); the rail waits.",
+      "regions": {
+        "content": {
+          "components": [
+            {
+              "component": "Card",
+              "variant": "quiet",
+              "props": {
+                "title": "The Routing check"
+              },
+              "content": "Loading\u2026"
+            }
+          ]
+        }
+      }
+    },
+    "empty": {
+      "description": "No match exercise for this concept: offer the place-it question.",
+      "regions": {
+        "content": {
+          "components": [
+            {
+              "component": "Card",
+              "variant": "featured",
+              "props": {
+                "title": "No match exercise for Routing yet"
+              },
+              "content": "The place-it question is ready."
+            },
+            {
+              "component": "Button",
+              "content": "Take the place-it question"
+            }
+          ]
+        }
+      }
+    },
+    "error": {
+      "description": "this check could not load: a card says so in text and offers Try again; navigation still works.",
+      "regions": {
+        "content": {
+          "components": [
+            {
+              "component": "Card",
+              "variant": "quiet",
+              "props": {
+                "title": "Couldn't load this check"
+              },
+              "content": "Check your connection, then try again."
+            },
+            {
+              "component": "Button",
+              "variant": "outline",
+              "content": "Try again"
+            }
+          ]
+        }
+      }
+    },
+    "success": {
+      "description": "All three matched; the explanation is announced as a status."
+    }
+  },
+  "breakpoints": [
+    {
+      "at": "base",
+      "description": "Tab bar; each file's job choices wrap under its name; the rail moves below."
+    },
+    {
+      "at": "md",
+      "description": "Sidebar; job choices sit in a row; the rail is beside the exercise."
+    }
+  ]
+}

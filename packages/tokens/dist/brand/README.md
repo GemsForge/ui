@@ -3,7 +3,7 @@
 
 The same colours and type as the apps, generated from the tokens, so graphics, slides, videos and banners match the products. Open [brand-sheet.html](brand-sheet.html) to see them together.
 
-Skins: GemsForge, GemsForge Dark, Espresso, Ivory, Onyx. Use one skin's colours together. The gem hues are for decoration and chart series only: never behind text, and never to mean success, warning or error.
+Skins: GemsForge, GemsForge Dark, devwiki, devwiki Dark, Espresso, Ivory, Onyx. Use one skin's colours together. The gem hues are for decoration and chart series only: never behind text, and never to mean success, warning or error.
 
 | Tool | File | How |
 |---|---|---|
@@ -56,6 +56,40 @@ Accents 3 to 6 are the gem hues, for chart series.
 | Accent 6 (gem: sun) | `#E3A63B` |
 | Hyperlink | `#9FCFA9` |
 | Followed hyperlink | `#A7B4AB` |
+
+### devwiki
+
+| Slot | Hex |
+|---|---|
+| Dark 1 (text) | `#16201C` |
+| Light 1 (background) | `#FFFFFF` |
+| Dark 2 | `#102A20` |
+| Light 2 | `#FAFCFB` |
+| Accent 1 | `#1F4D3A` |
+| Accent 2 | `#102A20` |
+| Accent 3 (gem: tide) | `#2D7180` |
+| Accent 4 (gem: leaf) | `#5E7F4E` |
+| Accent 5 (gem: orchid) | `#815F7E` |
+| Accent 6 (gem: sun) | `#E3A63B` |
+| Hyperlink | `#1F4D3A` |
+| Followed hyperlink | `#4A5852` |
+
+### devwiki Dark
+
+| Slot | Hex |
+|---|---|
+| Dark 1 (text) | `#0E1A15` |
+| Light 1 (background) | `#E9F1EC` |
+| Dark 2 | `#14261E` |
+| Light 2 | `#E9F1EC` |
+| Accent 1 | `#2E6B52` |
+| Accent 2 | `#1F3A2E` |
+| Accent 3 (gem: tide) | `#2D7180` |
+| Accent 4 (gem: leaf) | `#5E7F4E` |
+| Accent 5 (gem: orchid) | `#815F7E` |
+| Accent 6 (gem: sun) | `#E3A63B` |
+| Hyperlink | `#8FC7A9` |
+| Followed hyperlink | `#A9C2B6` |
 
 ### Espresso
 

@@ -1,5 +1,5 @@
 // Page layouts (GemsForge/ui#10): decided structures for common screens, built from tokens. ListDetail,
-// Dashboard and Settings go inside AppShell's main; Auth and FirstRun are whole pages with their own skip
+// Dashboard, Focus (#17) and Settings go inside AppShell's main; Auth and FirstRun are whole pages with their own skip
 // link and landmarks. All widths come from --layout-* and switch at 900px (--bp-md).
 import { useId, type HTMLAttributes, type ReactNode } from 'react';
 import { cx } from '../internal/cx.js';
@@ -69,6 +69,38 @@ export function DashboardLayout({ title, lead, actions, metrics, children, class
       <PageHeader title={title} lead={lead} actions={actions} />
       {metrics && <div className="gf-grid">{metrics}</div>}
       <div className="gf-grid">{children}</div>
+    </div>
+  );
+}
+
+export interface FocusLayoutProps extends Div {
+  title: ReactNode;
+  lead?: ReactNode;
+  actions?: ReactNode;
+  /** The slim rail: what supports the main object (terms, progress, other ways in). */
+  rail?: ReactNode;
+  /** Names the rail's complementary landmark. */
+  railLabel?: string;
+  /** The one main object of the page. */
+  children: ReactNode;
+}
+
+/**
+ * One main object with a slim rail beside it from 900px and below it on a phone (GemsForge/ui#17). Use it
+ * when one thing leads the page; for a row of equal panels use DashboardLayout.
+ */
+export function FocusLayout({ title, lead, actions, rail, railLabel = 'Related', children, className, ...rest }: FocusLayoutProps) {
+  return (
+    <div {...rest} className={cx('gf-stack', className)}>
+      <PageHeader title={title} lead={lead} actions={actions} />
+      <div className="gf-focus">
+        <div className="gf-focus__main">{children}</div>
+        {rail && (
+          <aside className="gf-focus__rail gf-stack" aria-label={railLabel}>
+            {rail}
+          </aside>
+        )}
+      </div>
     </div>
   );
 }

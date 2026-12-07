@@ -23,7 +23,7 @@ test('every export points at built JavaScript with typings next to it (GemsForge
     assert.ok(existsSync(here(`../${target.default}`)), `${target.default} is built`);
     assert.ok(existsSync(here(`../${target.types}`)), `${target.types} is built`);
   }
-  assert.deepEqual(pkg.files.sort(), ['accessibility', 'contracts', 'dist', 'docs', 'src'], 'src ships so source maps resolve');
+  assert.deepEqual(pkg.files.sort(), ['accessibility', 'contracts', 'dist', 'docs', 'screens', 'src'], 'src ships so source maps resolve');
   assert.equal(pkg.scripts.prepack, 'npm run build', 'a packed tarball is always freshly built');
 });
 
@@ -43,7 +43,7 @@ test('the package is publishable and packs only what consumers use', () => {
   assert.equal(pkg.private, undefined, 'published to GitHub Packages since #47');
   const [{ files }] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: here('..'), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
   const tops = new Set(files.map((f) => f.path.split('/')[0]));
-  for (const top of tops) assert.ok(['accessibility', 'contracts', 'dist', 'docs', 'src', 'README.md', 'CHANGELOG.md', 'package.json'].includes(top), `${top} is not packed`);
+  for (const top of tops) assert.ok(['accessibility', 'contracts', 'dist', 'docs', 'screens', 'src', 'README.md', 'CHANGELOG.md', 'package.json'].includes(top), `${top} is not packed`);
   assert.ok(files.some((f) => f.path === 'dist/index.js') && files.some((f) => f.path === 'dist/index.d.ts'));
   assert.ok(!files.some((f) => /\.test\.|stories|storybook-static|fixtures/.test(f.path)));
 });

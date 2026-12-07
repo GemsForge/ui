@@ -50,7 +50,7 @@ import '@gemsforge/tokens/components.css'; // optional: buttons, cards, forms, n
 import '@gemsforge/tokens/themes/espresso.css';
 ```
 
-Switch theme and mode with `data-theme` and `data-mode` on `<html>`. Resolved values for tools are in `@gemsforge/tokens/tokens.json`. Details: [tokens](packages/tokens/docs/tokens.md), [components](packages/tokens/docs/components.md), [kit adapters](packages/tokens/docs/adapters.md), [adopting in a product](packages/tokens/docs/adopting.md).
+Switch theme and mode with `data-theme` and `data-mode` on `<html>`. Resolved values for tools are in `@gemsforge/tokens/tokens.json`. Details: [tokens](packages/tokens/docs/tokens.md), [components](packages/tokens/docs/components.md), [fonts](packages/tokens/docs/fonts.md), [kit adapters](packages/tokens/docs/adapters.md), [adopting in a product](packages/tokens/docs/adopting.md).
 
 ### `@gemsforge/ui` and `@gemsforge/ui-tamagui`
 

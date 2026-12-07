@@ -1,6 +1,6 @@
 {
   "name": "@gemsforge/ui-tamagui",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "description": "GemsForgeAPI Console's Tamagui components (moved in GemsForge/ui#14), with a Tamagui config built from @gemsforge/tokens. Compiled for bundlers (Vite, Metro, webpack).",
   "license": "UNLICENSED",
@@ -34,7 +34,7 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@gemsforge/tokens": "0.2.0"
+    "@gemsforge/tokens": "0.3.0"
   },
   "peerDependencies": {
     "@tamagui/config": "^3.0.0",

@@ -6,7 +6,7 @@ Five layers. Products use only the semantic names (layer 4) and the scales (laye
 2. **Palettes** (`tokens/palettes.json`): primitive colour ramps that themes reference as `{palette.grey.50}`. Not emitted as CSS: products never use them directly.
 3. **Scales** (`tokens/scales.json`): type, space, radius, shadow, motion, focus, layout and breakpoints. The same in every theme.
 4. **Semantic colours** (`tokens/contract.json`): what a colour is *for* (`--surface`, `--ink`, `--accent`, `--focus`). Every theme defines all of them.
-5. **Themes** (`tokens/themes/*.json`): the values. `gemsforge` is the GemsForge brand theme and `wireframe` the grey theme for wireframes; both have light and dark. Client and product themes map the same semantic names and never redefine the brand.
+5. **Themes** (`tokens/themes/*.json`): the values. `gemsforge` is the GemsForge brand theme and `wireframe` the grey theme for wireframes; both have light and dark. The product theme `devwiki` and the client themes map the same semantic names and never redefine the brand.
 
 ## Theme slots
 
@@ -60,7 +60,7 @@ Every value and ratio is in [contrast.md](contrast.md).
 
 | Group | Tokens |
 |---|---|
-| Font | `--font-sans` (Avenir Next, Figtree fallback), `--font-serif` (Georgia, display only), `--font-mono`; `--font-heading` only when a theme overrides it |
+| Font | `--font-sans` (Avenir Next, Figtree fallback), `--font-serif` (Georgia, display only), `--font-mono`; `--font-heading` only when a theme overrides it. Platforms, licences and setup: [fonts.md](fonts.md) |
 | Size | `--fs-meta` 12 · `--fs-caption` 13 · `--fs-small` 15 · `--fs-body` 17 · `--fs-lead` 19 · `--fs-card-title`/`--fs-h3` 20 · `--fs-h2` 28–42 · `--fs-h1` 44–76; admin: `--fs-page` 28, `--fs-section` 17 |
 | Weight, leading | `--fw-body` 400 · `--fw-title` 600 · `--fw-strong` 700; `--lh-tight` 1.08 · `--lh-title` 1.25 · `--lh-body` 1.6 |
 | Space | `--space-1` 4 · 8 · 12 · 16 · 20 · 24 · 32 · 48 · 64 · `--space-10` 104 |
@@ -94,6 +94,7 @@ Every value and ratio is in [contrast.md](contrast.md).
 | Space | The 4px-based `--space-1` to `--space-10` scale | Owner confirmed, 7 Dec 2026 |
 | Layer 1 | The three brand kit colours in `tokens/brand.json` | Owner direction, 7 Dec 2026 (UI library milestone, PR 77) |
 | Wireframe theme, grey palette | Values in `tokens/themes/wireframe.json` and `tokens/palettes.json` | **Proposed** (#3) |
+| devwiki theme | P1 colours and the Bricolage Grotesque heading font, from the devwiki brief (GemsForge/dev-wiki-api `design/DESIGN-BRIEF.md`). The rest of `tokens/themes/devwiki.json` (line-strong, control-line, hovers, tint-line, dark-mode accent text, focus, status) | Owner decided in the devwiki brief; the rest **Proposed** (#18) |
 | Breakpoints | `--bp-*` (600, 900, 1200px); layout templates (#10) must use these | **Proposed** (#3) |
 
 Change any of these only through the `design-brief` skill, and record the new decision here.

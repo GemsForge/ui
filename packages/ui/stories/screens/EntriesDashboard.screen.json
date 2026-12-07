@@ -1,0 +1,39 @@
+{
+  "name": "EntriesDashboard",
+  "purpose": "The reference screen contract (GemsForge/ui#16): a signed-in home for a logbook app showing the week's figures and the latest entries. Synthetic content.",
+  "frame": {
+    "template": "AppShell",
+    "regions": {
+      "brand": { "components": [{ "component": "PrismMark" }], "content": "Logbook, linking home" },
+      "actions": { "components": [{ "component": "Button", "variant": "ghost", "content": "Account" }] },
+      "nav": { "content": "Home (current), Entries, Settings" }
+    }
+  },
+  "template": "DashboardLayout",
+  "regions": {
+    "title": { "content": "Good morning" },
+    "lead": { "content": "Your week at a glance." },
+    "actions": { "components": [{ "component": "Button", "content": "New entry" }] },
+    "metrics": { "components": [{ "component": "Card", "variant": "quiet", "content": "Entries this week, current streak, drafts" }] },
+    "content": { "components": [{ "component": "Card", "props": { "title": "Recent" }, "content": "The five latest entries, newest first, each linking to it" }] }
+  },
+  "states": {
+    "loading": {
+      "description": "Figures and the recent list are fetching: the cards keep their size and say \"Loading\"; New entry stays usable.",
+      "regions": { "content": { "components": [{ "component": "Card", "props": { "title": "Recent" }, "content": "Loading entries…" }] } }
+    },
+    "empty": {
+      "description": "No entries yet: the figures read 0 and the recent card invites the first entry.",
+      "regions": { "content": { "components": [{ "component": "Card", "props": { "title": "No entries yet" }, "content": "Write your first entry" }, { "component": "Button", "content": "New entry" }] } }
+    },
+    "error": {
+      "description": "The entries could not load: the recent card says so in text and offers Try again; the rest of the page still works.",
+      "regions": { "content": { "components": [{ "component": "Card", "props": { "title": "Couldn't load entries" }, "content": "Check your connection, then try again." }, { "component": "Button", "variant": "outline", "content": "Try again" }] } }
+    },
+    "success": { "description": "Figures and the five latest entries are shown." }
+  },
+  "breakpoints": [
+    { "at": "base", "description": "Navigation is a bottom tab bar; figures stack in one column, then the recent card." },
+    { "at": "md", "description": "Navigation becomes a sidebar; figures sit in a row and panels in a grid." }
+  ]
+}
