@@ -1,6 +1,6 @@
 # GemsForge UI design brief
 
-> **Pending.** This brief is not written yet; fill it with the `design-brief` skill under #29. Until then §7 has no never-list: verify-ui reports it as "not verified: brief not written", never as "all pass".
+> **Pending.** The owner has not given a never-list yet (`design/picker-never.html`, round 1). Until they do, §7 has no owner-decided never items: verify-ui reports the never-list as "not verified: no owner never-list yet", never as "all pass". Signature element, mood and density are also still open (round 1 pickers below).
 
 Read this whole file before designing any GemsForge UI screen. It overrides default layout habits.
 
@@ -8,39 +8,161 @@ The choices here come from the owner reacting to side-by-side options (`design/p
 
 ### Decided vs proposed
 
-Only these are the owner's decisions:
+Only these are the owner's decisions. Rows carried over from earlier work cite where they were recorded; where the source does not quote the owner, the "Owner's words" column says so rather than inventing a quote.
 
-| Area | Decision | Owner's words | Picker |
+| Area | Decision | Owner's words | Picker or source |
 |---|---|---|---|
-| | | | |
+| Base look | The GemsForge brand kit is the base: signature greens and the BRAND.md fonts. Aura Logbook's Prism Garden is Aura's own theme family, no longer the company base. Client themes stay separate | Not quoted. Recorded as "The owner approved a reconciled direction" (7 Dec 2026) | GemsForge/dev-wiki-api `docs/roadmap/GemsForge-UI-Library-Milestone.md`, "Decision update (2026-12-07)", PR 77 (open, not merged); applied here in #5 and `packages/tokens/docs/tokens.md` ("Layer 1": "Owner direction, 7 Dec 2026") |
+| Brand colours (layer 1) | Forest `#365e3c`, green-black `#1f2a22`, off-white `#f4f4f2` (`packages/tokens/tokens/brand.json`) | Not quoted. "Owner direction, 7 Dec 2026" | Same as above; `packages/tokens/docs/tokens.md` |
+| Fonts | Georgia for display headings, the Avenir Next system stack for interface text, a system monospace for code. This **supersedes** the 25 Nov 2026 picks (Manrope body B5, IBM Plex Mono code K1, per-app headings) for GemsForge | Not quoted. The milestone marks the 25 Nov font decision "superseded 2026-12-07, see the decision update" | Milestone decision update (PR 77); GemsForge/ui #5 scope change; `packages/tokens/docs/fonts.md` |
+| Gem style | **G1, restrained spa**: soft rounded surfaces; gems appear only in the small prism mark and thin colour accents; no gem-shaped panels | Not quoted. Recorded as "decided (2026-11-25)" | GemsForge/dev-wiki-api `design/gem-style-picker.html`; milestone "Open decisions" 2. Not superseded by the 7 Dec update; the `--prism-*` tokens and PrismMark implement it |
+| GemsForge dark mode | The `dark` values in `packages/tokens/tokens/themes/gemsforge.json` | Not quoted. "Owner confirmed, 7 Dec 2026" | #24, `packages/tokens/docs/tokens.md` (Decisions) |
+| Control borders and focus | `--control-line`, `--focus`, `--focus-on-dark` as set in every theme | Not quoted. "Owner confirmed, 7 Dec 2026" | #24, `tokens.md` |
+| Status colours | `--warn`, `--info` and their backgrounds | Not quoted. "Owner confirmed, 7 Dec 2026" | #24, `tokens.md` |
+| Brand neutrals | GemsForge `--surface-2`, `--line`, `--tint`, `--on-dark-muted` | Not quoted. "Owner confirmed, 7 Dec 2026" | #24, `tokens.md` |
+| Space | The 4px-based `--space-1` to `--space-10` scale | Not quoted. "Owner confirmed, 7 Dec 2026" | #24, `tokens.md` |
+| Per-app heading fonts | Product themes may override only their heading font. devwiki: Bricolage Grotesque ("slightly irregular … editorial"); Aura Logbook may keep its own heading serif (Cormorant Garamond) | devwiki: "slightly irregular … editorial" (devwiki brief). Aura: not quoted | GemsForge/dev-wiki-api `design/DESIGN-BRIEF.md`, `design/aura-serif-picker.html`; milestone decision update ("may keep its own heading serif") |
 
 Everything else in this brief is **proposed**. Treat proposals as defaults the owner may still change; never describe them as the owner's choice.
 
+### Open (round 1 pickers)
+
+| Question | Picker | Options |
+|---|---|---|
+| Signature element (one or two) | `design/picker-signature.html` | S1 prism mark leads · S2 prism thread · S3 forest band · S4 soft glow card · S5 display title |
+| Mood, top three in order | `design/picker-mood.html` | M1 calm · M2 precise · M3 warm and human · M4 considered · M5 confident · M6 playful |
+| Default layout density | `design/picker-density.html` | L1 airy one column · L2 comfortable cards · L3 focus + side rail · L4 compact list |
+| Never-list | `design/picker-never.html` | N1–N14 (Never / Fine / Unsure) plus free text |
+
+Not asked, because already decided: the heading font (Georgia, brand kit), colours and the gem style.
+
 ## 1. What GemsForge UI is
-Purpose, audience, the main job people come to do.
+
+*Proposed, from the repository README and the UI library milestone; the owner has not reviewed this wording.*
+
+GemsForge UI is the shared design system ("the materials") for every GemsForge project: tokens (`@gemsforge/tokens`), React components (`@gemsforge/ui`) and the Tamagui set (`@gemsforge/ui-tamagui`), each component with a written contract. It decides a button size, a form error style or a page layout once, so apps and agents stop re-deciding them.
+
+- Audience: GemsForge developers and AI agents building screens, and through them the people who use GemsForge products and client sites.
+- The main job: build an accessible, on-brand screen quickly from decided parts.
+- GemsForge itself: digital solutions focused on accessibility, usability, workflow optimisation and digital literacy, refining complexity into clear, usable tools.
 
 ## 2. Signature elements
-The one or two things people should remember. How each one appears on every main screen.
+
+**Open:** the owner picks in `design/picker-signature.html`. Until then, only the decided G1 rule applies: the **prism mark** (PrismMark) is the one gem; prism hues appear only in it and in thin accents, never as text, fills behind text, status or gem-shaped panels.
 
 ## 3. Mood, in priority order
-1.
-2.
-3.
+
+**Open:** the owner ranks three in `design/picker-mood.html`.
+
+1. —
+2. —
+3. —
 
 ## 4. Brand
-Which theme this project uses: GemsForge brand, a product theme (for example Prism Garden, Gem Life), or a client identity. Product themes map the semantic tokens and never redefine the GemsForge brand layer.
+
+- **Theme:** the GemsForge brand theme (`data-theme="gemsforge"`, the default), light and dark. Decided (base look, 7 Dec 2026).
+- **Layer 1, read-only:** `--brand-forest #365e3c`, `--brand-green-black #1f2a22`, `--brand-off-white #f4f4f2`. Only the GemsForge theme references them; no theme repeats or redefines them.
+- **Product themes** (Prism Garden for Aura Logbook, devwiki) map the semantic tokens and may override only `--font-heading`. They never redefine the brand layer. **Client themes** (espresso, ivory, onyx) are a separate slot and never part of the GemsForge brand; a client project uses the client's identity.
+- **Mark:** the PrismMark, a small five-sided gem in the `--prism-*` hues, beside the GemsForge wordmark. Static, no motion. Decided as part of G1; size and placement rules beyond that are proposed.
+- **Proposed:** keep the wordmark in the interface font, weight 800, in `--heading`; never recolour it to a gradient.
 
 ## 5. Tokens
-Colour, type, shape and space, motion. Reference token names from `@gemsforge/tokens` (`packages/tokens/dist/tokens.css`); list only this project's theme values here.
+
+Use the semantic tokens from `@gemsforge/tokens`, generated to **`packages/tokens/dist/tokens.css`** (also `tokens.json`, MUI and Tamagui outputs). Never hard-code hex values in a screen; never edit `dist/` by hand. The full list and every contrast ratio: `packages/tokens/docs/tokens.md` and `packages/tokens/docs/contrast.md`.
+
+### Colour (GemsForge theme; decided rows above)
+
+| Token | Light | Dark | Job |
+|---|---|---|---|
+| `--bg` | `#f4f4f2` (off-white) | `#111713` | Page |
+| `--surface` / `--surface-2` | `#ffffff` / `#eceeea` | `#18201b` / `#1e2822` | Cards and inputs / alternate sections |
+| `--ink` / `--heading` | `#1f2a22` (green-black) | `#e6ece7` / `#f3f6f3` | Body text / headings |
+| `--muted` | `#5f6b66` (sage) | `#a7b4ab` | Secondary text |
+| `--accent` | `#365e3c` (forest) | `#8fc49a` | Primary fills; `--on-accent` on top |
+| `--tint`, `--tint-line` | `#e6eee6`, `#c5d6c6` | `#1f3325`, `#2f4a36` | Selected and active states |
+| `--dark` | `#1f2a22` | `#0a0f0c` | Inverse blocks |
+| `--focus` | `#365e3c` | `#a8d4b1` | Focus rings (3:1) |
+| `--prism-orchid`, `-tide`, `-leaf`, `-sun`, `-rose` | `#815f7e`, `#2d7180`, `#5e7f4e`, `#e3a63b`, `#c79a98` | same | PrismMark and thin accents only (G1) |
+
+Status (`--danger`, `--ok`, `--warn`, `--info` and `-bg`) and line tokens are in `tokens.md`.
+
+### Type (decided)
+
+| Role | Token | Stack |
+|---|---|---|
+| Display: page and hero titles, large headings | `--font-serif` | Georgia, 'Times New Roman', serif |
+| Interface and body | `--font-sans` | 'Avenir Next', Avenir, Figtree, 'Segoe UI', system-ui, sans-serif |
+| Code, IDs, keys | `--font-mono` | ui-monospace, SFMono-Regular, Menlo, Consolas, monospace |
+
+Sizes `--fs-meta` 12 to `--fs-h1` 44–76; weights `--fw-body` 400, `--fw-title` 600, `--fw-strong` 700; line heights `--lh-tight` 1.08, `--lh-title` 1.25, `--lh-body` 1.6. Platform mapping and licences: `packages/tokens/docs/fonts.md`.
+
+### Shape, space, depth (space decided; the rest proposed)
+
+- Space: `--space-1` 4px to `--space-10` 104px (decided).
+- Radius: `--r-ctl` 10 · `--r-card` 16 · `--r-panel` 22 · `--r-pill` (proposed, from the tax client set).
+- Depth: `--sh-1` resting · `--sh-2` hover · `--sh-3` floating (proposed).
+- Layout: `--layout-wrap` 1180px · `--layout-measure` 68ch · `--layout-side` 240px · `--layout-narrow` 440px (proposed).
+
+### Motion (proposed)
+
+`--dur-fast` 120ms, `--dur-base` 200ms, `--ease-standard`. Honour `prefers-reduced-motion`. The PrismMark never animates.
+
+### Access (proposed defaults, from the token scales)
+
+`--focus-width` 3px, `--focus-offset` 3px, `--target-min` 44px; text 4.5:1 and controls 3:1 on every surface (`contrast.md`).
 
 ## 6. Layout principles
 
+**Open:** default density is picked in `design/picker-density.html`. Proposed until then:
+
+- One element leads on every screen; never give every block the same weight.
+- Body text no wider than `--layout-measure` (68ch).
+- Use the layout templates in `@gemsforge/ui` (AppShell and the layouts under `packages/ui/src/layouts`) and the breakpoints `--bp-sm` 600, `--bp-md` 900, `--bp-lg` 1200; no horizontal scroll at 390px.
+- Separate sections with space before boxes and lines.
+
 ## 7. Do / Never
-### Do
+
+### Do (proposed)
+
+- Use semantic tokens only; let themes and modes do the switching.
+- Keep gems to the PrismMark and thin accents (decided, G1).
+- Give status a word or icon as well as a colour.
+- Write short, plain labels in sentence case.
+
 ### Never (owner's decisions)
+
+None yet: the owner answers `design/picker-never.html`. Only the decided G1 rule already rules out **gem-shaped panels** and gem hues beyond the mark and thin accents.
+
 ### Never (proposed)
 
+Candidates shown in `design/picker-never.html`; none is the owner's decision for GemsForge:
+
+- Hero + three equal cards; same-size grids where nothing leads; dashboard chrome as the default screen; a marketing page inside an app.
+- Emoji or stock icon sets standing in for meaning; fake metrics (streaks, XP, leaderboards).
+- Changing the logo or wordmark; prism hues as text, fills or status.
+- Purple/blue gradients, glassmorphism, neon glows; warm beige or linen pages; bubbly display fonts.
+- Title Case Headings and exclamation marks; colour as the only signal.
+
 ## 8. References
-Pickers, liked and rejected screenshots (`design/references/`), existing work.
+
+| Reference | Use |
+|---|---|
+| `design/picker-signature.html`, `picker-mood.html`, `picker-density.html`, `picker-never.html` | Round 1 pickers (#29), on GemsForge content, light and dark, built from `@gemsforge/tokens` |
+| `packages/tokens/catalog/index.html` | Token catalog: colours, type, space, buttons, cards, badges, dialog, alerts |
+| `packages/ui` Storybook (`npm run storybook -w @gemsforge/ui`) | Component and screen stories, including GlowCard, BannerHeader and the EntriesDashboard screen |
+| GemsForge/dev-wiki-api `design/gem-style-picker.html` | The G1 decision (G2 faceted jewel and G3 spa with gem accents not picked) |
+| GemsForge/dev-wiki-api `design/DESIGN-BRIEF.md` | devwiki's product brief; its never-list is devwiki's, not GemsForge's |
+| GemsForge/dev-wiki-api `design/gemsforge-font-specimen.html`, `font-picker-body-code.html` | Superseded font rounds (pairings A–F; B5 Manrope, K1 IBM Plex Mono). No pick from the specimen was recorded |
+| `design/references/` | Liked and rejected screenshots (none yet) |
 
 ## 9. Glossary
+
+- **Brand kit / layer 1**: the three GemsForge colours in `brand.json`; read-only.
+- **Semantic token**: a colour named for its job (`--surface`, `--accent`), which every theme defines.
+- **Theme**: a set of values for the semantic tokens (GemsForge brand, a product family such as Prism Garden, or a client identity).
+- **PrismMark**: the small five-sided GemsForge gem.
+- **G1, restrained spa**: the decided gem style; gems only in the mark and thin accents.
+- **Signature element**: the one or two things that appear on every main screen and make it recognisably GemsForge.
+- **Density**: how much fits on a screen; airy to compact.
+- **Display font**: the font for big titles (Georgia). **Interface font**: the one for reading and controls (Avenir Next stack).
+- **Never-list**: what UI checks test every screen against; only the owner's items are binding.
