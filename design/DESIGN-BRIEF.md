@@ -1,6 +1,6 @@
 # GemsForge UI design brief
 
-> **Pending.** The owner has not given a never-list yet (`design/picker-never.html`, round 1). Until they do, §7 has no owner-decided never items: verify-ui reports the never-list as "not verified: no owner never-list yet", never as "all pass". Density is also still open (round 1 pickers below); the signature element (S3 + S4) and mood (M2, M3, M5) are decided.
+> **Pending.** The owner has not given a never-list yet (`design/picker-never.html`, round 1). Until they do, §7 has no owner-decided never items: verify-ui reports the never-list as "not verified: no owner never-list yet", never as "all pass". The signature element (S3 + S4), mood (M2, M3, M5) and default density (L3) are decided.
 
 Read this whole file before designing any GemsForge UI screen. It overrides default layout habits.
 
@@ -23,6 +23,7 @@ Only these are the owner's decisions. Rows carried over from earlier work cite w
 | Space | The 4px-based `--space-1` to `--space-10` scale | Not quoted. "Owner confirmed, 7 Dec 2026" | #24, `tokens.md` |
 | Signature elements | **S3 forest band** first, **S4 soft glow card** second: a deep green-black header band with the mark and page title, and the one leading card glowing softly in forest with the prism mark in its corner | "I'm drawn to these two. They remind me of my aura loogbook and recent email templates." (7 Dec 2026) | `design/picker-signature.html` (round 1, #29) |
 | Mood, in order | **M2 precise**, **M3 warm and human**, **M5 confident**. The first wins conflicts | "I like the precise for the button shape and the code like text. Merging 3 and 2 could be nice." (7 Dec 2026) | `design/picker-mood.html` (round 1, #29) |
+| Default density | **L3, focus + side rail**: one main object with a slim rail beside it for context; the rail drops below on phones. The owner also liked L4 (compact list) | "I like L3 and L4. Tough pick." (7 Dec 2026) | `design/picker-density.html` (round 1, #29) |
 | Per-app heading fonts | Product themes may override only their heading font. devwiki: Bricolage Grotesque ("slightly irregular … editorial"); Aura Logbook may keep its own heading serif (Cormorant Garamond) | devwiki: "slightly irregular … editorial" (devwiki brief). Aura: not quoted | GemsForge/dev-wiki-api `design/DESIGN-BRIEF.md`, `design/aura-serif-picker.html`; milestone decision update ("may keep its own heading serif") |
 
 Everything else in this brief is **proposed**. Treat proposals as defaults the owner may still change; never describe them as the owner's choice.
@@ -31,7 +32,6 @@ Everything else in this brief is **proposed**. Treat proposals as defaults the o
 
 | Question | Picker | Options |
 |---|---|---|
-| Default layout density | `design/picker-density.html` | L1 airy one column · L2 comfortable cards · L3 focus + side rail · L4 compact list |
 | Never-list | `design/picker-never.html` | N1–N14 (Never / Fine / Unsure) plus free text |
 
 Not asked, because already decided: the heading font (Georgia, brand kit), colours and the gem style.
@@ -128,8 +128,11 @@ Sizes `--fs-meta` 12 to `--fs-h1` 44–76; weights `--fw-body` 400, `--fw-title`
 
 ## 6. Layout principles
 
-**Open:** default density is picked in `design/picker-density.html`. Proposed until then:
+**Decided (7 Dec 2026, `design/picker-density.html`):** the default density is **L3, focus + side rail**: one main object, with a slim rail beside it for context (filters, related items), which drops below the main object on phones. Owner's words: "I like L3 and L4. Tough pick." In `@gemsforge/ui` this is `FocusLayout`.
 
+*Proposed, not decided:*
+
+- L4 (compact list: a tight table with short rows) for screens whose main object is a list of records, such as admin and console tables, since the owner liked it too. The table is then the one leading object, with the rail beside it.
 - One element leads on every screen; never give every block the same weight.
 - Body text no wider than `--layout-measure` (68ch).
 - Use the layout templates in `@gemsforge/ui` (AppShell and the layouts under `packages/ui/src/layouts`) and the breakpoints `--bp-sm` 600, `--bp-md` 900, `--bp-lg` 1200; no horizontal scroll at 390px.
