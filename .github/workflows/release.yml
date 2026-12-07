@@ -11,6 +11,11 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
+      # Production releases come only from master (story → staging → release PR → master).
+      - if: github.ref != 'refs/heads/master'
+        run: |
+          echo "::error::Release packages runs from master only (got ${{ github.ref }})."
+          exit 1
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
