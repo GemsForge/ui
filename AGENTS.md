@@ -1,6 +1,6 @@
 # AGENTS.md
 
-<!-- gemsforge:agents-block:start v0.1.0 (managed by GemsForge/platform; edit it there, not here) -->
+<!-- gemsforge:agents-block:start v0.1.1 (managed by GemsForge/platform; edit it there, not here) -->
 ## GemsForge shared rules
 
 These rules apply in every GemsForge repository and to every AI agent (Claude Code, Codex or any other). The project section of this file adds local facts: stack, commands, environments, release branch. Where the two differ, the **project section wins** for local facts, and **this block wins** for safety and approval boundaries.
@@ -60,12 +60,13 @@ Use semantic tokens (`--surface`, `--ink`, `--accent`, …), not raw hex colours
 Local facts for GemsForge/ui. Where they differ from the shared block above, these win.
 
 - Purpose and owner: the shared GemsForge design system ("the materials" in decision 0001). Owner: GemsForge.
-- Stack: npm workspaces, Node 20+, plain ES modules, `node --test`. No build tooling beyond Node.
+- Stack: npm workspaces, Node 20+, plain ES modules, `node --test`. No build tooling beyond Node. `@gemsforge/ui` is React (peer dependency, 18 or 19) written as plain JavaScript with `createElement`, tested with jsdom; React Aria Components is the headless primitive library for #7 (owner decision, 7 Dec 2026).
 - Packages: `packages/tokens` (`@gemsforge/tokens`, published), `packages/ui` (`@gemsforge/ui`, private placeholder until #7), `packages/ui-tamagui` (`@gemsforge/ui-tamagui`, private placeholder until #14).
 - Commands: `npm ci`, then `npm run verify` (check generated files, build, all tests). Token catalog smoke: `npm run smoke -w @gemsforge/tokens` (needs `npm i --no-save playwright axe-core`).
 - Token changes: edit `packages/tokens/tokens/*.json`, run `npm run build`, commit the source with the regenerated `dist/` and `docs/contrast.md`.
 - Versions and changelogs: add a changeset (`npm run changeset`) in every PR that changes a published package.
 - Environments and release (story branch → `staging` → release PR → `master`): no deployed environment. Publishing is manual: Actions → *Release packages*, run from `master` only (the job refuses other branches), publishes unpublished versions to GitHub Packages (`https://npm.pkg.github.com`, restricted). Rollback: consumers pin the previous version.
 - Architecture docs: `README.md`, `packages/tokens/docs/`, and the milestone plan in GemsForge/dev-wiki-api `docs/roadmap/GemsForge-UI-Library-Milestone.md`.
+- Component contracts: `packages/ui/contracts/<Name>.contract.json` (format in `packages/ui/contracts/README.md`). Write or update the contract before building a component; read it before using one. `npm run check` fails for a component without a valid contract.
 - Tokens: generated into `packages/tokens/dist/` (`tokens.css`, `tokens.json`). This repository has no `design/tokens.css`; don't create one.
 - Design brief: `design/DESIGN-BRIEF.md` (skeleton; not written yet). Until it is, verify-ui reports the never-list as "not verified: brief not written".
