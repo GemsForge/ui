@@ -39,7 +39,7 @@
     { "name": "label", "description": "The group's label.", "required": true },
     { "name": "description", "description": "Help text under the label." },
     { "name": "tag", "description": "Each tag's text.", "required": true },
-    { "name": "remove", "description": "The × remove button in a removable tag (React Aria Button slot=\"remove\")." }
+    { "name": "remove", "description": "The × remove button in a removable tag (React Aria Button slot=\"remove\"); a pointer target, not a tab stop." }
   ],
   "tokens": [
     "surface-2", "muted", "line-strong", "tint", "tint-line", "accent", "accent-text", "on-accent", "ok", "ok-bg",

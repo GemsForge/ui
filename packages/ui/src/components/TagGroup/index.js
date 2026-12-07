@@ -77,8 +77,10 @@ export const TagGroup = forwardRef(function TagGroup(
             ),
           },
           item.label,
-          // RAC names the remove button "<removeLabel> <tag text>" (aria-labelledby the button and the tag).
-          onRemove && h(RACButton, { slot: 'remove', className: 'gf-tag__remove', 'aria-label': removeLabel }, h('span', { 'aria-hidden': 'true' }, '×')),
+          // RAC names the remove button "<removeLabel> <tag text>" (aria-labelledby the button and the tag). It is
+          // out of the tab order, so the group stays one tab stop: keyboard users remove with Delete or Backspace.
+          onRemove &&
+            h(RACButton, { slot: 'remove', className: 'gf-tag__remove', 'aria-label': removeLabel, excludeFromTabOrder: true }, h('span', { 'aria-hidden': 'true' }, '×')),
         );
       },
     ),

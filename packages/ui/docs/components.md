@@ -108,7 +108,7 @@ h(TagGroup, { label: 'Kinds', selectionMode: 'multiple', selectedKeys, onSelecti
 
 Built on React Aria `TagGroup`, `TagList` and `Tag`:
 - **Keyboard:** the group is one tab stop. Arrow keys move between tags, Home and End jump to the ends. With `onRemove`, Delete or Backspace removes the focused tag and focus moves to the next one; with `selectionMode`, Space or Enter selects.
-- **Remove button:** each removable tag has a × button (`slot="remove"`) named "Remove ‹tag›" (`removeLabel` sets the first word; translate it). The tag looks 24px tall, but the button's hit area covers the whole tag and reaches at least 44px each way (10px past it); the `gf-tag-list` 20px gaps keep neighbours' areas apart. In a selectable group the tag itself is the 44px target and the × gets its own 44px area.
+- **Remove button:** each removable tag has a × button (`slot="remove"`) named "Remove ‹tag›" (`removeLabel` sets the first word; translate it). It is not a tab stop, so the group stays one: keyboard users press Delete or Backspace. The tag looks 24px tall, but the button's hit area covers the whole tag and reaches at least 44px each way (10px past it); the `gf-tag-list` 20px gaps keep neighbours' areas apart. In a selectable group the tag itself is the 44px target and the × gets its own 44px area.
 - **Items:** `{ id, label, textValue?, tone? }`. A label that is not a string or number needs `textValue`, or the tag is named by its id and a development warning is logged.
 - **Disabled tags:** `disabledKeys` dims them; they can't be removed or selected.
 - **Last tag removed:** move focus to the control that adds filters.
