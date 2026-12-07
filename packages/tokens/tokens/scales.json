@@ -35,7 +35,7 @@
   "ease": { "standard": "cubic-bezier(0.2, 0, 0, 1)" },
   "focus": { "width": "3px", "offset": "3px" },
   "target": { "min": "44px" },
-  "layout": { "wrap": "1180px", "measure": "68ch", "side": "240px" },
+  "layout": { "wrap": "1180px", "measure": "68ch", "side": "240px", "narrow": "440px" },
   "prism": {
     "$description": "Decorative gem hues for the PrismMark and thin GemsForge accents only (G1 restrained spa). Never for text, fills behind text or status. From the approved G1 sample, GemsForge/dev-wiki-api design/gem-style-picker.html.",
     "orchid": "#815f7e", "tide": "#2d7180", "leaf": "#5e7f4e", "sun": "#e3a63b", "rose": "#c79a98"

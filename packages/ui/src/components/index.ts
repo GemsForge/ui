@@ -1,5 +1,7 @@
 // Base components (GemsForge/ui#7), form building blocks without a form library (GemsForge/ui#9) and GemsForge variants (GemsForge/ui#8). Each folder has a contract of
 // the same name in ../../contracts; variants extend a base contract.
+export { AppShell } from './AppShell/index.js';
+export type { AppShellLinkProps, AppShellNavItem, AppShellProps } from './AppShell/index.js';
 export { Button } from './Button/index.js';
 export type { ButtonProps, ButtonTone, ButtonVariant } from './Button/index.js';
 export { Card } from './Card/index.js';

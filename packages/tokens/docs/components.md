@@ -88,6 +88,9 @@ Open it with `showModal()`. `gf-dialog--sm` and `--lg` change the width; `gf-dia
 ```
 The error summary takes focus after a failed submit (it has a visible outline even after a mouse click), and its links are 44px tall. `gf-form-actions` lines buttons up at the end; `gf-form-actions--start` at the start. `@gemsforge/ui/forms` renders all of this ([form kit](../../ui/docs/forms.md)).
 
+## Layouts
+`gf-shell` (with `__header`, `__brand`, `__actions`, `__nav`, `__icon`, `__main`), `gf-page-head`, `gf-list-detail` (`data-view="list"` or `"detail"` picks the pane below 900px), `gf-settings`, `gf-auth` (`__header`, `__main`, `__panel`, `__title`, `__footer`) and `gf-steps` (`aria-current="step"`, `data-done`). The shell's `nav` is a sidebar from 900px (`--bp-md`) and a bottom tab bar below it. Widths use `--layout-side`, `--layout-measure` and `--layout-narrow`. `@gemsforge/ui` renders all of these ([layout templates](../../ui/docs/layouts.md)).
+
 ## Navigation
 ```html
 <nav aria-label="Main"><ul class="gf-nav">
