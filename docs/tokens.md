@@ -55,11 +55,16 @@ Every value and ratio is in [contrast.md](contrast.md).
 | GemsForge-LLC/tax-client-platform `public/styles.css` | Espresso, Ivory and Onyx site colours, type sizes, radii, shadows, focus ring |
 | tax-client-platform `admin/styles/admin.css`, `typography.css` | `--line-strong`, `--tint`, status colours, admin type sizes |
 
-### Decided vs proposed
+### Decisions
 
-The brand light colours and fonts come from the existing brand kit, and the client theme colours from the shipped tax site. Everything new is **proposed** until the owner picks it through the `design-brief` skill:
+| Area | Decision | Decided |
+|---|---|---|
+| Brand light colours, fonts | From the GemsForge brand kit (email signature) | Existing brand |
+| Client theme colours | From the shipped tax client site | Existing site |
+| GemsForge dark mode | The values in `tokens/themes/gemsforge.json` (`dark`) | Owner confirmed, 7 Dec 2026 |
+| Control borders and focus rings | `--control-line`, `--focus`, `--focus-on-dark` as set in every theme | Owner confirmed, 7 Dec 2026 |
+| Status colours | `--warn`, `--info` and their backgrounds | Owner confirmed, 7 Dec 2026 |
+| Brand neutrals | GemsForge `--surface-2`, `--line`, `--tint`, `--on-dark-muted` | Owner confirmed, 7 Dec 2026 |
+| Space | The 4px-based `--space-1` to `--space-10` scale | Owner confirmed, 7 Dec 2026 |
 
-- the whole GemsForge dark mode;
-- `--control-line`, `--focus`, `--focus-on-dark` and `--warn`/`--info` values in every theme;
-- the GemsForge `--surface-2`, `--line`, `--tint` and `--on-dark-muted` values;
-- the 4px space scale (the existing code used ad hoc values).
+Change any of these only through the `design-brief` skill, and record the new decision here.
