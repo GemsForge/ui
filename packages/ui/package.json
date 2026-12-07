@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "GemsForge shared web components, built from @gemsforge/tokens. Components arrive in GemsForge/ui#7.",
+  "description": "GemsForge shared web components for React, built from @gemsforge/tokens. Theme system (#4); components arrive in GemsForge/ui#7.",
   "license": "UNLICENSED",
   "repository": {
     "type": "git",
@@ -15,11 +15,24 @@
     "access": "restricted"
   },
   "exports": {
-    ".": "./src/index.js"
+    ".": "./src/index.js",
+    "./theme": "./src/theme/index.js"
   },
-  "files": ["src"],
+  "files": ["src", "docs"],
   "scripts": {
     "test": "node --test test/*.test.mjs"
   },
-  "engines": { "node": ">=20" }
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@gemsforge/tokens": "0.1.0"
+  },
+  "peerDependencies": {
+    "react": "^18.2.0 || ^19.0.0",
+    "react-dom": "^18.2.0 || ^19.0.0"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
 }

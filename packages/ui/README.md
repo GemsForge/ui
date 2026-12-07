@@ -2,11 +2,12 @@
 
 Shared GemsForge web components. Every style comes from [`@gemsforge/tokens`](../tokens/README.md); components never hold their own colours.
 
-**Status: placeholder.** The package exists so the workspace, tests and release flow are in place. It is `private` and will not publish until it holds its first components.
+**Status: theme system only.** React 18 or 19 is a peer dependency. The package holds the [theme system](docs/theme.md) (`ThemeProvider`, `ThemeScript`, `ModeSwitch`, `ThemeSelect`, per-user accents). It is `private` and will not publish until it holds its first components.
 
 | Story | What lands here |
 |---|---|
 | [#2](https://github.com/GemsForge/ui/issues/2) | The component contract format |
+| [#4](https://github.com/GemsForge/ui/issues/4) | Theme system: provider, no-flash script, mode switch, theme selector, AA-safe accents (v0) |
 | [#7](https://github.com/GemsForge/ui/issues/7) | Base components, extracted from the tax client admin set and restyled from tokens |
 | [#9](https://github.com/GemsForge/ui/issues/9), [#10](https://github.com/GemsForge/ui/issues/10) | Form kit, layout templates |
 

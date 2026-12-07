@@ -17,9 +17,10 @@
     "./tokens.css": "./dist/tokens.css",
     "./tokens.json": "./dist/tokens.json",
     "./themes/*.css": "./dist/themes/*.css",
-    "./components.css": "./components/components.css"
+    "./components.css": "./components/components.css",
+    "./color": "./scripts/color.mjs"
   },
-  "files": ["dist", "components", "docs", "CHANGELOG.md"],
+  "files": ["dist", "components", "docs", "scripts/color.mjs", "CHANGELOG.md"],
   "scripts": {
     "build": "node scripts/build.mjs",
     "check": "node scripts/build.mjs --check",
