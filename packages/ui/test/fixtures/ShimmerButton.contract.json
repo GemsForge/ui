@@ -1,0 +1,18 @@
+{
+  "name": "ShimmerButton",
+  "layer": "gemsforge",
+  "extends": "Button",
+  "purpose": {
+    "use": "The one call to action on a marketing page that should draw the eye.",
+    "avoid": "Anywhere with more than one main action, and inside forms: use Button."
+  },
+  "narrow": { "variants": ["solid"], "tones": ["primary"] },
+  "props": [
+    { "name": "effect", "type": "'shimmer'", "default": "shimmer", "description": "The moving highlight across the button." }
+  ],
+  "motion": {
+    "effect": "A highlight sweeps across the button every few seconds.",
+    "reducedMotion": "none: the shimmer stops and the button is a plain solid primary button."
+  },
+  "dont": ["Don't use more than one shimmer button per view."]
+}

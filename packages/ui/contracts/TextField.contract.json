@@ -1,0 +1,81 @@
+{
+  "name": "TextField",
+  "layer": "base",
+  "purpose": {
+    "use": "Collects short or multi-line text, a number, an email address, a phone number or a URL, with a visible label.",
+    "avoid": "Choosing from a known list (use a select or radio group) or a yes/no answer (use a checkbox)."
+  },
+  "element": {
+    "default": "input",
+    "when": [
+      { "condition": "multiline is true", "element": "textarea" }
+    ]
+  },
+  "accessibility": {
+    "role": "textbox (native)",
+    "name": "The visible <label>, tied with for/id. When showLabel is false the label is kept for screen readers.",
+    "aria": [
+      { "attribute": "aria-invalid", "when": "error is set" },
+      { "attribute": "aria-describedby", "when": "hint or error is set; points at the hint and the error text" },
+      { "attribute": "aria-required", "when": "never on its own: the native required attribute is set instead" }
+    ]
+  },
+  "variants": { "options": ["outline"], "default": "outline" },
+  "tones": { "options": ["neutral"], "default": "neutral" },
+  "sizes": {
+    "options": [
+      { "name": "md", "height": 44, "target": 44 }
+    ],
+    "default": "md"
+  },
+  "props": [
+    { "name": "label", "type": "string", "description": "Visible label. Required even when hidden.", "required": true },
+    { "name": "showLabel", "type": "boolean", "default": true, "description": "Hides the label visually only; it stays the accessible name." },
+    { "name": "value", "type": "string", "description": "Controlled value." },
+    { "name": "defaultValue", "type": "string", "description": "Uncontrolled starting value." },
+    { "name": "onChange", "type": "(value: string) => void", "description": "Called with the new text on every change." },
+    { "name": "kind", "type": "'text' | 'number' | 'email' | 'phone' | 'url'", "default": "text", "description": "Sets the input type, keyboard (inputmode) and autocomplete hints. Phone renders type=\"tel\"." },
+    { "name": "multiline", "type": "boolean", "default": false, "description": "Renders a textarea that grows vertically." },
+    { "name": "width", "type": "'xs' | 'short' | 'medium' | 'long'", "default": "long", "description": "Width that hints at the expected length." },
+    { "name": "hint", "type": "string", "description": "Help text under the field, tied with aria-describedby." },
+    { "name": "error", "type": "string", "description": "Error text. Sets aria-invalid and is announced." },
+    { "name": "required", "type": "boolean", "default": false, "description": "Marks the field required (native attribute and a visible marker)." },
+    { "name": "disabled", "type": "boolean", "default": false, "description": "Not editable and skipped by Tab." },
+    { "name": "readOnly", "type": "boolean", "default": false, "description": "Not editable but focusable and copyable." },
+    { "name": "placeholder", "type": "string", "description": "An example of the format. Never a replacement for the label." }
+  ],
+  "states": ["default", "hover", "focus-visible", "filled", "invalid", "disabled", "read-only"],
+  "slots": [
+    { "name": "label", "description": "The field's label.", "required": true },
+    { "name": "control", "description": "The input or textarea.", "required": true },
+    { "name": "hint", "description": "Help text under the control." },
+    { "name": "error", "description": "Error text under the control." }
+  ],
+  "tokens": [
+    "surface", "surface-2", "ink", "heading", "muted", "control-line", "danger",
+    "focus", "focus-width", "focus-offset",
+    "r-ctl", "space-*", "font-sans", "fs-small", "fs-caption", "fw-title", "target-min"
+  ],
+  "keyboard": [
+    { "keys": ["Tab", "Shift+Tab"], "action": "Moves focus to and from the control." },
+    { "keys": ["Enter"], "action": "Submits the surrounding form from a single-line field; adds a new line in a multiline field." }
+  ],
+  "motion": {
+    "effect": "none: border and focus ring change instantly.",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Always show a visible label above the control.",
+    "Say what is wrong and how to fix it, like \"Enter an email address like name@example.com\".",
+    "Pick the kind that brings up the right keyboard on phones."
+  ],
+  "dont": [
+    "Don't use the placeholder as the label.",
+    "Don't show an error by colour alone; the border thickens and the text explains.",
+    "Don't disable a field to show a value; use readOnly so it can still be read and copied."
+  ],
+  "sources": [
+    "GemsForge/GemsForgeAPI Console/packages/ui/src/components/ui/GemField.tsx (label, showLabel, error with role=alert, required, multiline, width, primitive kinds)",
+    "@gemsforge/tokens components.css .gf-field and .gf-input (visible label, aria-describedby hints and errors, aria-invalid with a thicker border)"
+  ]
+}
