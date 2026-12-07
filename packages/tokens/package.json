@@ -18,6 +18,7 @@
     "./tokens.json": "./dist/tokens.json",
     "./mui/material.json": "./dist/mui/material.json",
     "./mui/joy.json": "./dist/mui/joy.json",
+    "./tamagui.json": "./dist/tamagui/tamagui.json",
     "./tokens.dtcg.json": "./dist/tokens.dtcg.json",
     "./themes/*.css": "./dist/themes/*.css",
     "./components.css": "./components/components.css",

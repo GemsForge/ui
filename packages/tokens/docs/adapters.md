@@ -6,7 +6,8 @@
 |---|---|---|---|
 | MUI Material (v5 and later) | `@gemsforge/tokens/mui/material.json` | `{ [theme]: { light, dark? } }`; each mode is `ThemeOptions` | v0 |
 | MUI Joy | `@gemsforge/tokens/mui/joy.json` | `{ [theme]: extendTheme input }`, with `colorSchemes.light` and `.dark` (light-only themes repeat light as dark) | v0 |
-| Tailwind 4 `@theme`, React Native, Tamagui, Aura's database seed | — | — | Later (story #6) |
+| Tamagui (v3) | `@gemsforge/tokens/tamagui.json` | `{ tokens, fonts, media, motion, themes }`; themes are `light_<theme>` and `dark_<theme>` sub-themes | Built for #14 |
+| Tailwind 4 `@theme`, React Native, Aura's database seed | — | — | Later (story #6) |
 
 ## MUI Material
 
@@ -70,7 +71,47 @@ Each colour sets every key Joy reads (solid, plain, outlined and soft states inc
 | `fontFamily` | body `--font-sans`, display the theme's heading font or `--font-serif`, code `--font-mono` |
 | `radius` | `--r-ctl`, `--r-card`, `--r-panel` |
 
+## Tamagui
+
+```ts
+import { createFont, createTamagui, Theme } from "tamagui";
+import tamagui from "@gemsforge/tokens/tamagui.json" with { type: "json" };
+
+const config = createTamagui({
+  ...yourConfig,
+  fonts: { ...yourConfig.fonts, gemsforge: createFont(tamagui.fonts.body) },
+  themes: { ...yourConfig.themes, ...tamagui.themes },
+  media: { ...yourConfig.media, ...tamagui.media },
+});
+// <Theme name="gemsforge"> picks light_gemsforge or dark_gemsforge, following the root light or dark theme.
+```
+
+The names follow Tamagui's sub-theme convention (`<root>_<name>`). A light-only theme (the client themes) repeats its light colours as `dark_<theme>`, so it stays light whatever the root is. Theme values are raw hex, because Tamagui writes theme values verbatim as CSS variables, where `$token` strings would be invalid colours.
+
+| Tamagui | Token |
+|---|---|
+| `background`, `color` | `--bg`, `--ink` (hover, press and focus: `--surface-2` and `--line`; `--ink`) |
+| `borderColor` and its states | `--line`, `--line-strong`, focus `--focus` |
+| `placeholderColor`, `outlineColor` | `--muted`, `--focus` |
+| every semantic colour | the same name in camelCase: `surface2`, `accentText`, `onAccent`, `controlLine`, `danger`, … |
+| `tokens.space` | `--space-1` … `--space-10` as numbers, keys `1` to `10` (`true` is `4`, 16px) |
+| `tokens.size` | the space steps, plus `targetMin` (44), `layoutWrap` and `layoutSide` |
+| `tokens.radius` | `ctl`, `card`, `panel`, `pill` (`true` is `ctl`) |
+| `fonts.body`, `fonts.mono` | `--font-sans` and `--font-mono` over the `--fs` scale, keys `1` (12px) to `9` (h1, 76px at desktop), `true` the body size; heading sizes use `--fw-title` and `--lh-title` or `--lh-tight`, display sizes `--tracking-display` |
+| `media` | `sm` below `--bp-sm`; `md`, `lg`, `xl` from `--bp-sm`, `--bp-md`, `--bp-lg`; `reducedMotion` |
+| `motion` | `--dur-*` in milliseconds |
+
+[`@gemsforge/ui-tamagui`](../../ui-tamagui/README.md) is the first consumer: its config adds the `gemsforge` sub-themes, font and `gf*` steps from this file.
+
 ## Checks
+
+- `test/tamagui.test.mjs` checks that:
+  - every theme has a light and a dark sub-theme
+  - the colours match the tokens, as raw hex
+  - the scales map to tokens, fonts and media
+  - a changed token changes the adapter.
+
+
 
 - `test/adapters.test.mjs` checks the following:
   - every theme and mode has an adapter
