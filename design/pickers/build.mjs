@@ -109,7 +109,7 @@ const script = (key, mode, max) => `
   render();
 })();`;
 
-function page({ file, title, h1, intro, how, status, options, sample, mode = 'one', max = 1, rankLabel, extraCss = '', answerExtra = '', after = '', wordsLabel = 'In your own words: why this one, and what you\'d change (this goes into the brief as written)' }) {
+function page({ file, title, h1, intro, how, status, options, sample, mode = 'one', max = 1, rankLabel, extraCss = '', answerExtra = '', after = '', footer = '', wordsLabel = 'In your own words: why this one, and what you\'d change (this goes into the brief as written)' }) {
   const buttons = (o) => mode === 'one'
     ? `<button class="btn" type="button" data-rank="1" aria-pressed="false">Pick ${o.id}</button>`
     : Array.from({ length: max }, (_, i) => `<button class="btn" type="button" data-rank="${i + 1}" aria-pressed="false" aria-label="${rankLabel(i + 1)}: ${o.id}">${rankLabel(i + 1)}</button>`).join('');
@@ -159,7 +159,7 @@ ${after}
   <pre id="summary" aria-live="polite"></pre>
   <button class="btn" type="button" id="copy">Copy answer</button><span id="copied" class="copied" role="status"></span>
   <p class="note">Paste the copied answer into the PR or issue #29. Your picks are kept in this browser only.</p>
-</section>
+</section>${footer ? `\n${footer}` : ''}
 </main>
 <script>${script(file.replace(/\.html$/, ''), mode, max)}</script>
 </body>
@@ -301,43 +301,62 @@ const nevers = [
   ['N13', 'Bubbly or rounded display fonts', 'Unbounded, Comfortaa, soft Fraunces-style blobs.', 'devwiki owner never (T6, T8)'],
   ['N14', 'Colour as the only signal', 'Status or meaning shown by colour without text or an icon.', 'Accessibility checklist (proposed)'],
 ];
+// Visual examples for the less obvious items, shown inside their own question (not in a separate list above).
+const nvExamples = [
+  { id: 'N1', name: 'N1 Hero + three cards', html: `<div class="s" style="text-align:center"><h3 style="font-size:24px">Build the future, faster</h3><p class="muted">The all-in-one platform for modern teams.</p><span class="sbtn">Get started</span><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px">${'<div class="card" style="margin:0;height:56px"></div>'.repeat(3)}</div></div>` },
+  { id: 'N3', name: 'N3 Dashboard chrome', html: `<div class="s" style="display:flex;gap:10px"><div style="width:52px;background:var(--surface-2);border-radius:8px"></div><div style="flex:1"><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${'<div class="card" style="margin:0"><b>128</b><p class="muted" style="font-size:12px;margin:0">metric</p></div>'.repeat(3)}</div><div class="card" style="height:60px"></div></div></div>` },
+  { id: 'N8', name: 'N8 Gem-shaped panel', html: `<div class="s"><div style="padding:16px;color:#fff;background:var(--prism-tide);clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px)"><b>Faceted card</b><p style="margin:4px 0 0;color:#fff">Saturated gem fill.</p></div></div>` },
+  { id: 'N10', name: 'N10 Gradient and glass', html: `<div class="s" style="background:linear-gradient(135deg,#6d4bd8,#2f7de1);border-radius:12px"><div style="background:rgba(255,255,255,.18);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.4);border-radius:12px;padding:14px;color:#fff"><b>Glass card</b><p style="margin:4px 0 0;color:#fff">Frosted, glowing.</p></div></div>` },
+];
+const exampleFor = Object.fromEntries(nvExamples.map((e) => [e.id, e.html]));
 const neverRows = nevers.map(([id, name, desc, src]) => `
-<fieldset class="nv" data-nv="${id}">
+<fieldset class="nv${exampleFor[id] ? ' nv--ex' : ''}" data-nv="${id}">
   <legend><span class="code">${id}</span>${name}</legend>
-  <p class="note">${desc} <span class="src">Seen before: ${src}.</span></p>
-  <div class="choices">
-    <label><input type="radio" name="${id}" value="Never"> Never for GemsForge</label>
-    <label><input type="radio" name="${id}" value="Fine"> Fine / sometimes</label>
-    <label><input type="radio" name="${id}" value="Unsure"> Unsure</label>
+  <div class="nv-body">
+    <div>
+      <p class="note">${desc} <span class="src">Seen before: ${src}.</span></p>
+      <div class="choices">
+        <label><input type="radio" name="${id}" value="Never"> Never</label>
+        <label><input type="radio" name="${id}" value="Fine"> Fine</label>
+        <label><input type="radio" name="${id}" value="Unsure"> Unsure</label>
+      </div>
+    </div>
+    ${exampleFor[id] ? `<figure class="nv-ex panel" data-theme="gemsforge" data-mode="light"><figcaption class="mode">Example of ${id}</figcaption>${exampleFor[id]}</figure>` : ''}
   </div>
 </fieldset>`).join('');
-const nvExamples = [
-  { id: 'E1', name: 'N1 Hero + three cards', html: `<div class="s" style="text-align:center"><h3 style="font-size:24px">Build the future, faster</h3><p class="muted">The all-in-one platform for modern teams.</p><span class="sbtn">Get started</span><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px">${'<div class="card" style="margin:0;height:56px"></div>'.repeat(3)}</div></div>` },
-  { id: 'E2', name: 'N3 Dashboard chrome', html: `<div class="s" style="display:flex;gap:10px"><div style="width:52px;background:var(--surface-2);border-radius:8px"></div><div style="flex:1"><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${'<div class="card" style="margin:0"><b>128</b><p class="muted" style="font-size:12px;margin:0">metric</p></div>'.repeat(3)}</div><div class="card" style="height:60px"></div></div></div>` },
-  { id: 'E3', name: 'N8 Gem-shaped panel', html: `<div class="s"><div style="padding:16px;color:#fff;background:var(--prism-tide);clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px)"><b>Faceted card</b><p style="margin:4px 0 0;color:#fff">Saturated gem fill.</p></div></div>` },
-  { id: 'E4', name: 'N10 Gradient and glass', html: `<div class="s" style="background:linear-gradient(135deg,#6d4bd8,#2f7de1);border-radius:12px"><div style="background:rgba(255,255,255,.18);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.4);border-radius:12px;padding:14px;color:#fff"><b>Glass card</b><p style="margin:4px 0 0;color:#fff">Frosted, glowing.</p></div></div>` },
-];
+
 page({
   file: 'picker-never.html',
   title: 'GemsForge never-list',
   h1: 'What should never appear in GemsForge UI?',
-  intro: 'The never-list is what UI checks test every screen against. Some items below come from devwiki’s brief, where you decided them for devwiki only; this page asks whether they hold for GemsForge as a whole. The four visual examples show what the less obvious items look like.',
-  how: 'answer <b>Never</b>, <b>Fine</b> or <b>Unsure</b> for each item, add anything missing, then copy your answer. Only items you mark <b>Never</b> become owner decisions.',
+  intro: 'The never-list is what UI checks test every screen against. Some items below come from devwiki’s brief, where you decided them for devwiki only; this page asks whether they hold for GemsForge as a whole. The less obvious items show a small example beside their question.',
+  how: 'work down the list and answer <b>Never</b>, <b>Fine</b> (fine, or fine sometimes) or <b>Unsure</b> for each item. The bar at the bottom of the screen counts your answers and has the <b>Copy answer</b> button, so you never need to scroll back. Only items you mark <b>Never</b> become owner decisions.',
   status: decided,
-  options: nvExamples.map((e) => ({ id: e.id, name: e.name, note: 'Example only, not an option to pick.', html: e.html })),
-  sample: (o) => o.html,
-  extraCss: `.opt .controls{display:none}
-.opts{grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:var(--space-4)}
+  options: [],
+  sample: () => '',
+  extraCss: `.opts{display:none}
+.answer{margin-top:var(--space-6);padding-bottom:var(--space-9)}
 .nv{border:1px solid var(--line);border-radius:var(--r-card);padding:var(--space-3) var(--space-4);margin:var(--space-3) 0 0;background:var(--bg)}
 .nv legend{font-weight:700;padding:0 var(--space-1);color:var(--heading)}
 .nv .src{display:block;font-size:var(--fs-caption)}
-.choices{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-5);margin-top:var(--space-2)}
-.choices label{display:flex;align-items:center;gap:var(--space-2);min-height:var(--target-min);margin:0;font-weight:400}
-.choices input{width:20px;height:20px;accent-color:var(--accent)}`,
+.nv .note{margin-top:0}
+.nv-body{display:grid;gap:var(--space-3)}
+@media (min-width:760px){.nv--ex .nv-body{grid-template-columns:1fr 300px;align-items:start}}
+.nv-ex{margin:0;font-size:var(--fs-small)}
+.nv[data-answered]{border-color:var(--tint-line);background:var(--tint)}
+.choices{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-2)}
+.choices label{display:flex;align-items:center;gap:var(--space-2);min-height:var(--target-min);margin:0;padding:0 var(--space-3);border:1px solid var(--control-line);border-radius:var(--r-pill);background:var(--surface);font-weight:600;cursor:pointer}
+.choices label:has(input:checked){background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.choices label:has(input:focus-visible){outline:var(--focus-width) solid var(--focus);outline-offset:var(--focus-offset)}
+.choices input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+@media (max-width:600px){.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-1)}.choices label{justify-content:center;padding:0 var(--space-2);gap:var(--space-1)}}
+.nv-bar{position:sticky;bottom:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-3);margin:var(--space-6) calc(-1 * var(--space-4)) 0;padding:var(--space-3) var(--space-4);background:var(--surface);border-top:1px solid var(--line-strong);box-shadow:0 -6px 18px rgba(20,14,8,.08)}
+.nv-bar b{color:var(--heading)}`,
   wordsLabel: 'Anything to explain about your answers (this goes into the brief as written)',
-  answerExtra: `<p class="note">The never-list questions:</p>${neverRows}
+  answerExtra: `<p class="note">The never-list questions (${nevers.length}):</p>${neverRows}
   <label for="more">Anything else you never want to see?</label>
   <textarea id="more"></textarea>`,
+  footer: `<div class="nv-bar"><span id="progress" role="status"><b>0 of ${nevers.length}</b> answered</span><span><button class="btn" type="button" id="copy-bar">Copy answer</button> <span id="copied-bar" class="copied" role="status"></span></span></div>`,
 });
 
 // Never page needs its own summary: patch the script for radios.
@@ -350,8 +369,11 @@ page({
   var state={}; try{state=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){}
   function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
   var sets=[].slice.call(document.querySelectorAll('.nv'));
+  var prog=document.getElementById('progress');
   function render(){
-    var g={Never:[],Fine:[],Unsure:[],'Not answered':[]};
+    var g={Never:[],Fine:[],Unsure:[],'Not answered':[]}, n=0;
+    sets.forEach(function(f){if(state[f.dataset.nv]){n++;f.setAttribute('data-answered','');}else f.removeAttribute('data-answered');});
+    if(prog) prog.innerHTML='<b>'+n+' of '+sets.length+'</b> answered'+(n===sets.length?': ready to copy':'');
     sets.forEach(function(f){var id=f.dataset.nv, name=f.querySelector('legend').textContent.replace(id,'');g[state[id]||'Not answered'].push(id+' '+name);});
     var lines=['picker-never'];
     Object.keys(g).forEach(function(k){if(g[k].length) lines.push(k+': '+g[k].join('; '));});
@@ -363,7 +385,9 @@ page({
   words.value=state.words||''; more.value=state.more||'';
   words.addEventListener('input',function(){state.words=words.value;save();render();});
   more.addEventListener('input',function(){state.more=more.value;save();render();});
-  document.getElementById('copy').addEventListener('click',function(){var m=document.getElementById('copied');function fallback(){var r=document.createRange();r.selectNodeContents(out);var s=getSelection();s.removeAllRanges();s.addRange(r);m.textContent='Select the text above and copy it';}if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(out.textContent).then(function(){m.textContent='Copied';setTimeout(function(){m.textContent='';},2000);},fallback);else fallback();});
+  function copy(msgId){var m=document.getElementById(msgId);function fallback(){var r=document.createRange();r.selectNodeContents(out);var s=getSelection();s.removeAllRanges();s.addRange(r);out.scrollIntoView({block:'center'});m.textContent='Select the text above and copy it';}if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(out.textContent).then(function(){m.textContent='Copied';setTimeout(function(){m.textContent='';},2000);},fallback);else fallback();}
+  document.getElementById('copy').addEventListener('click',function(){copy('copied');});
+  var bar=document.getElementById('copy-bar'); if(bar) bar.addEventListener('click',function(){copy('copied-bar');});
   render();
 })();
 </script>`);
