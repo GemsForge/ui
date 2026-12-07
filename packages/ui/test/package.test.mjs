@@ -36,3 +36,14 @@ test('the typings accept correct use and reject wrong props (GemsForge/ui#39)', 
     assert.fail(`consumer type check failed:\n${error.stdout}${error.stderr}`);
   }
 });
+
+// Publishing (GemsForge/ui#47): the tarball holds the build, its source, contracts, docs and the checklist,
+// and never tests, stories, Storybook output or fixtures.
+test('the package is publishable and packs only what consumers use', () => {
+  assert.equal(pkg.private, undefined, 'published to GitHub Packages since #47');
+  const [{ files }] = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: here('..'), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
+  const tops = new Set(files.map((f) => f.path.split('/')[0]));
+  for (const top of tops) assert.ok(['accessibility', 'contracts', 'dist', 'docs', 'src', 'README.md', 'CHANGELOG.md', 'package.json'].includes(top), `${top} is not packed`);
+  assert.ok(files.some((f) => f.path === 'dist/index.js') && files.some((f) => f.path === 'dist/index.d.ts'));
+  assert.ok(!files.some((f) => /\.test\.|stories|storybook-static|fixtures/.test(f.path)));
+});

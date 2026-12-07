@@ -15,7 +15,7 @@ import { TamaguiProvider, Theme } from "tamagui";
 </TamaguiProvider>;
 ```
 
-**Status: moved, private.** The package exports its TypeScript source (`src/index.ts`), as it did in GemsForgeAPI, so the consumer's bundler compiles it. Tamagui 3, `@tamagui/config`, React 19 and Day.js are peer dependencies. Before publishing, remove `"private": true` and add a changeset (see the [root README](../../README.md#releasing)).
+**Status: published** to GitHub Packages since [#47](https://github.com/GemsForge/ui/issues/47). `npm run build` compiles `src/` with `tsc` to `dist/` (JavaScript, `.d.ts` and the logo image); the package exports `dist/`. The build is for bundlers (Vite, Metro, webpack): its imports have no file extensions and GemLogo imports a PNG, so Node can't run it directly. Tamagui 3, `@tamagui/config`, React 19 and Day.js are peer dependencies. Add a changeset in every PR that changes what it ships (see the [root README](../../README.md#releasing)).
 
 ## Provenance
 
