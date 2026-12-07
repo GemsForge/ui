@@ -1181,12 +1181,15 @@
     line-height: var(--lh-tight);
     letter-spacing: -0.01em;
   }
-  .gf-banner--band .gf-btn--outline {
+  /* Filled and outlined primary and neutral buttons would be forest or green-black on the green-black band,
+     so inside the band they all show as the light button. Ghost (inherits the band's light text), secondary
+     (already light) and danger keep their own look. */
+  .gf-banner--band .gf-btn:not(.gf-btn--ghost, .gf-btn--secondary, .gf-btn--danger, .gf-btn--outline-danger) {
     background: var(--on-dark);
     border-color: var(--on-dark);
     color: var(--dark);
   }
-  .gf-banner--band .gf-btn--outline:hover {
+  .gf-banner--band .gf-btn:not(.gf-btn--ghost, .gf-btn--secondary, .gf-btn--danger, .gf-btn--outline-danger):hover {
     background: var(--on-dark-muted);
     border-color: var(--on-dark-muted);
   }

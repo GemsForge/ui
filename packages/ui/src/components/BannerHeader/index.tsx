@@ -43,7 +43,8 @@ export const BannerHeader = forwardRef<HTMLElement, BannerHeaderProps>(function 
     <div className="gf-banner__text">
       {/* The band (B4) keeps the gem small, in the kicker; the panel keeps it beside the title. */}
       {(kicker || (band && mark)) && (
-        <p className="gf-banner__kicker">
+        // With no kicker text the row holds only the decorative gem, so it is hidden rather than read as blank.
+        <p className="gf-banner__kicker" aria-hidden={kicker ? undefined : true}>
           {band && mark && <PrismMark size={11} />}
           {kicker}
         </p>

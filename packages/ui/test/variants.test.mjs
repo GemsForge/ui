@@ -103,8 +103,14 @@ test('BannerHeader featured is the forest band; other variants fall back to the 
   assert.equal(withKicker.querySelector('.gf-banner__titlebar .gf-prism-mark'), null);
   assert.equal(withKicker.querySelector('.gf-accent-rule'), null, 'no rainbow rule in the band');
   assert.equal(render(h(BannerHeader, { variant: 'featured', title: 'x', mark: false })).querySelector('.gf-banner__kicker'), null, 'no empty kicker');
+  assert.equal(withKicker.querySelector('.gf-banner__kicker').hasAttribute('aria-hidden'), false, 'a kicker with text is read');
+  assert.equal(render(h(BannerHeader, { variant: 'featured', title: 'x' })).querySelector('.gf-banner__kicker').getAttribute('aria-hidden'), 'true', 'a gem-only kicker is not read as a blank paragraph');
   assert.match(css, /\.gf-banner--band \.gf-banner__title \{[^}]*font-family: var\(--font-serif\);[^}]*font-size: var\(--fs-h2\);/, 'Georgia display title');
-  assert.match(css, /\.gf-banner--band \.gf-btn--outline \{[^}]*background: var\(--on-dark\);[^}]*color: var\(--dark\);/, 'a solid light action');
+  // Solid and outlined primary and neutral buttons all show as the light button in the band (review of #67).
+  const light = css.match(/\.gf-banner--band \.gf-btn:not\(([^)]*)\) \{([^}]*)\}/);
+  assert.ok(light, 'band button rule');
+  assert.deepEqual(light[1].split(',').map((s) => s.trim()).sort(), ['.gf-btn--danger', '.gf-btn--ghost', '.gf-btn--outline-danger', '.gf-btn--secondary']);
+  assert.match(light[2], /background: var\(--on-dark\);[^]*color: var\(--dark\);/);
   const raised = render(h(BannerHeader, { title: 'x' }));
   assert.match(raised.className, /gf-card--glow/);
   assert.ok(raised.querySelector('.gf-banner__titlebar .gf-prism-mark') && raised.querySelector('.gf-accent-rule'), 'the panel keeps the gem by the title and the rule');
