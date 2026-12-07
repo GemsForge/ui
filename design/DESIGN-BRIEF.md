@@ -1,6 +1,6 @@
 # GemsForge UI design brief
 
-> **Pending.** This brief is not written yet; fill it with the `design-brief` skill under its own story. Until then §7 has no never-list: verify-ui reports it as "not verified: brief not written", never as "all pass".
+> **Pending.** This brief is not written yet; fill it with the `design-brief` skill under #29. Until then §7 has no never-list: verify-ui reports it as "not verified: brief not written", never as "all pass".
 
 Read this whole file before designing any GemsForge UI screen. It overrides default layout habits.
 
@@ -31,7 +31,7 @@ The one or two things people should remember. How each one appears on every main
 Which theme this project uses: GemsForge brand, a product theme (for example Prism Garden, Gem Life), or a client identity. Product themes map the semantic tokens and never redefine the GemsForge brand layer.
 
 ## 5. Tokens
-Colour, type, shape and space, motion. Reference token names from `@gemsforge/tokens` (`design/tokens.css`); list only this project's theme values here.
+Colour, type, shape and space, motion. Reference token names from `@gemsforge/tokens` (`packages/tokens/dist/tokens.css`); list only this project's theme values here.
 
 ## 6. Layout principles
 
