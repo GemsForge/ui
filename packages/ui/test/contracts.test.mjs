@@ -38,7 +38,7 @@ function runCheck(dirs) {
 
 test('the shipped contracts are valid: the seeds (Button, TextField) and the v0 components', () => {
   const loaded = loadContracts(contractsDir);
-  assert.deepEqual([...loaded.keys()], ['BannerHeader', 'Button', 'Card', 'Dialog', 'GlowCard', 'Icon', 'PrismMark', 'Tag', 'TextField']);
+  assert.deepEqual([...loaded.keys()], ['BannerHeader', 'Button', 'Card', 'Dialog', 'GlowCard', 'Icon', 'PrismMark', 'Tag', 'TagGroup', 'TextField']);
   assert.deepEqual(checkContracts({ contractsDir, tokens }), []);
 });
 

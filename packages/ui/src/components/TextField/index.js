@@ -1,7 +1,10 @@
-// TextField (GemsForge/ui#7). Contract: contracts/TextField.contract.json. Seeded from the tax client
-// admin TextField and Field (label tied to the control, hint tied with aria-describedby, onChange(value));
-// styled by @gemsforge/tokens .gf-field, .gf-label, .gf-input, .gf-hint, .gf-error.
-import { createElement as h, forwardRef, useId } from 'react';
+// TextField (GemsForge/ui#7). Contract: contracts/TextField.contract.json. Built on React Aria Components:
+// RAC TextField ties the Label, the Input or TextArea, the hint (Text slot="description") and the error
+// (FieldError) together with ids, aria-describedby and aria-invalid. The API is seeded from the tax client
+// admin TextField and Field (onChange(value)); styled by @gemsforge/tokens .gf-field, .gf-label, .gf-input,
+// .gf-hint, .gf-error.
+import { createElement as h, forwardRef } from 'react';
+import { FieldError, Input, Label, Text, TextArea, TextField as RACTextField } from 'react-aria-components';
 import { cx } from '../../internal/cx.js';
 
 const KINDS = {
@@ -29,44 +32,39 @@ export const TextField = forwardRef(function TextField(
     disabled = false,
     readOnly = false,
     placeholder,
-    id: fixedId,
+    id,
     className,
     ...rest
   },
   ref,
 ) {
-  const autoId = useId();
-  const id = fixedId ?? autoId;
-  const hintId = hint ? `${id}-hint` : undefined;
-  const errorId = error ? `${id}-error` : undefined;
-  const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
-  const control = h(multiline ? 'textarea' : 'input', {
-    ...(multiline ? {} : KINDS[kind] ?? KINDS.text),
-    ...rest,
-    ref,
-    id,
-    className: cx('gf-input', width !== 'long' && `gf-input--${width}`),
-    value,
-    defaultValue,
-    placeholder,
-    required: required || undefined,
-    disabled: disabled || undefined,
-    readOnly: readOnly || undefined,
-    'aria-invalid': error ? 'true' : undefined,
-    'aria-describedby': describedBy,
-    onChange: onChange ? (event) => onChange(event.target.value) : undefined,
-  });
+  const controlClass = cx('gf-input', width !== 'long' && `gf-input--${width}`);
+  // Extra props (name, maxLength, autoComplete, …) go on the control, as on a native input.
+  const control = multiline
+    ? h(TextArea, { ...rest, ref, className: controlClass, placeholder })
+    : h(Input, { ...(KINDS[kind] ?? KINDS.text), ...rest, ref, className: controlClass, placeholder });
   return h(
-    'div',
-    { className: cx('gf-field', className) },
+    RACTextField,
+    {
+      id,
+      className: cx('gf-field', className),
+      value,
+      defaultValue,
+      onChange,
+      isRequired: required,
+      isDisabled: disabled,
+      isReadOnly: readOnly,
+      isInvalid: Boolean(error),
+    },
     h(
-      'label',
-      { className: cx('gf-label', !showLabel && 'gf-visually-hidden'), htmlFor: id },
+      Label,
+      { className: cx('gf-label', !showLabel && 'gf-visually-hidden') },
       label,
       required && h('span', { className: 'gf-required', 'aria-hidden': 'true' }, '*'),
     ),
-    hint && h('p', { className: 'gf-hint', id: hintId }, hint),
+    hint && h(Text, { slot: 'description', elementType: 'p', className: 'gf-hint' }, hint),
     control,
-    error && h('p', { className: 'gf-error', id: errorId, role: 'alert' }, error),
+    // RAC ties the error to the control (aria-describedby); role="alert" announces it when it appears.
+    error && h(FieldError, { elementType: 'p', className: 'gf-error' }, h('span', { role: 'alert' }, error)),
   );
 });

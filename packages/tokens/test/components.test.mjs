@@ -84,3 +84,21 @@ test('removable tag hit areas are 44px each way and do not overlap inside .gf-ta
   assert.match(disabled, /cursor: not-allowed/);
   assert.match(css, /\.gf-tag--removable:hover:not\(:disabled\)/);
 });
+
+test('a TagGroup tag gives its remove button (or the tag, when selectable) the same 44px hit area', () => {
+  const block = (sel) => css.slice(css.indexOf(sel), css.indexOf('}', css.indexOf(sel)));
+  const tag = block('.gf-tag-group .gf-tag {');
+  assert.match(tag, /min-width: 24px/);
+  assert.match(tag, /min-height: 24px/);
+  assert.match(block('.gf-tag {'), /position: relative/, 'the hit area is placed on the tag');
+  for (const sel of ['.gf-tag__remove::after {', '.gf-tag--selectable::before {']) {
+    const area = block(sel);
+    assert.match(area, /position: absolute/, sel);
+    assert.match(area, /width: max\(100%, var\(--target-min\)\)/, sel);
+    assert.match(area, /min-height: var\(--target-min\)/, sel);
+    assert.match(area, /translate\(-50%, -50%\)/, sel);
+  }
+  // In a selectable tag the remove area is centred on the × button itself, 44px each way.
+  assert.match(block('.gf-tag--selectable .gf-tag__remove {'), /position: relative/);
+  assert.match(block('.gf-tag--selectable .gf-tag__remove::after {'), /width: var\(--target-min\)/);
+});
