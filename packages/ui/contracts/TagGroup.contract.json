@@ -15,7 +15,8 @@
       { "attribute": "aria-selected", "when": "selectionMode is single or multiple; on each tag" },
       { "attribute": "aria-disabled", "when": "the tag's id is in disabledKeys" },
       { "attribute": "aria-label", "when": "on each tag (its textValue) and each remove button (removeLabel)" }
-    ]
+    ],
+    "checklist": ["contrast", "keyboard", "focus-visible", "target-size", "names"]
   },
   "variants": { "options": ["soft"], "default": "soft" },
   "tones": { "options": ["neutral", "accent", "ok", "warn", "danger", "info"], "default": "neutral" },

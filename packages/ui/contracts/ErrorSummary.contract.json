@@ -9,7 +9,8 @@
   "accessibility": {
     "role": "The container takes focus (tabindex=-1); its content is a role=alert region so it is also announced.",
     "name": "The title heading, tied with aria-labelledby.",
-    "aria": [{ "attribute": "aria-labelledby", "when": "always; points at the title" }]
+    "aria": [{ "attribute": "aria-labelledby", "when": "always; points at the title" }],
+    "checklist": ["contrast", "keyboard", "focus-visible", "errors", "target-size", "names"]
   },
   "variants": { "options": ["default"], "default": "default" },
   "tones": { "options": ["danger"], "default": "danger" },

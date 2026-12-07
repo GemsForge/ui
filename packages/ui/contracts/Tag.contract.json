@@ -6,7 +6,7 @@
     "avoid": "Removable filters or selectable categories (use TagGroup), actions (use a button), or the only signal of something that needs attention (say it in text too)."
   },
   "element": { "default": "span" },
-  "accessibility": { "role": "none (text)", "name": "The tag's text, read as part of the surrounding content." },
+  "accessibility": { "role": "none (text)", "name": "The tag's text, read as part of the surrounding content.", "checklist": ["contrast", "keyboard", "names"] },
   "variants": { "options": ["soft"], "default": "soft" },
   "tones": { "options": ["neutral", "accent", "ok", "warn", "danger", "info"], "default": "neutral" },
   "props": [

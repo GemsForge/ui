@@ -32,20 +32,23 @@
       "types": "./dist/contracts/index.d.ts",
       "default": "./dist/contracts/index.js"
     },
-    "./contracts/*.json": "./contracts/*.json"
+    "./contracts/*.json": "./contracts/*.json",
+    "./accessibility/checklist.json": "./accessibility/checklist.json"
   },
   "files": [
     "dist",
     "src",
     "docs",
-    "contracts"
+    "contracts",
+    "accessibility"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "check": "npm run build && node scripts/check-contracts.mjs",
     "prepack": "npm run build",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "smoke": "node scripts/smoke.mjs"
   },
   "engines": {
     "node": ">=20"

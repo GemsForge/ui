@@ -17,7 +17,8 @@
     "name": "The title heading, tied with aria-labelledby.",
     "aria": [
       { "attribute": "aria-labelledby", "when": "title is set; points at the title heading" }
-    ]
+    ],
+    "checklist": ["contrast", "keyboard", "names", "reflow"]
   },
   "variants": { "options": ["raised", "quiet", "featured"], "default": "raised" },
   "tones": { "options": ["neutral"], "default": "neutral" },

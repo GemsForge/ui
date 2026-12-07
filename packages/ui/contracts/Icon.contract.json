@@ -12,7 +12,8 @@
     "aria": [
       { "attribute": "aria-hidden", "when": "label is not set" },
       { "attribute": "aria-label", "when": "label is set; role=img is set with it" }
-    ]
+    ],
+    "checklist": ["contrast", "keyboard", "names"]
   },
   "variants": { "options": ["inline"], "default": "inline" },
   "tones": { "options": ["inherit"], "default": "inherit" },

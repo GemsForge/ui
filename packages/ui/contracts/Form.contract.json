@@ -9,7 +9,8 @@
   "accessibility": {
     "role": "form when it has an accessible name; search when role=search",
     "name": "aria-label or aria-labelledby from the caller, when the page has more than one form.",
-    "aria": [{ "attribute": "aria-busy", "when": "while an async submit runs" }]
+    "aria": [{ "attribute": "aria-busy", "when": "while an async submit runs" }],
+    "checklist": ["keyboard", "labels", "errors", "names"]
   },
   "variants": { "options": ["default"], "default": "default" },
   "tones": { "options": ["neutral"], "default": "neutral" },

@@ -9,7 +9,8 @@
   "accessibility": {
     "role": "none for the frame; it renders the banner, navigation and main landmarks",
     "name": "The navigation is named by navLabel (\"Main\"); the header and main need no name.",
-    "aria": [{ "attribute": "aria-current", "when": "on the link of the current page (\"page\")" }]
+    "aria": [{ "attribute": "aria-current", "when": "on the link of the current page (\"page\")" }],
+    "checklist": ["contrast", "keyboard", "focus-visible", "target-size", "names", "reflow"]
   },
   "variants": { "options": ["default"], "default": "default" },
   "tones": { "options": ["neutral"], "default": "neutral" },

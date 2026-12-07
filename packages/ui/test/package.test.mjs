@@ -23,7 +23,7 @@ test('every export points at built JavaScript with typings next to it (GemsForge
     assert.ok(existsSync(here(`../${target.default}`)), `${target.default} is built`);
     assert.ok(existsSync(here(`../${target.types}`)), `${target.types} is built`);
   }
-  assert.deepEqual(pkg.files.sort(), ['contracts', 'dist', 'docs', 'src'], 'src ships so source maps resolve');
+  assert.deepEqual(pkg.files.sort(), ['accessibility', 'contracts', 'dist', 'docs', 'src'], 'src ships so source maps resolve');
   assert.equal(pkg.scripts.prepack, 'npm run build', 'a packed tarball is always freshly built');
 });
 

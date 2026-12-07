@@ -14,7 +14,8 @@
       { "attribute": "aria-describedby", "when": "description is set; points at it" },
       { "attribute": "aria-hidden", "when": "set by React Aria on the rest of the page while the dialog is open" },
       { "attribute": "aria-label", "when": "on the close button: closeLabel" }
-    ]
+    ],
+    "checklist": ["contrast", "keyboard", "focus-visible", "reduced-motion", "names", "reflow"]
   },
   "variants": { "options": ["default"], "default": "default" },
   "tones": { "options": ["neutral", "danger"], "default": "neutral" },

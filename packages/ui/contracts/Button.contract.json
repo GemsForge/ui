@@ -18,7 +18,8 @@
       { "attribute": "aria-disabled", "when": "loading is true (React Aria's pending state: the button keeps its label, stays focusable and announces the change), disabled with focusableWhenDisabled, or aria-disabled passed directly; presses are ignored. A disabled or loading link always uses it. Otherwise disabled uses the native disabled attribute" },
       { "attribute": "aria-pressed", "when": "pressed is set, for a toggle button" },
       { "attribute": "aria-label", "when": "label is set, for an icon-only button" }
-    ]
+    ],
+    "checklist": ["contrast", "keyboard", "focus-visible", "target-size", "reduced-motion", "names"]
   },
   "variants": { "options": ["solid", "outline", "ghost"], "default": "solid" },
   "tones": { "options": ["primary", "neutral", "danger"], "default": "primary" },

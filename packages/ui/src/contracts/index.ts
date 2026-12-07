@@ -28,7 +28,7 @@ export interface Contract {
   extends?: string;
   purpose: { use: string; avoid: string };
   element?: { default: string; when?: { condition: string; element: string }[] };
-  accessibility?: { role: string; name: string; aria?: { attribute: string; when: string }[] };
+  accessibility?: { role: string; name: string; aria?: { attribute: string; when: string }[]; checklist: string[] };
   variants?: { options: string[]; default: string };
   tones?: { options: string[]; default: string };
   sizes?: { options: { name: string; height: number; target: number }[]; default: string };
@@ -56,6 +56,43 @@ const typeOf = (v: unknown): string => (Array.isArray(v) ? 'array' : v === null 
 const field = (v: unknown, key: string): unknown => (isObject(v) ? v[key] : undefined);
 /** `v` when it is a list, otherwise an empty list. */
 const listOr = (v: unknown): unknown[] => (isList(v) ? v : []);
+
+/** One item of the accessibility checklist (GemsForge/ui#11). */
+export interface ChecklistItem {
+  id: string;
+  title: string;
+  wcag: string[];
+  rule: string;
+  check: 'automated' | 'manual';
+  how: string;
+}
+
+/** The accessibility checklist shipped with this package (accessibility/checklist.json). */
+export function checklist(): ChecklistItem[] {
+  const require = createRequire(import.meta.url);
+  return (require('../../accessibility/checklist.json') as { items: ChecklistItem[] }).items;
+}
+
+/**
+ * accessibility.checklist links the checklist items a component satisfies (GemsForge/ui#11). Every base
+ * contract links at least one, only known ids, and the ones its own fields imply: a size set means
+ * target-size, a motion effect means reduced-motion, keyboard keys mean keyboard.
+ */
+function checkChecklist(errors: string[], c: JsonObject, list: unknown, ids: Set<string>): void {
+  if (!isList(list) || list.length === 0) {
+    errors.push(`accessibility.checklist must list the checklist items it satisfies (${[...ids].join(', ')})`);
+    return;
+  }
+  for (const id of list) if (typeof id !== 'string' || !ids.has(id)) errors.push(`accessibility.checklist: "${String(id)}" is not a checklist item`);
+  if (new Set(list).size !== list.length) errors.push('accessibility.checklist has a repeated item');
+  const motion = c.motion;
+  const implied: [boolean, string, string][] = [
+    [c.sizes !== undefined, 'target-size', 'it has sizes'],
+    [isObject(motion) && text(motion.effect) && motion.effect !== 'none', 'reduced-motion', 'it has motion'],
+    [isList(c.keyboard) && c.keyboard.length > 0, 'keyboard', 'it lists keys'],
+  ];
+  for (const [applies, id, why] of implied) if (applies && !list.includes(id)) errors.push(`accessibility.checklist must include "${id}": ${why}`);
+}
 
 /** Reads the custom property names (without "--") that @gemsforge/tokens defines. */
 export function tokenNames(): Set<string> {
@@ -181,7 +218,7 @@ function checkShared(errors: string[], c: JsonObject, names: Set<string> | null)
   if (c.sources !== undefined) checkStrings(errors, 'sources', c.sources);
 }
 
-function checkBase(errors: string[], c: JsonObject): void {
+function checkBase(errors: string[], c: JsonObject, checklistIds: Set<string>): void {
   checkFields(errors, c, BASE_FIELDS);
   const element = c.element;
   if (!isObject(element) || !text(element.default)) errors.push('element.default must name the HTML element');
@@ -202,6 +239,7 @@ function checkBase(errors: string[], c: JsonObject): void {
       }
     });
   }
+  if (isObject(a)) checkChecklist(errors, c, a.checklist, checklistIds);
   checkOptionSet(errors, 'variants', c.variants);
   checkOptionSet(errors, 'tones', c.tones);
   // Optional: a container (Card, Dialog) has no touch target of its own; its controls carry their own.
@@ -269,12 +307,15 @@ function checked(v: unknown): Contract {
  * contracts, for gemsforge variants; `tokens` is the set of token names (from tokenNames()), or null
  * to skip the token check. Returns a list of readable errors; empty means valid.
  */
-export function validateContract(contract: unknown, { bases = new Map(), tokens = null }: { bases?: ReadonlyMap<string, unknown>; tokens?: Set<string> | null } = {}): string[] {
+export function validateContract(
+  contract: unknown,
+  { bases = new Map(), tokens = null, checklistIds = new Set(checklist().map((i) => i.id)) }: { bases?: ReadonlyMap<string, unknown>; tokens?: Set<string> | null; checklistIds?: Set<string> } = {},
+): string[] {
   const errors: string[] = [];
   if (!isObject(contract)) return ['a contract must be a JSON object'];
   checkShared(errors, contract, tokens);
   if (contract.layer === 'gemsforge') checkVariant(errors, contract, text(contract.extends) ? bases.get(contract.extends) : undefined);
-  else if (contract.layer === 'base') checkBase(errors, contract);
+  else if (contract.layer === 'base') checkBase(errors, contract, checklistIds);
   return errors;
 }
 
