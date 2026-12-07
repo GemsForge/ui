@@ -19,7 +19,8 @@
     "./tokens.dtcg.json": "./dist/tokens.dtcg.json",
     "./themes/*.css": "./dist/themes/*.css",
     "./components.css": "./components/components.css",
-    "./color": "./scripts/color.mjs"
+    "./color": "./scripts/color.mjs",
+    "./brand/*": "./dist/brand/*"
   },
   "files": ["dist", "components", "docs", "scripts/color.mjs", "CHANGELOG.md"],
   "scripts": {
