@@ -84,7 +84,7 @@ test('options, sizes and states are checked', () => {
     [(c) => (c.sizes.options[0].target = 32), /at least 44px/],
     [(c) => (c.states = c.states.filter((s) => s !== 'focus-visible')), /must include "focus-visible"/],
     [(c) => c.props.push({ name: 'children', type: 'string', description: 'again' }), /lists "children" twice/],
-    [(c) => (c.props[0].default = 'Save'), /is required, so it cannot have a default/],
+    [(c) => Object.assign(c.props[0], { required: true, default: 'Save' }), /is required, so it cannot have a default/],
     [(c) => (c.colour = 'green'), /unknown field "colour"/],
     [(c) => (c.name = 'button'), /PascalCase/],
     [(c) => (c.layer = 'brand'), /layer must be one of base, gemsforge/],
