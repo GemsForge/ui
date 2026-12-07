@@ -4,6 +4,8 @@
 //   dist/themes/<name>.css   one theme as the page default (client sites ship only theirs)
 //   dist/tokens.json         resolved values for tools
 //   dist/tokens.dtcg.json    the same tokens in the W3C Design Tokens (DTCG) format, with brand and palette aliases
+//   dist/mui/material.json   MUI Material ThemeOptions per theme and mode (scripts/adapters/mui.mjs)
+//   dist/mui/joy.json        MUI Joy extendTheme input per theme (scripts/adapters/mui.mjs)
 //   docs/contrast.md         the contrast report
 //   dist/brand/              brand exports for design and video tools, and the brand sheet (scripts/brand.mjs, #13)
 // Sources: brand.json (layer 1, the brand kit), palettes.json, scales.json, contract.json (semantic colours),
@@ -16,6 +18,7 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync } from 
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { contrast, parseHex } from './color.mjs';
+import { muiOutputs } from './adapters/mui.mjs';
 import { brandFiles } from './brand.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -258,6 +261,7 @@ export function outputs(tokens) {
   const json = { brand: strip(tokens.brand), palettes: strip(tokens.palettes), slots: strip(tokens.slots), scales: strip(tokens.scales), themes: {} };
   for (const t of themes) json.themes[t.name] = { label: t.label, kind: t.kind, default: !!t.default, ...(t.fonts ? { fonts: t.fonts } : {}), modes: t.modes };
   files['dist/tokens.json'] = JSON.stringify(json, null, 2) + '\n';
+  Object.assign(files, muiOutputs(json));
   files['dist/tokens.dtcg.json'] = JSON.stringify(dtcg(tokens), null, 2) + '\n';
   files['docs/contrast.md'] = contrastMd(tokens);
   Object.assign(files, brandFiles(json, files['dist/tokens.css']));
