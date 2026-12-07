@@ -67,5 +67,6 @@ Local facts for GemsForge/ui. Where they differ from the shared block above, the
 - Versions and changelogs: add a changeset (`npm run changeset`) in every PR that changes a published package.
 - Environments and release (story branch → `staging` → release PR → `master`): no deployed environment. Publishing is manual: Actions → *Release packages*, run from `master` only (the job refuses other branches), publishes unpublished versions to GitHub Packages (`https://npm.pkg.github.com`, restricted). Rollback: consumers pin the previous version.
 - Architecture docs: `README.md`, `packages/tokens/docs/`, and the milestone plan in GemsForge/dev-wiki-api `docs/roadmap/GemsForge-UI-Library-Milestone.md`.
+- Component contracts: `packages/ui/contracts/<Name>.contract.json` (format in `packages/ui/contracts/README.md`). Write or update the contract before building a component; read it before using one. `npm run check` fails for a component without a valid contract.
 - Tokens: generated into `packages/tokens/dist/` (`tokens.css`, `tokens.json`). This repository has no `design/tokens.css`; don't create one.
 - Design brief: `design/DESIGN-BRIEF.md` (skeleton; not written yet). Until it is, verify-ui reports the never-list as "not verified: brief not written".

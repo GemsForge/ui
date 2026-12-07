@@ -2,11 +2,13 @@
 
 Shared GemsForge web components. Every style comes from [`@gemsforge/tokens`](../tokens/README.md); components never hold their own colours.
 
-**Status: placeholder.** The package exists so the workspace, tests and release flow are in place. It is `private` and will not publish until it holds its first components.
+**Status: contracts only.** The package holds the [component contract format](contracts/README.md) and the first contracts (Button, TextField). It is `private` and will not publish until it holds its first components.
+
+Every component in `src/components/<Name>/` needs a valid `contracts/<Name>.contract.json`; `npm run check` fails otherwise.
 
 | Story | What lands here |
 |---|---|
-| [#2](https://github.com/GemsForge/ui/issues/2) | The component contract format |
+| [#2](https://github.com/GemsForge/ui/issues/2) | The component contract format, with Button and TextField contracts (done) |
 | [#7](https://github.com/GemsForge/ui/issues/7) | Base components, extracted from the tax client admin set and restyled from tokens |
 | [#9](https://github.com/GemsForge/ui/issues/9), [#10](https://github.com/GemsForge/ui/issues/10) | Form kit, layout templates |
 

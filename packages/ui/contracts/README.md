@@ -1,0 +1,72 @@
+# Component contracts
+
+Every component in `@gemsforge/ui` is described by a contract before it is built. Agents, the catalog and tests read the same file, so they agree on what a component is. One JSON file per component: `<Name>.contract.json`, named after the component.
+
+`npm run check` validates every contract and fails when a folder in `src/components/` has no valid contract of the same name. CI runs it through `npm run verify`.
+
+## Base contract
+
+A **base** contract (`"layer": "base"`) describes a plain component any app could use. Every field is required unless marked optional.
+
+| Field | What it decides | Form |
+|---|---|---|
+| `name` | Component name | PascalCase, same as the file name |
+| `layer` | Base or GemsForge variant | `"base"` |
+| `purpose` | When to use it, and when not to | `{ "use", "avoid" }`; `avoid` says what to use instead |
+| `element` | HTML element, and when it changes | `{ "default": "button", "when": [{ "condition", "element" }] }` (`when` optional) |
+| `accessibility` | Role, accessible name and ARIA | `{ "role", "name", "aria": [{ "attribute": "aria-…", "when" }] }` (`aria` optional) |
+| `variants` | Visual styles | `{ "options": ["solid", …], "default" }` |
+| `tones` | Meaning | `{ "options": ["primary", …], "default" }` |
+| `sizes` | Height and touch target in px | `{ "options": [{ "name", "height", "target" }], "default" }`; `target` is at least 44 |
+| `props` | API, types, defaults | `[{ "name", "type", "description", "default"?, "required"? }]`; a required prop has no default |
+| `states` | Every state that must be styled | Must include `default`, `focus-visible` and `disabled` |
+| `slots` | Parts that can be replaced | `[{ "name", "description", "required"? }]` |
+| `tokens` | Tokens it reads | `@gemsforge/tokens` names without `--` (`"r-ctl"`), or a family (`"space-*"`); unknown names fail |
+| `keyboard` | Expected keys | `[{ "keys": ["Enter", "Space"], "action" }]` |
+| `motion` | Animation and its reduced-motion fallback | `{ "effect", "reducedMotion" }`; `"none"` is a valid value |
+| `do`, `dont` | Usage rules | Lists of sentences |
+| `sources` | Optional: where the decisions came from | List of references |
+
+Unknown fields fail, so a typo can't silently drop a rule.
+
+## GemsForge variant
+
+A **gemsforge** contract (`"layer": "gemsforge"`) extends one base contract and inherits everything from it. It may only:
+
+- **narrow** `variants`, `tones` and `sizes` to a subset of the base options (`"narrow": { "variants": ["solid"] }`). If the base default is excluded, the default moves to the first allowed option.
+- **add** `props`, `slots`, `states`, `tokens`, `keyboard`, `do` and `dont`. A prop or slot the base already defines can't be redefined.
+- **replace** `motion` (for example, an effect that stops under reduced motion).
+
+It needs `name`, `layer`, `extends` and its own `purpose`. It can't change the element or accessibility, and it can't extend another variant.
+
+```json
+{
+  "name": "ShimmerButton",
+  "layer": "gemsforge",
+  "extends": "Button",
+  "purpose": { "use": "The one call to action on a marketing page.", "avoid": "Forms and views with several main actions: use Button." },
+  "narrow": { "variants": ["solid"], "tones": ["primary"] },
+  "props": [{ "name": "effect", "type": "'shimmer'", "default": "shimmer", "description": "The moving highlight." }],
+  "motion": { "effect": "A highlight sweeps across the button.", "reducedMotion": "none: the shimmer stops." }
+}
+```
+
+## Using contracts in code
+
+```js
+import { checkContracts, loadContracts, resolveContract, validateContract, tokenNames } from '@gemsforge/ui/contracts';
+import button from '@gemsforge/ui/contracts/Button.contract.json' with { type: 'json' };
+```
+
+- `validateContract(contract, { bases, tokens })` returns a list of readable errors (empty when valid).
+- `resolveContract(variant, bases)` returns the full contract a variant follows, with inherited, narrowed and added fields.
+- `loadContracts(dir)` and `checkContracts({ contractsDir, componentsDir })` power `npm run check`.
+
+## Contracts in this package
+
+| Contract | Layer | Seeded from |
+|---|---|---|
+| [`Button`](Button.contract.json) | base | GemsForgeAPI `GemButton` and `COMPONENT_API.md`; `.gf-btn` in `@gemsforge/tokens` |
+| [`TextField`](TextField.contract.json) | base | GemsForgeAPI `GemField` / `GemTextField`; `.gf-field` and `.gf-input` in `@gemsforge/tokens` |
+
+Variant, tone and size options in these contracts are **proposed** defaults for #7, not owner decisions. Change them here, before the component is built.
