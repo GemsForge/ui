@@ -1,0 +1,25 @@
+{
+  "name": "@gemsforge/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "GemsForge shared web components, built from @gemsforge/tokens. Components arrive in GemsForge/ui#7.",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/GemsForge/ui.git",
+    "directory": "packages/ui"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": ["src"],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": { "node": ">=20" }
+}

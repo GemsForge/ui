@@ -1,0 +1,30 @@
+{
+  "name": "@gemsforge/tokens",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "GemsForge design tokens, themes and framework-free components.",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/GemsForge/ui.git",
+    "directory": "packages/tokens"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
+  "exports": {
+    "./tokens.css": "./dist/tokens.css",
+    "./tokens.json": "./dist/tokens.json",
+    "./themes/*.css": "./dist/themes/*.css",
+    "./components.css": "./components/components.css"
+  },
+  "files": ["dist", "components", "docs", "CHANGELOG.md"],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs --check",
+    "test": "node --test test/*.test.mjs",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "engines": { "node": ">=20" }
+}

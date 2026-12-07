@@ -2,7 +2,7 @@
 
 ## Install
 
-Copy the file the product needs into the product's `design/tokens.css` (the contract location in every AGENTS.md), and `components/components.css` if it uses the components:
+Install `@gemsforge/tokens` from GitHub Packages (setup in the [root README](../../../README.md#install)) and import the file below, or copy the file the product needs into the product's `design/tokens.css` (the contract location in every AGENTS.md), and `components/components.css` if it uses the components:
 
 | Product | File |
 |---|---|
