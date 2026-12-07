@@ -15,6 +15,7 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync } from 
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { contrast, parseHex } from './color.mjs';
+import { muiOutputs } from './adapters/mui.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => JSON.parse(readFileSync(join(root, p), 'utf8'));
@@ -256,6 +257,7 @@ export function outputs(tokens) {
   const json = { brand: strip(tokens.brand), palettes: strip(tokens.palettes), slots: strip(tokens.slots), scales: strip(tokens.scales), themes: {} };
   for (const t of themes) json.themes[t.name] = { label: t.label, kind: t.kind, default: !!t.default, ...(t.fonts ? { fonts: t.fonts } : {}), modes: t.modes };
   files['dist/tokens.json'] = JSON.stringify(json, null, 2) + '\n';
+  Object.assign(files, muiOutputs(json));
   files['dist/tokens.dtcg.json'] = JSON.stringify(dtcg(tokens), null, 2) + '\n';
   files['docs/contrast.md'] = contrastMd(tokens);
   return files;

@@ -1,0 +1,726 @@
+{
+  "gemsforge": {
+    "colorSchemes": {
+      "light": {
+        "palette": {
+          "primary": {
+            "solidBg": "#365e3c",
+            "solidHoverBg": "#2a4a2f",
+            "solidActiveBg": "#2a4a2f",
+            "solidColor": "#ffffff",
+            "plainColor": "#365e3c",
+            "plainHoverBg": "#e6eee6",
+            "outlinedColor": "#365e3c",
+            "outlinedBorder": "#c5d6c6",
+            "outlinedHoverBg": "#e6eee6",
+            "softColor": "#365e3c",
+            "softBg": "#e6eee6",
+            "softHoverBg": "#c5d6c6"
+          },
+          "neutral": {
+            "solidBg": "#1f2a22",
+            "solidHoverBg": "#5f6b66",
+            "solidActiveBg": "#5f6b66",
+            "solidColor": "#f4f4f2",
+            "plainColor": "#1f2a22",
+            "plainHoverBg": "#eceeea",
+            "outlinedColor": "#1f2a22",
+            "outlinedBorder": "#cdd3cc",
+            "outlinedHoverBg": "#eceeea",
+            "softColor": "#1f2a22",
+            "softBg": "#eceeea",
+            "softHoverBg": "#cdd3cc"
+          },
+          "danger": {
+            "solidBg": "#9b2c1a",
+            "solidHoverBg": "#9b2c1a",
+            "solidActiveBg": "#9b2c1a",
+            "solidColor": "#ffffff",
+            "plainColor": "#9b2c1a",
+            "plainHoverBg": "#fbe9e5",
+            "outlinedColor": "#9b2c1a",
+            "outlinedBorder": "#fbe9e5",
+            "outlinedHoverBg": "#fbe9e5",
+            "softColor": "#9b2c1a",
+            "softBg": "#fbe9e5",
+            "softHoverBg": "#fbe9e5"
+          },
+          "success": {
+            "solidBg": "#2f6b2f",
+            "solidHoverBg": "#2f6b2f",
+            "solidActiveBg": "#2f6b2f",
+            "solidColor": "#ffffff",
+            "plainColor": "#2f6b2f",
+            "plainHoverBg": "#e6f1e7",
+            "outlinedColor": "#2f6b2f",
+            "outlinedBorder": "#e6f1e7",
+            "outlinedHoverBg": "#e6f1e7",
+            "softColor": "#2f6b2f",
+            "softBg": "#e6f1e7",
+            "softHoverBg": "#e6f1e7"
+          },
+          "warning": {
+            "solidBg": "#7a5000",
+            "solidHoverBg": "#7a5000",
+            "solidActiveBg": "#7a5000",
+            "solidColor": "#ffffff",
+            "plainColor": "#7a5000",
+            "plainHoverBg": "#fbf0d9",
+            "outlinedColor": "#7a5000",
+            "outlinedBorder": "#fbf0d9",
+            "outlinedHoverBg": "#fbf0d9",
+            "softColor": "#7a5000",
+            "softBg": "#fbf0d9",
+            "softHoverBg": "#fbf0d9"
+          },
+          "text": {
+            "primary": "#1f2a22",
+            "secondary": "#5f6b66",
+            "tertiary": "#5f6b66"
+          },
+          "background": {
+            "body": "#f4f4f2",
+            "surface": "#ffffff",
+            "level1": "#eceeea",
+            "popup": "#ffffff"
+          },
+          "divider": "#e1e4df",
+          "focusVisible": "#365e3c"
+        }
+      },
+      "dark": {
+        "palette": {
+          "primary": {
+            "solidBg": "#8fc49a",
+            "solidHoverBg": "#a8d4b1",
+            "solidActiveBg": "#a8d4b1",
+            "solidColor": "#0f1a12",
+            "plainColor": "#9fcfa9",
+            "plainHoverBg": "#1f3325",
+            "outlinedColor": "#9fcfa9",
+            "outlinedBorder": "#2f4a36",
+            "outlinedHoverBg": "#1f3325",
+            "softColor": "#9fcfa9",
+            "softBg": "#1f3325",
+            "softHoverBg": "#2f4a36"
+          },
+          "neutral": {
+            "solidBg": "#e6ece7",
+            "solidHoverBg": "#a7b4ab",
+            "solidActiveBg": "#a7b4ab",
+            "solidColor": "#111713",
+            "plainColor": "#e6ece7",
+            "plainHoverBg": "#1e2822",
+            "outlinedColor": "#e6ece7",
+            "outlinedBorder": "#3a473f",
+            "outlinedHoverBg": "#1e2822",
+            "softColor": "#e6ece7",
+            "softBg": "#1e2822",
+            "softHoverBg": "#3a473f"
+          },
+          "danger": {
+            "solidBg": "#f0a597",
+            "solidHoverBg": "#f0a597",
+            "solidActiveBg": "#f0a597",
+            "solidColor": "#111713",
+            "plainColor": "#f0a597",
+            "plainHoverBg": "#3a1a14",
+            "outlinedColor": "#f0a597",
+            "outlinedBorder": "#3a1a14",
+            "outlinedHoverBg": "#3a1a14",
+            "softColor": "#f0a597",
+            "softBg": "#3a1a14",
+            "softHoverBg": "#3a1a14"
+          },
+          "success": {
+            "solidBg": "#9fd19f",
+            "solidHoverBg": "#9fd19f",
+            "solidActiveBg": "#9fd19f",
+            "solidColor": "#111713",
+            "plainColor": "#9fd19f",
+            "plainHoverBg": "#16301a",
+            "outlinedColor": "#9fd19f",
+            "outlinedBorder": "#16301a",
+            "outlinedHoverBg": "#16301a",
+            "softColor": "#9fd19f",
+            "softBg": "#16301a",
+            "softHoverBg": "#16301a"
+          },
+          "warning": {
+            "solidBg": "#f0c46a",
+            "solidHoverBg": "#f0c46a",
+            "solidActiveBg": "#f0c46a",
+            "solidColor": "#111713",
+            "plainColor": "#f0c46a",
+            "plainHoverBg": "#33270e",
+            "outlinedColor": "#f0c46a",
+            "outlinedBorder": "#33270e",
+            "outlinedHoverBg": "#33270e",
+            "softColor": "#f0c46a",
+            "softBg": "#33270e",
+            "softHoverBg": "#33270e"
+          },
+          "text": {
+            "primary": "#e6ece7",
+            "secondary": "#a7b4ab",
+            "tertiary": "#a7b4ab"
+          },
+          "background": {
+            "body": "#111713",
+            "surface": "#18201b",
+            "level1": "#1e2822",
+            "popup": "#18201b"
+          },
+          "divider": "#2a352e",
+          "focusVisible": "#a8d4b1"
+        }
+      }
+    },
+    "fontFamily": {
+      "body": "'Avenir Next', Avenir, Figtree, 'Segoe UI', system-ui, sans-serif",
+      "display": "Georgia, 'Times New Roman', serif",
+      "code": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    },
+    "fontWeight": {
+      "md": 400,
+      "lg": 600,
+      "xl": 700
+    },
+    "radius": {
+      "sm": "10px",
+      "md": "10px",
+      "lg": "16px",
+      "xl": "22px"
+    },
+    "focus": {
+      "thickness": "3px"
+    }
+  },
+  "espresso": {
+    "colorSchemes": {
+      "light": {
+        "palette": {
+          "primary": {
+            "solidBg": "#c99a3e",
+            "solidHoverBg": "#e0b862",
+            "solidActiveBg": "#e0b862",
+            "solidColor": "#16110d",
+            "plainColor": "#8a6420",
+            "plainHoverBg": "#f8eedb",
+            "outlinedColor": "#8a6420",
+            "outlinedBorder": "#ecd9b0",
+            "outlinedHoverBg": "#f8eedb",
+            "softColor": "#8a6420",
+            "softBg": "#f8eedb",
+            "softHoverBg": "#ecd9b0"
+          },
+          "neutral": {
+            "solidBg": "#16110d",
+            "solidHoverBg": "#5c4f44",
+            "solidActiveBg": "#5c4f44",
+            "solidColor": "#f8f3ea",
+            "plainColor": "#16110d",
+            "plainHoverBg": "#fbf7f0",
+            "outlinedColor": "#16110d",
+            "outlinedBorder": "#d9ccb3",
+            "outlinedHoverBg": "#fbf7f0",
+            "softColor": "#16110d",
+            "softBg": "#fbf7f0",
+            "softHoverBg": "#d9ccb3"
+          },
+          "danger": {
+            "solidBg": "#9b2c1a",
+            "solidHoverBg": "#9b2c1a",
+            "solidActiveBg": "#9b2c1a",
+            "solidColor": "#ffffff",
+            "plainColor": "#9b2c1a",
+            "plainHoverBg": "#fbe9e5",
+            "outlinedColor": "#9b2c1a",
+            "outlinedBorder": "#fbe9e5",
+            "outlinedHoverBg": "#fbe9e5",
+            "softColor": "#9b2c1a",
+            "softBg": "#fbe9e5",
+            "softHoverBg": "#fbe9e5"
+          },
+          "success": {
+            "solidBg": "#2f6b2f",
+            "solidHoverBg": "#2f6b2f",
+            "solidActiveBg": "#2f6b2f",
+            "solidColor": "#ffffff",
+            "plainColor": "#2f6b2f",
+            "plainHoverBg": "#e6f1e7",
+            "outlinedColor": "#2f6b2f",
+            "outlinedBorder": "#e6f1e7",
+            "outlinedHoverBg": "#e6f1e7",
+            "softColor": "#2f6b2f",
+            "softBg": "#e6f1e7",
+            "softHoverBg": "#e6f1e7"
+          },
+          "warning": {
+            "solidBg": "#7a5000",
+            "solidHoverBg": "#7a5000",
+            "solidActiveBg": "#7a5000",
+            "solidColor": "#ffffff",
+            "plainColor": "#7a5000",
+            "plainHoverBg": "#fbf0d9",
+            "outlinedColor": "#7a5000",
+            "outlinedBorder": "#fbf0d9",
+            "outlinedHoverBg": "#fbf0d9",
+            "softColor": "#7a5000",
+            "softBg": "#fbf0d9",
+            "softHoverBg": "#fbf0d9"
+          },
+          "text": {
+            "primary": "#16110d",
+            "secondary": "#5c4f44",
+            "tertiary": "#5c4f44"
+          },
+          "background": {
+            "body": "#f8f3ea",
+            "surface": "#ffffff",
+            "level1": "#fbf7f0",
+            "popup": "#ffffff"
+          },
+          "divider": "#e7dcc7",
+          "focusVisible": "#16110d"
+        }
+      }
+    },
+    "fontFamily": {
+      "body": "'Avenir Next', Avenir, Figtree, 'Segoe UI', system-ui, sans-serif",
+      "display": "Georgia, 'Times New Roman', serif",
+      "code": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    },
+    "fontWeight": {
+      "md": 400,
+      "lg": 600,
+      "xl": 700
+    },
+    "radius": {
+      "sm": "10px",
+      "md": "10px",
+      "lg": "16px",
+      "xl": "22px"
+    },
+    "focus": {
+      "thickness": "3px"
+    }
+  },
+  "ivory": {
+    "colorSchemes": {
+      "light": {
+        "palette": {
+          "primary": {
+            "solidBg": "#c99a3e",
+            "solidHoverBg": "#d9ad55",
+            "solidActiveBg": "#d9ad55",
+            "solidColor": "#141414",
+            "plainColor": "#7d5a1c",
+            "plainHoverBg": "#f4efe4",
+            "outlinedColor": "#7d5a1c",
+            "outlinedBorder": "#e6d9bd",
+            "outlinedHoverBg": "#f4efe4",
+            "softColor": "#7d5a1c",
+            "softBg": "#f4efe4",
+            "softHoverBg": "#e6d9bd"
+          },
+          "neutral": {
+            "solidBg": "#141414",
+            "solidHoverBg": "#55504a",
+            "solidActiveBg": "#55504a",
+            "solidColor": "#fbf9f4",
+            "plainColor": "#141414",
+            "plainHoverBg": "#f7f3ea",
+            "outlinedColor": "#141414",
+            "outlinedBorder": "#d6cbb4",
+            "outlinedHoverBg": "#f7f3ea",
+            "softColor": "#141414",
+            "softBg": "#f7f3ea",
+            "softHoverBg": "#d6cbb4"
+          },
+          "danger": {
+            "solidBg": "#9b2c1a",
+            "solidHoverBg": "#9b2c1a",
+            "solidActiveBg": "#9b2c1a",
+            "solidColor": "#ffffff",
+            "plainColor": "#9b2c1a",
+            "plainHoverBg": "#fbe9e5",
+            "outlinedColor": "#9b2c1a",
+            "outlinedBorder": "#fbe9e5",
+            "outlinedHoverBg": "#fbe9e5",
+            "softColor": "#9b2c1a",
+            "softBg": "#fbe9e5",
+            "softHoverBg": "#fbe9e5"
+          },
+          "success": {
+            "solidBg": "#2f6b2f",
+            "solidHoverBg": "#2f6b2f",
+            "solidActiveBg": "#2f6b2f",
+            "solidColor": "#ffffff",
+            "plainColor": "#2f6b2f",
+            "plainHoverBg": "#e6f1e7",
+            "outlinedColor": "#2f6b2f",
+            "outlinedBorder": "#e6f1e7",
+            "outlinedHoverBg": "#e6f1e7",
+            "softColor": "#2f6b2f",
+            "softBg": "#e6f1e7",
+            "softHoverBg": "#e6f1e7"
+          },
+          "warning": {
+            "solidBg": "#7a5000",
+            "solidHoverBg": "#7a5000",
+            "solidActiveBg": "#7a5000",
+            "solidColor": "#ffffff",
+            "plainColor": "#7a5000",
+            "plainHoverBg": "#fbf0d9",
+            "outlinedColor": "#7a5000",
+            "outlinedBorder": "#fbf0d9",
+            "outlinedHoverBg": "#fbf0d9",
+            "softColor": "#7a5000",
+            "softBg": "#fbf0d9",
+            "softHoverBg": "#fbf0d9"
+          },
+          "text": {
+            "primary": "#141414",
+            "secondary": "#55504a",
+            "tertiary": "#55504a"
+          },
+          "background": {
+            "body": "#fbf9f4",
+            "surface": "#ffffff",
+            "level1": "#f7f3ea",
+            "popup": "#ffffff"
+          },
+          "divider": "#e6ddca",
+          "focusVisible": "#141414"
+        }
+      }
+    },
+    "fontFamily": {
+      "body": "'Avenir Next', Avenir, Figtree, 'Segoe UI', system-ui, sans-serif",
+      "display": "Georgia, 'Times New Roman', serif",
+      "code": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    },
+    "fontWeight": {
+      "md": 400,
+      "lg": 600,
+      "xl": 700
+    },
+    "radius": {
+      "sm": "10px",
+      "md": "10px",
+      "lg": "16px",
+      "xl": "22px"
+    },
+    "focus": {
+      "thickness": "3px"
+    }
+  },
+  "onyx": {
+    "colorSchemes": {
+      "light": {
+        "palette": {
+          "primary": {
+            "solidBg": "#d4a64a",
+            "solidHoverBg": "#e3bb66",
+            "solidActiveBg": "#e3bb66",
+            "solidColor": "#111111",
+            "plainColor": "#7d5a1c",
+            "plainHoverBg": "#f6efe0",
+            "outlinedColor": "#7d5a1c",
+            "outlinedBorder": "#e8d8b2",
+            "outlinedHoverBg": "#f6efe0",
+            "softColor": "#7d5a1c",
+            "softBg": "#f6efe0",
+            "softHoverBg": "#e8d8b2"
+          },
+          "neutral": {
+            "solidBg": "#111111",
+            "solidHoverBg": "#55524d",
+            "solidActiveBg": "#55524d",
+            "solidColor": "#f5f3ef",
+            "plainColor": "#111111",
+            "plainHoverBg": "#f9f8f5",
+            "outlinedColor": "#111111",
+            "outlinedBorder": "#d3cdc1",
+            "outlinedHoverBg": "#f9f8f5",
+            "softColor": "#111111",
+            "softBg": "#f9f8f5",
+            "softHoverBg": "#d3cdc1"
+          },
+          "danger": {
+            "solidBg": "#9b2c1a",
+            "solidHoverBg": "#9b2c1a",
+            "solidActiveBg": "#9b2c1a",
+            "solidColor": "#ffffff",
+            "plainColor": "#9b2c1a",
+            "plainHoverBg": "#fbe9e5",
+            "outlinedColor": "#9b2c1a",
+            "outlinedBorder": "#fbe9e5",
+            "outlinedHoverBg": "#fbe9e5",
+            "softColor": "#9b2c1a",
+            "softBg": "#fbe9e5",
+            "softHoverBg": "#fbe9e5"
+          },
+          "success": {
+            "solidBg": "#2f6b2f",
+            "solidHoverBg": "#2f6b2f",
+            "solidActiveBg": "#2f6b2f",
+            "solidColor": "#ffffff",
+            "plainColor": "#2f6b2f",
+            "plainHoverBg": "#e6f1e7",
+            "outlinedColor": "#2f6b2f",
+            "outlinedBorder": "#e6f1e7",
+            "outlinedHoverBg": "#e6f1e7",
+            "softColor": "#2f6b2f",
+            "softBg": "#e6f1e7",
+            "softHoverBg": "#e6f1e7"
+          },
+          "warning": {
+            "solidBg": "#7a5000",
+            "solidHoverBg": "#7a5000",
+            "solidActiveBg": "#7a5000",
+            "solidColor": "#ffffff",
+            "plainColor": "#7a5000",
+            "plainHoverBg": "#fbf0d9",
+            "outlinedColor": "#7a5000",
+            "outlinedBorder": "#fbf0d9",
+            "outlinedHoverBg": "#fbf0d9",
+            "softColor": "#7a5000",
+            "softBg": "#fbf0d9",
+            "softHoverBg": "#fbf0d9"
+          },
+          "text": {
+            "primary": "#111111",
+            "secondary": "#55524d",
+            "tertiary": "#55524d"
+          },
+          "background": {
+            "body": "#f5f3ef",
+            "surface": "#ffffff",
+            "level1": "#f9f8f5",
+            "popup": "#ffffff"
+          },
+          "divider": "#e2ddd3",
+          "focusVisible": "#111111"
+        }
+      }
+    },
+    "fontFamily": {
+      "body": "'Avenir Next', Avenir, Figtree, 'Segoe UI', system-ui, sans-serif",
+      "display": "Georgia, 'Times New Roman', serif",
+      "code": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    },
+    "fontWeight": {
+      "md": 400,
+      "lg": 600,
+      "xl": 700
+    },
+    "radius": {
+      "sm": "10px",
+      "md": "10px",
+      "lg": "16px",
+      "xl": "22px"
+    },
+    "focus": {
+      "thickness": "3px"
+    }
+  },
+  "wireframe": {
+    "colorSchemes": {
+      "light": {
+        "palette": {
+          "primary": {
+            "solidBg": "#3d3d3d",
+            "solidHoverBg": "#2b2b2b",
+            "solidActiveBg": "#2b2b2b",
+            "solidColor": "#ffffff",
+            "plainColor": "#3d3d3d",
+            "plainHoverBg": "#ebebeb",
+            "outlinedColor": "#3d3d3d",
+            "outlinedBorder": "#cccccc",
+            "outlinedHoverBg": "#ebebeb",
+            "softColor": "#3d3d3d",
+            "softBg": "#ebebeb",
+            "softHoverBg": "#cccccc"
+          },
+          "neutral": {
+            "solidBg": "#1c1c1c",
+            "solidHoverBg": "#545454",
+            "solidActiveBg": "#545454",
+            "solidColor": "#f5f5f5",
+            "plainColor": "#1c1c1c",
+            "plainHoverBg": "#ebebeb",
+            "outlinedColor": "#1c1c1c",
+            "outlinedBorder": "#cccccc",
+            "outlinedHoverBg": "#ebebeb",
+            "softColor": "#1c1c1c",
+            "softBg": "#ebebeb",
+            "softHoverBg": "#cccccc"
+          },
+          "danger": {
+            "solidBg": "#9b2c1a",
+            "solidHoverBg": "#9b2c1a",
+            "solidActiveBg": "#9b2c1a",
+            "solidColor": "#ffffff",
+            "plainColor": "#9b2c1a",
+            "plainHoverBg": "#fbe9e5",
+            "outlinedColor": "#9b2c1a",
+            "outlinedBorder": "#fbe9e5",
+            "outlinedHoverBg": "#fbe9e5",
+            "softColor": "#9b2c1a",
+            "softBg": "#fbe9e5",
+            "softHoverBg": "#fbe9e5"
+          },
+          "success": {
+            "solidBg": "#2f6b2f",
+            "solidHoverBg": "#2f6b2f",
+            "solidActiveBg": "#2f6b2f",
+            "solidColor": "#ffffff",
+            "plainColor": "#2f6b2f",
+            "plainHoverBg": "#e6f1e7",
+            "outlinedColor": "#2f6b2f",
+            "outlinedBorder": "#e6f1e7",
+            "outlinedHoverBg": "#e6f1e7",
+            "softColor": "#2f6b2f",
+            "softBg": "#e6f1e7",
+            "softHoverBg": "#e6f1e7"
+          },
+          "warning": {
+            "solidBg": "#7a5000",
+            "solidHoverBg": "#7a5000",
+            "solidActiveBg": "#7a5000",
+            "solidColor": "#ffffff",
+            "plainColor": "#7a5000",
+            "plainHoverBg": "#fbf0d9",
+            "outlinedColor": "#7a5000",
+            "outlinedBorder": "#fbf0d9",
+            "outlinedHoverBg": "#fbf0d9",
+            "softColor": "#7a5000",
+            "softBg": "#fbf0d9",
+            "softHoverBg": "#fbf0d9"
+          },
+          "text": {
+            "primary": "#1c1c1c",
+            "secondary": "#545454",
+            "tertiary": "#545454"
+          },
+          "background": {
+            "body": "#f5f5f5",
+            "surface": "#ffffff",
+            "level1": "#ebebeb",
+            "popup": "#ffffff"
+          },
+          "divider": "#e0e0e0",
+          "focusVisible": "#3d3d3d"
+        }
+      },
+      "dark": {
+        "palette": {
+          "primary": {
+            "solidBg": "#e0e0e0",
+            "solidHoverBg": "#ffffff",
+            "solidActiveBg": "#ffffff",
+            "solidColor": "#141414",
+            "plainColor": "#e0e0e0",
+            "plainHoverBg": "#242424",
+            "outlinedColor": "#e0e0e0",
+            "outlinedBorder": "#3d3d3d",
+            "outlinedHoverBg": "#242424",
+            "softColor": "#e0e0e0",
+            "softBg": "#242424",
+            "softHoverBg": "#3d3d3d"
+          },
+          "neutral": {
+            "solidBg": "#ebebeb",
+            "solidHoverBg": "#b3b3b3",
+            "solidActiveBg": "#b3b3b3",
+            "solidColor": "#141414",
+            "plainColor": "#ebebeb",
+            "plainHoverBg": "#242424",
+            "outlinedColor": "#ebebeb",
+            "outlinedBorder": "#3d3d3d",
+            "outlinedHoverBg": "#242424",
+            "softColor": "#ebebeb",
+            "softBg": "#242424",
+            "softHoverBg": "#3d3d3d"
+          },
+          "danger": {
+            "solidBg": "#f0a597",
+            "solidHoverBg": "#f0a597",
+            "solidActiveBg": "#f0a597",
+            "solidColor": "#141414",
+            "plainColor": "#f0a597",
+            "plainHoverBg": "#3a1a14",
+            "outlinedColor": "#f0a597",
+            "outlinedBorder": "#3a1a14",
+            "outlinedHoverBg": "#3a1a14",
+            "softColor": "#f0a597",
+            "softBg": "#3a1a14",
+            "softHoverBg": "#3a1a14"
+          },
+          "success": {
+            "solidBg": "#9fd19f",
+            "solidHoverBg": "#9fd19f",
+            "solidActiveBg": "#9fd19f",
+            "solidColor": "#141414",
+            "plainColor": "#9fd19f",
+            "plainHoverBg": "#16301a",
+            "outlinedColor": "#9fd19f",
+            "outlinedBorder": "#16301a",
+            "outlinedHoverBg": "#16301a",
+            "softColor": "#9fd19f",
+            "softBg": "#16301a",
+            "softHoverBg": "#16301a"
+          },
+          "warning": {
+            "solidBg": "#f0c46a",
+            "solidHoverBg": "#f0c46a",
+            "solidActiveBg": "#f0c46a",
+            "solidColor": "#141414",
+            "plainColor": "#f0c46a",
+            "plainHoverBg": "#33270e",
+            "outlinedColor": "#f0c46a",
+            "outlinedBorder": "#33270e",
+            "outlinedHoverBg": "#33270e",
+            "softColor": "#f0c46a",
+            "softBg": "#33270e",
+            "softHoverBg": "#33270e"
+          },
+          "text": {
+            "primary": "#ebebeb",
+            "secondary": "#b3b3b3",
+            "tertiary": "#b3b3b3"
+          },
+          "background": {
+            "body": "#141414",
+            "surface": "#1c1c1c",
+            "level1": "#242424",
+            "popup": "#1c1c1c"
+          },
+          "divider": "#2b2b2b",
+          "focusVisible": "#e0e0e0"
+        }
+      }
+    },
+    "fontFamily": {
+      "body": "'Avenir Next', Avenir, Figtree, 'Segoe UI', system-ui, sans-serif",
+      "display": "Georgia, 'Times New Roman', serif",
+      "code": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    },
+    "fontWeight": {
+      "md": 400,
+      "lg": 600,
+      "xl": 700
+    },
+    "radius": {
+      "sm": "10px",
+      "md": "10px",
+      "lg": "16px",
+      "xl": "22px"
+    },
+    "focus": {
+      "thickness": "3px"
+    }
+  }
+}

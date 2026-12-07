@@ -16,7 +16,7 @@ The GemsForge design tokens, themes and framework-free components. Products inst
 | `dist/tokens.dtcg.json` | The same tokens in the W3C Design Tokens (DTCG) format, with brand and palette aliases, for Figma and token tools. Generated |
 | `components/components.css` | Buttons, cards, badges, alerts, form fields, navigation, segmented control, layout helpers |
 | `catalog/index.html` | Every token and component in every theme and mode |
-| `docs/` | [Tokens](docs/tokens.md), [components](docs/components.md), [adopting in a product](docs/adopting.md), [contrast report](docs/contrast.md) |
+| `docs/` | [Tokens](docs/tokens.md), [components](docs/components.md), [kit adapters](docs/adapters.md), [adopting in a product](docs/adopting.md), [contrast report](docs/contrast.md) |
 
 ## Commands
 
