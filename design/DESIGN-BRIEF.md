@@ -1,6 +1,8 @@
-# [Project] design brief
+# GemsForge UI design brief
 
-Read this whole file before designing any [project] screen. It overrides default layout habits.
+> **Pending.** This brief is not written yet; fill it with the `design-brief` skill under its own story. Until then §7 has no never-list: verify-ui reports it as "not verified: brief not written", never as "all pass".
+
+Read this whole file before designing any GemsForge UI screen. It overrides default layout habits.
 
 The choices here come from the owner reacting to side-by-side options (`design/picker-*.html`). Words in **bold** are shared vocabulary (see the glossary).
 
@@ -14,7 +16,7 @@ Only these are the owner's decisions:
 
 Everything else in this brief is **proposed**. Treat proposals as defaults the owner may still change; never describe them as the owner's choice.
 
-## 1. What [project] is
+## 1. What GemsForge UI is
 Purpose, audience, the main job people come to do.
 
 ## 2. Signature elements

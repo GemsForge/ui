@@ -9,6 +9,8 @@ permissions:
   packages: write
 jobs:
   publish:
+    # Production releases come only from master (story → staging → release PR → master).
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
