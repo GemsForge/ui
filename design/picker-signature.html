@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GemsForge signature element</title>
-<!-- GemsForge/ui#29 design brief picker. Self-contained: tokens copied from packages/tokens/dist/tokens.css (GemsForge theme); fonts from Google Fonts. -->
+<!-- GemsForge/ui#29 design brief picker. Self-contained: tokens copied from packages/tokens/dist/tokens.css (GemsForge theme) on 2026-12-07; regenerate with node design/pickers/build.mjs. Fonts from Google Fonts. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -185,8 +185,6 @@
   --text: var(--ink);
 }
 
-/* devwiki (product) */
-
 
 /* Picker chrome. Colours, type, space and shape come from @gemsforge/tokens (GemsForge theme, copied above). */
 :root{--font-body:var(--font-sans);--font-code:var(--font-mono)}
@@ -292,12 +290,12 @@ h1,h2,h3{color:var(--heading);line-height:var(--lh-title);margin:0}
 </section>
 <section class="opt" data-id="S3" aria-labelledby="h-S3">
   <div class="opt-head">
-    <div><h2 id="h-S3"><span class="code">S3</span>The forest band</h2><p class="note"><b>A deep green-black header band</b> with the mark and page title, content on off-white below. Recognisable from across the room; the colour carries the brand.</p></div>
+    <div><h2 id="h-S3"><span class="code">S3</span>The forest band</h2><p class="note"><b>A deep green-black header band</b> with the mark and page title, content on off-white below. Recognisable from across the room; the colour carries the brand. In dark mode the band (<code>--dark</code>) is close to the page colour today, so judge it mainly in the light panel.</p></div>
     <div class="controls" role="group" aria-label="Choose S3"><button class="btn" type="button" data-rank="1" aria-pressed="false" aria-label="First choice: S3">First choice</button><button class="btn" type="button" data-rank="2" aria-pressed="false" aria-label="Second choice: S3">Second choice</button></div>
   </div>
   <div class="pair">
     <div class="panel" data-theme="gemsforge" data-mode="light"><span class="mode">Light</span><div class="s" style="padding:0">
-    <div style="background:var(--dark);color:var(--on-dark);padding:var(--space-5)">
+    <div style="background:var(--dark);color:var(--on-dark);padding:var(--space-5);border-bottom:1px solid var(--line-strong)">
       <div class="brand" style="color:var(--on-dark)"><span class="mark" aria-hidden="true"></span>GemsForge</div>
       <h3 class="display" style="font-size:32px;margin-top:var(--space-5);color:var(--on-dark)">Projects</h3>
       <p style="color:var(--on-dark-muted)">What GemsForge is building now.</p>
@@ -309,7 +307,7 @@ h1,h2,h3{color:var(--heading);line-height:var(--lh-title);margin:0}
     </div>
     <div class="card" style="padding:var(--space-3) var(--space-4)"><span class="eyebrow">Wellbeing · Aura Logbook</span><p style="margin-top:var(--space-1);font-weight:600">A calm journal for reflection</p></div></div></div></div>
     <div class="panel" data-theme="gemsforge" data-mode="dark"><span class="mode">Dark</span><div class="s" style="padding:0">
-    <div style="background:var(--dark);color:var(--on-dark);padding:var(--space-5)">
+    <div style="background:var(--dark);color:var(--on-dark);padding:var(--space-5);border-bottom:1px solid var(--line-strong)">
       <div class="brand" style="color:var(--on-dark)"><span class="mark" aria-hidden="true"></span>GemsForge</div>
       <h3 class="display" style="font-size:32px;margin-top:var(--space-5);color:var(--on-dark)">Projects</h3>
       <p style="color:var(--on-dark-muted)">What GemsForge is building now.</p>
@@ -409,7 +407,8 @@ h1,h2,h3{color:var(--heading);line-height:var(--lh-title);margin:0}
   document.getElementById('copy').addEventListener('click',function(){
     var t=out.textContent, msg=document.getElementById('copied');
     function done(){msg.textContent='Copied';setTimeout(function(){msg.textContent='';},2000);}
-    if(navigator.clipboard) navigator.clipboard.writeText(t).then(done,function(){msg.textContent='Select the text above and copy it';});
+    function fallback(){var r=document.createRange();r.selectNodeContents(out);var s=getSelection();s.removeAllRanges();s.addRange(r);msg.textContent='Select the text above and copy it';}
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done,fallback); else fallback();
   });
   render();
 })();</script>

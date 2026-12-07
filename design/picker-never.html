@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GemsForge never-list</title>
-<!-- GemsForge/ui#29 design brief picker. Self-contained: tokens copied from packages/tokens/dist/tokens.css (GemsForge theme); fonts from Google Fonts. -->
+<!-- GemsForge/ui#29 design brief picker. Self-contained: tokens copied from packages/tokens/dist/tokens.css (GemsForge theme) on 2026-12-07; regenerate with node design/pickers/build.mjs. Fonts from Google Fonts. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -184,8 +184,6 @@
   --info-bg: #132a3d;
   --text: var(--ink);
 }
-
-/* devwiki (product) */
 
 
 /* Picker chrome. Colours, type, space and shape come from @gemsforge/tokens (GemsForge theme, copied above). */
@@ -428,7 +426,7 @@ h1,h2,h3{color:var(--heading);line-height:var(--lh-title);margin:0}
 </fieldset>
   <label for="more">Anything else you never want to see?</label>
   <textarea id="more"></textarea>
-  <label for="words">In your own words: why this one, and what you'd change (this goes into the brief as written)</label>
+  <label for="words">Anything to explain about your answers (this goes into the brief as written)</label>
   <textarea id="words"></textarea>
   <pre id="summary" aria-live="polite"></pre>
   <button class="btn" type="button" id="copy">Copy answer</button><span id="copied" class="copied" role="status"></span>
@@ -454,7 +452,7 @@ h1,h2,h3{color:var(--heading);line-height:var(--lh-title);margin:0}
   words.value=state.words||''; more.value=state.more||'';
   words.addEventListener('input',function(){state.words=words.value;save();render();});
   more.addEventListener('input',function(){state.more=more.value;save();render();});
-  document.getElementById('copy').addEventListener('click',function(){var m=document.getElementById('copied');if(navigator.clipboard)navigator.clipboard.writeText(out.textContent).then(function(){m.textContent='Copied';setTimeout(function(){m.textContent='';},2000);},function(){m.textContent='Select the text above and copy it';});});
+  document.getElementById('copy').addEventListener('click',function(){var m=document.getElementById('copied');function fallback(){var r=document.createRange();r.selectNodeContents(out);var s=getSelection();s.removeAllRanges();s.addRange(r);m.textContent='Select the text above and copy it';}if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(out.textContent).then(function(){m.textContent='Copied';setTimeout(function(){m.textContent='';},2000);},fallback);else fallback();});
   render();
 })();
 </script>

@@ -12,9 +12,9 @@ Only these are the owner's decisions. Rows carried over from earlier work cite w
 
 | Area | Decision | Owner's words | Picker or source |
 |---|---|---|---|
-| Base look | The GemsForge brand kit is the base: signature greens and the BRAND.md fonts. Aura Logbook's Prism Garden is Aura's own theme family, no longer the company base. Client themes stay separate | Not quoted. Recorded as "The owner approved a reconciled direction" (7 Dec 2026) | GemsForge/dev-wiki-api `docs/roadmap/GemsForge-UI-Library-Milestone.md`, "Decision update (2026-12-07)", PR 77 (open, not merged); applied here in #5 and `packages/tokens/docs/tokens.md` ("Layer 1": "Owner direction, 7 Dec 2026") |
-| Brand colours (layer 1) | Forest `#365e3c`, green-black `#1f2a22`, off-white `#f4f4f2` (`packages/tokens/tokens/brand.json`) | Not quoted. "Owner direction, 7 Dec 2026" | Same as above; `packages/tokens/docs/tokens.md` |
-| Fonts | Georgia for display headings, the Avenir Next system stack for interface text, a system monospace for code. This **supersedes** the 25 Nov 2026 picks (Manrope body B5, IBM Plex Mono code K1, per-app headings) for GemsForge | Not quoted. The milestone marks the 25 Nov font decision "superseded 2026-12-07, see the decision update" | Milestone decision update (PR 77); GemsForge/ui #5 scope change; `packages/tokens/docs/fonts.md` |
+| Base look | The GemsForge brand kit is the base: signature greens and the BRAND.md fonts. Aura Logbook's Prism Garden is Aura's own theme family, no longer the company base. Client themes stay separate | Not quoted. Recorded as "The owner approved a reconciled direction" (7 Dec 2026). **Awaiting owner confirmation:** the source, dev-wiki-api PR 77, is not merged yet. | GemsForge/dev-wiki-api `docs/roadmap/GemsForge-UI-Library-Milestone.md`, "Decision update (2026-12-07)", PR 77 (open, not merged); applied here in #5 and `packages/tokens/docs/tokens.md` ("Layer 1": "Owner direction, 7 Dec 2026") |
+| Brand colours (layer 1) | Forest `#365e3c`, green-black `#1f2a22`, off-white `#f4f4f2` (`packages/tokens/tokens/brand.json`) | Not quoted. "Owner direction, 7 Dec 2026". **Awaiting owner confirmation:** the source, dev-wiki-api PR 77, is not merged yet. | Same as above; `packages/tokens/docs/tokens.md` |
+| Fonts | Georgia for display headings, the Avenir Next system stack for interface text, a system monospace for code. This **supersedes** the 25 Nov 2026 picks (Manrope body B5, IBM Plex Mono code K1, per-app headings) for GemsForge | Not quoted. The milestone marks the 25 Nov font decision "superseded 2026-12-07, see the decision update". **Awaiting owner confirmation:** the source, dev-wiki-api PR 77, is not merged yet. | Milestone decision update (PR 77); GemsForge/ui #5 scope change; `packages/tokens/docs/fonts.md` |
 | Gem style | **G1, restrained spa**: soft rounded surfaces; gems appear only in the small prism mark and thin colour accents; no gem-shaped panels | Not quoted. Recorded as "decided (2026-11-25)" | GemsForge/dev-wiki-api `design/gem-style-picker.html`; milestone "Open decisions" 2. Not superseded by the 7 Dec update; the `--prism-*` tokens and PrismMark implement it |
 | GemsForge dark mode | The `dark` values in `packages/tokens/tokens/themes/gemsforge.json` | Not quoted. "Owner confirmed, 7 Dec 2026" | #24, `packages/tokens/docs/tokens.md` (Decisions) |
 | Control borders and focus | `--control-line`, `--focus`, `--focus-on-dark` as set in every theme | Not quoted. "Owner confirmed, 7 Dec 2026" | #24, `tokens.md` |
@@ -22,6 +22,8 @@ Only these are the owner's decisions. Rows carried over from earlier work cite w
 | Brand neutrals | GemsForge `--surface-2`, `--line`, `--tint`, `--on-dark-muted` | Not quoted. "Owner confirmed, 7 Dec 2026" | #24, `tokens.md` |
 | Space | The 4px-based `--space-1` to `--space-10` scale | Not quoted. "Owner confirmed, 7 Dec 2026" | #24, `tokens.md` |
 | Per-app heading fonts | Product themes may override only their heading font. devwiki: Bricolage Grotesque ("slightly irregular … editorial"); Aura Logbook may keep its own heading serif (Cormorant Garamond) | devwiki: "slightly irregular … editorial" (devwiki brief). Aura: not quoted | GemsForge/dev-wiki-api `design/DESIGN-BRIEF.md`, `design/aura-serif-picker.html`; milestone decision update ("may keep its own heading serif") |
+
+The three rows from the 7 Dec 2026 direction (base look, brand colours, fonts) stay provisional until the owner confirms them or PR 77 merges; if that direction changes, update them before any design work relies on them.
 
 Everything else in this brief is **proposed**. Treat proposals as defaults the owner may still change; never describe them as the owner's choice.
 
@@ -147,7 +149,7 @@ Candidates shown in `design/picker-never.html`; none is the owner's decision for
 
 | Reference | Use |
 |---|---|
-| `design/picker-signature.html`, `picker-mood.html`, `picker-density.html`, `picker-never.html` | Round 1 pickers (#29), on GemsForge content, light and dark, built from `@gemsforge/tokens` |
+| `design/picker-signature.html`, `picker-mood.html`, `picker-density.html`, `picker-never.html` | Round 1 pickers (#29), on GemsForge content, light and dark, built from `@gemsforge/tokens` (a dated snapshot of the GemsForge theme; regenerate with `node design/pickers/build.mjs` after a token change) |
 | `packages/tokens/catalog/index.html` | Token catalog: colours, type, space, buttons, cards, badges, dialog, alerts |
 | `packages/ui` Storybook (`npm run storybook -w @gemsforge/ui`) | Component and screen stories, including GlowCard, BannerHeader and the EntriesDashboard screen |
 | GemsForge/dev-wiki-api `design/gem-style-picker.html` | The G1 decision (G2 faceted jewel and G3 spa with gem accents not picked) |
