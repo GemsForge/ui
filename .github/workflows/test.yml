@@ -32,3 +32,27 @@ jobs:
       - run: npm run build
       - run: npm run smoke -w @gemsforge/tokens
       - run: npm run smoke -w @gemsforge/ui
+  # Storybook catalog (GemsForge/ui#12): built from the component contracts and uploaded as a workflow
+  # artifact (no hosting, owner decision, 7 Dec 2026). Download it from the run's Summary page and open
+  # index.html through a local server (for example `npx http-server storybook-static`).
+  catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run build-storybook -w @gemsforge/ui
+      - run: npm i --no-save playwright axe-core
+      - run: npx playwright install --with-deps chromium
+      - run: npm run smoke:storybook -w @gemsforge/ui
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: storybook-catalog
+          path: packages/ui/storybook-static
+          if-no-files-found: error
+          retention-days: 30
