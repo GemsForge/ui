@@ -35,7 +35,7 @@
     { "name": "value", "type": "string", "description": "Controlled value." },
     { "name": "defaultValue", "type": "string", "description": "Uncontrolled starting value." },
     { "name": "onChange", "type": "(value: string) => void", "description": "Called with the new text on every change (React Aria TextField onChange)." },
-    { "name": "kind", "type": "'text' | 'number' | 'email' | 'phone' | 'url'", "default": "text", "description": "Sets the input type, keyboard (inputmode) and autocomplete hints. Phone renders type=\"tel\"." },
+    { "name": "kind", "type": "'text' | 'number' | 'email' | 'phone' | 'url' | 'password' | 'search'", "default": "text", "description": "Sets the input type, keyboard (inputmode) and autocomplete hints. Phone renders type=\"tel\". Password sets no autocomplete: pass autoComplete=\"current-password\" or \"new-password\" (GemsForge/ui#9)." },
     { "name": "multiline", "type": "boolean", "default": false, "description": "Renders a textarea that grows vertically." },
     { "name": "width", "type": "'xs' | 'short' | 'medium' | 'long'", "default": "long", "description": "Width that hints at the expected length." },
     { "name": "hint", "type": "string", "description": "Help text between the label and the control (React Aria Text slot=\"description\"), so it is read before typing; tied with aria-describedby." },

@@ -277,6 +277,44 @@
         </form>
       </section>
 
+      <section aria-labelledby="h-formkit">
+        <h2 id="h-formkit">Form kit</h2>
+        <form class="gf-card" style="max-width: 560px" novalidate aria-label="Form kit example" onsubmit="return false">
+          <div class="gf-alert gf-alert--danger gf-error-summary" tabindex="-1" aria-labelledby="k-sum">
+            <div role="alert">
+              <h3 class="gf-error-summary__title" id="k-sum">There is a problem</h3>
+              <ul class="gf-error-summary__list">
+                <li><a href="#k-email">Enter an email address like name@example.com</a></li>
+                <li><a href="#k-contact">Choose how we should contact you</a></li>
+              </ul>
+            </div>
+          </div>
+          <div class="gf-field">
+            <label class="gf-label" for="k-email">Email<span class="gf-required" aria-hidden="true">*</span></label>
+            <input class="gf-input" id="k-email" type="email" required aria-invalid="true" aria-describedby="k-email-err" value="alex@" />
+            <p class="gf-error" id="k-email-err">Enter an email address like name@example.com</p>
+          </div>
+          <fieldset class="gf-fieldset" aria-describedby="k-contact-hint k-contact-err">
+            <legend class="gf-legend" id="k-contact">Contact by<span class="gf-required" aria-hidden="true">*</span></legend>
+            <p class="gf-hint" id="k-contact-hint">Choose any.</p>
+            <label class="gf-check"><input type="checkbox" /> Email</label>
+            <label class="gf-check"><input type="checkbox" /> Phone</label>
+            <p class="gf-error" id="k-contact-err">Choose how we should contact you</p>
+          </fieldset>
+          <div class="gf-form-actions">
+            <button class="gf-btn gf-btn--ghost" type="button">Cancel</button>
+            <button class="gf-btn">Save changes</button>
+          </div>
+        </form>
+        <form class="gf-search" role="search" style="max-width: 560px; margin-top: var(--space-4)" onsubmit="return false">
+          <div class="gf-field">
+            <label class="gf-label gf-visually-hidden" for="k-q">Search entries</label>
+            <input class="gf-input" id="k-q" type="search" />
+          </div>
+          <button class="gf-btn">Search</button>
+        </form>
+      </section>
+
       <section aria-labelledby="h-nav">
         <h2 id="h-nav">Navigation</h2>
         <nav aria-label="Example">

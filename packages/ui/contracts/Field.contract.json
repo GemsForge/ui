@@ -1,0 +1,41 @@
+{
+  "name": "Field",
+  "layer": "base",
+  "purpose": {
+    "use": "Gives any single control a visible label, help text, required marker and error text, tied together for assistive technology. It uses the same token classes as TextField, which is built on React Aria Components.",
+    "avoid": "A text input (use TextField), or a set of related controls such as radio buttons (use FieldGroup)."
+  },
+  "element": { "default": "div", "when": [{ "condition": "always", "element": "div holding a label, the control, and optional hint and error paragraphs" }] },
+  "accessibility": {
+    "role": "none; the control keeps its own role",
+    "name": "The label, tied to the control with for/id.",
+    "aria": [
+      { "attribute": "aria-describedby", "when": "hint or error is set; added to the control and points at the hint and the error text" },
+      { "attribute": "aria-invalid", "when": "error is set; added to the control" }
+    ]
+  },
+  "variants": { "options": ["default"], "default": "default" },
+  "tones": { "options": ["neutral"], "default": "neutral" },
+  "props": [
+    { "name": "label", "type": "ReactNode", "required": true, "description": "Visible label. Required even when hidden." },
+    { "name": "showLabel", "type": "boolean", "default": true, "description": "false hides the label visually only; it stays the accessible name." },
+    { "name": "hint", "type": "ReactNode", "description": "Help text under the label, tied with aria-describedby." },
+    { "name": "error", "type": "ReactNode", "description": "Error text. Sets aria-invalid on the control. Announced with role=alert outside a Form; inside a Form the error summary is announced instead." },
+    { "name": "required", "type": "boolean", "default": false, "description": "Shows the required marker. The control sets its own required attribute." },
+    { "name": "id", "type": "string", "description": "The control's id. Generated when not set." },
+    { "name": "children", "type": "ReactElement | ((control: FieldControlProps) => ReactNode)", "required": true, "description": "The control. An element receives id, aria-describedby and aria-invalid; a function receives them to spread." }
+  ],
+  "states": ["default", "focus-visible", "disabled", "invalid"],
+  "slots": [
+    { "name": "label", "description": "The label text.", "required": true },
+    { "name": "control", "description": "The input, select or custom control.", "required": true },
+    { "name": "hint", "description": "Help text." },
+    { "name": "error", "description": "Error text." }
+  ],
+  "tokens": ["heading", "muted", "danger", "fs-caption", "fw-title", "space-*"],
+  "keyboard": [{ "keys": ["Tab"], "action": "Focus moves to the control; the field adds no tab stop." }],
+  "motion": { "effect": "none", "reducedMotion": "none" },
+  "do": ["Say what is wrong and how to fix it in the error: \"Enter an email address like name@example.com\".", "Keep hints short; put long guidance above the form."],
+  "dont": ["Don't use the placeholder as the label.", "Don't wrap a checkbox in Field; it carries its own label (gf-check)."],
+  "sources": ["Extracted from TextField (GemsForge/ui#7) for the form kit (GemsForge/ui#9)", "@gemsforge/tokens components.css .gf-field, .gf-label, .gf-hint, .gf-error"]
+}

@@ -74,6 +74,22 @@ Open it with `showModal()`. `@gemsforge/ui` `Dialog` renders the same classes on
 ```
 `gf-input` styles `input`, `select` and `textarea`; `gf-input--xs`, `--short` and `--medium` limit the width, and `<span class="gf-required" aria-hidden="true">*</span>` in the label marks a required field (with the native `required` attribute). Always a visible `<label>`; tie hints and errors with `aria-describedby`; mark errors with `aria-invalid="true"` (the border thickens as well as turning red, so colour isn't the only cue). Checkbox or radio: `<label class="gf-check"><input type="checkbox"> Email me a copy</label>`.
 
+## Form kit
+```html
+<form novalidate aria-label="Sign in">
+  <div class="gf-alert gf-alert--danger gf-error-summary" tabindex="-1" aria-labelledby="sum-title">
+    <div role="alert">
+      <h2 class="gf-error-summary__title" id="sum-title">There is a problem</h2>
+      <ul class="gf-error-summary__list"><li><a href="#email">Enter your email address</a></li></ul>
+    </div>
+  </div>
+  <fieldset class="gf-fieldset"><legend class="gf-legend">Contact by</legend> …checkboxes… </fieldset>
+  <div class="gf-form-actions"><button class="gf-btn" type="submit">Save</button></div>
+</form>
+<form class="gf-search" role="search"> …one gf-field and a button… </form>
+```
+The error summary takes focus after a failed submit (it has a visible outline even after a mouse click), and its links are 44px tall. `gf-form-actions` lines buttons up at the end; `gf-form-actions--start` at the start. `@gemsforge/ui/forms` renders all of this ([form kit](../../ui/docs/forms.md)).
+
 ## Navigation
 ```html
 <nav aria-label="Main"><ul class="gf-nav">

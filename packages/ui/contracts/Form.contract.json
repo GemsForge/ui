@@ -1,0 +1,39 @@
+{
+  "name": "Form",
+  "layer": "base",
+  "purpose": {
+    "use": "Every app form: validates against a Zod schema with React Hook Form, shows an error summary and moves focus to it on a failed submit, and runs async submits with server errors in one standard way. From '@gemsforge/ui/forms'.",
+    "avoid": "A single control that acts at once, such as a filter toggle (no form needed)."
+  },
+  "element": { "default": "form", "when": [{ "condition": "role is set (for example search)", "element": "form with that role" }] },
+  "accessibility": {
+    "role": "form when it has an accessible name; search when role=search",
+    "name": "aria-label or aria-labelledby from the caller, when the page has more than one form.",
+    "aria": [{ "attribute": "aria-busy", "when": "while an async submit runs" }]
+  },
+  "variants": { "options": ["default"], "default": "default" },
+  "tones": { "options": ["neutral"], "default": "neutral" },
+  "props": [
+    { "name": "schema", "type": "ZodType", "required": true, "description": "The values' schema; its messages are the error text." },
+    { "name": "onSubmit", "type": "(values) => void | FormSubmitResult | Promise<void | FormSubmitResult>", "required": true, "description": "Runs with valid, parsed values. Return { fieldErrors, formError } to show server errors; a thrown error shows failureMessage." },
+    { "name": "defaultValues", "type": "Partial<input of schema>", "description": "Starting values." },
+    { "name": "summary", "type": "boolean", "default": true, "description": "Show the error summary and focus it on a failed submit. false focuses the first invalid field instead (one-field forms such as search)." },
+    { "name": "summaryTitle", "type": "ReactNode", "default": "There is a problem", "description": "The summary heading." },
+    { "name": "failureMessage", "type": "ReactNode", "default": "Something went wrong. Try again.", "description": "Shown in the summary when onSubmit throws." },
+    { "name": "children", "type": "ReactNode", "required": true, "description": "Form fields and FormActions." }
+  ],
+  "states": ["default", "focus-visible", "disabled", "invalid", "submitting"],
+  "slots": [
+    { "name": "summary", "description": "The error summary, first in the form." },
+    { "name": "content", "description": "Fields, groups and actions.", "required": true }
+  ],
+  "tokens": ["space-*"],
+  "keyboard": [
+    { "keys": ["Enter"], "action": "In a text field: submits the form." },
+    { "keys": ["Tab"], "action": "After a failed submit focus is on the summary; Tab moves to its links." }
+  ],
+  "motion": { "effect": "none", "reducedMotion": "none" },
+  "do": ["Validate on submit first, then as people correct each field.", "Disable nothing while invalid; let people submit and see the summary."],
+  "dont": ["Don't clear what people typed after a failed submit."],
+  "sources": ["GemsForge/ui#9 story (React Hook Form with Zod, error summary focus, async submit and server errors)", "GOV.UK Design System validation pattern"]
+}
