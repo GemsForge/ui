@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GemsForge UI catalog</title>
+    <link rel="stylesheet" href="../dist/tokens.css" />
+    <link rel="stylesheet" href="../components/components.css" />
+    <style>
+      /* Catalog page layout only. Components and colours come from the files above. */
+      header.cat-head {
+        padding: var(--space-6) 0;
+        border-bottom: 1px solid var(--line);
+        background: var(--surface);
+      }
+      header.cat-head h1 {
+        font-size: var(--fs-page);
+        margin: 0;
+      }
+      main section {
+        padding: var(--space-8) 0 0;
+      }
+      main section > h2 {
+        font-size: var(--fs-card-title);
+        letter-spacing: 0;
+        margin-bottom: var(--space-4);
+      }
+      .swatches {
+        display: grid;
+        gap: var(--space-3);
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .swatches li {
+        border: 1px solid var(--line);
+        border-radius: var(--r-ctl);
+        overflow: hidden;
+        background: var(--surface);
+      }
+      .swatches span {
+        display: block;
+        height: 48px;
+        border-bottom: 1px solid var(--line);
+      }
+      .swatches code {
+        display: block;
+        padding: var(--space-2);
+        font-size: var(--fs-meta);
+        color: var(--ink);
+      }
+      .type-row {
+        display: grid;
+        gap: var(--space-1);
+        padding: var(--space-3) 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .type-row code,
+      .space-row code {
+        font-size: var(--fs-meta);
+        color: var(--muted);
+      }
+      .space-row {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3);
+      }
+      .space-row span {
+        height: 12px;
+        background: var(--accent);
+        border-radius: 2px;
+      }
+      .inverse-band {
+        padding: var(--space-6);
+        border-radius: var(--r-panel);
+      }
+      footer.cat-foot {
+        margin-top: var(--space-9);
+        padding: var(--space-6) 0;
+      }
+    </style>
+    <script>
+      // Restore the last theme and mode before first paint.
+      (function () {
+        try {
+          var s = JSON.parse(sessionStorage.getItem('gf-catalog') || '{}');
+          var q = new URLSearchParams(location.search);
+          var theme = q.get('theme') || s.theme;
+          var mode = q.get('mode') || s.mode;
+          if (theme) document.documentElement.dataset.theme = theme;
+          if (mode && mode !== 'auto') document.documentElement.dataset.mode = mode;
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="gf-skip" href="#main">Skip to content</a>
+    <header class="cat-head">
+      <div class="gf-wrap gf-cluster" style="justify-content: space-between">
+        <div>
+          <p class="gf-kicker">@gemsforge/tokens</p>
+          <h1>GemsForge UI catalog</h1>
+        </div>
+        <div class="gf-cluster">
+          <div class="gf-field" style="margin: 0">
+            <label class="gf-label" for="theme">Theme</label>
+            <select class="gf-input" id="theme">
+              <option value="gemsforge">GemsForge (brand)</option>
+              <option value="espresso">Espresso (client)</option>
+              <option value="ivory">Ivory (client)</option>
+              <option value="onyx">Onyx (client)</option>
+            </select>
+          </div>
+          <div class="gf-field" style="margin: 0">
+            <span class="gf-label" id="mode-label">Mode</span>
+            <div class="gf-segmented" role="group" aria-labelledby="mode-label" id="mode">
+              <button type="button" data-mode="auto" aria-pressed="true">Auto</button>
+              <button type="button" data-mode="light" aria-pressed="false">Light</button>
+              <button type="button" data-mode="dark" aria-pressed="false">Dark</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" class="gf-wrap">
+      <p class="gf-lead" style="margin-top: var(--space-6)">
+        Every colour, size and component on this page comes from <code>dist/tokens.css</code> and
+        <code>components/components.css</code>. Switch the theme and mode to check each one.
+      </p>
+      <p class="gf-fine" id="mode-note" role="status"></p>
+
+      <section aria-labelledby="h-color">
+        <h2 id="h-color">Colour tokens</h2>
+        <ul class="swatches" id="swatches"></ul>
+      </section>
+
+      <section aria-labelledby="h-type">
+        <h2 id="h-type">Type</h2>
+        <div class="type-row"><code>--fs-h1 · Display</code><span style="font-size: var(--fs-h1); line-height: var(--lh-tight); letter-spacing: var(--tracking-display); font-weight: var(--fw-title); color: var(--heading)">Refined</span></div>
+        <div class="type-row"><code>--fs-h2</code><span style="font-size: var(--fs-h2); line-height: var(--lh-tight); font-weight: var(--fw-title); color: var(--heading)">Meaningful solutions</span></div>
+        <div class="type-row"><code>--font-serif · .gf-display</code><span class="gf-display" style="font-size: var(--fs-h2); font-weight: 700; color: var(--heading)">GemsForge</span></div>
+        <div class="type-row"><code>--fs-h3 · Card title</code><span style="font-size: var(--fs-h3); font-weight: var(--fw-title); color: var(--heading)">Workflow review</span></div>
+        <div class="type-row"><code>--fs-lead</code><span style="font-size: var(--fs-lead); color: var(--muted)">A clear, calm summary sentence for a section.</span></div>
+        <div class="type-row"><code>--fs-body</code><span>Body text for reading. Kept at 17px on public pages so it reads comfortably on phones.</span></div>
+        <div class="type-row"><code>--fs-small</code><span style="font-size: var(--fs-small)">Supporting text, buttons and dense admin screens.</span></div>
+        <div class="type-row"><code>--fs-caption · .gf-kicker</code><span class="gf-kicker" style="margin: 0">Section kicker</span></div>
+      </section>
+
+      <section aria-labelledby="h-space">
+        <h2 id="h-space">Space</h2>
+        <div class="gf-stack" id="space"></div>
+      </section>
+
+      <section aria-labelledby="h-buttons">
+        <h2 id="h-buttons">Buttons</h2>
+        <div class="gf-cluster">
+          <button class="gf-btn" type="button">Primary</button>
+          <button class="gf-btn gf-btn--secondary" type="button">Secondary</button>
+          <button class="gf-btn gf-btn--ghost" type="button">Ghost</button>
+          <button class="gf-btn gf-btn--dark" type="button">Dark</button>
+          <button class="gf-btn gf-btn--lg" type="button">Large primary</button>
+          <button class="gf-btn" type="button" disabled>Disabled</button>
+          <a class="gf-btn gf-btn--secondary" href="#h-buttons">Link as button</a>
+        </div>
+      </section>
+
+      <section aria-labelledby="h-cards">
+        <h2 id="h-cards">Cards</h2>
+        <div class="gf-grid">
+          <article class="gf-card">
+            <p class="gf-kicker">Standard</p>
+            <h3 class="gf-card__title">Workflow audit</h3>
+            <p class="gf-card__body">Map the steps your team repeats and find what to simplify first.</p>
+          </article>
+          <a class="gf-card gf-card--interactive" href="#h-cards" style="text-decoration: none; display: block">
+            <p class="gf-kicker">Interactive</p>
+            <h3 class="gf-card__title">Accessibility review</h3>
+            <p class="gf-card__body">A whole card that links somewhere lifts on hover.</p>
+          </a>
+          <article class="gf-card gf-card--featured">
+            <p class="gf-kicker" style="color: var(--on-dark-muted)">Featured</p>
+            <h3 class="gf-card__title">Digital literacy workshop</h3>
+            <p class="gf-card__body">Inverse surface for the one item that should stand out.</p>
+            <a href="#h-cards">Read more</a>
+          </article>
+        </div>
+      </section>
+
+      <section aria-labelledby="h-badges">
+        <h2 id="h-badges">Badges</h2>
+        <div class="gf-cluster">
+          <span class="gf-badge">Neutral</span>
+          <span class="gf-badge gf-badge--accent">New</span>
+          <span class="gf-badge gf-badge--ok">Contacted</span>
+          <span class="gf-badge gf-badge--warn">Waiting</span>
+          <span class="gf-badge gf-badge--danger">Overdue</span>
+          <span class="gf-badge gf-badge--info">Draft</span>
+        </div>
+      </section>
+
+      <section aria-labelledby="h-alerts">
+        <h2 id="h-alerts">Alerts</h2>
+        <div class="gf-stack">
+          <div class="gf-alert" role="status"><strong>Saved as a draft.</strong> Publish when you're ready.</div>
+          <div class="gf-alert gf-alert--ok" role="status"><strong>Message sent.</strong> We'll reply within one business day.</div>
+          <div class="gf-alert gf-alert--warn" role="status"><strong>Two documents are missing.</strong> Upload them before your appointment.</div>
+          <div class="gf-alert gf-alert--danger" role="alert"><strong>We couldn't send your message.</strong> Check your connection and try again.</div>
+        </div>
+      </section>
+
+      <section aria-labelledby="h-forms">
+        <h2 id="h-forms">Form fields</h2>
+        <form class="gf-card" style="max-width: 560px" onsubmit="return false">
+          <div class="gf-field">
+            <label class="gf-label" for="f-name">Full name</label>
+            <input class="gf-input" id="f-name" autocomplete="name" placeholder="Alex Sample" />
+          </div>
+          <div class="gf-field">
+            <label class="gf-label" for="f-email">Email</label>
+            <input class="gf-input" id="f-email" type="email" aria-invalid="true" aria-describedby="f-email-err" value="alex@" />
+            <p class="gf-error" id="f-email-err">Enter an email address like name@example.com.</p>
+          </div>
+          <div class="gf-field">
+            <label class="gf-label" for="f-topic">Topic</label>
+            <select class="gf-input" id="f-topic">
+              <option>Website</option>
+              <option>Workflow automation</option>
+            </select>
+          </div>
+          <div class="gf-field">
+            <label class="gf-label" for="f-msg">Message</label>
+            <textarea class="gf-input" id="f-msg" aria-describedby="f-msg-hint"></textarea>
+            <p class="gf-hint" id="f-msg-hint">Don't include account numbers or passwords.</p>
+          </div>
+          <div class="gf-field">
+            <label class="gf-label" for="f-disabled">Reference (filled in for you)</label>
+            <input class="gf-input" id="f-disabled" value="GF-0001" disabled />
+          </div>
+          <label class="gf-check"><input type="checkbox" checked /> Email me a copy</label>
+          <div class="gf-cluster" style="margin-top: var(--space-4)">
+            <button class="gf-btn">Send message</button>
+            <button class="gf-btn gf-btn--secondary" type="reset">Clear</button>
+          </div>
+        </form>
+      </section>
+
+      <section aria-labelledby="h-nav">
+        <h2 id="h-nav">Navigation</h2>
+        <nav aria-label="Example">
+          <ul class="gf-nav">
+            <li><a class="gf-nav-link" href="#h-nav" aria-current="page">Overview</a></li>
+            <li><a class="gf-nav-link" href="#h-nav">Services</a></li>
+            <li><a class="gf-nav-link" href="#h-nav">Workshops</a></li>
+            <li><a class="gf-nav-link" href="#h-nav">Contact</a></li>
+          </ul>
+        </nav>
+      </section>
+
+      <section aria-labelledby="h-inverse">
+        <h2 id="h-inverse">Inverse band</h2>
+        <div class="gf-inverse inverse-band gf-stack">
+          <h3 style="margin: 0">Ready when you are</h3>
+          <p style="margin: 0">Focus rings switch to <code>--focus-on-dark</code> inside <code>.gf-inverse</code>.</p>
+          <div class="gf-cluster">
+            <a class="gf-btn" href="#h-inverse">Book a call</a>
+            <a class="gf-btn gf-btn--ghost" href="#h-inverse">See our work</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="cat-foot gf-wrap">
+      <p class="gf-fine">Contrast for every theme: <a href="../docs/contrast.md">docs/contrast.md</a>.</p>
+    </footer>
+
+    <script>
+      var COLORS = ['bg', 'surface', 'surface-2', 'line', 'line-strong', 'control-line', 'ink', 'heading', 'muted', 'accent', 'accent-hover', 'accent-text', 'on-accent', 'tint', 'tint-line', 'dark', 'dark-hover', 'on-dark', 'on-dark-muted', 'focus', 'focus-on-dark', 'danger', 'danger-bg', 'ok', 'ok-bg', 'warn', 'warn-bg', 'info', 'info-bg'];
+      var html = document.documentElement;
+      var themeSel = document.getElementById('theme');
+      var modeBtns = document.querySelectorAll('#mode button');
+      var note = document.getElementById('mode-note');
+
+      function render() {
+        var cs = getComputedStyle(html);
+        document.getElementById('swatches').innerHTML = COLORS.map(function (n) {
+          return '<li><span style="background:var(--' + n + ')"></span><code>--' + n + '<br>' + cs.getPropertyValue('--' + n).trim() + '</code></li>';
+        }).join('');
+        document.getElementById('space').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (i) {
+          return '<div class="space-row"><code style="min-width:9ch">--space-' + i + '</code><span style="width:var(--space-' + i + ')"></span><code>' + cs.getPropertyValue('--space-' + i).trim() + '</code></div>';
+        }).join('');
+      }
+      function save() {
+        try {
+          sessionStorage.setItem('gf-catalog', JSON.stringify({ theme: themeSel.value, mode: html.dataset.mode || 'auto' }));
+        } catch (e) {}
+      }
+      function setMode(mode) {
+        if (mode === 'auto') delete html.dataset.mode;
+        else html.dataset.mode = mode;
+        modeBtns.forEach(function (b) {
+          b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
+        });
+        var hasDark = themeSel.value === 'gemsforge';
+        note.textContent = hasDark ? '' : themeSel.options[themeSel.selectedIndex].text + ' has a light mode only, so it stays light.';
+        render();
+        save();
+      }
+      themeSel.value = html.dataset.theme || 'gemsforge';
+      themeSel.addEventListener('change', function () {
+        html.dataset.theme = themeSel.value;
+        setMode(html.dataset.mode || 'auto');
+      });
+      modeBtns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          setMode(b.dataset.mode);
+        });
+      });
+      setMode(html.dataset.mode || 'auto');
+    </script>
+  </body>
+</html>

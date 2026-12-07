@@ -1,0 +1,39 @@
+{
+  "$description": "Theme-independent scales: type, space, shape, depth, motion and layout. Extracted from GemsForge-LLC/tax-client-platform (public/styles.css, admin/styles/typography.css, admin/styles/admin.css).",
+  "font": {
+    "sans": "'Avenir Next', Avenir, Figtree, 'Segoe UI', system-ui, sans-serif",
+    "serif": "Georgia, 'Times New Roman', serif",
+    "mono": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+  },
+  "fs": {
+    "meta": "12px",
+    "caption": "13px",
+    "small": "15px",
+    "body": "17px",
+    "lead": "19px",
+    "card-title": "20px",
+    "h3": "20px",
+    "h2": "clamp(28px, 3.2vw, 42px)",
+    "h1": "clamp(44px, 5.6vw, 76px)",
+    "page": "28px",
+    "section": "17px"
+  },
+  "fw": { "body": "400", "title": "600", "strong": "700" },
+  "lh": { "tight": "1.08", "title": "1.25", "body": "1.6" },
+  "tracking": { "display": "-0.025em", "kicker": "0.12em" },
+  "space": {
+    "1": "4px", "2": "8px", "3": "12px", "4": "16px", "5": "20px",
+    "6": "24px", "7": "32px", "8": "48px", "9": "64px", "10": "104px"
+  },
+  "r": { "ctl": "10px", "card": "16px", "panel": "22px", "pill": "999px" },
+  "sh": {
+    "1": "0 1px 2px rgba(20, 14, 8, 0.06), 0 2px 6px rgba(20, 14, 8, 0.05)",
+    "2": "0 1px 2px rgba(20, 14, 8, 0.06), 0 8px 24px -6px rgba(20, 14, 8, 0.14)",
+    "3": "0 2px 4px rgba(20, 14, 8, 0.06), 0 24px 60px -18px rgba(20, 14, 8, 0.28)"
+  },
+  "dur": { "fast": "120ms", "base": "200ms" },
+  "ease": { "standard": "cubic-bezier(0.2, 0, 0, 1)" },
+  "focus": { "width": "3px", "offset": "3px" },
+  "target": { "min": "44px" },
+  "layout": { "wrap": "1180px", "measure": "68ch", "side": "240px" }
+}
