@@ -1,0 +1,64 @@
+{
+  "name": "Dialog",
+  "layer": "base",
+  "purpose": {
+    "use": "A short task or decision that needs the user's attention before they continue, such as confirming a deletion.",
+    "avoid": "Information the user can read alongside the page (use a card or alert) or long forms (use a page)."
+  },
+  "element": { "default": "dialog" },
+  "accessibility": {
+    "role": "dialog (native <dialog> opened with showModal, so the page behind is inert)",
+    "name": "The title heading, tied with aria-labelledby.",
+    "aria": [
+      { "attribute": "aria-labelledby", "when": "always; points at the title" },
+      { "attribute": "aria-describedby", "when": "description is set; points at it" }
+    ]
+  },
+  "variants": { "options": ["default"], "default": "default" },
+  "tones": { "options": ["neutral", "danger"], "default": "neutral" },
+  "props": [
+    { "name": "open", "type": "boolean", "description": "Whether the dialog is shown.", "required": true },
+    { "name": "onClose", "type": "() => void", "description": "Called when the user closes the dialog: Escape, the close button or a cancel action. The parent sets open to false.", "required": true },
+    { "name": "title", "type": "ReactNode", "description": "The dialog's heading and accessible name.", "required": true },
+    { "name": "description", "type": "ReactNode", "description": "One or two sentences under the title, announced with it." },
+    { "name": "actions", "type": "ReactNode", "description": "The buttons at the bottom, main action last." },
+    { "name": "width", "type": "'sm' | 'md' | 'lg'", "default": "md", "description": "Maximum width; the dialog always fits a phone screen." },
+    { "name": "tone", "type": "'neutral' | 'danger'", "default": "neutral", "description": "Danger for destructive confirmations; the main action should also be a danger button." },
+    { "name": "dismissible", "type": "boolean", "default": true, "description": "Shows the close button and lets Escape close it. Turn off only while an action is running." },
+    { "name": "initialFocus", "type": "RefObject<HTMLElement>", "description": "Element to focus on open; by default the first focusable element after the title." },
+    { "name": "children", "type": "ReactNode", "description": "The dialog's content." }
+  ],
+  "states": ["default", "focus-visible", "disabled"],
+  "slots": [
+    { "name": "title", "description": "The heading.", "required": true },
+    { "name": "description", "description": "Short explanation." },
+    { "name": "content", "description": "The body." },
+    { "name": "actions", "description": "Buttons." },
+    { "name": "close", "description": "The labelled close button (shown when dismissible)." }
+  ],
+  "tokens": [
+    "surface", "surface-2", "line", "ink", "heading", "muted", "dark", "danger",
+    "r-panel", "r-ctl", "sh-3", "space-*", "fs-h3", "fs-small", "fs-lead", "target-min", "dur-base", "ease-standard"
+  ],
+  "keyboard": [
+    { "keys": ["Tab", "Shift+Tab"], "action": "Moves focus between the dialog's controls; the page behind is inert." },
+    { "keys": ["Escape"], "action": "Closes the dialog when it is dismissible." }
+  ],
+  "motion": {
+    "effect": "Fades in and rises 8px over dur-base.",
+    "reducedMotion": "none: the dialog appears at once."
+  },
+  "do": [
+    "Write the title as the question or task, like \"Delete this client?\".",
+    "Put the main action last and name it with a verb, like \"Delete client\".",
+    "Return focus to the control that opened the dialog when it closes."
+  ],
+  "dont": [
+    "Don't open a dialog from another dialog.",
+    "Don't use a dialog for messages that need no decision; use an alert."
+  ],
+  "sources": [
+    "GemsForge-LLC/tax-client-platform admin/hooks/useConfirm.ts (confirmation before actions that can't be undone) and useDismissableLayer.ts (Escape closes)",
+    "WAI-ARIA Authoring Practices: modal dialog pattern (native <dialog> with showModal)"
+  ]
+}

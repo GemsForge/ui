@@ -17,7 +17,7 @@ A **base** contract (`"layer": "base"`) describes a plain component any app coul
 | `accessibility` | Role, accessible name and ARIA | `{ "role", "name", "aria": [{ "attribute": "aria-…", "when" }] }` (`aria` optional) |
 | `variants` | Visual styles | `{ "options": ["solid", …], "default" }` |
 | `tones` | Meaning | `{ "options": ["primary", …], "default" }` |
-| `sizes` | Height and touch target in px | `{ "options": [{ "name", "height", "target" }], "default" }`; `target` is at least 44 |
+| `sizes` | Height and touch target in px | `{ "options": [{ "name", "height", "target" }], "default" }`; `target` is at least 44. Optional only for a container that is not itself a control (Card, Dialog); its controls follow their own contracts |
 | `props` | API, types, defaults | `[{ "name", "type", "description", "default"?, "required"? }]`; a required prop has no default |
 | `states` | Every state that must be styled | Must include `default`, `focus-visible` and `disabled` |
 | `slots` | Parts that can be replaced | `[{ "name", "description", "required"? }]` |

@@ -1,0 +1,122 @@
+# Base components
+
+Five v0 components (GemsForge/ui#7): `Button`, `TextField`, `Card`, `Dialog` and `Tag`. They are plain React (`createElement`, no build step) with no primitive library. They render the class names in `@gemsforge/tokens/components.css`, so every colour, size and radius comes from the active theme. Switching from Wireframe to GemsForge or a client theme changes `data-theme` on `<html>` and nothing else.
+
+Each component follows its contract in [`contracts/`](../contracts): props, states, ARIA, keyboard and motion. The tables below are a summary; the contract is the source.
+
+## Setup
+
+```js
+import '@gemsforge/tokens/tokens.css';      // or one theme: @gemsforge/tokens/themes/espresso.css
+import '@gemsforge/tokens/components.css';
+import { Button, TextField, Card, Dialog, Tag } from '@gemsforge/ui';
+```
+
+## Button
+
+```js
+h(Button, { onPress: save }, 'Save changes');
+h(Button, { variant: 'outline', tone: 'neutral', onPress: cancel }, 'Cancel');
+h(Button, { tone: 'danger', loading: deleting }, 'Delete client');
+h(Button, { href: '/work', variant: 'outline' }, 'See our work');
+h(Button, { label: 'Close', startIcon: closeIcon });   // icon-only: label becomes the name
+```
+
+| Prop | Values |
+|---|---|
+| `variant` × `tone` | `solid` / `outline` / `ghost` × `primary` / `neutral` / `danger` |
+| `size` | `md` (44px), `lg` (52px) |
+| `onPress` | Click, Enter or Space; ignored while `disabled` or `loading` |
+| `loading` | Spinner, `aria-busy`, stays focusable; the spinner stops under reduced motion |
+| `href` | Renders `<a>`; `disabled` then sets `aria-disabled` and blocks the press |
+| `pressed` | Toggle button with `aria-pressed` |
+| `type` | Defaults to `button`, so it never submits a form by accident |
+
+## TextField
+
+```js
+h(TextField, { label: 'Email', kind: 'email', value, onChange: setValue, hint: 'For receipts', error });
+```
+
+- **Labels:** a visible `<label>` tied to the control. `showLabel: false` hides it visually but keeps it as the name.
+- **Hint and error:** both are tied with `aria-describedby`. `error` also sets `aria-invalid` and is announced (`role="alert"`).
+- **Kinds:** `text`, `number` (text input with a decimal keypad), `email`, `phone` (`tel`) and `url`. Each sets the right keyboard and autocomplete.
+- **Other props:** `multiline` renders a textarea. `width` is `xs`, `short`, `medium` or `long`. `required` sets the native attribute and a visible `*`. `readOnly` keeps the field focusable and copyable.
+- **onChange:** receives the value, not the event.
+
+## Card
+
+```js
+h(Card, { title: 'Notifications', hint: 'Saved automatically' }, children);
+h(Card, { variant: 'quiet', title: 'Advanced' }, children);
+h(Card, { as: 'li', title: client.name, titleLevel: 3 }, children);
+```
+
+- **With a title:** renders a `<section>` named by its heading (`aria-labelledby`).
+- **Without a title:** renders a plain `<div>`.
+- **Heading level:** `titleLevel` (2–4) keeps the page outline correct.
+- **Variants:** `raised` (default), `quiet` for secondary options, and `featured` (an inverse panel) for the one item that should stand out.
+
+## Dialog
+
+```js
+const [open, setOpen] = useState(false);
+h(Dialog, {
+  open, onClose: () => setOpen(false), tone: 'danger',
+  title: 'Delete this client?', description: "This can't be undone.",
+  actions: [
+    h(Button, { key: 'cancel', variant: 'outline', tone: 'neutral', onPress: () => setOpen(false) }, 'Cancel'),
+    h(Button, { key: 'delete', tone: 'danger', onPress: remove }, 'Delete client'),
+  ],
+});
+```
+
+Built on the native `<dialog>` element, opened with `showModal()`:
+- **The page behind:** it is inert and gets a backdrop. Tab moves only between the dialog's controls and the browser's own controls.
+- **Escape:** closes the dialog through `onClose`. The component stays controlled: the parent sets `open` to false.
+- **Focus on open:** goes to `initialFocus`, or else to the first control in the body or the actions.
+- **Focus on close:** returns to the element that had it before the dialog opened.
+- **The title:** it is the accessible name (`aria-labelledby`), and `description` is tied with `aria-describedby`.
+- **Non-dismissible:** `dismissible: false` hides the close button and ignores Escape. Use it only while an action runs.
+- **Width:** `sm`, `md` or `lg`. The dialog always fits a phone.
+
+## Tag
+
+```js
+h(Tag, { tone: 'ok' }, 'Paid');
+h(Tag, { tone: 'accent', onRemove: () => clearFilter('open'), removeLabel: 'Remove filter Open' }, 'Open');
+```
+
+- **Plain:** a plain tag is text (`<span>`).
+- **Removable:** with `onRemove` it becomes a button named "Remove ‹text›" by default. Its hit area is 44px tall although the tag looks 24px.
+- **Tones:** `neutral`, `accent`, `ok`, `warn`, `danger` and `info`.
+
+## Moving the tax client admin to these components
+
+The tax client admin (`GemsForge-LLC/tax-client-platform`, `admin/components/ui`) is the seed set. It keeps its client theme (`espresso`, `ivory` or `onyx`) and swaps imports one component at a time:
+
+| Tax client admin | `@gemsforge/ui` |
+|---|---|
+| `Button variant="primary"` | `Button` (solid primary) |
+| `Button` (default) | `Button variant="outline" tone="neutral"` |
+| `Button variant="dark"` | `Button tone="neutral"` (solid neutral) |
+| `Button variant="ghost"` | `Button variant="ghost"` |
+| `Button variant="link"` | A plain link (`<a>`), or `Button variant="ghost"` for an action |
+| `Button tone="danger"` | `tone="danger"`, with the variant as above |
+| `Button size="small"`, `fullWidth`, `loading`, `icon` | No small size (44px minimum); `fullWidth`, `loading`, `startIcon` |
+| `TextField hideLabel`, `onChange(value)` | `showLabel={false}`, `onChange(value)` (same signature) |
+| `Card title hint lead quiet` | Same props; `quiet` becomes `variant="quiet"` |
+| `Badge tone="new" / "contacted" / "closed"` | `Tag tone="info"` / `"accent"` / `"neutral"` (map to taste) |
+| `Chip onRemove` (named "Remove filter …") | `Tag onRemove removeLabel="Remove filter …"` |
+| `useConfirm` (the browser's `confirm()`) | `Dialog tone="danger"` with Cancel and the action |
+
+## Checks
+
+- `npm run check` validates every contract and requires one per component folder.
+- `test/components.test.mjs` (jsdom) covers each contract's markup, ARIA, presses, controlled values and dialog focus. It also checks that every class a component renders exists in `components.css`.
+- Before a PR, a browser pass covers what jsdom can't (see the PR for each run):
+  - axe in every theme and mode at 1280px and 390px
+  - 44px targets
+  - Tab staying inside the open dialog
+  - Escape and focus return
+  - the spinner stopping under reduced motion

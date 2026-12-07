@@ -440,6 +440,199 @@
     background: var(--accent);
     color: var(--on-accent);
   }
+
+  /* Button tones and states used by @gemsforge/ui Button (variant x tone) */
+  .gf-btn--outline {
+    background: var(--surface);
+    color: var(--accent-text);
+    border-color: var(--accent-text);
+  }
+  .gf-btn--outline:hover,
+  .gf-btn--outline-danger:hover {
+    background: var(--surface-2);
+  }
+  .gf-btn--danger {
+    background: var(--danger);
+    color: var(--surface);
+  }
+  .gf-btn--danger:hover {
+    background: color-mix(in srgb, var(--danger) 88%, var(--ink));
+  }
+  .gf-btn--outline-danger {
+    background: var(--surface);
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+  .gf-btn--ghost.gf-btn--ghost-danger {
+    color: var(--danger);
+  }
+  .gf-btn--block {
+    width: 100%;
+  }
+  .gf-btn[aria-pressed='true'] {
+    box-shadow: inset 0 0 0 2px currentColor;
+  }
+  .gf-btn[aria-busy='true'] {
+    cursor: progress;
+  }
+  .gf-btn__icon {
+    display: inline-flex;
+    flex: none;
+  }
+  .gf-spinner {
+    width: 1em;
+    height: 1em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: var(--r-pill);
+    animation: gf-spin calc(var(--dur-base) * 4) linear infinite;
+  }
+  @keyframes gf-spin {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .gf-spinner {
+      animation: none;
+      border-right-color: currentColor;
+      opacity: 0.6;
+    }
+  }
+
+  /* Field extras: required marker and widths that hint at the expected length */
+  .gf-required {
+    margin-inline-start: var(--space-1);
+    color: var(--danger);
+  }
+  .gf-input--xs {
+    max-width: 8ch;
+  }
+  .gf-input--short {
+    max-width: 16ch;
+  }
+  .gf-input--medium {
+    max-width: 32ch;
+  }
+  .gf-input[readonly] {
+    background: var(--surface-2);
+  }
+
+  /* Card extras: quiet card for secondary options; header hint */
+  .gf-card--quiet {
+    background: var(--surface-2);
+    box-shadow: none;
+  }
+  .gf-card > .gf-hint,
+  .gf-card > .gf-lead {
+    margin: 0 0 var(--space-4);
+  }
+
+  /* Dialog: native <dialog> opened with showModal() */
+  .gf-dialog {
+    width: min(100% - 2 * var(--space-5), 560px);
+    max-height: calc(100% - 2 * var(--space-5));
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--r-panel);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--sh-3);
+  }
+  .gf-dialog--sm {
+    width: min(100% - 2 * var(--space-5), 400px);
+  }
+  .gf-dialog--lg {
+    width: min(100% - 2 * var(--space-5), 800px);
+  }
+  .gf-dialog--danger {
+    border-top: 4px solid var(--danger);
+  }
+  .gf-dialog::backdrop {
+    background: color-mix(in srgb, var(--dark) 55%, transparent);
+  }
+  .gf-dialog__inner {
+    display: grid;
+    gap: var(--space-4);
+    padding: var(--space-6);
+  }
+  .gf-dialog__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .gf-dialog__title {
+    margin: 0;
+    font-size: var(--fs-h3);
+  }
+  .gf-dialog__description {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--fs-small);
+  }
+  .gf-dialog__close {
+    flex: none;
+    width: var(--target-min);
+    min-height: var(--target-min);
+    margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-ctl);
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: var(--fs-lead);
+    cursor: pointer;
+  }
+  .gf-dialog__close:hover {
+    background: var(--surface-2);
+    color: var(--heading);
+  }
+  .gf-dialog__body {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .gf-dialog__body > :last-child {
+    margin-bottom: 0;
+  }
+  .gf-dialog__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-3);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .gf-dialog[open] {
+      animation: gf-dialog-in var(--dur-base) var(--ease-standard);
+    }
+    @keyframes gf-dialog-in {
+      from {
+        opacity: 0;
+        transform: translateY(var(--space-2));
+      }
+    }
+  }
+
+  /* Tag: a short label (gf-badge colours); a removable tag is a button with a 44px hit area */
+  .gf-tag {
+    position: relative;
+    border: 0;
+    font-family: inherit;
+  }
+  .gf-tag--removable {
+    cursor: pointer;
+  }
+  .gf-tag--removable::after {
+    content: '';
+    position: absolute;
+    inset: 50% 0 auto;
+    min-height: var(--target-min);
+    transform: translateY(-50%);
+  }
+  .gf-tag--removable:hover {
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
 }
 
 /* ---------- Layout utilities ---------- */
