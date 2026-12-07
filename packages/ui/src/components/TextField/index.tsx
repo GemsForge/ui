@@ -1,10 +1,11 @@
-// TextField (GemsForge/ui#7). Contract: contracts/TextField.contract.json. Seeded from the tax client
-// admin TextField and Field (label tied to the control, hint tied with aria-describedby, onChange(value));
-// styled by @gemsforge/tokens .gf-field, .gf-label, .gf-input, .gf-hint, .gf-error. The label, hint and error
-// wiring is Field's (GemsForge/ui#9).
-import { forwardRef, type InputHTMLAttributes, type ReactNode, type Ref, type TextareaHTMLAttributes } from 'react';
+// TextField (GemsForge/ui#7). Contract: contracts/TextField.contract.json. Built on React Aria Components:
+// RAC TextField ties the Label, the Input or TextArea, the hint (Text slot="description") and the error
+// (FieldError) together with ids, aria-describedby and aria-invalid. The API is seeded from the tax client
+// admin TextField and Field (onChange(value)); styled by @gemsforge/tokens .gf-field, .gf-label, .gf-input,
+// .gf-hint, .gf-error. The password and search kinds come from the form kit (GemsForge/ui#9).
+import { forwardRef, type InputHTMLAttributes, type Ref, type TextareaHTMLAttributes } from 'react';
+import { FieldError, Input, Label, Text, TextArea, TextField as RACTextField } from 'react-aria-components';
 import { cx } from '../../internal/cx.js';
-import { Field } from '../Field/index.js';
 
 export type TextFieldKind = 'text' | 'number' | 'email' | 'phone' | 'url' | 'password' | 'search';
 
@@ -19,11 +20,15 @@ const KINDS: Record<TextFieldKind, Pick<InputHTMLAttributes<HTMLInputElement>, '
   search: { type: 'search', inputMode: 'search' },
 };
 
-type NativeProps = Omit<InputHTMLAttributes<HTMLInputElement> & TextareaHTMLAttributes<HTMLTextAreaElement>, 'onChange' | 'value' | 'defaultValue' | 'type' | 'children' | 'width'>;
+/** Extra props (name, maxLength, autoComplete, …) go on the control, as on a native input. */
+type NativeProps = Omit<
+  InputHTMLAttributes<HTMLInputElement> & TextareaHTMLAttributes<HTMLTextAreaElement>,
+  'onChange' | 'value' | 'defaultValue' | 'type' | 'children' | 'width' | 'className' | 'style' | 'required' | 'disabled' | 'readOnly'
+>;
 
 export interface TextFieldProps extends NativeProps {
   /** Visible label. Required even when hidden. */
-  label: ReactNode;
+  label: string;
   /** false hides the label visually only; it stays the accessible name. */
   showLabel?: boolean;
   value?: string;
@@ -36,14 +41,16 @@ export interface TextFieldProps extends NativeProps {
   multiline?: boolean;
   /** Width that hints at the expected length. */
   width?: 'xs' | 'short' | 'medium' | 'long';
-  /** Help text under the label, tied with aria-describedby. */
-  hint?: ReactNode;
-  /** Error text: sets aria-invalid and is announced. */
-  error?: ReactNode;
+  /** Help text under the label (RAC Text slot="description"), tied with aria-describedby. */
+  hint?: string;
+  /** Error text (RAC FieldError): sets aria-invalid and is announced. The browser also treats the field as invalid, so clear it when the value changes. */
+  error?: string;
   required?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
   placeholder?: string;
+  /** Class names for the wrapper (.gf-field). */
+  className?: string;
 }
 
 /** A labelled text input or textarea, with optional hint and error text. */
@@ -63,32 +70,49 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
     disabled = false,
     readOnly = false,
     placeholder,
-    id: fixedId,
+    id,
     className,
     ...rest
   },
   ref,
 ) {
-  const shared = {
-    ...rest,
-    className: cx('gf-input', width !== 'long' && `gf-input--${width}`),
-    value,
-    defaultValue,
-    placeholder,
-    required: required || undefined,
-    disabled: disabled || undefined,
-    readOnly: readOnly || undefined,
-    onChange: onChange ? (event: { target: { value: string } }) => onChange(event.target.value) : undefined,
-  };
+  const controlClass = cx('gf-input', width !== 'long' && `gf-input--${width}`);
   return (
-    <Field label={label} showLabel={showLabel} hint={hint} error={error} required={required} id={fixedId} className={className}>
-      {(control) =>
-        multiline ? (
-          <textarea {...shared} {...control} ref={ref as Ref<HTMLTextAreaElement>} />
-        ) : (
-          <input {...(KINDS[kind] ?? KINDS.text)} {...shared} {...control} ref={ref as Ref<HTMLInputElement>} />
-        )
-      }
-    </Field>
+    <RACTextField
+      id={id}
+      className={cx('gf-field', className)}
+      value={value}
+      defaultValue={defaultValue}
+      onChange={onChange}
+      isRequired={required}
+      isDisabled={disabled}
+      isReadOnly={readOnly}
+      isInvalid={Boolean(error)}
+    >
+      <Label className={cx('gf-label', !showLabel && 'gf-visually-hidden')}>
+        {label}
+        {required && (
+          <span className="gf-required" aria-hidden="true">
+            *
+          </span>
+        )}
+      </Label>
+      {hint && (
+        <Text slot="description" elementType="p" className="gf-hint">
+          {hint}
+        </Text>
+      )}
+      {multiline ? (
+        <TextArea {...rest} ref={ref as Ref<HTMLTextAreaElement>} className={controlClass} placeholder={placeholder} />
+      ) : (
+        <Input {...(KINDS[kind] ?? KINDS.text)} {...rest} ref={ref as Ref<HTMLInputElement>} className={controlClass} placeholder={placeholder} />
+      )}
+      {/* RAC ties the error to the control (aria-describedby); role="alert" announces it when it appears. */}
+      {error && (
+        <FieldError elementType="p" className="gf-error">
+          <span role="alert">{error}</span>
+        </FieldError>
+      )}
+    </RACTextField>
   );
 });

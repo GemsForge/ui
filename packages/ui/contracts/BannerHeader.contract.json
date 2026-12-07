@@ -17,7 +17,7 @@
     { "name": "actions", "description": "Page buttons." },
     { "name": "art", "description": "Decorative artwork." }
   ],
-  "tokens": ["prism-*", "accent", "r-panel", "fs-page", "bp-sm"],
+  "tokens": ["prism-*", "accent", "r-panel", "r-pill", "fs-page", "fs-small", "lh-title", "layout-measure", "bp-sm"],
   "motion": { "effect": "none: the banner is static.", "reducedMotion": "none" },
   "do": [
     "Use one per page, at the top, with titleLevel 1 when it holds the page title.",
