@@ -394,3 +394,62 @@ page({
   writeFileSync(p, html);
 }
 console.log('ok');
+
+// ---------- 6. Forest band treatment (GemsForge/ui#66) ----------
+// The owner found the first band "pretty amateur". Four structurally different directions on the same
+// wireframe-starter screen (list and detail in the app frame), plus the current build for reference.
+const bandCss = `
+.m{font-family:var(--font-body);font-size:13px;line-height:1.45;background:var(--bg);color:var(--ink)}
+.m *{box-sizing:border-box}
+.m-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--line)}
+.m-brand{display:flex;align-items:center;gap:6px;font-weight:800;color:var(--heading)}
+.m-brand .mark{width:12px;height:15px}
+.m-pill{display:inline-flex;align-items:center;min-height:28px;padding:0 10px;border-radius:var(--r-ctl);border:1px solid var(--control-line);font-weight:700;font-size:12px;color:var(--heading);background:var(--surface)}
+.m-body{display:grid;grid-template-columns:92px minmax(0,1fr)}
+.m-nav{padding:10px 6px;display:grid;gap:4px;align-content:start;border-right:1px solid var(--line);background:var(--bg)}
+.m-nav span{padding:6px 8px;border-radius:8px;font-weight:600;border:1px solid transparent}
+.m-nav .cur{background:var(--tint);border-color:var(--tint-line);color:var(--accent-text)}
+.m-main{padding:14px;display:grid;gap:12px;align-content:start;min-width:0}
+.m-cols{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
+.m-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.m-card.quiet{background:var(--surface-2)}
+.m-card b{display:block;color:var(--heading);font-size:14px}
+.m-card ul{margin:6px 0 0;padding-left:16px}
+.m-card .t{display:inline-block;margin-top:6px;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line-strong);color:var(--muted)}
+.m-band{background:var(--dark);color:var(--on-dark);border-bottom:1px solid var(--line-strong)}
+.m-band .lead{color:var(--on-dark-muted);margin:4px 0 0}
+.m-band .act{display:inline-flex;align-items:center;min-height:30px;padding:0 12px;border-radius:var(--r-ctl);font-weight:700;font-size:12px;background:var(--on-dark);color:var(--dark);white-space:nowrap}
+.m-serif{font-family:var(--font-serif);font-weight:700;letter-spacing:-.01em;color:var(--on-dark);margin:0;line-height:1.1}
+.m-kicker{font:600 10px/1 var(--font-code);letter-spacing:.12em;text-transform:uppercase;color:var(--on-dark-muted);display:flex;align-items:center;gap:6px}
+.m-kicker .mark{width:9px;height:12px}
+.m-row{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px}
+.m-rule{display:block;width:36px;height:2px;border-radius:2px;margin-top:6px;background:linear-gradient(90deg,var(--prism-orchid),var(--prism-tide),var(--prism-leaf),var(--prism-sun),var(--prism-rose))}
+`;
+const list = `<div class="m-card quiet"><b>All items</b><ul><li><strong>First item</strong></li><li>Second item</li><li>Third item</li></ul></div>`;
+const detail = `<div class="m-card"><b>First item</b><span class="muted">What the item is, in one line.</span><br><span class="t">Status</span></div>`;
+const nav = `<div class="m-nav"><span>Home</span><span class="cur">Items</span><span>Settings</span></div>`;
+const head = (dark) => `<div class="m-head"${dark ? ' style="background:var(--dark);border-color:transparent"' : ''}><span class="m-brand"${dark ? ' style="color:var(--on-dark)"' : ''}><span class="mark" aria-hidden="true"></span>Product name</span><span class="m-pill"${dark ? ' style="background:transparent;color:var(--on-dark);border-color:var(--on-dark-muted)"' : ''}>Account</span></div>`;
+const bandOptions = [
+  { id: 'B0', name: 'As built (for comparison)', note: '<b>The current band.</b> White app header, then a dark slab beside the sidebar; bold interface title with the gem and rainbow rule; a white outline button. Shown only so you can compare.',
+    html: `<div class="m">${head(false)}<div class="m-body">${nav}<div><div class="m-band" style="padding:16px 14px"><div class="m-row"><div><div style="display:flex;align-items:center;gap:8px"><span class="mark" aria-hidden="true" style="width:14px;height:18px"></span><b style="font-size:19px;color:var(--on-dark)">Items</b></div><span class="m-rule"></span><p class="lead">Everything in one list.</p></div><span class="m-pill" style="background:var(--surface);color:var(--accent-text);border-color:var(--accent-text)">New item</span></div></div><div class="m-main"><div class="m-cols">${list}${detail}</div></div></div></div></div>` },
+  { id: 'B1', name: 'The header is the band', note: '<b>One dark top, not two bars.</b> The app header turns forest and grows to hold the page title in Georgia, the line and the action, across the whole window. The sidebar and page start below on the light page.',
+    html: `<div class="m"><div class="m-band" style="border-bottom:0">${head(true)}<div style="padding:6px 14px 18px 106px"><div class="m-row"><div><h3 class="m-serif" style="font-size:28px">Items</h3><p class="lead">Everything in one list.</p></div><span class="act">New item</span></div></div></div><div class="m-body">${nav}<div class="m-main"><div class="m-cols">${list}${detail}</div></div></div></div>` },
+  { id: 'B2', name: 'Content rises into the band', note: '<b>Depth instead of a slab.</b> The band holds a Georgia title; the cards below start inside it and overlap its lower edge, so band and content read as one surface. Common in polished dashboards.',
+    html: `<div class="m">${head(false)}<div class="m-body">${nav}<div><div class="m-band" style="padding:16px 14px 44px;border-bottom:0"><div class="m-row"><div><h3 class="m-serif" style="font-size:26px">Items</h3><p class="lead">Everything in one list.</p></div><span class="act">New item</span></div></div><div class="m-main" style="margin-top:-32px"><div class="m-cols">${list.replace('m-card quiet', 'm-card" style="box-shadow:var(--sh-2)')}${detail.replace('m-card', 'm-card" style="box-shadow:var(--sh-2)')}</div></div></div></div></div>` },
+  { id: 'B3', name: 'Band across the whole window', note: '<b>Literal edge to edge.</b> A light header, then the band runs under it across the full window, over the sidebar column too; the navigation starts below the band. Georgia title; the gem stays in the brand only.',
+    html: `<div class="m">${head(false)}<div class="m-band" style="padding:18px 14px 18px 106px"><div class="m-row"><div><h3 class="m-serif" style="font-size:28px">Items</h3><p class="lead">Everything in one list.</p></div><span class="act">New item</span></div></div><div class="m-body">${nav}<div class="m-main"><div class="m-cols">${list}${detail}</div></div></div></div>` },
+  { id: 'B4', name: 'Refined in place', note: '<b>Same position as now, cleaned up.</b> A small kicker with the gem above a large Georgia title, no rainbow rule, more air, and a solid light button. The least structural change.',
+    html: `<div class="m">${head(false)}<div class="m-body">${nav}<div><div class="m-band" style="padding:22px 18px"><div class="m-row"><div><span class="m-kicker"><span class="mark" aria-hidden="true"></span>Workspace</span><h3 class="m-serif" style="font-size:30px;margin-top:8px">Items</h3><p class="lead">Everything in one list.</p></div><span class="act">New item</span></div></div><div class="m-main"><div class="m-cols">${list}${detail}</div></div></div></div></div>` },
+];
+page({
+  file: 'picker-band.html',
+  title: 'GemsForge forest band',
+  h1: 'How should the forest band sit on a screen?',
+  intro: 'The forest band (your signature pick S3) on the wireframe starter screen: a list beside the chosen item, in the app frame. B0 is the current build, for comparison; B1–B4 change the structure, not just the colour. Page titles use Georgia, the decided display font. In dark mode the band is close to the page colour in every option; #64 fixes that colour, so judge the structure mainly in the light panel.',
+  how: 'press <b>Pick</b> on the direction to build, and say in your words what works or what to change.',
+  status: decided,
+  options: bandOptions.map(({ id, name, note, html }) => ({ id, name, note, html })),
+  sample: (o) => o.html,
+  extraCss: bandCss,
+});
+console.log('band ok');

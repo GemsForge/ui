@@ -566,6 +566,14 @@
     min-width: 0;
     padding: var(--space-5) var(--space-5) calc(var(--target-min) + var(--space-3) + var(--space-6));
   }
+  /* The banner slot (#66): cancels main's padding (space-5, space-6 from 900px) so the forest band runs
+     edge to edge beside the navigation, and lines the band's content up with the page below. */
+  .gf-shell__banner {
+    margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) var(--space-6);
+  }
+  .gf-shell__banner > .gf-banner--band {
+    padding-inline: var(--space-5);
+  }
   .gf-shell__main:focus {
     outline: none;
   }
@@ -598,6 +606,12 @@
     }
     .gf-shell__main {
       padding: var(--space-5) var(--space-6);
+    }
+    .gf-shell__banner {
+      margin-inline: calc(-1 * var(--space-6));
+    }
+    .gf-shell__banner > .gf-banner--band {
+      padding-inline: var(--space-6);
     }
   }
 
@@ -1133,6 +1147,51 @@
     .gf-banner__art {
       display: none;
     }
+  }
+  /* The forest band (signature S3, #66): BannerHeader featured. Full width, square, no glow; the content
+     keeps the page's width. The bottom edge keeps the band visible where --dark is close to the page (dark
+     mode, until #64). */
+  .gf-banner--band {
+    border-width: 0 0 1px;
+    border-color: var(--line-strong);
+    border-radius: 0;
+    box-shadow: none;
+    padding-block: var(--space-8);
+    padding-inline: max(var(--space-5), calc((100% - var(--layout-wrap)) / 2));
+  }
+  /* B4, "refined in place" (owner pick): a kicker with the gem above a large Georgia title, more air, and the
+     band's outline action as a solid light button. */
+  .gf-banner__kicker {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font: 600 var(--fs-meta) / 1 var(--font-mono);
+    letter-spacing: var(--tracking-kicker);
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .gf-banner--band .gf-banner__text {
+    gap: var(--space-3);
+  }
+  .gf-banner--band .gf-banner__title {
+    font-family: var(--font-serif);
+    font-size: var(--fs-h2);
+    font-weight: var(--fw-strong);
+    line-height: var(--lh-tight);
+    letter-spacing: -0.01em;
+  }
+  /* Filled and outlined primary and neutral buttons would be forest or green-black on the green-black band,
+     so inside the band they all show as the light button. Ghost (inherits the band's light text), secondary
+     (already light) and danger keep their own look. */
+  .gf-banner--band .gf-btn:not(.gf-btn--ghost, .gf-btn--secondary, .gf-btn--danger, .gf-btn--outline-danger) {
+    background: var(--on-dark);
+    border-color: var(--on-dark);
+    color: var(--dark);
+  }
+  .gf-banner--band .gf-btn:not(.gf-btn--ghost, .gf-btn--secondary, .gf-btn--danger, .gf-btn--outline-danger):hover {
+    background: var(--on-dark-muted);
+    border-color: var(--on-dark-muted);
   }
 
   /* Tag group (@gemsforge/ui TagGroup, on React Aria): a label over a .gf-tag-list grid. Each tag is a
