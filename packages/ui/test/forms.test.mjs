@@ -1,7 +1,8 @@
 // Form kit (GemsForge/ui#9): Field, FieldGroup, FormActions, ErrorSummary, Form and the templates, on the
 // built package in jsdom. Covers labels, hints, errors and required markers; Zod validation through React
 // Hook Form with the error summary focused on submit; async submit; server errors; the four templates.
-import { test, before, after } from 'node:test';
+import './dom.mjs';
+import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -22,16 +23,9 @@ const contracts = loadContracts(new URL('../contracts/', import.meta.url).pathna
 const parse = (html) => new JSDOM(html).window.document.body.firstElementChild;
 const render = (el) => parse(renderToString(el));
 
-let dom;
 let createRoot;
 before(async () => {
-  dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://example.test/', pretendToBeVisual: true });
-  Object.assign(globalThis, { window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true });
   ({ createRoot } = await import('react-dom/client'));
-});
-after(() => {
-  delete globalThis.window;
-  delete globalThis.document;
 });
 
 async function mount(el) {
@@ -167,14 +161,17 @@ test('an async submit marks the form and button busy until it settles', async ()
   let finish;
   const { host, unmount } = await mount(h(SignInForm, { onSubmit: () => new Promise((r) => (finish = r)), defaultValues: { email: 'a@example.com', password: 'x' } }));
   await submit(host);
-  const button = host.querySelector('button[type="submit"]');
+  // While pending, React Aria's Button renders type="button" with aria-disabled, so it can't submit again.
+  const button = host.querySelector('form button.gf-btn--block');
   assert.equal(host.querySelector('form').getAttribute('aria-busy'), 'true');
-  assert.equal(button.getAttribute('aria-busy'), 'true');
+  assert.equal(button.getAttribute('aria-disabled'), 'true');
+  assert.equal(button.dataset.pending, 'true');
   await act(async () => button.click()); // presses are ignored while busy
   await act(async () => finish());
   await settle();
   assert.equal(host.querySelector('form').hasAttribute('aria-busy'), false);
-  assert.equal(button.hasAttribute('aria-busy'), false);
+  assert.equal(button.hasAttribute('aria-disabled'), false);
+  assert.equal(button.getAttribute('type'), 'submit');
   await unmount();
 });
 
@@ -237,7 +234,7 @@ test('search: a search landmark with no summary; the field takes focus and annou
   await submit(host);
   assert.equal(host.querySelector('.gf-error-summary'), null);
   assert.equal(document.activeElement, input);
-  assert.equal(host.querySelector('.gf-error').getAttribute('role'), 'alert');
+  assert.ok(host.querySelector('.gf-error [role="alert"]'), 'the error is announced');
   await type(input, ' receipts ');
   await submit(host);
   assert.deepEqual(queries, ['receipts']);

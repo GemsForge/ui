@@ -2,7 +2,7 @@
   "name": "Field",
   "layer": "base",
   "purpose": {
-    "use": "Gives any single control a visible label, help text, required marker and error text, tied together for assistive technology. TextField is built on it.",
+    "use": "Gives any single control a visible label, help text, required marker and error text, tied together for assistive technology. It uses the same token classes as TextField, which is built on React Aria Components.",
     "avoid": "A text input (use TextField), or a set of related controls such as radio buttons (use FieldGroup)."
   },
   "element": { "default": "div", "when": [{ "condition": "always", "element": "div holding a label, the control, and optional hint and error paragraphs" }] },
