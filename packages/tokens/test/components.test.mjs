@@ -102,3 +102,13 @@ test('a TagGroup tag gives its remove button (or the tag, when selectable) the s
   assert.match(block('.gf-tag--selectable .gf-tag__remove {'), /position: relative/);
   assert.match(block('.gf-tag--selectable .gf-tag__remove::after {'), /width: var\(--target-min\)/);
 });
+
+test('the danger dialog cap stays inside the rounded corners, and dark modes get a heavier scrim', () => {
+  const code = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const danger = code.match(/\.gf-dialog--danger\s*\{([^}]*)\}/)[1];
+  assert.doesNotMatch(danger, /border/, 'a thicker top border bulges at the rounded corners');
+  assert.match(danger, /box-shadow:\s*inset 0 4px 0 var\(--danger\), var\(--sh-3\)/);
+  const scrim = code.match(/\.gf-dialog::backdrop,\s*\.gf-dialog-overlay\s*\{([^}]*)\}/)[1];
+  assert.match(scrim, /background: color-mix\(in srgb, var\(--dark\) 55%, transparent\);/, 'fallback for browsers without light-dark()');
+  assert.match(scrim, /light-dark\(color-mix\(in srgb, var\(--dark\) 55%, transparent\), color-mix\(in srgb, var\(--dark\) 80%, transparent\)\)/);
+});
