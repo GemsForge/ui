@@ -1,0 +1,28 @@
+{
+  "$description": "GemHues: the owner's named colour collection (Notion, Gem Hues > Inner Prism: Palette Collection, read 7 Dec 2026), recorded so the brand sheet can reconcile it with the tokens. Not tokens: apps use the semantic colours, the brand kit (brand.json) and the gem hues (scales.json prism). Olive Grove is #5C5E0D; the Notion entry's #5CED0D is a typo (GemsForge/ui#13).",
+  "colors": [
+    { "name": "Verdant Alloy", "palette": "GemsForge", "family": "Green", "hex": "#355A3A" },
+    { "name": "Obsidian Shade", "palette": "GemsForge", "family": "Green", "hex": "#1E2823" },
+    { "name": "Frosted Quartz", "palette": "GemsForge", "family": "Neutral", "hex": "#F2F3F2" },
+    { "name": "Emerald Spark", "palette": "GemsForge", "family": "Green", "hex": "#7DB687" },
+    { "name": "Minted Alloy", "palette": "GemsForge", "family": "Neutral", "hex": "#E3F2E3" },
+    { "name": "Steel Veil", "palette": "GemsForge", "family": "Neutral", "hex": "#B3B3B3" },
+    { "name": "Mystic Coal", "palette": "GemsForge", "family": "Gray", "hex": "#272626" },
+    { "name": "Ivory Sand", "palette": "Earthy Elegance", "family": "Neutral", "hex": "#F2F2DB" },
+    { "name": "Muted Sage", "palette": "Earthy Elegance", "family": "Green", "hex": "#9CAF88" },
+    { "name": "Muted Gold", "palette": "Earthy Elegance", "family": "Yellow", "hex": "#D4B483" },
+    { "name": "Terracotta Blush", "palette": "Earthy Elegance", "family": "Pink", "hex": "#D49B7E" },
+    { "name": "Dusty Lavender", "palette": "Earthy Elegance", "family": "Purple", "hex": "#A899CE" },
+    { "name": "Olive Grove", "palette": "Modern Tranquility", "family": "Green", "hex": "#5C5E0D" },
+    { "name": "Midnight Sky", "palette": "Modern Tranquility", "family": "Blue", "hex": "#0E4B80" },
+    { "name": "Amber Glow", "palette": "Creative Warmth", "family": "Orange", "hex": "#FFA62B" },
+    { "name": "Spiced Ember", "palette": "Creative Warmth", "family": "Brown", "hex": "#9F2007" },
+    { "name": "Terracotta", "palette": "Creative Warmth", "family": "Brown", "hex": "#D49B7E" },
+    { "name": "Ocean Drift", "palette": "Creative Warmth", "family": "Blue", "hex": "#006D77" },
+    { "name": "Olive Stone", "palette": null, "family": "Green", "hex": "#7B876D" },
+    { "name": "Forest Depth", "palette": null, "family": "Green", "hex": "#315F3D" },
+    { "name": "Golder Amber", "palette": null, "family": "Yellow", "hex": "#C7831B" },
+    { "name": "Autumn Ember", "palette": null, "family": "Pink", "hex": "#B6522B" },
+    { "name": "Sunset Peach", "palette": null, "family": "Pink", "hex": "#FB8F67" }
+  ]
+}
