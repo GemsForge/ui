@@ -1,0 +1,25 @@
+{
+  "name": "@gemsforge/ui-tamagui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "GemsForgeAPI Console's Tamagui components, restyled from @gemsforge/tokens. Components move here in GemsForge/ui#14.",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/GemsForge/ui.git",
+    "directory": "packages/ui-tamagui"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": ["src"],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": { "node": ">=20" }
+}
