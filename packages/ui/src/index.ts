@@ -4,3 +4,5 @@
 // Base components: GemsForge/ui#7. Variants: GemsForge/ui#8. Theme system: GemsForge/ui#4, also at '@gemsforge/ui/theme'.
 export * from './components/index.js';
 export * from './theme/index.js';
+// Page layouts: GemsForge/ui#10.
+export * from './layouts/index.js';
