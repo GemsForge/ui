@@ -1,10 +1,12 @@
 // TextField (GemsForge/ui#7). Contract: contracts/TextField.contract.json. Seeded from the tax client
 // admin TextField and Field (label tied to the control, hint tied with aria-describedby, onChange(value));
-// styled by @gemsforge/tokens .gf-field, .gf-label, .gf-input, .gf-hint, .gf-error.
-import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type Ref, type TextareaHTMLAttributes } from 'react';
+// styled by @gemsforge/tokens .gf-field, .gf-label, .gf-input, .gf-hint, .gf-error. The label, hint and error
+// wiring is Field's (GemsForge/ui#9).
+import { forwardRef, type InputHTMLAttributes, type ReactNode, type Ref, type TextareaHTMLAttributes } from 'react';
 import { cx } from '../../internal/cx.js';
+import { Field } from '../Field/index.js';
 
-export type TextFieldKind = 'text' | 'number' | 'email' | 'phone' | 'url';
+export type TextFieldKind = 'text' | 'number' | 'email' | 'phone' | 'url' | 'password' | 'search';
 
 const KINDS: Record<TextFieldKind, Pick<InputHTMLAttributes<HTMLInputElement>, 'type' | 'inputMode' | 'autoComplete'>> = {
   text: { type: 'text' },
@@ -12,6 +14,9 @@ const KINDS: Record<TextFieldKind, Pick<InputHTMLAttributes<HTMLInputElement>, '
   email: { type: 'email', inputMode: 'email', autoComplete: 'email' },
   phone: { type: 'tel', inputMode: 'tel', autoComplete: 'tel' },
   url: { type: 'url', inputMode: 'url', autoComplete: 'url' },
+  // Pass autoComplete="current-password" or "new-password"; the browser's password manager needs to know which.
+  password: { type: 'password' },
+  search: { type: 'search', inputMode: 'search' },
 };
 
 type NativeProps = Omit<InputHTMLAttributes<HTMLInputElement> & TextareaHTMLAttributes<HTMLTextAreaElement>, 'onChange' | 'value' | 'defaultValue' | 'type' | 'children' | 'width'>;
@@ -25,7 +30,7 @@ export interface TextFieldProps extends NativeProps {
   defaultValue?: string;
   /** Called with the new text on every change. */
   onChange?: (value: string) => void;
-  /** Sets the input type, keyboard and autocomplete. Phone renders type="tel". */
+  /** Sets the input type, keyboard and autocomplete. Phone renders type="tel"; password needs your autoComplete. */
   kind?: TextFieldKind;
   /** Renders a textarea that grows vertically. */
   multiline?: boolean;
@@ -64,14 +69,8 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
   },
   ref,
 ) {
-  const autoId = useId();
-  const id = fixedId ?? autoId;
-  const hintId = hint ? `${id}-hint` : undefined;
-  const errorId = error ? `${id}-error` : undefined;
-  const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
   const shared = {
     ...rest,
-    id,
     className: cx('gf-input', width !== 'long' && `gf-input--${width}`),
     value,
     defaultValue,
@@ -79,31 +78,17 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
     required: required || undefined,
     disabled: disabled || undefined,
     readOnly: readOnly || undefined,
-    'aria-invalid': error ? ('true' as const) : undefined,
-    'aria-describedby': describedBy,
     onChange: onChange ? (event: { target: { value: string } }) => onChange(event.target.value) : undefined,
   };
   return (
-    <div className={cx('gf-field', className)}>
-      <label className={cx('gf-label', !showLabel && 'gf-visually-hidden')} htmlFor={id}>
-        {label}
-        {required && (
-          <span className="gf-required" aria-hidden="true">
-            *
-          </span>
-        )}
-      </label>
-      {hint && (
-        <p className="gf-hint" id={hintId}>
-          {hint}
-        </p>
-      )}
-      {multiline ? <textarea {...shared} ref={ref as Ref<HTMLTextAreaElement>} /> : <input {...(KINDS[kind] ?? KINDS.text)} {...shared} ref={ref as Ref<HTMLInputElement>} />}
-      {error && (
-        <p className="gf-error" id={errorId} role="alert">
-          {error}
-        </p>
-      )}
-    </div>
+    <Field label={label} showLabel={showLabel} hint={hint} error={error} required={required} id={fixedId} className={className}>
+      {(control) =>
+        multiline ? (
+          <textarea {...shared} {...control} ref={ref as Ref<HTMLTextAreaElement>} />
+        ) : (
+          <input {...(KINDS[kind] ?? KINDS.text)} {...shared} {...control} ref={ref as Ref<HTMLInputElement>} />
+        )
+      }
+    </Field>
   );
 });

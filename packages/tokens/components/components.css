@@ -381,6 +381,81 @@
     color: var(--danger);
   }
 
+  /* Form kit (GemsForge/ui#9): fieldset and legend, the button row, the error summary and search */
+  .gf-fieldset {
+    min-width: 0;
+    margin: 0 0 var(--space-4);
+    padding: 0;
+    border: 0;
+  }
+  .gf-legend {
+    margin-bottom: var(--space-2);
+    padding: 0;
+    font-size: var(--fs-small);
+    font-weight: var(--fw-title);
+    color: var(--heading);
+  }
+  .gf-fieldset > .gf-hint {
+    margin-bottom: var(--space-2);
+  }
+  .gf-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+  }
+  .gf-form-actions--start {
+    justify-content: flex-start;
+  }
+  .gf-error-summary {
+    margin-bottom: var(--space-4);
+  }
+  .gf-error-summary:focus {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: 2px;
+  }
+  .gf-error-summary__title {
+    margin: 0 0 var(--space-1);
+    font-size: var(--fs-small);
+    font-weight: var(--fw-strong);
+    color: inherit;
+  }
+  .gf-error-summary__message {
+    margin: 0;
+  }
+  .gf-error-summary__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .gf-error-summary__list li {
+    display: flex;
+  }
+  /* Padding rather than centring in a min-height, so wrapped and one-line links are spaced alike;
+     one line is exactly the 44px target. */
+  .gf-error-summary__list a {
+    display: inline-block;
+    padding-block: calc((var(--target-min) - 1.5em) / 2);
+    line-height: 1.5;
+    color: inherit;
+    font-weight: var(--fw-title);
+    text-decoration: underline;
+  }
+  .gf-search {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-2);
+  }
+  .gf-search > .gf-field {
+    margin: 0;
+  }
+  .gf-search > .gf-alert {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
   /* Navigation link: mark the current page with aria-current="page" */
   .gf-nav {
     display: flex;
