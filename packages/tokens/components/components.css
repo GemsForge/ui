@@ -33,6 +33,7 @@
   h4 {
     margin: 0 0 0.5em;
     color: var(--heading);
+    font-family: var(--font-heading, inherit);
     font-weight: var(--fw-title);
     line-height: var(--lh-title);
   }

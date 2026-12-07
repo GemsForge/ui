@@ -1,10 +1,33 @@
 # Tokens
 
-Three layers. Products use only the semantic names.
+Five layers. Products use only the semantic names (layer 4) and the scales (layer 3).
 
-1. **Scales** (`tokens/scales.json`): type, space, radius, shadow, motion, focus and layout. The same in every theme.
-2. **Semantic colours** (`tokens/contract.json`): what a colour is *for* (`--surface`, `--ink`, `--accent`, `--focus`). Every theme defines all of them.
-3. **Themes** (`tokens/themes/*.json`): the values. `gemsforge` is the GemsForge brand layer. Client and product themes map the same semantic names and never redefine the brand.
+1. **Brand kit** (`tokens/brand.json`): layer 1, from the GemsForge brand kit (BRAND.md): `brand-forest #365e3c`, `brand-green-black #1f2a22`, `brand-off-white #f4f4f2`. Emitted as `--brand-*` with the GemsForge theme. Read-only: the GemsForge theme references it as `{brand.forest}`; no theme repeats or redefines these values, and only the brand theme may reference them. The build fails otherwise.
+2. **Palettes** (`tokens/palettes.json`): primitive colour ramps that themes reference as `{palette.grey.50}`. Not emitted as CSS: products never use them directly.
+3. **Scales** (`tokens/scales.json`): type, space, radius, shadow, motion, focus, layout and breakpoints. The same in every theme.
+4. **Semantic colours** (`tokens/contract.json`): what a colour is *for* (`--surface`, `--ink`, `--accent`, `--focus`). Every theme defines all of them.
+5. **Themes** (`tokens/themes/*.json`): the values. `gemsforge` is the GemsForge brand theme and `wireframe` the grey theme for wireframes; both have light and dark. Client and product themes map the same semantic names and never redefine the brand.
+
+## Theme slots
+
+`tokens/slots.json` lists every theme name a product or client may add:
+
+| Kind | Family | Themes |
+|---|---|---|
+| `product` | Prism Garden (Aura Logbook) | `aurora`, `earth`, `ocean`, `sunset`, `amethyst`, `midnight` (not built yet) |
+| `client` | Tax client platform | `espresso`, `ivory`, `onyx` |
+
+Adding one is a single new file in `tokens/themes/` with `"kind": "product"` or `"client"` and a slotted name; brand, palettes, scales and the contract stay untouched. A theme outside its slots fails the build. A new family starts by adding its slot here.
+
+## Fonts
+
+Brand kit fonts for everyone: `--font-serif` (Georgia) for display, `--font-sans` (the Avenir Next stack) for interface text, `--font-mono` for code. Headings use `--font-heading` when a theme sets it and otherwise inherit the body font, so a product's own body font still reaches its headings. A product theme may override **only** its heading font:
+
+```json
+{ "name": "aurora", "kind": "product", "fonts": { "heading": "'Cormorant Garamond', Georgia, serif" }, "modes": { … } }
+```
+
+Any other key in `fonts` fails the build.
 
 ## Switching theme and mode
 
@@ -37,7 +60,7 @@ Every value and ratio is in [contrast.md](contrast.md).
 
 | Group | Tokens |
 |---|---|
-| Font | `--font-sans` (Avenir Next, Figtree fallback), `--font-serif` (Georgia, display only), `--font-mono` |
+| Font | `--font-sans` (Avenir Next, Figtree fallback), `--font-serif` (Georgia, display only), `--font-mono`; `--font-heading` only when a theme overrides it |
 | Size | `--fs-meta` 12 · `--fs-caption` 13 · `--fs-small` 15 · `--fs-body` 17 · `--fs-lead` 19 · `--fs-card-title`/`--fs-h3` 20 · `--fs-h2` 28–42 · `--fs-h1` 44–76; admin: `--fs-page` 28, `--fs-section` 17 |
 | Weight, leading | `--fw-body` 400 · `--fw-title` 600 · `--fw-strong` 700; `--lh-tight` 1.08 · `--lh-title` 1.25 · `--lh-body` 1.6 |
 | Space | `--space-1` 4 · 8 · 12 · 16 · 20 · 24 · 32 · 48 · 64 · `--space-10` 104 |
@@ -46,6 +69,8 @@ Every value and ratio is in [contrast.md](contrast.md).
 | Motion | `--dur-fast` 120ms · `--dur-base` 200ms · `--ease-standard` |
 | Access | `--focus-width` 3px · `--focus-offset` 3px · `--target-min` 44px |
 | Layout | `--layout-wrap` 1180px · `--layout-measure` 68ch · `--layout-side` 240px |
+| Breakpoints | `--bp-sm` 600px · `--bp-md` 900px · `--bp-lg` 1200px, for scripts and tools (CSS media and container queries can't read custom properties) |
+| Effect | Depth (`--sh-1` to `--sh-3`) and motion are the v0 effect tokens; gem effects such as shimmer arrive with their components (#8) |
 
 ## Where the values come from
 
@@ -66,5 +91,8 @@ Every value and ratio is in [contrast.md](contrast.md).
 | Status colours | `--warn`, `--info` and their backgrounds | Owner confirmed, 7 Dec 2026 |
 | Brand neutrals | GemsForge `--surface-2`, `--line`, `--tint`, `--on-dark-muted` | Owner confirmed, 7 Dec 2026 |
 | Space | The 4px-based `--space-1` to `--space-10` scale | Owner confirmed, 7 Dec 2026 |
+| Layer 1 | The three brand kit colours in `tokens/brand.json` | Owner direction, 7 Dec 2026 (UI library milestone, PR 77) |
+| Wireframe theme, grey palette | Values in `tokens/themes/wireframe.json` and `tokens/palettes.json` | **Proposed** (#3) |
+| Breakpoints | `--bp-*` (600, 900, 1200px); layout templates (#10) must use these | **Proposed** (#3) |
 
 Change any of these only through the `design-brief` skill, and record the new decision here.

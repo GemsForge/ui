@@ -1,5 +1,5 @@
 {
-  "$description": "Theme-independent scales: type, space, shape, depth, motion and layout. Extracted from GemsForge-LLC/tax-client-platform (public/styles.css, admin/styles/typography.css, admin/styles/admin.css).",
+  "$description": "Theme-independent scales: type, space, shape, depth, motion, layout and breakpoints. --font-heading is set only by a theme that overrides its heading font (themes' \"fonts\": { \"heading\" }); headings otherwise inherit the body font; breakpoints (bp) are proposed values for scripts and tools, since CSS media and container queries can't read custom properties. Extracted from GemsForge-LLC/tax-client-platform (public/styles.css, admin/styles/typography.css, admin/styles/admin.css).",
   "font": {
     "sans": "'Avenir Next', Avenir, Figtree, 'Segoe UI', system-ui, sans-serif",
     "serif": "Georgia, 'Times New Roman', serif",
@@ -35,5 +35,6 @@
   "ease": { "standard": "cubic-bezier(0.2, 0, 0, 1)" },
   "focus": { "width": "3px", "offset": "3px" },
   "target": { "min": "44px" },
-  "layout": { "wrap": "1180px", "measure": "68ch", "side": "240px" }
+  "layout": { "wrap": "1180px", "measure": "68ch", "side": "240px" },
+  "bp": { "sm": "600px", "md": "900px", "lg": "1200px" }
 }

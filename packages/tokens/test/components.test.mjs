@@ -16,8 +16,11 @@ test('components use tokens, not raw colours', () => {
 
 test('components only reference tokens that exist', () => {
   const defined = new Set([...tokensCss.matchAll(/--([a-z0-9-]+):/g)].map((m) => m[1]));
+  // --font-heading is optional: only a theme that overrides its heading font sets it, so it is used with a fallback.
+  const optional = new Set(['font-heading']);
   const used = new Set([...css.matchAll(/var\(--([a-z0-9-]+)/g)].map((m) => m[1]));
-  const missing = [...used].filter((n) => !defined.has(n));
+  const missing = [...used].filter((n) => !defined.has(n) && !optional.has(n));
+  for (const n of optional) assert.match(css, new RegExp(`var\\(--${n}, `), `--${n} must always have a fallback`);
   assert.deepEqual(missing, []);
 });
 
