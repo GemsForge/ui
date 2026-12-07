@@ -44,7 +44,8 @@ const itemList = (
     <ul>
       {items.map((item, i) => (
         <li key={item}>
-          <a href="#item" aria-current={i === 0 ? 'true' : undefined}>{item}</a>
+          {/* The chosen item is marked for screen readers (aria-current) and by sight (bold). */}
+          <a href="#item" aria-current={i === 0 ? 'true' : undefined}>{i === 0 ? <strong>{item}</strong> : item}</a>
         </li>
       ))}
     </ul>
