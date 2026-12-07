@@ -1,6 +1,6 @@
 # Base components
 
-Five v0 components (GemsForge/ui#7): `Button`, `TextField`, `Card`, `Dialog` and `Tag`. They are plain React (`createElement`, no build step) with no primitive library. They render the class names in `@gemsforge/tokens/components.css`, so every colour, size and radius comes from the active theme. Switching from Wireframe to GemsForge or a client theme changes `data-theme` on `<html>` and nothing else.
+Five v0 components (GemsForge/ui#7): `Button`, `TextField`, `Card`, `Dialog` and `Tag`. They are React components written in TypeScript (`.tsx`, compiled by `tsc` to `dist/` with typings; see the package README) with no primitive library. Each component exports its props type, such as `ButtonProps`. They render the class names in `@gemsforge/tokens/components.css`, so every colour, size and radius comes from the active theme. Switching from Wireframe to GemsForge or a client theme changes `data-theme` on `<html>` and nothing else.
 
 Each component follows its contract in [`contracts/`](../contracts): props, states, ARIA, keyboard and motion. The tables below are a summary; the contract is the source.
 

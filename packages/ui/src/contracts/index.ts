@@ -1,12 +1,13 @@
 // Component contracts (GemsForge/ui#2): one JSON file per component, read by agents, the catalog and tests.
 // The format is described in packages/ui/contracts/README.md. No dependencies: plain checks, plain errors.
+// Contracts are untrusted JSON until validated, so the checks below work on loosely typed values.
 import { readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
-export const LAYERS = ['base', 'gemsforge'];
+export const LAYERS = ['base', 'gemsforge'] as const;
 /** Every component must style at least these states. */
-export const REQUIRED_STATES = ['default', 'focus-visible', 'disabled'];
+export const REQUIRED_STATES = ['default', 'focus-visible', 'disabled'] as const;
 /** Minimum touch target in px, matching the --target-min token. */
 export const MIN_TARGET = 44;
 
@@ -20,19 +21,45 @@ const OPTION_SETS = ['variants', 'tones', 'sizes'];
 const BASE_FIELDS = ['name', 'layer', 'purpose', 'element', 'accessibility', ...OPTION_SETS, 'props', 'states', 'slots', 'tokens', 'keyboard', 'motion', 'do', 'dont', 'sources'];
 const VARIANT_FIELDS = ['name', 'layer', 'extends', 'purpose', 'narrow', 'motion', 'sources', ...ADDITIVE];
 
-const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-const text = (v) => typeof v === 'string' && v.trim().length > 0;
-const typeOf = (v) => (Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v);
+/** A parsed contract, or part of one: any JSON value, checked at run time. */
+export type Json = any;
+
+/** The shape of a valid contract (see contracts/README.md). Fields are checked by validateContract. */
+export interface Contract {
+  name: string;
+  layer: (typeof LAYERS)[number];
+  extends?: string;
+  purpose: { use: string; avoid: string };
+  element?: { default: string; when?: { condition: string; element: string }[] };
+  accessibility?: { role: string; name: string; aria?: { attribute: string; when: string }[] };
+  variants?: { options: string[]; default: string };
+  tones?: { options: string[]; default: string };
+  sizes?: { options: { name: string; height: number; target: number }[]; default: string };
+  narrow?: Partial<Record<'variants' | 'tones' | 'sizes', string[]>>;
+  props?: { name: string; type: string; description: string; default?: unknown; required?: boolean }[];
+  states?: string[];
+  slots?: { name: string; description: string; required?: boolean }[];
+  tokens?: string[];
+  keyboard?: { keys: string[]; action: string }[];
+  motion?: { effect: string; reducedMotion: string };
+  do?: string[];
+  dont?: string[];
+  sources?: string[];
+}
+
+const isObject = (v: Json): boolean => v !== null && typeof v === 'object' && !Array.isArray(v);
+const text = (v: Json): v is string => typeof v === 'string' && v.trim().length > 0;
+const typeOf = (v: Json): string => (Array.isArray(v) ? 'array' : v === null ? 'null' : typeof v);
 
 /** Reads the custom property names (without "--") that @gemsforge/tokens defines. */
-export function tokenNames() {
+export function tokenNames(): Set<string> {
   const require = createRequire(import.meta.url);
   const css = readFileSync(require.resolve('@gemsforge/tokens/tokens.css'), 'utf8');
-  return new Set([...css.matchAll(/(?:^|[\s;{])--([a-z0-9-]+)\s*:/g)].map((m) => m[1]));
+  return new Set([...css.matchAll(/(?:^|[\s;{])--([a-z0-9-]+)\s*:/g)].map((m) => m[1] as string));
 }
 
 /** A token reference is an exact name ("r-ctl") or a family ("space-*") that matches at least one name. */
-function tokenExists(ref, names) {
+function tokenExists(ref: string, names: Set<string>): boolean {
   if (ref.endsWith('-*')) {
     const prefix = ref.slice(0, -1);
     return [...names].some((n) => n.startsWith(prefix));
@@ -40,11 +67,14 @@ function tokenExists(ref, names) {
   return names.has(ref);
 }
 
-function checkStrings(errors, path, list, { pattern, nonEmpty = true } = {}) {
-  if (!Array.isArray(list)) return errors.push(`${path} must be an array, got ${typeOf(list)}`);
+function checkStrings(errors: string[], path: string, list: Json, { pattern, nonEmpty = true }: { pattern?: RegExp; nonEmpty?: boolean } = {}): void {
+  if (!Array.isArray(list)) {
+    errors.push(`${path} must be an array, got ${typeOf(list)}`);
+    return;
+  }
   if (nonEmpty && list.length === 0) errors.push(`${path} must not be empty`);
-  const seen = new Set();
-  list.forEach((item, i) => {
+  const seen = new Set<string>();
+  list.forEach((item: Json, i: number) => {
     if (!text(item)) return errors.push(`${path}[${i}] must be a non-empty string`);
     if (pattern && !pattern.test(item)) errors.push(`${path}[${i}] "${item}" has the wrong form`);
     if (seen.has(item)) errors.push(`${path} lists "${item}" twice`);
@@ -52,11 +82,14 @@ function checkStrings(errors, path, list, { pattern, nonEmpty = true } = {}) {
   });
 }
 
-function checkNamedList(errors, path, list, fields, { nonEmpty = false, pattern = CAMEL } = {}) {
-  if (!Array.isArray(list)) return errors.push(`${path} must be an array, got ${typeOf(list)}`);
+function checkNamedList(errors: string[], path: string, list: Json, fields: Record<string, string>, { nonEmpty = false, pattern = CAMEL }: { nonEmpty?: boolean; pattern?: RegExp } = {}): void {
+  if (!Array.isArray(list)) {
+    errors.push(`${path} must be an array, got ${typeOf(list)}`);
+    return;
+  }
   if (nonEmpty && list.length === 0) errors.push(`${path} must not be empty`);
-  const seen = new Set();
-  list.forEach((item, i) => {
+  const seen = new Set<string>();
+  list.forEach((item: Json, i: number) => {
     const at = `${path}[${i}]`;
     if (!isObject(item)) return errors.push(`${at} must be an object`);
     if (!text(item.name) || !pattern.test(item.name)) errors.push(`${at}.name must match ${pattern}`);
@@ -74,13 +107,19 @@ function checkNamedList(errors, path, list, fields, { nonEmpty = false, pattern 
   });
 }
 
-function checkOptionSet(errors, path, set, { sizes = false } = {}) {
-  if (!isObject(set)) return errors.push(`${path} must be an object with "options" and "default"`);
+function checkOptionSet(errors: string[], path: string, set: Json, { sizes = false }: { sizes?: boolean } = {}): void {
+  if (!isObject(set)) {
+    errors.push(`${path} must be an object with "options" and "default"`);
+    return;
+  }
   const { options } = set;
-  if (!Array.isArray(options) || options.length === 0) return errors.push(`${path}.options must be a non-empty array`);
-  const names = sizes ? options.map((o) => o?.name) : options;
+  if (!Array.isArray(options) || options.length === 0) {
+    errors.push(`${path}.options must be a non-empty array`);
+    return;
+  }
+  const names: Json[] = sizes ? options.map((o: Json) => o?.name) : options;
   if (sizes) {
-    options.forEach((o, i) => {
+    options.forEach((o: Json, i: number) => {
       const at = `${path}.options[${i}]`;
       if (!isObject(o)) return errors.push(`${at} must be an object with name and height`);
       if (!text(o.name) || !KEBAB.test(o.name)) errors.push(`${at}.name must be a lowercase name`);
@@ -94,13 +133,13 @@ function checkOptionSet(errors, path, set, { sizes = false } = {}) {
   if (!names.includes(set.default)) errors.push(`${path}.default "${set.default}" is not one of its options`);
 }
 
-function checkFields(errors, contract, allowed) {
+function checkFields(errors: string[], contract: Json, allowed: readonly string[]): void {
   for (const key of Object.keys(contract)) {
     if (!allowed.includes(key)) errors.push(`unknown field "${key}"`);
   }
 }
 
-function checkShared(errors, c, names) {
+function checkShared(errors: string[], c: Json, names: Set<string> | null): void {
   if (!text(c.name) || !PASCAL.test(c.name)) errors.push('name must be PascalCase, like "TextField"');
   if (!LAYERS.includes(c.layer)) errors.push(`layer must be one of ${LAYERS.join(', ')}`);
   if (!isObject(c.purpose) || !text(c.purpose.use) || !text(c.purpose.avoid)) {
@@ -108,7 +147,7 @@ function checkShared(errors, c, names) {
   }
   if (c.props !== undefined) checkNamedList(errors, 'props', c.props, { type: 'string', description: 'string', required: 'boolean?' });
   if (Array.isArray(c.props)) {
-    c.props.forEach((p, i) => {
+    c.props.forEach((p: Json, i: number) => {
       if (p?.required === true && p.default !== undefined) errors.push(`props[${i}] "${p.name}" is required, so it cannot have a default`);
     });
   }
@@ -122,7 +161,7 @@ function checkShared(errors, c, names) {
   }
   if (c.keyboard !== undefined) {
     if (!Array.isArray(c.keyboard)) errors.push('keyboard must be an array');
-    else c.keyboard.forEach((k, i) => {
+    else c.keyboard.forEach((k: Json, i: number) => {
       if (!isObject(k) || !Array.isArray(k.keys) || k.keys.length === 0 || !k.keys.every(text) || !text(k.action)) {
         errors.push(`keyboard[${i}] needs "keys" (non-empty list) and "action"`);
       }
@@ -135,12 +174,12 @@ function checkShared(errors, c, names) {
   if (c.sources !== undefined) checkStrings(errors, 'sources', c.sources);
 }
 
-function checkBase(errors, c) {
+function checkBase(errors: string[], c: Json): void {
   checkFields(errors, c, BASE_FIELDS);
   if (!isObject(c.element) || !text(c.element.default)) errors.push('element.default must name the HTML element');
   else if (c.element.when !== undefined) {
     if (!Array.isArray(c.element.when)) errors.push('element.when must be an array');
-    else c.element.when.forEach((w, i) => {
+    else c.element.when.forEach((w: Json, i: number) => {
       if (!isObject(w) || !text(w.condition) || !text(w.element)) errors.push(`element.when[${i}] needs "condition" and "element"`);
     });
   }
@@ -149,7 +188,7 @@ function checkBase(errors, c) {
     errors.push('accessibility needs "role" and "name" (where the accessible name comes from)');
   } else if (a.aria !== undefined) {
     if (!Array.isArray(a.aria)) errors.push('accessibility.aria must be an array');
-    else a.aria.forEach((x, i) => {
+    else a.aria.forEach((x: Json, i: number) => {
       if (!isObject(x) || !text(x.attribute) || !ARIA.test(x.attribute) || !text(x.when)) {
         errors.push(`accessibility.aria[${i}] needs an "attribute" like aria-busy and "when"`);
       }
@@ -168,19 +207,28 @@ function checkBase(errors, c) {
   if (Array.isArray(c.tokens) && c.tokens.length === 0) errors.push('tokens must not be empty: style only through tokens');
 }
 
-function checkVariant(errors, c, base) {
+function checkVariant(errors: string[], c: Json, base: Json): void {
   checkFields(errors, c, VARIANT_FIELDS);
-  if (!text(c.extends)) return errors.push('a gemsforge contract must name the base contract it "extends"');
-  if (!base) return errors.push(`extends "${c.extends}", but there is no base contract with that name`);
+  if (!text(c.extends)) {
+    errors.push('a gemsforge contract must name the base contract it "extends"');
+    return;
+  }
+  if (!base) {
+    errors.push(`extends "${c.extends}", but there is no base contract with that name`);
+    return;
+  }
   if (base.layer !== 'base') errors.push(`extends "${c.extends}", which is not a base contract`);
   if (c.narrow !== undefined) {
-    if (!isObject(c.narrow)) return errors.push('narrow must be an object');
+    if (!isObject(c.narrow)) {
+      errors.push('narrow must be an object');
+      return;
+    }
     for (const key of Object.keys(c.narrow)) {
       if (!OPTION_SETS.includes(key)) {
         errors.push(`narrow.${key}: only ${OPTION_SETS.join(', ')} can be narrowed`);
         continue;
       }
-      const allowed = (key === 'sizes' ? base.sizes?.options?.map((o) => o?.name) : base[key]?.options) ?? [];
+      const allowed: Json[] = (key === 'sizes' ? base.sizes?.options?.map((o: Json) => o?.name) : base[key]?.options) ?? [];
       checkStrings(errors, `narrow.${key}`, c.narrow[key]);
       if (Array.isArray(c.narrow[key])) {
         for (const o of c.narrow[key]) {
@@ -190,7 +238,7 @@ function checkVariant(errors, c, base) {
     }
   }
   for (const key of ['props', 'slots']) {
-    const taken = new Set((base[key] ?? []).map((x) => x.name));
+    const taken = new Set((base[key] ?? []).map((x: Json) => x.name));
     for (const x of c[key] ?? []) if (taken.has(x?.name)) errors.push(`${key}: "${x.name}" is already defined by ${base.name}; a variant may only add`);
   }
 }
@@ -200,8 +248,8 @@ function checkVariant(errors, c, base) {
  * `tokens` is the set of token names (from tokenNames()), or null to skip the token check.
  * Returns a list of readable errors; empty means valid.
  */
-export function validateContract(contract, { bases = new Map(), tokens = null } = {}) {
-  const errors = [];
+export function validateContract(contract: Json, { bases = new Map(), tokens = null }: { bases?: Map<string, Json>; tokens?: Set<string> | null } = {}): string[] {
+  const errors: string[] = [];
   if (!isObject(contract)) return ['a contract must be a JSON object'];
   checkShared(errors, contract, tokens);
   if (contract.layer === 'gemsforge') checkVariant(errors, contract, bases.get(contract.extends));
@@ -215,7 +263,7 @@ export function validateContract(contract, { bases = new Map(), tokens = null } 
  * the first allowed option when the base default is excluded), appends its additions, and replaces
  * motion when it sets its own.
  */
-export function resolveContract(contract, bases = new Map()) {
+export function resolveContract(contract: Json, bases: Map<string, Json> = new Map()): Contract {
   if (contract.layer !== 'gemsforge') return structuredClone(contract);
   const base = bases.get(contract.extends);
   if (!base) throw new Error(`${contract.name} extends "${contract.extends}", which does not exist`);
@@ -227,8 +275,8 @@ export function resolveContract(contract, bases = new Map()) {
   for (const key of OPTION_SETS) {
     const keep = contract.narrow?.[key];
     if (!keep || !out[key]) continue;
-    const named = (o) => (key === 'sizes' ? o.name : o);
-    out[key].options = out[key].options.filter((o) => keep.includes(named(o)));
+    const named = (o: Json) => (key === 'sizes' ? o.name : o);
+    out[key].options = out[key].options.filter((o: Json) => keep.includes(named(o)));
     if (!keep.includes(out[key].default)) out[key].default = named(out[key].options[0]);
   }
   for (const key of ADDITIVE) {
@@ -243,10 +291,10 @@ export function resolveContract(contract, bases = new Map()) {
 }
 
 /** Loads every *.contract.json in a folder, keyed by contract name. */
-export function loadContracts(dir) {
-  const contracts = new Map();
+export function loadContracts(dir: string): Map<string, { file: string; contract: Json }> {
+  const contracts = new Map<string, { file: string; contract: Json }>();
   for (const file of readdirSync(dir).filter((f) => f.endsWith('.contract.json')).sort()) {
-    const contract = JSON.parse(readFileSync(join(dir, file), 'utf8'));
+    const contract: Json = JSON.parse(readFileSync(join(dir, file), 'utf8'));
     contracts.set(contract?.name ?? file, { file, contract });
   }
   return contracts;
@@ -257,21 +305,21 @@ export function loadContracts(dir) {
  * named after its file (Button.contract.json holds "Button"); every component folder must have a
  * valid contract of the same name. Returns a list of errors, each prefixed with the file it concerns.
  */
-export function checkContracts({ contractsDir, componentsDir = null, tokens = tokenNames() }) {
-  const errors = [];
+export function checkContracts({ contractsDir, componentsDir = null, tokens = tokenNames() }: { contractsDir: string; componentsDir?: string | null; tokens?: Set<string> | null }): string[] {
+  const errors: string[] = [];
   const loaded = loadContracts(contractsDir);
-  const bases = new Map();
+  const bases = new Map<string, Json>();
   for (const { contract } of loaded.values()) if (contract?.layer === 'base') bases.set(contract.name, contract);
   for (const { file, contract } of loaded.values()) {
     if (file !== `${contract?.name}.contract.json`) errors.push(`${file}: file name must be ${contract?.name}.contract.json`);
     for (const e of validateContract(contract, { bases, tokens })) errors.push(`${file}: ${e}`);
   }
   if (componentsDir) {
-    let components = [];
+    let components: string[] = [];
     try {
       components = readdirSync(componentsDir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
     } catch (e) {
-      if (e.code !== 'ENOENT') throw e;
+      if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
     }
     for (const name of components) {
       if (!loaded.has(name)) errors.push(`components/${name}: no contract; add contracts/${name}.contract.json`);

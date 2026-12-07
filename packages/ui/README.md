@@ -6,11 +6,26 @@ Shared GemsForge web components. Every style comes from [`@gemsforge/tokens`](..
 
 Every component in `src/components/<Name>/` needs a valid `contracts/<Name>.contract.json`; `npm run check` fails otherwise.
 
+## Develop
+
+The source is TypeScript (`src/**/*.ts`, `*.tsx`, strict mode). `tsc` compiles it to `dist/` (JavaScript, `.d.ts` typings and source maps); there is no bundler, and `dist/` is not committed. The package exports point at `dist/`, so build before you run anything that imports `@gemsforge/ui`:
+
+| Command (in `packages/ui`) | What it does |
+|---|---|
+| `npm run build` | Compiles `src/` to `dist/`; fails on any type error |
+| `npm run typecheck` | Type-checks without writing files |
+| `npm run check` | Builds, then checks every component has a valid contract |
+| `npm test` | Runs the tests on the built output, including a consumer file (`test/fixtures/consumer/app.tsx`) that type-checks the published typings |
+
+From the repository root, `npm run verify` runs all of these. Each component exports its props type (`ButtonProps`, `DialogProps`, …) alongside the component.
+
 | Story | What lands here |
 |---|---|
 | [#2](https://github.com/GemsForge/ui/issues/2) | The component contract format, with Button and TextField contracts (done) |
 | [#4](https://github.com/GemsForge/ui/issues/4) | Theme system: provider, no-flash script, mode switch, theme selector, AA-safe accents (v0) |
 | [#7](https://github.com/GemsForge/ui/issues/7) | Base components, extracted from the tax client admin set and restyled from tokens: Button, TextField, Card, Dialog, Tag (v0) |
+| [#8](https://github.com/GemsForge/ui/issues/8) | GemsForge variants: Icon, PrismMark, GlowCard, BannerHeader (v0) |
+| [#39](https://github.com/GemsForge/ui/issues/39) | TypeScript source with typings, compiled by `tsc` |
 | [#9](https://github.com/GemsForge/ui/issues/9), [#10](https://github.com/GemsForge/ui/issues/10) | Form kit, layout templates |
 
 When the first component ships, remove `"private": true` from `package.json` and add a changeset (see the [root README](../../README.md#releasing)).

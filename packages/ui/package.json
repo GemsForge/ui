@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "GemsForge shared web components for React, built from @gemsforge/tokens. Component contracts (#2) define each component before it is built; theme system (#4); components arrive in GemsForge/ui#7.",
+  "description": "GemsForge shared web components for React (TypeScript), styled by @gemsforge/tokens. Component contracts (#2), theme system (#4), base components (#7), GemsForge variants (#8).",
   "license": "UNLICENSED",
   "repository": {
     "type": "git",
@@ -14,18 +14,38 @@
     "registry": "https://npm.pkg.github.com",
     "access": "restricted"
   },
+  "types": "./dist/index.d.ts",
   "exports": {
-    ".": "./src/index.js",
-    "./theme": "./src/theme/index.js",
-    "./contracts": "./src/contracts/index.js",
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./theme": {
+      "types": "./dist/theme/index.d.ts",
+      "default": "./dist/theme/index.js"
+    },
+    "./contracts": {
+      "types": "./dist/contracts/index.d.ts",
+      "default": "./dist/contracts/index.js"
+    },
     "./contracts/*.json": "./contracts/*.json"
   },
-  "files": ["src", "docs", "contracts"],
+  "files": [
+    "dist",
+    "src",
+    "docs",
+    "contracts"
+  ],
   "scripts": {
-    "check": "node scripts/check-contracts.mjs",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "check": "npm run build && node scripts/check-contracts.mjs",
+    "prepack": "npm run build",
     "test": "node --test test/*.test.mjs"
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "@gemsforge/tokens": "0.1.0"
   },
@@ -34,8 +54,11 @@
     "react-dom": "^18.2.0 || ^19.0.0"
   },
   "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "jsdom": "^26.1.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "typescript": "^7.0.2"
   }
 }

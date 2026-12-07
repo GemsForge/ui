@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Fails when a contract is invalid or a component has no contract (GemsForge/ui#2).
 // Usage: node scripts/check-contracts.mjs [contracts-dir] [components-dir]
-// Run by `npm run check`, so CI runs it through `npm run verify`. The folders default to this package's.
+// Run by `npm run check` (after the TypeScript build, since it imports dist/), so CI runs it through
+// `npm run verify`. The folders default to this package's.
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkContracts, loadContracts } from '../src/contracts/index.js';
+import { checkContracts, loadContracts } from '../dist/contracts/index.js';
 
 const [contractsArg, componentsArg] = process.argv.slice(2);
 const contractsDir = contractsArg ? resolve(contractsArg) : fileURLToPath(new URL('../contracts/', import.meta.url));
