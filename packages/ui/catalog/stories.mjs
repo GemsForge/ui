@@ -1,0 +1,113 @@
+// The @gemsforge/ui catalog stories (GemsForge/ui#11): one story per screen-sized example, rendered to
+// static HTML by scripts/smoke.mjs and checked with axe in every theme and mode. Every component contract
+// must appear in at least one story's `components` (test/accessibility.test.mjs). Storybook (#12) can
+// reuse these. Synthetic content only.
+import { createElement as h, Fragment } from 'react';
+import {
+  AppShell, AuthLayout, BannerHeader, Button, Card, DashboardLayout, Dialog, ErrorSummary, Field, FieldGroup,
+  FirstRunLayout, FormActions, GlowCard, Icon, ListDetailLayout, PrismMark, SettingsLayout, Tag, TextField,
+} from '@gemsforge/ui';
+import { SearchForm, SettingsForm, SignInForm, SignUpForm } from '@gemsforge/ui/forms';
+
+const noop = () => {};
+const star = h('svg', { viewBox: '0 0 20 20', width: 20, height: 20, fill: 'currentColor' }, h('path', { d: 'M10 2l2.4 5 5.6.6-4.2 3.8 1.2 5.6L10 14.2 5 17l1.2-5.6L2 7.6l5.6-.6z' }));
+const nav = [
+  { href: '#home', label: 'Home', icon: star, current: true },
+  { href: '#entries', label: 'Entries', icon: star },
+  { href: '#settings', label: 'Settings', icon: star },
+];
+const brand = h('a', { href: '#home', className: 'gf-cluster', style: { color: 'inherit', minHeight: 44 } }, h(PrismMark, { size: 20 }), 'Logbook');
+const page = (...children) => h('main', { className: 'gf-wrap gf-stack', style: { paddingBlock: 24 } }, h('h1', null, 'Catalog'), ...children);
+
+/** @type {{ name: string, components: string[], render: () => import('react').ReactElement }[]} */
+export const stories = [
+  {
+    name: 'buttons-and-tags',
+    components: ['Button', 'Tag', 'Icon'],
+    render: () => page(
+      h('div', { className: 'gf-cluster' },
+        h(Button, null, 'Save'), h(Button, { variant: 'outline' }, 'Outline'), h(Button, { variant: 'ghost' }, 'Ghost'),
+        h(Button, { tone: 'danger' }, 'Delete'), h(Button, { tone: 'neutral' }, 'Neutral'), h(Button, { loading: true }, 'Saving'),
+        h(Button, { disabled: true }, 'Disabled'), h(Button, { pressed: true }, 'Pressed'), h(Button, { href: '#x', variant: 'outline' }, 'Link'),
+        h(Button, { label: 'Favourite', startIcon: star })),
+      h('div', { className: 'gf-cluster' },
+        ...['neutral', 'accent', 'ok', 'warn', 'danger', 'info'].map((tone) => h(Tag, { key: tone, tone }, tone)),
+        h(Tag, { tone: 'accent', onRemove: noop, removeLabel: 'Remove Work' }, 'Work'), h(Tag, { tone: 'accent', onRemove: noop, removeLabel: 'Remove Home' }, 'Home')),
+      h('p', { className: 'gf-cluster' }, h(Icon, { label: 'Starred' }, star), 'Starred')),
+  },
+  {
+    name: 'fields',
+    components: ['TextField', 'Field', 'FieldGroup', 'FormActions', 'ErrorSummary'],
+    render: () => page(
+      h(Card, { title: 'Contact details' },
+        h(ErrorSummary, { errors: [{ id: 's-email', message: 'Enter an email address like name@example.com' }] }),
+        h(TextField, { label: 'Name', required: true, defaultValue: 'Alex Sample', autoComplete: 'name' }),
+        h(TextField, { id: 's-email', label: 'Email', kind: 'email', required: true, defaultValue: 'alex@', error: 'Enter an email address like name@example.com' }),
+        h(TextField, { label: 'Notes', multiline: true, hint: 'Don’t include account numbers.' }),
+        h(TextField, { label: 'Reference', defaultValue: 'GF-0001', readOnly: true, width: 'short' }),
+        h(Field, { label: 'Topic', hint: 'Pick the closest' }, h('select', { className: 'gf-input' }, h('option', null, 'Website'), h('option', null, 'Workflow'))),
+        h(FieldGroup, { legend: 'Contact by', hint: 'Choose any', error: 'Choose how we should contact you' },
+          h('label', { className: 'gf-check' }, h('input', { type: 'checkbox' }), 'Email'),
+          h('label', { className: 'gf-check' }, h('input', { type: 'checkbox' }), 'Phone')),
+        h(FormActions, null, h(Button, { variant: 'ghost' }, 'Cancel'), h(Button, null, 'Save')))),
+  },
+  {
+    name: 'form-templates',
+    components: ['Form'],
+    render: () => page(
+      h(SearchForm, { onSubmit: noop, label: 'Search entries' }),
+      h('div', { className: 'gf-grid' },
+        h(Card, { title: 'Sign in' }, h(SignInForm, { onSubmit: noop })),
+        h(Card, { title: 'Create an account' }, h(SignUpForm, { onSubmit: noop })),
+        h(Card, { title: 'Settings' }, h(SettingsForm, { onSubmit: noop, onCancel: noop, defaultValues: { name: 'Alex Sample', email: 'alex@example.com' } })))),
+  },
+  {
+    name: 'cards-and-variants',
+    components: ['Card', 'GlowCard', 'BannerHeader', 'PrismMark'],
+    render: () => page(
+      h(BannerHeader, { title: 'Journal', lead: 'Your entries this week, in one calm place.', actions: h(Button, null, 'New entry') }),
+      h('div', { className: 'gf-grid' },
+        h(Card, { title: 'Raised', hint: 'The default' }, h('p', null, 'Content')),
+        h(Card, { title: 'Quiet', variant: 'quiet' }, h('p', null, 'Secondary')),
+        h(Card, { title: 'Featured', variant: 'featured' }, h('p', null, 'The one that stands out')),
+        h(GlowCard, { title: 'Glow', accent: true }, h('p', null, '12 entries'))),
+      h('p', { className: 'gf-cluster' }, h(PrismMark, { size: 24 }), h(PrismMark, { size: 32, label: 'GemsForge' }))),
+  },
+  {
+    name: 'dialog',
+    components: ['Dialog'],
+    render: () => page(
+      h(Button, { tone: 'danger' }, 'Delete entry'),
+      h(Dialog, { open: true, onClose: noop, tone: 'danger', title: 'Delete entry?', description: 'This can’t be undone.', actions: h(Fragment, null, h(Button, { variant: 'ghost' }, 'Cancel'), h(Button, { tone: 'danger' }, 'Delete')) })),
+  },
+  {
+    name: 'shell-dashboard',
+    components: ['AppShell'],
+    render: () => h(AppShell, { brand, nav, actions: h(Button, { variant: 'ghost' }, 'Account') },
+      h(DashboardLayout, { title: 'Good morning', lead: 'Your week at a glance.', actions: h(Button, null, 'New entry'), metrics: h(Fragment, null, h(Card, { title: '12 entries', variant: 'quiet' }), h(Card, { title: '3 drafts', variant: 'quiet' })) },
+        h(Card, { title: 'Recent' }, h('p', null, 'Morning pages')))),
+  },
+  {
+    name: 'shell-list-detail',
+    components: ['AppShell'],
+    render: () => h(AppShell, { brand, nav },
+      h(ListDetailLayout, { title: 'Entries', list: h('ul', { className: 'gf-nav', style: { flexDirection: 'column' } }, h('li', null, h('a', { className: 'gf-nav-link', href: '#a', 'aria-current': 'page' }, 'Client call notes'))), detail: h(Card, { title: 'Client call notes' }, h('p', null, 'Follow up on Friday.')) })),
+  },
+  {
+    name: 'shell-settings',
+    components: ['AppShell'],
+    render: () => h(AppShell, { brand, nav },
+      h(SettingsLayout, { title: 'Settings', sections: [{ href: '#profile', label: 'Profile', current: true }, { href: '#security', label: 'Security' }] },
+        h(Card, { title: 'Profile' }, h(SettingsForm, { onSubmit: noop, defaultValues: { name: 'Alex Sample', email: 'alex@example.com' } })))),
+  },
+  {
+    name: 'auth',
+    components: [],
+    render: () => h(AuthLayout, { brand, title: 'Sign in', footer: h('a', { href: '#privacy' }, 'Privacy') }, h(SignInForm, { onSubmit: noop })),
+  },
+  {
+    name: 'first-run',
+    components: [],
+    render: () => h(FirstRunLayout, { brand, title: 'Name your workspace', steps: ['Account', 'Workspace', 'Invite', 'Done'], current: 1, actions: h(Fragment, null, h(Button, { variant: 'ghost' }, 'Back'), h(Button, null, 'Continue')) }, h('p', null, 'Most people use their team name.')),
+  },
+];

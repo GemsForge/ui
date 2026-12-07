@@ -18,7 +18,8 @@
       { "attribute": "aria-busy", "when": "loading is true; the button keeps its label and stays focusable" },
       { "attribute": "aria-disabled", "when": "disabled is true and the button must stay focusable to explain why; otherwise use the native disabled attribute" },
       { "attribute": "aria-pressed", "when": "pressed is set, for a toggle button" }
-    ]
+    ],
+    "checklist": ["contrast", "keyboard", "focus-visible", "target-size", "reduced-motion", "names"]
   },
   "variants": { "options": ["solid", "outline", "ghost"], "default": "solid" },
   "tones": { "options": ["primary", "neutral", "danger"], "default": "primary" },

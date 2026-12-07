@@ -16,7 +16,8 @@
     "name": "The tag's text. A removable tag is named \"Remove <text>\" (or removeLabel).",
     "aria": [
       { "attribute": "aria-label", "when": "onRemove is set; says what removing does" }
-    ]
+    ],
+    "checklist": ["contrast", "keyboard", "focus-visible", "target-size", "names"]
   },
   "variants": { "options": ["soft"], "default": "soft" },
   "tones": { "options": ["neutral", "accent", "ok", "warn", "danger", "info"], "default": "neutral" },

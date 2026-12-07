@@ -12,7 +12,8 @@
     "aria": [
       { "attribute": "aria-describedby", "when": "hint or error is set; added to the control and points at the hint and the error text" },
       { "attribute": "aria-invalid", "when": "error is set; added to the control" }
-    ]
+    ],
+    "checklist": ["keyboard", "labels", "errors", "names"]
   },
   "variants": { "options": ["default"], "default": "default" },
   "tones": { "options": ["neutral"], "default": "neutral" },

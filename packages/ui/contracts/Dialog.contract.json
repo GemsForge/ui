@@ -12,7 +12,8 @@
     "aria": [
       { "attribute": "aria-labelledby", "when": "always; points at the title" },
       { "attribute": "aria-describedby", "when": "description is set; points at it" }
-    ]
+    ],
+    "checklist": ["contrast", "keyboard", "focus-visible", "reduced-motion", "names", "reflow"]
   },
   "variants": { "options": ["default"], "default": "default" },
   "tones": { "options": ["neutral", "danger"], "default": "neutral" },

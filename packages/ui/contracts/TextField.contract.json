@@ -18,7 +18,8 @@
       { "attribute": "aria-invalid", "when": "error is set" },
       { "attribute": "aria-describedby", "when": "hint or error is set; points at the hint and the error text" },
       { "attribute": "aria-required", "when": "never on its own: the native required attribute is set instead" }
-    ]
+    ],
+    "checklist": ["contrast", "keyboard", "focus-visible", "labels", "errors", "target-size", "reduced-motion", "names", "reflow"]
   },
   "variants": { "options": ["outline"], "default": "outline" },
   "tones": { "options": ["neutral"], "default": "neutral" },

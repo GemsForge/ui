@@ -9,7 +9,8 @@
   "accessibility": {
     "role": "group, named by its legend",
     "name": "The legend.",
-    "aria": [{ "attribute": "aria-describedby", "when": "hint or error is set; points at the hint and the error text" }]
+    "aria": [{ "attribute": "aria-describedby", "when": "hint or error is set; points at the hint and the error text" }],
+    "checklist": ["keyboard", "labels", "errors", "names"]
   },
   "variants": { "options": ["default"], "default": "default" },
   "tones": { "options": ["neutral"], "default": "neutral" },

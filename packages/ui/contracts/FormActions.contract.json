@@ -6,7 +6,7 @@
     "avoid": "Toolbars and page actions (use a cluster or BannerHeader actions)."
   },
   "element": { "default": "div" },
-  "accessibility": { "role": "none", "name": "None; each button is named by its text." },
+  "accessibility": { "role": "none", "name": "None; each button is named by its text.", "checklist": ["keyboard", "reflow"] },
   "variants": { "options": ["end", "start"], "default": "end" },
   "tones": { "options": ["neutral"], "default": "neutral" },
   "props": [

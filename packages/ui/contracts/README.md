@@ -14,7 +14,7 @@ A **base** contract (`"layer": "base"`) describes a plain component any app coul
 | `layer` | Base or GemsForge variant | `"base"` |
 | `purpose` | When to use it, and when not to | `{ "use", "avoid" }`; `avoid` says what to use instead |
 | `element` | HTML element, and when it changes | `{ "default": "button", "when": [{ "condition", "element" }] }` (`when` optional) |
-| `accessibility` | Role, accessible name and ARIA | `{ "role", "name", "aria": [{ "attribute": "aria-…", "when" }] }` (`aria` optional) |
+| `accessibility` | Role, accessible name, ARIA and the checklist items it satisfies | `{ "role", "name", "aria": [{ "attribute": "aria-…", "when" }], "checklist": ["contrast", "keyboard", …] }` (`aria` optional). `checklist` lists ids from the [accessibility checklist](../docs/accessibility.md) (`accessibility/checklist.json`); a contract with `sizes` must list `target-size`, one with motion `reduced-motion`, one with `keyboard` keys `keyboard` |
 | `variants` | Visual styles | `{ "options": ["solid", …], "default" }` |
 | `tones` | Meaning | `{ "options": ["primary", …], "default" }` |
 | `sizes` | Height and touch target in px | `{ "options": [{ "name", "height", "target" }], "default" }`; `target` is at least 44. Optional only for a container that is not itself a control (Card, Dialog); its controls follow their own contracts |
@@ -54,11 +54,12 @@ It needs `name`, `layer`, `extends` and its own `purpose`. It can't change the e
 ## Using contracts in code
 
 ```js
-import { checkContracts, loadContracts, resolveContract, validateContract, tokenNames } from '@gemsforge/ui/contracts';
+import { checkContracts, checklist, loadContracts, resolveContract, validateContract, tokenNames } from '@gemsforge/ui/contracts';
 import button from '@gemsforge/ui/contracts/Button.contract.json' with { type: 'json' };
 ```
 
 - `validateContract(contract, { bases, tokens })` returns a list of readable errors (empty when valid).
+- `checklist()` returns the accessibility checklist items (`id`, `title`, `wcag`, `rule`, `check`, `how`).
 - `resolveContract(variant, bases)` returns the full contract a variant follows, with inherited, narrowed and added fields.
 - `loadContracts(dir)` and `checkContracts({ contractsDir, componentsDir })` power `npm run check`.
 
