@@ -1,0 +1,15 @@
+{
+  "$description": "Theme slots: every theme name a product or client may add. A new theme is one new file in tokens/themes/ whose name is listed here; brand, palettes, scales and the contract stay untouched. Client themes are client identities and never mix with the GemsForge brand.",
+  "product": {
+    "prism-garden": {
+      "label": "Prism Garden (Aura Logbook)",
+      "themes": ["aurora", "earth", "ocean", "sunset", "amethyst", "midnight"]
+    }
+  },
+  "client": {
+    "tax-client": {
+      "label": "Tax client platform",
+      "themes": ["espresso", "ivory", "onyx"]
+    }
+  }
+}
