@@ -8,6 +8,7 @@
 //   dist/mui/joy.json        MUI Joy extendTheme input per theme (scripts/adapters/mui.mjs)
 //   dist/tamagui/tamagui.json Tamagui tokens, fonts, media and themes (scripts/adapters/tamagui.mjs)
 //   docs/contrast.md         the contrast report
+//   dist/brand/              brand exports for design and video tools, and the brand sheet (scripts/brand.mjs, #13)
 // Sources: brand.json (layer 1, the brand kit), palettes.json, scales.json, contract.json (semantic colours),
 // slots.json (theme names products and clients may add) and themes/*.json. Theme values may reference
 // {brand.<name>} or {palette.<family>.<step>}.
@@ -20,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { contrast, parseHex } from './color.mjs';
 import { muiOutputs } from './adapters/mui.mjs';
 import { tamaguiOutputs } from './adapters/tamagui.mjs';
+import { brandFiles } from './brand.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => JSON.parse(readFileSync(join(root, p), 'utf8'));
@@ -176,7 +178,7 @@ function scaleVars(scales) {
   const out = {};
   for (const [group, values] of Object.entries(scales)) {
     if (group.startsWith('$')) continue;
-    for (const [k, v] of Object.entries(values)) out[`${group}-${k}`] = v;
+    for (const [k, v] of Object.entries(values)) if (!k.startsWith('$')) out[`${group}-${k}`] = v;
   }
   return out;
 }
@@ -225,7 +227,7 @@ function contrastMd(tokens) {
 /** The W3C Design Tokens (DTCG) form: brand, palette, scale and theme groups; theme colours keep their aliases. */
 function dtcg(tokens) {
   const color = (v) => ({ $type: 'color', $value: v });
-  const typed = { font: 'fontFamily', fw: 'fontWeight', dur: 'duration', ease: 'cubicBezier', sh: 'shadow' };
+  const typed = { font: 'fontFamily', fw: 'fontWeight', dur: 'duration', ease: 'cubicBezier', sh: 'shadow', prism: 'color' };
   // A px value is a DTCG dimension; other CSS values (clamp(), ch, unitless) stay untyped strings.
   const typeOf = (group, v) => typed[group] ?? (/^-?\d+(\.\d+)?px$/.test(v) ? 'dimension' : null);
   const value = (type, v) => {
@@ -241,7 +243,7 @@ function dtcg(tokens) {
     theme: {},
   };
   for (const [group, values] of Object.entries(strip(tokens.scales))) {
-    out.scale[group] = Object.fromEntries(Object.entries(values).map(([k, v]) => {
+    out.scale[group] = Object.fromEntries(Object.entries(strip(values)).map(([k, v]) => {
       const type = group === 'sh' ? null : typeOf(group, v); // CSS shadow strings are not DTCG shadow objects
       return [k, type ? { $type: type, $value: value(type, v) } : { $value: v }];
     }));
@@ -265,6 +267,7 @@ export function outputs(tokens) {
   Object.assign(files, tamaguiOutputs(json));
   files['dist/tokens.dtcg.json'] = JSON.stringify(dtcg(tokens), null, 2) + '\n';
   files['docs/contrast.md'] = contrastMd(tokens);
+  Object.assign(files, brandFiles(json, files['dist/tokens.css']));
   return files;
 }
 

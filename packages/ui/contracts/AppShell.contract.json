@@ -1,0 +1,43 @@
+{
+  "name": "AppShell",
+  "layer": "base",
+  "purpose": {
+    "use": "The frame of a signed-in app: skip link, header, main navigation and the main content area. The navigation is a sidebar from 900px (--bp-md) and a bottom tab bar below it.",
+    "avoid": "Sign-in, sign-up and first-run pages (use AuthLayout or FirstRunLayout), and marketing pages."
+  },
+  "element": { "default": "div", "when": [{ "condition": "always", "element": "div holding a skip link, header (banner), nav and main" }] },
+  "accessibility": {
+    "role": "none for the frame; it renders the banner, navigation and main landmarks",
+    "name": "The navigation is named by navLabel (\"Main\"); the header and main need no name.",
+    "aria": [{ "attribute": "aria-current", "when": "on the link of the current page (\"page\")" }],
+    "checklist": ["contrast", "keyboard", "focus-visible", "target-size", "names", "reflow"]
+  },
+  "variants": { "options": ["default"], "default": "default" },
+  "tones": { "options": ["neutral"], "default": "neutral" },
+  "props": [
+    { "name": "brand", "type": "ReactNode", "required": true, "description": "The product name or logo at the start of the header; usually a link home." },
+    { "name": "actions", "type": "ReactNode", "description": "Controls at the end of the header: account menu, mode switch." },
+    { "name": "nav", "type": "{ href: string; label: string; icon?: ReactNode; current?: boolean }[]", "required": true, "description": "The main destinations. Keep to five, so the tab bar fits a phone." },
+    { "name": "navLabel", "type": "string", "default": "Main", "description": "Names the navigation landmark." },
+    { "name": "skipLabel", "type": "string", "default": "Skip to main content", "description": "The skip link's text." },
+    { "name": "mainId", "type": "string", "default": "main", "description": "The main element's id, which the skip link targets." },
+    { "name": "renderLink", "type": "(props: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => ReactNode", "description": "Renders a navigation link with a client router (for example Next.js Link); spread the props." },
+    { "name": "children", "type": "ReactNode", "required": true, "description": "The page, starting with its h1." }
+  ],
+  "states": ["default", "focus-visible", "disabled", "current"],
+  "slots": [
+    { "name": "brand", "description": "Header start.", "required": true },
+    { "name": "actions", "description": "Header end." },
+    { "name": "nav", "description": "Main navigation links.", "required": true },
+    { "name": "main", "description": "The page content.", "required": true }
+  ],
+  "tokens": ["surface", "line", "heading", "tint", "tint-line", "accent-text", "layout-side", "target-min", "fs-caption", "fs-small", "fw-title", "space-*", "r-ctl"],
+  "keyboard": [
+    { "keys": ["Tab"], "action": "Focus order: skip link, header brand and actions, navigation links, then the page." },
+    { "keys": ["Enter"], "action": "On the skip link: moves focus to main." }
+  ],
+  "motion": { "effect": "none", "reducedMotion": "none" },
+  "do": ["Mark the current page with current: true.", "Give every page one h1 inside main."],
+  "dont": ["Don't put more than five destinations in the navigation.", "Don't hide the navigation behind a menu button on desktop."],
+  "sources": ["GemsForge/ui#10 story (sidebar on desktop, bottom tab bar on mobile, skip link, landmarks, focus order)", "@gemsforge/tokens .gf-skip, .gf-nav, .gf-nav-link, --layout-side, --bp-md"]
+}

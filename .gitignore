@@ -1,2 +1,4 @@
 node_modules/
 .smoke/
+packages/ui/dist/
+packages/ui/storybook-static/

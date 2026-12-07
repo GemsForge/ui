@@ -22,7 +22,9 @@ const errorsOf = (contract) => validateContract(contract, { bases: bases(), toke
 /** A scratch package: a contracts folder (copied from this package) and a components folder. */
 function scratch() {
   const dir = mkdtempSync(join(tmpdir(), 'gf-contracts-'));
-  cpSync(contractsDir, join(dir, 'contracts'), { recursive: true });
+  // Only the two seed contracts, so a folder named Card has no contract in the scratch copy.
+  mkdirSync(join(dir, 'contracts'));
+  for (const name of ['Button', 'TextField']) cpSync(join(contractsDir, `${name}.contract.json`), join(dir, 'contracts', `${name}.contract.json`));
   mkdirSync(join(dir, 'components'));
   return { contracts: join(dir, 'contracts'), components: join(dir, 'components') };
 }
@@ -34,19 +36,28 @@ function runCheck(dirs) {
   }
 }
 
-test('the seed contracts, Button and TextField, are valid', () => {
+test('the shipped contracts are valid: the seeds (Button, TextField), the v0 components, the form kit and the app shell', () => {
   const loaded = loadContracts(contractsDir);
-  assert.deepEqual([...loaded.keys()], ['Button', 'TextField']);
+  assert.deepEqual([...loaded.keys()], ['AppShell', 'BannerHeader', 'Button', 'Card', 'Dialog', 'ErrorSummary', 'Field', 'FieldGroup', 'Form', 'FormActions', 'GlowCard', 'Icon', 'PrismMark', 'Tag', 'TagGroup', 'TextField']);
   assert.deepEqual(checkContracts({ contractsDir, tokens }), []);
 });
 
 test('the schema covers every field the story lists', () => {
-  const required = ['name', 'layer', 'purpose', 'element', 'accessibility', 'variants', 'tones', 'sizes', 'props', 'states', 'slots', 'tokens', 'keyboard', 'motion', 'do', 'dont'];
+  const required = ['name', 'layer', 'purpose', 'element', 'accessibility', 'variants', 'tones', 'props', 'states', 'slots', 'tokens', 'keyboard', 'motion', 'do', 'dont'];
   for (const field of required) {
     const c = button();
     delete c[field];
     assert.ok(errorsOf(c).length > 0, `removing "${field}" must fail validation`);
   }
+});
+
+test('sizes is optional for containers but checked when present', () => {
+  const c = button();
+  delete c.sizes;
+  assert.deepEqual(errorsOf(c), [], 'a container without its own target may omit sizes');
+  const d = button();
+  d.sizes.options[0].target = 30;
+  assert.ok(errorsOf(d).some((e) => /at least 44px/.test(e)));
 });
 
 test('role and ARIA, purpose and motion need their parts', () => {
@@ -73,7 +84,7 @@ test('options, sizes and states are checked', () => {
     [(c) => (c.sizes.options[0].target = 32), /at least 44px/],
     [(c) => (c.states = c.states.filter((s) => s !== 'focus-visible')), /must include "focus-visible"/],
     [(c) => c.props.push({ name: 'children', type: 'string', description: 'again' }), /lists "children" twice/],
-    [(c) => (c.props[0].default = 'Save'), /is required, so it cannot have a default/],
+    [(c) => Object.assign(c.props[0], { required: true, default: 'Save' }), /is required, so it cannot have a default/],
     [(c) => (c.colour = 'green'), /unknown field "colour"/],
     [(c) => (c.name = 'button'), /PascalCase/],
     [(c) => (c.layer = 'brand'), /layer must be one of base, gemsforge/],
