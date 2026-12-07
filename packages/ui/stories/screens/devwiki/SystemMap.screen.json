@@ -1,0 +1,150 @@
+{
+  "name": "SystemMap",
+  "purpose": "devwiki \"Here's your system\": the whole web API as a schematic, labelled in the learner's stack, with layers beneath and the next deck in the rail (dev-wiki-api #49).",
+  "frame": {
+    "template": "AppShell",
+    "regions": {
+      "brand": {
+        "content": "devwiki wordmark: dev bold, wiki light, linking to the map"
+      },
+      "actions": {
+        "components": [
+          {
+            "component": "Button",
+            "variant": "ghost",
+            "content": "Due-for-review count, linking to the review queue"
+          }
+        ]
+      },
+      "nav": {
+        "content": "Map, Collection, Settings; Map is current"
+      }
+    }
+  },
+  "template": "FocusLayout",
+  "regions": {
+    "title": {
+      "content": "Here's your system"
+    },
+    "lead": {
+      "content": "Every API has these parts. Pick one to study its deck."
+    },
+    "content": {
+      "content": "The system schematic (devwiki builds the drawing): six parts in order, Request to Response, each a real button labelled in the learner's stack and pressed when selected; studied parts lit; Security, Modularity and Testing traces beneath; the alternative route written out. Pans sideways on a phone.",
+      "components": [
+        {
+          "component": "Card",
+          "variant": "featured",
+          "content": "Here's your system"
+        },
+        {
+          "component": "Button",
+          "variant": "outline",
+          "tone": "neutral",
+          "props": {
+            "pressed": "the selected part"
+          },
+          "content": "One per part: \"Routing: ASP.NET Core routing\""
+        },
+        {
+          "component": "Tag",
+          "tone": "info",
+          "content": "One per layer trace: Security, Modularity, Testing"
+        }
+      ]
+    },
+    "rail": {
+      "components": [
+        {
+          "component": "Card",
+          "variant": "quiet",
+          "content": "You are here: next deck, with an Open button"
+        },
+        {
+          "component": "Button",
+          "content": "Open the Routing deck"
+        },
+        {
+          "component": "Card",
+          "variant": "quiet",
+          "content": "Collection progress: cards collected, sets complete"
+        }
+      ]
+    }
+  },
+  "states": {
+    "loading": {
+      "description": "Your system is loading: the main object keeps its place and says Loading (aria-busy); the rail waits.",
+      "regions": {
+        "content": {
+          "components": [
+            {
+              "component": "Card",
+              "variant": "quiet",
+              "props": {
+                "title": "Your system"
+              },
+              "content": "Loading\u2026"
+            }
+          ]
+        }
+      }
+    },
+    "empty": {
+      "description": "No stack yet: the map can't be labelled, so the page asks for one first.",
+      "regions": {
+        "content": {
+          "components": [
+            {
+              "component": "Card",
+              "variant": "featured",
+              "props": {
+                "title": "Pick your stack first"
+              },
+              "content": "Your map is labelled in your stack, so start there."
+            },
+            {
+              "component": "Button",
+              "content": "Choose your stack"
+            }
+          ]
+        }
+      }
+    },
+    "error": {
+      "description": "your system could not load: a card says so in text and offers Try again; navigation still works.",
+      "regions": {
+        "content": {
+          "components": [
+            {
+              "component": "Card",
+              "variant": "quiet",
+              "props": {
+                "title": "Couldn't load your system"
+              },
+              "content": "Check your connection, then try again."
+            },
+            {
+              "component": "Button",
+              "variant": "outline",
+              "content": "Try again"
+            }
+          ]
+        }
+      }
+    },
+    "success": {
+      "description": "The labelled schematic with two parts lit, and the rail with the next deck and collection progress."
+    }
+  },
+  "breakpoints": [
+    {
+      "at": "base",
+      "description": "Tab bar navigation; the rail moves below the main object."
+    },
+    {
+      "at": "md",
+      "description": "Sidebar navigation; the rail sits beside the main object, which is twice as wide."
+    }
+  ]
+}

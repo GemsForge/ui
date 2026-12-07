@@ -68,7 +68,8 @@ Every value and ratio is in [contrast.md](contrast.md).
 | Depth | `--sh-1` resting · `--sh-2` hover · `--sh-3` floating panels |
 | Motion | `--dur-fast` 120ms · `--dur-base` 200ms · `--ease-standard` |
 | Access | `--focus-width` 3px · `--focus-offset` 3px · `--target-min` 44px |
-| Layout | `--layout-wrap` 1180px · `--layout-measure` 68ch · `--layout-side` 240px |
+| Prism (decorative) | `--prism-orchid`, `--prism-tide`, `--prism-leaf`, `--prism-sun`, `--prism-rose`. These are for the PrismMark and thin GemsForge accents only (G1); never for text, fills behind text or status |
+| Layout | `--layout-wrap` 1180px · `--layout-measure` 68ch · `--layout-side` 240px (sidebar) · `--layout-narrow` 440px (auth and first-run column) |
 | Breakpoints | `--bp-sm` 600px · `--bp-md` 900px · `--bp-lg` 1200px, for scripts and tools (CSS media and container queries can't read custom properties) |
 | Effect | Depth (`--sh-1` to `--sh-3`) and motion are the v0 effect tokens; gem effects such as shimmer arrive with their components (#8) |
 

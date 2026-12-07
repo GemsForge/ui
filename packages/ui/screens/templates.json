@@ -1,0 +1,235 @@
+{
+  "$description": "The layout templates a screen contract can name (GemsForge/ui#16), with the regions each one fills. Region names are the template's props (children is \"content\"). kind: frame wraps in-frame templates; page templates are whole pages. Source: src/layouts/index.tsx and contracts/AppShell.contract.json (GemsForge/ui#10, FocusLayout #17).",
+  "templates": [
+    {
+      "name": "AppShell",
+      "kind": "frame",
+      "regions": [
+        {
+          "name": "brand",
+          "required": true,
+          "description": "Header start: the product name or logo."
+        },
+        {
+          "name": "actions",
+          "description": "Header end: account menu, mode switch."
+        },
+        {
+          "name": "nav",
+          "required": true,
+          "description": "The main destinations (five at most)."
+        }
+      ]
+    },
+    {
+      "name": "DashboardLayout",
+      "kind": "in-frame",
+      "regions": [
+        {
+          "name": "title",
+          "required": true,
+          "description": "The page h1."
+        },
+        {
+          "name": "lead",
+          "description": "One line under the title."
+        },
+        {
+          "name": "actions",
+          "description": "Page actions beside the title."
+        },
+        {
+          "name": "metrics",
+          "description": "Key figures in a row of cards."
+        },
+        {
+          "name": "content",
+          "required": true,
+          "description": "The panels, in a responsive grid."
+        }
+      ]
+    },
+    {
+      "name": "ListDetailLayout",
+      "kind": "in-frame",
+      "regions": [
+        {
+          "name": "title",
+          "description": "The page h1."
+        },
+        {
+          "name": "actions",
+          "description": "Page actions beside the title."
+        },
+        {
+          "name": "list",
+          "required": true,
+          "description": "The list pane."
+        },
+        {
+          "name": "detail",
+          "required": true,
+          "description": "The chosen item."
+        },
+        {
+          "name": "back",
+          "description": "Shown above the detail below 900px, to return to the list."
+        }
+      ]
+    },
+    {
+      "name": "FocusLayout",
+      "kind": "in-frame",
+      "regions": [
+        {
+          "name": "title",
+          "required": true,
+          "description": "The page h1."
+        },
+        {
+          "name": "lead",
+          "description": "One line under the title."
+        },
+        {
+          "name": "actions",
+          "description": "Page actions beside the title."
+        },
+        {
+          "name": "content",
+          "required": true,
+          "description": "The one main object of the page."
+        },
+        {
+          "name": "rail",
+          "description": "The slim rail beside it from 900px, below it on a phone (an aside)."
+        }
+      ]
+    },
+    {
+      "name": "SettingsLayout",
+      "kind": "in-frame",
+      "regions": [
+        {
+          "name": "title",
+          "required": true,
+          "description": "The page h1."
+        },
+        {
+          "name": "sections",
+          "required": true,
+          "description": "Section links."
+        },
+        {
+          "name": "content",
+          "required": true,
+          "description": "The settings, no wider than --layout-measure."
+        }
+      ]
+    },
+    {
+      "name": "AuthLayout",
+      "kind": "page",
+      "regions": [
+        {
+          "name": "brand",
+          "required": true,
+          "description": "Header: the product name or logo."
+        },
+        {
+          "name": "title",
+          "required": true,
+          "description": "The page h1, inside the panel."
+        },
+        {
+          "name": "lead",
+          "description": "One line under the title."
+        },
+        {
+          "name": "content",
+          "required": true,
+          "description": "The form, inside the panel."
+        },
+        {
+          "name": "footer",
+          "description": "Under the panel: other routes, legal links."
+        }
+      ]
+    },
+    {
+      "name": "FirstRunLayout",
+      "kind": "page",
+      "regions": [
+        {
+          "name": "brand",
+          "required": true,
+          "description": "Header: the product name or logo."
+        },
+        {
+          "name": "title",
+          "required": true,
+          "description": "The page h1."
+        },
+        {
+          "name": "lead",
+          "description": "One line under the title."
+        },
+        {
+          "name": "steps",
+          "required": true,
+          "description": "The step names, in order."
+        },
+        {
+          "name": "content",
+          "required": true,
+          "description": "The current step."
+        },
+        {
+          "name": "actions",
+          "description": "Back, Skip, Continue (main action last)."
+        }
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "name": "PageHeader",
+      "from": "@gemsforge/ui",
+      "description": "A page title row (h1, lead, actions) for a page with no other template structure."
+    },
+    {
+      "name": "FormTextField",
+      "from": "@gemsforge/ui/forms",
+      "description": "A TextField bound to one form value."
+    },
+    {
+      "name": "FormField",
+      "from": "@gemsforge/ui/forms",
+      "description": "Any control bound to one form value."
+    },
+    {
+      "name": "FormSubmit",
+      "from": "@gemsforge/ui/forms",
+      "description": "The form's submit button."
+    },
+    {
+      "name": "SignInForm",
+      "from": "@gemsforge/ui/forms",
+      "description": "Sign-in form template."
+    },
+    {
+      "name": "SignUpForm",
+      "from": "@gemsforge/ui/forms",
+      "description": "Sign-up form template."
+    },
+    {
+      "name": "SettingsForm",
+      "from": "@gemsforge/ui/forms",
+      "description": "Profile settings form template."
+    },
+    {
+      "name": "SearchForm",
+      "from": "@gemsforge/ui/forms",
+      "description": "Search form template (a search landmark)."
+    }
+  ]
+}
