@@ -5,10 +5,8 @@
 import type { ReactNode } from 'react';
 import { AppShell, Button, Card, Tag, type AppShellNavItem } from '../../../src/index.js';
 
-/** Every devwiki screen is reviewed in the grey Wireframe theme; the mode toolbar still applies. */
-export const wireframe = { theme: 'wireframe' } as const;
-/** The phone story of each screen: the same screen at a 390px-class viewport. */
-export const phone = { viewport: { value: 'mobile2' } } as const;
+/** Every devwiki screen is reviewed in the grey Wireframe theme (stories/wireframes.ts); the mode toolbar still applies. */
+export { phone, wireframe } from '../../wireframes.js';
 /** The production look (GemsForge/ui#18): the same screen in the devwiki theme, with no component changes. */
 export const devwiki = { theme: 'devwiki' } as const;
 
