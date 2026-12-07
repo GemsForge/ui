@@ -2,65 +2,39 @@
   "name": "Tag",
   "layer": "base",
   "purpose": {
-    "use": "A short label for status, a category or an active filter.",
-    "avoid": "Actions (use a button) or the only signal of something that needs attention (say it in text too)."
+    "use": "A short static label for status or a category.",
+    "avoid": "Removable filters or selectable categories (use TagGroup), actions (use a button), or the only signal of something that needs attention (say it in text too)."
   },
-  "element": {
-    "default": "span",
-    "when": [
-      { "condition": "onRemove is set", "element": "button" }
-    ]
-  },
-  "accessibility": {
-    "role": "none (text); button when removable",
-    "name": "The tag's text. A removable tag is named \"Remove <text>\" (or removeLabel).",
-    "aria": [
-      { "attribute": "aria-label", "when": "onRemove is set; says what removing does" }
-    ],
-    "checklist": ["contrast", "keyboard", "focus-visible", "target-size", "names"]
-  },
+  "element": { "default": "span" },
+  "accessibility": { "role": "none (text)", "name": "The tag's text, read as part of the surrounding content.", "checklist": ["contrast", "keyboard", "names"] },
   "variants": { "options": ["soft"], "default": "soft" },
   "tones": { "options": ["neutral", "accent", "ok", "warn", "danger", "info"], "default": "neutral" },
-  "sizes": {
-    "options": [
-      { "name": "md", "height": 24, "target": 44 }
-    ],
-    "default": "md"
-  },
   "props": [
-    { "name": "children", "type": "string", "description": "The label text.", "required": true },
-    { "name": "tone", "type": "'neutral' | 'accent' | 'ok' | 'warn' | 'danger' | 'info'", "default": "neutral", "description": "Meaning of the label." },
-    { "name": "onRemove", "type": "() => void", "description": "Makes the tag a removable filter: it renders as a button that calls this." },
-    { "name": "removeLabel", "type": "string", "description": "Accessible name of a removable tag; defaults to \"Remove <text>\"." }
+    { "name": "children", "type": "ReactNode", "description": "The label text.", "required": true },
+    { "name": "tone", "type": "'neutral' | 'accent' | 'ok' | 'warn' | 'danger' | 'info'", "default": "neutral", "description": "Meaning of the label." }
   ],
-  "states": ["default", "hover", "focus-visible", "disabled"],
+  "states": ["default", "focus-visible", "disabled"],
   "slots": [
-    { "name": "label", "description": "The text.", "required": true },
-    { "name": "remove", "description": "The × mark on a removable tag (decorative)." }
+    { "name": "label", "description": "The text.", "required": true }
   ],
   "tokens": [
-    "surface-2", "muted", "line-strong", "tint", "tint-line", "accent-text",
-    "ok", "ok-bg", "warn", "warn-bg", "danger", "danger-bg", "info", "info-bg",
-    "r-pill", "space-*", "fs-caption", "fw-title", "target-min", "focus", "focus-width", "focus-offset"
+    "surface-2", "muted", "line-strong", "tint", "tint-line", "accent-text", "ok", "ok-bg", "warn", "warn-bg",
+    "danger", "danger-bg", "info", "info-bg", "r-pill", "space-*", "fs-caption", "fw-title"
   ],
   "keyboard": [
-    { "keys": ["Enter", "Space"], "action": "Removes a removable tag." },
-    { "keys": ["Tab", "Shift+Tab"], "action": "A removable tag is one tab stop; a plain tag is not focusable." }
+    { "keys": ["Tab", "Shift+Tab"], "action": "None: a tag is text and never a tab stop." }
   ],
   "motion": {
     "effect": "none",
     "reducedMotion": "none"
   },
-  "do": [
-    "Keep the text to one or two words.",
-    "After removing a filter tag, move focus to the next tag or the filter control."
-  ],
+  "do": ["Keep the text to one or two words.", "Use TagGroup for tags the user can remove or select."],
   "dont": [
     "Don't use colour as the only difference between tags; the text says it.",
-    "Don't make a plain tag clickable."
+    "Don't make a plain tag clickable; a removable filter is a TagGroup."
   ],
   "sources": [
-    "GemsForge-LLC/tax-client-platform admin/components/ui/Badge.tsx (status label) and Chip.tsx (removable filter, aria-label \"Remove filter …\")",
+    "GemsForge-LLC/tax-client-platform admin/components/ui/Badge.tsx (status label)",
     "@gemsforge/tokens components.css .gf-badge tones"
   ]
 }

@@ -5,7 +5,7 @@
 import { createElement as h, Fragment } from 'react';
 import {
   AppShell, AuthLayout, BannerHeader, Button, Card, DashboardLayout, Dialog, ErrorSummary, Field, FieldGroup,
-  FirstRunLayout, FormActions, GlowCard, Icon, ListDetailLayout, PrismMark, SettingsLayout, Tag, TextField,
+  FirstRunLayout, FormActions, GlowCard, Icon, ListDetailLayout, PrismMark, SettingsLayout, Tag, TagGroup, TextField,
 } from '@gemsforge/ui';
 import { SearchForm, SettingsForm, SignInForm, SignUpForm } from '@gemsforge/ui/forms';
 
@@ -23,7 +23,7 @@ const page = (...children) => h('main', { className: 'gf-wrap gf-stack', style: 
 export const stories = [
   {
     name: 'buttons-and-tags',
-    components: ['Button', 'Tag', 'Icon'],
+    components: ['Button', 'Tag', 'TagGroup', 'Icon'],
     render: () => page(
       h('div', { className: 'gf-cluster' },
         h(Button, null, 'Save'), h(Button, { variant: 'outline' }, 'Outline'), h(Button, { variant: 'ghost' }, 'Ghost'),
@@ -31,8 +31,9 @@ export const stories = [
         h(Button, { disabled: true }, 'Disabled'), h(Button, { pressed: true }, 'Pressed'), h(Button, { href: '#x', variant: 'outline' }, 'Link'),
         h(Button, { label: 'Favourite', startIcon: star })),
       h('div', { className: 'gf-cluster' },
-        ...['neutral', 'accent', 'ok', 'warn', 'danger', 'info'].map((tone) => h(Tag, { key: tone, tone }, tone)),
-        h(Tag, { tone: 'accent', onRemove: noop, removeLabel: 'Remove Work' }, 'Work'), h(Tag, { tone: 'accent', onRemove: noop, removeLabel: 'Remove Home' }, 'Home')),
+        ...['neutral', 'accent', 'ok', 'warn', 'danger', 'info'].map((tone) => h(Tag, { key: tone, tone }, tone))),
+      h(TagGroup, { label: 'Active filters', tone: 'accent', items: [{ id: 'work', label: 'Work' }, { id: 'home', label: 'Home' }], onRemove: noop }),
+      h(TagGroup, { label: 'Category', selectionMode: 'single', defaultSelectedKeys: ['bills'], items: [{ id: 'bills', label: 'Bills' }, { id: 'travel', label: 'Travel' }] }),
       h('p', { className: 'gf-cluster' }, h(Icon, { label: 'Starred' }, star), 'Starred')),
   },
   {
