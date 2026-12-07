@@ -7,7 +7,7 @@ The shared GemsForge design system: tokens, themes and components that every Gem
 | Package | What it is | Status |
 |---|---|---|
 | [`@gemsforge/tokens`](packages/tokens/README.md) | Design tokens, the GemsForge brand theme, client themes, framework-free components (CSS), catalog | **0.1.0**, publishable |
-| [`@gemsforge/ui`](packages/ui/README.md) | Shared web components built from the tokens | [Component contracts](packages/ui/contracts/README.md) (#2); components in [#7](https://github.com/GemsForge/ui/issues/7) |
+| [`@gemsforge/ui`](packages/ui/README.md) | Shared React components built from the tokens | [Component contracts](packages/ui/contracts/README.md) (#2), [theme system](packages/ui/docs/theme.md) (#4); components in [#7](https://github.com/GemsForge/ui/issues/7) |
 | [`@gemsforge/ui-tamagui`](packages/ui-tamagui/README.md) | The GemsForgeAPI Console's Tamagui components, restyled from the tokens | Placeholder until [#14](https://github.com/GemsForge/ui/issues/14) |
 
 Placeholder packages are marked `private` so an empty package can never be published.

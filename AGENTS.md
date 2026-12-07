@@ -60,7 +60,7 @@ Use semantic tokens (`--surface`, `--ink`, `--accent`, …), not raw hex colours
 Local facts for GemsForge/ui. Where they differ from the shared block above, these win.
 
 - Purpose and owner: the shared GemsForge design system ("the materials" in decision 0001). Owner: GemsForge.
-- Stack: npm workspaces, Node 20+, plain ES modules, `node --test`. No build tooling beyond Node.
+- Stack: npm workspaces, Node 20+, plain ES modules, `node --test`. No build tooling beyond Node. `@gemsforge/ui` is React (peer dependency, 18 or 19) written as plain JavaScript with `createElement`, tested with jsdom; React Aria Components is the headless primitive library for #7 (owner decision, 7 Dec 2026).
 - Packages: `packages/tokens` (`@gemsforge/tokens`, published), `packages/ui` (`@gemsforge/ui`, private placeholder until #7), `packages/ui-tamagui` (`@gemsforge/ui-tamagui`, private placeholder until #14).
 - Commands: `npm ci`, then `npm run verify` (check generated files, build, all tests). Token catalog smoke: `npm run smoke -w @gemsforge/tokens` (needs `npm i --no-save playwright axe-core`).
 - Token changes: edit `packages/tokens/tokens/*.json`, run `npm run build`, commit the source with the regenerated `dist/` and `docs/contrast.md`.

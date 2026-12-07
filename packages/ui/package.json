@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "GemsForge shared web components, built from @gemsforge/tokens. Component contracts (#2) define each component before it is built; components arrive in GemsForge/ui#7.",
+  "description": "GemsForge shared web components for React, built from @gemsforge/tokens. Component contracts (#2) define each component before it is built; theme system (#4); components arrive in GemsForge/ui#7.",
   "license": "UNLICENSED",
   "repository": {
     "type": "git",
@@ -16,10 +16,11 @@
   },
   "exports": {
     ".": "./src/index.js",
+    "./theme": "./src/theme/index.js",
     "./contracts": "./src/contracts/index.js",
     "./contracts/*.json": "./contracts/*.json"
   },
-  "files": ["src", "contracts"],
+  "files": ["src", "docs", "contracts"],
   "scripts": {
     "check": "node scripts/check-contracts.mjs",
     "test": "node --test test/*.test.mjs"
@@ -27,5 +28,14 @@
   "engines": { "node": ">=20" },
   "dependencies": {
     "@gemsforge/tokens": "0.1.0"
+  },
+  "peerDependencies": {
+    "react": "^18.2.0 || ^19.0.0",
+    "react-dom": "^18.2.0 || ^19.0.0"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }
