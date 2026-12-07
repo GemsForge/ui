@@ -7,6 +7,7 @@ GemsForge/ui#10. New screens start from a decided structure. Every template come
 | `AppShell` | Frame (component, with a [contract](../contracts/AppShell.contract.json)) | Skip link, header (`banner`: brand and actions), one `nav` ("Main") and `main#main` |
 | `DashboardLayout` | Inside `AppShell` | `PageHeader` (the page's h1, lead and actions), a row of key figures, then panels in a responsive grid |
 | `ListDetailLayout` | Inside `AppShell` | The list beside the chosen item (list at least `--layout-side`, detail twice as wide). Below 900px one pane shows at a time: `showDetail` picks which, and `back` is shown above the detail |
+| `FocusLayout` | Inside `AppShell` | `PageHeader`, then one main object with a slim rail (an `aside` named by `railLabel`). From 900px the rail sits beside it (main twice as wide, rail at least `--layout-side`); on a phone it moves below. Added for the devwiki wireframes (#17): one thing leads the page |
 | `SettingsLayout` | Inside `AppShell` | The page h1, a "Settings sections" `nav` beside the content (content no wider than `--layout-measure`); the sections move on top on a phone |
 | `AuthLayout` | Whole page | Skip link, header (brand), `main` with one panel `--layout-narrow` wide, optional `footer`. Use it with `SignInForm` or `SignUpForm` from the [form kit](forms.md) |
 | `FirstRunLayout` | Whole page | Skip link, header, "Step 2 of 4" with the step list (`aria-current="step"`), then one step's content and its buttons. On a phone only the current step's name shows; the others stay readable by screen readers |

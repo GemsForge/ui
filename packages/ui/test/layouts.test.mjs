@@ -125,3 +125,16 @@ test('AuthLayout and FirstRunLayout are whole pages with a skip link and landmar
   assert.deepEqual(items.map((li) => li.hasAttribute('data-done')), [true, false, false, false]);
   assert.equal(render(h(FirstRunLayout, { brand: 'b', title: 't', steps: ['a', 'b'], current: 9 }, 'c')).querySelector('.gf-kicker').textContent, 'Step 2 of 2', 'clamped');
 });
+
+test('FocusLayout: the h1, then the one main object, then the rail as a named aside (GemsForge/ui#17)', async () => {
+  const { FocusLayout } = await import('@gemsforge/ui');
+  const page = render(h(FocusLayout, { title: 'Routing', lead: 'Send each URL to the right code.', rail: h('p', null, 'Terms in this deck'), railLabel: 'Deck' }, h('p', null, 'The card')));
+  assert.equal(page.querySelector('h1').textContent, 'Routing');
+  const main = page.querySelector('.gf-focus__main');
+  const rail = page.querySelector('aside.gf-focus__rail');
+  assert.equal(rail.getAttribute('aria-label'), 'Deck');
+  assert.ok(main.compareDocumentPosition(rail) & 4, 'the rail follows the main object, so it reads second and sits below on a phone');
+  assert.equal(render(h(FocusLayout, { title: 'Map' }, h('p', null, 'x'))).querySelector('aside'), null, 'no rail, no empty landmark');
+  const block = css.slice(css.indexOf('.gf-focus {'));
+  assert.match(block, /@media \(min-width: 900px\)[\s\S]*?\.gf-focus \{[\s\S]*?minmax\(0, 2fr\) minmax\(var\(--layout-side\), 1fr\)/);
+});

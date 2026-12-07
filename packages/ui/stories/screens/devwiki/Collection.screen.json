@@ -1,0 +1,144 @@
+{
+  "name": "Collection",
+  "purpose": "devwiki card collection: mastered cards grouped by map part or layer, showing what's missing; the newest card leads (dev-wiki-api #53).",
+  "frame": {
+    "template": "AppShell",
+    "regions": {
+      "brand": {
+        "content": "devwiki wordmark: dev bold, wiki light, linking to the map"
+      },
+      "actions": {
+        "components": [
+          {
+            "component": "Button",
+            "variant": "ghost",
+            "content": "Due-for-review count, linking to the review queue"
+          }
+        ]
+      },
+      "nav": {
+        "content": "Map, Collection, Settings; Collection is current"
+      }
+    }
+  },
+  "template": "DashboardLayout",
+  "regions": {
+    "title": {
+      "content": "Your collection"
+    },
+    "lead": {
+      "content": "Cards join after you get them right across reviews. Missing cards show what's left."
+    },
+    "actions": {
+      "components": [
+        {
+          "component": "TagGroup",
+          "props": {
+            "label": "Group by",
+            "selectionMode": "single"
+          },
+          "content": "Group by: Map part or Layer"
+        }
+      ]
+    },
+    "content": {
+      "content": "The newest card spans the full row and leads; then one card per group with collected and missing counts. No metrics row: these are real cards, not stat tiles.",
+      "components": [
+        {
+          "component": "Card",
+          "variant": "featured",
+          "content": "Newest card, full width (collectible card framing)"
+        },
+        {
+          "component": "Card",
+          "variant": "quiet",
+          "content": "One per map part: N of M cards"
+        },
+        {
+          "component": "Tag",
+          "tone": "ok",
+          "content": "Set complete"
+        },
+        {
+          "component": "Tag",
+          "content": "N missing"
+        }
+      ]
+    }
+  },
+  "states": {
+    "loading": {
+      "description": "Your collection is loading: the main object keeps its place and says Loading (aria-busy); the rail waits.",
+      "regions": {
+        "content": {
+          "components": [
+            {
+              "component": "Card",
+              "variant": "quiet",
+              "props": {
+                "title": "Your collection"
+              },
+              "content": "Loading\u2026"
+            }
+          ]
+        }
+      }
+    },
+    "empty": {
+      "description": "No cards yet: explain how a card joins and open a deck.",
+      "regions": {
+        "content": {
+          "components": [
+            {
+              "component": "Card",
+              "variant": "featured",
+              "props": {
+                "title": "No cards yet"
+              },
+              "content": "Rate a card Got it across a few reviews and it joins your collection."
+            },
+            {
+              "component": "Button",
+              "content": "Open the Routing deck"
+            }
+          ]
+        }
+      }
+    },
+    "error": {
+      "description": "your collection could not load: a card says so in text and offers Try again; navigation still works.",
+      "regions": {
+        "content": {
+          "components": [
+            {
+              "component": "Card",
+              "variant": "quiet",
+              "props": {
+                "title": "Couldn't load your collection"
+              },
+              "content": "Check your connection, then try again."
+            },
+            {
+              "component": "Button",
+              "variant": "outline",
+              "content": "Try again"
+            }
+          ]
+        }
+      }
+    },
+    "success": {
+      "description": "The newest card leads, then six part groups with counts; one set is complete."
+    }
+  },
+  "breakpoints": [
+    {
+      "at": "base",
+      "description": "Tab bar; one column: newest card, then each part group."
+    },
+    {
+      "at": "md",
+      "description": "Sidebar; the newest card spans the row and part groups fill a grid."
+    }
+  ]
+}
