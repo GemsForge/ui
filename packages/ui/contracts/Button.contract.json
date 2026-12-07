@@ -3,7 +3,7 @@
   "layer": "base",
   "purpose": {
     "use": "Triggers an action on the current page, such as saving, sending or opening a dialog.",
-    "avoid": "Navigation to another page or site: use a link. When the action needs a link's address, set href and the button renders as <a>."
+    "avoid": "Navigation to another page or site: use a link. When the action needs a link's address, set href and the button renders as <a> (React Aria Link)."
   },
   "element": {
     "default": "button",
@@ -12,12 +12,12 @@
     ]
   },
   "accessibility": {
-    "role": "button (native); link when rendered as <a>",
+    "role": "button (React Aria Button on a native <button>); link when rendered as <a> (React Aria Link)",
     "name": "The visible label. An icon-only button must set label, which becomes aria-label.",
     "aria": [
-      { "attribute": "aria-busy", "when": "loading is true; the button keeps its label and stays focusable" },
-      { "attribute": "aria-disabled", "when": "disabled with focusableWhenDisabled (or aria-disabled passed directly), so the button stays focusable to explain why and ignores presses; a disabled or loading link always uses it. Otherwise disabled uses the native disabled attribute" },
-      { "attribute": "aria-pressed", "when": "pressed is set, for a toggle button" }
+      { "attribute": "aria-disabled", "when": "loading is true (React Aria's pending state: the button keeps its label, stays focusable and announces the change), disabled with focusableWhenDisabled, or aria-disabled passed directly; presses are ignored. A disabled or loading link always uses it. Otherwise disabled uses the native disabled attribute" },
+      { "attribute": "aria-pressed", "when": "pressed is set, for a toggle button" },
+      { "attribute": "aria-label", "when": "label is set, for an icon-only button" }
     ]
   },
   "variants": { "options": ["solid", "outline", "ghost"], "default": "solid" },
@@ -34,15 +34,15 @@
     { "name": "variant", "type": "'solid' | 'outline' | 'ghost'", "default": "solid", "description": "Visual weight. Solid for the main action, outline for secondary actions, ghost on images or dark bands." },
     { "name": "tone", "type": "'primary' | 'neutral' | 'danger'", "default": "primary", "description": "Meaning. Danger only for destructive actions, and never as the only cue." },
     { "name": "size", "type": "'md' | 'lg'", "default": "md", "description": "Height; both meet the 44px touch target." },
-    { "name": "type", "type": "'button' | 'submit' | 'reset'", "default": "button", "description": "Native button type. Defaults to button so it never submits a form by accident." },
-    { "name": "onPress", "type": "(event) => void", "description": "Called on click, Enter or Space. Not called while disabled or loading." },
+    { "name": "type", "type": "'button' | 'submit' | 'reset'", "default": "button", "description": "Native button type. Defaults to button so it never submits a form by accident. A loading or focusable-disabled button renders type=\"button\"." },
+    { "name": "onPress", "type": "(event: PressEvent) => void", "description": "React Aria press handler: runs on click, tap, Enter or Space. Not called while disabled or loading." },
     { "name": "href", "type": "string", "description": "Renders the button as a link to this address." },
     { "name": "startIcon", "type": "ReactNode", "description": "Icon before the label; decorative (aria-hidden)." },
     { "name": "endIcon", "type": "ReactNode", "description": "Icon after the label; decorative (aria-hidden)." },
     { "name": "label", "type": "string", "description": "Accessible name for an icon-only button." },
-    { "name": "loading", "type": "boolean", "default": false, "description": "Shows the spinner, sets aria-busy and ignores presses." },
-    { "name": "disabled", "type": "boolean", "default": false, "description": "Not available. Say why nearby. Uses the native disabled attribute (skipped by Tab) unless focusableWhenDisabled is set. A disabled link drops its href and keeps role=\"link\" with aria-disabled." },
-    { "name": "focusableWhenDisabled", "type": "boolean", "default": false, "description": "With disabled, keeps the button focusable: sets aria-disabled=\"true\" instead of the native attribute and ignores presses, so a tooltip or nearby text can explain why." },
+    { "name": "loading", "type": "boolean", "default": false, "description": "React Aria's pending state: shows the spinner, sets aria-disabled, keeps focus, ignores presses, stops a submit button submitting, and announces the change to screen reader users." },
+    { "name": "disabled", "type": "boolean", "default": false, "description": "Not available. Say why nearby. Uses the native disabled attribute (skipped by Tab) unless focusableWhenDisabled is set. A disabled link drops its href (so no click, middle-click included, follows it) and stays a focusable role=\"link\" with aria-disabled." },
+    { "name": "focusableWhenDisabled", "type": "boolean", "default": false, "description": "With disabled, keeps the button focusable: sets aria-disabled=\"true\" instead of the native attribute, ignores presses and never submits a form, so a tooltip or nearby text (tied with aria-describedby) can explain why." },
     { "name": "pressed", "type": "boolean", "description": "Makes the button a toggle and sets aria-pressed." },
     { "name": "fullWidth", "type": "boolean", "default": false, "description": "Fills its container's width." }
   ],
@@ -59,12 +59,12 @@
     "r-ctl", "r-pill", "space-*", "font-sans", "fs-small", "fw-strong", "target-min", "dur-base", "ease-standard"
   ],
   "keyboard": [
-    { "keys": ["Enter", "Space"], "action": "Activates the button." },
+    { "keys": ["Enter", "Space"], "action": "Activates the button (React Aria press)." },
     { "keys": ["Enter"], "action": "Follows the link when rendered as <a>." },
-    { "keys": ["Tab", "Shift+Tab"], "action": "Moves focus to and from the button; it is one tab stop, including when disabled with aria-disabled." }
+    { "keys": ["Tab", "Shift+Tab"], "action": "Moves focus to and from the button; it is one tab stop, including when loading or disabled with aria-disabled." }
   ],
   "motion": {
-    "effect": "Background and border fade over dur-base; the button moves down 1px while pressed.",
+    "effect": "Background and border fade over dur-base; the button moves down 1px while pressed (:active or React Aria's data-pressed, so keyboard presses show it too).",
     "reducedMotion": "none: colour changes are instant and the button does not move."
   },
   "do": [
@@ -80,6 +80,7 @@
   "sources": [
     "GemsForge/GemsForgeAPI Console/packages/ui/src/components/ui/GemButton.tsx (tone prop, outlined and quiet variants, type=\"button\" default)",
     "GemsForge/GemsForgeAPI Console/COMPONENT_API.md (props describe meaning; typed, constrained unions)",
-    "@gemsforge/tokens components.css .gf-btn (44px minimum height, one primary per view, disabled guidance)"
+    "@gemsforge/tokens components.css .gf-btn (44px minimum height, one primary per view, disabled guidance)",
+    "React Aria Components Button (onPress, isDisabled, isPending) and Link (owner decision, 7 Dec 2026: React Aria Components is the headless primitive library for the interactive base components)"
   ]
 }

@@ -17,7 +17,7 @@ A **base** contract (`"layer": "base"`) describes a plain component any app coul
 | `accessibility` | Role, accessible name and ARIA | `{ "role", "name", "aria": [{ "attribute": "aria-…", "when" }] }` (`aria` optional) |
 | `variants` | Visual styles | `{ "options": ["solid", …], "default" }` |
 | `tones` | Meaning | `{ "options": ["primary", …], "default" }` |
-| `sizes` | Height and touch target in px | `{ "options": [{ "name", "height", "target" }], "default" }`; `target` is at least 44. Optional only for a container that is not itself a control (Card, Dialog); its controls follow their own contracts |
+| `sizes` | Height and touch target in px | `{ "options": [{ "name", "height", "target" }], "default" }`; `target` is at least 44. Optional only for something that is not itself a control: a container (Card, Dialog), whose controls follow their own contracts, or static text (Tag) |
 | `props` | API, types, defaults | `[{ "name", "type", "description", "default"?, "required"? }]`; a required prop has no default |
 | `states` | Every state that must be styled | Must include `default`, `focus-visible` and `disabled` |
 | `slots` | Parts that can be replaced | `[{ "name", "description", "required"? }]` |
@@ -68,5 +68,8 @@ import button from '@gemsforge/ui/contracts/Button.contract.json' with { type: '
 |---|---|---|
 | [`Button`](Button.contract.json) | base | GemsForgeAPI `GemButton` and `COMPONENT_API.md`; `.gf-btn` in `@gemsforge/tokens` |
 | [`TextField`](TextField.contract.json) | base | GemsForgeAPI `GemField` / `GemTextField`; `.gf-field` and `.gf-input` in `@gemsforge/tokens` |
+| [`Card`](Card.contract.json), [`Dialog`](Dialog.contract.json), [`Tag`](Tag.contract.json), [`TagGroup`](TagGroup.contract.json) | base | The tax client admin set (#7); `.gf-card`, `.gf-dialog`, `.gf-badge` and `.gf-tag` in `@gemsforge/tokens` |
+
+Button, TextField, Dialog and TagGroup are built on React Aria Components (owner decision, 7 Dec 2026); their contracts name the React Aria parts in `accessibility` and `sources`.
 
 Variant, tone and size options in these contracts are **proposed** defaults for #7, not owner decisions. Change them here, before the component is built.

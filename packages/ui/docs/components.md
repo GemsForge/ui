@@ -1,6 +1,6 @@
 # Base components
 
-Five v0 components (GemsForge/ui#7): `Button`, `TextField`, `Card`, `Dialog` and `Tag`. They are plain React (`createElement`, no build step) with no primitive library. They render the class names in `@gemsforge/tokens/components.css`, so every colour, size and radius comes from the active theme. Switching from Wireframe to GemsForge or a client theme changes `data-theme` on `<html>` and nothing else.
+Six v0 components (GemsForge/ui#7): `Button`, `TextField`, `Card`, `Dialog`, `Tag` and `TagGroup`. They are React (`createElement`, no build step). The interactive ones (Button, TextField, Dialog, TagGroup) are built on [React Aria Components](https://react-spectrum.adobe.com/react-aria/) (owner decision, 7 Dec 2026), which supplies press handling, focus management, keyboard behaviour and ARIA wiring; Card and Tag are plain markup. They render the class names in `@gemsforge/tokens/components.css`, so every colour, size and radius comes from the active theme. Switching from Wireframe to GemsForge or a client theme changes `data-theme` on `<html>` and nothing else.
 
 Each component follows its contract in [`contracts/`](../contracts): props, states, ARIA, keyboard and motion. The tables below are a summary; the contract is the source.
 
@@ -9,7 +9,7 @@ Each component follows its contract in [`contracts/`](../contracts): props, stat
 ```js
 import '@gemsforge/tokens/tokens.css';      // or one theme: @gemsforge/tokens/themes/espresso.css
 import '@gemsforge/tokens/components.css';
-import { Button, TextField, Card, Dialog, Tag } from '@gemsforge/ui';
+import { Button, TextField, Card, Dialog, Tag, TagGroup } from '@gemsforge/ui';
 ```
 
 ## Button
@@ -26,13 +26,15 @@ h(Button, { label: 'Close', startIcon: closeIcon });   // icon-only: label becom
 |---|---|
 | `variant` × `tone` | `solid` / `outline` / `ghost` × `primary` / `neutral` / `danger` |
 | `size` | `md` (44px), `lg` (52px) |
-| `onPress` | Click, Enter or Space; ignored while `disabled` or `loading` |
-| `loading` | Spinner, `aria-busy`, stays focusable; the spinner stops under reduced motion |
+| `onPress` | React Aria press: click, tap, Enter or Space; ignored while `disabled` or `loading`. `onClick` still works |
+| `loading` | React Aria's pending state: spinner, `aria-disabled` (not dimmed), stays focusable, a submit button stops submitting, and the change is announced; the spinner stops under reduced motion |
 | `disabled` | Native `disabled` (skipped by Tab); presses ignored |
-| `focusableWhenDisabled` | With `disabled`: `aria-disabled="true"` instead, stays a tab stop so nearby text or a tooltip can say why; presses ignored. Passing `aria-disabled` yourself does the same |
-| `href` | Renders `<a>`; `disabled` or `loading` then drops the `href` (so no click, middle-click included, follows it) and sets `role="link"`, `aria-disabled` and `tabIndex=0` |
+| `focusableWhenDisabled` | With `disabled`: `aria-disabled="true"` instead, stays a tab stop so nearby text or a tooltip can say why; presses ignored and it never submits. Passing `aria-disabled` yourself does the same |
+| `href` | Renders a React Aria `Link` (`<a>`); `disabled` or `loading` then renders a plain `<a>` that drops the `href` (so no click, middle-click included, follows it) and sets `role="link"`, `aria-disabled` and `tabIndex=0` |
 | `pressed` | Toggle button with `aria-pressed` |
 | `type` | Defaults to `button`, so it never submits a form by accident |
+
+Other attributes: React Aria passes through `id`, `data-*`, `aria-label`/`-labelledby`/`-describedby`/`-controls`/`-expanded`/`-haspopup`, `form`, `name`, `value`, event handlers, `style`, `dir`, `lang` and `hidden`. Others (such as `title`) are dropped: tie a reason to the button with `aria-describedby` instead.
 
 ## TextField
 
@@ -40,8 +42,9 @@ h(Button, { label: 'Close', startIcon: closeIcon });   // icon-only: label becom
 h(TextField, { label: 'Email', kind: 'email', value, onChange: setValue, hint: 'For receipts', error });
 ```
 
+- **Built on:** React Aria `TextField` with `Label`, `Input` or `TextArea`, `Text slot="description"` (the hint) and `FieldError` (the error).
 - **Labels:** a visible `<label>` tied to the control. `showLabel: false` hides it visually but keeps it as the name.
-- **Hint and error:** both are tied with `aria-describedby`. `error` also sets `aria-invalid` and is announced (`role="alert"`).
+- **Hint and error:** both are tied with `aria-describedby`. `error` also sets `aria-invalid` and is announced (`role="alert"`). React Aria uses native validation, so while `error` is set the browser also treats the field as invalid and a form won't submit: clear `error` when the value changes.
 - **Kinds:** `text`, `number` (text input with a decimal keypad), `email`, `phone` (`tel`) and `url`. Each sets the right keyboard and autocomplete.
 - **Other props:** `multiline` renders a textarea. `width` is `xs`, `short`, `medium` or `long`. `required` sets the native attribute and a visible `*`. `readOnly` keeps the field focusable and copyable.
 - **onChange:** receives the value, not the event.
@@ -73,30 +76,42 @@ h(Dialog, {
 });
 ```
 
-Built on the native `<dialog>` element, opened with `showModal()`:
-- **The page behind:** it is inert and gets a backdrop. Tab moves only between the dialog's controls and the browser's own controls.
-- **Escape:** closes the dialog through `onClose`. The component stays controlled: the parent sets `open` to false.
-- **Focus on open:** goes to `initialFocus`, or else to the first control in the body or the actions, then the close button, then the dialog itself.
+Built on React Aria `ModalOverlay`, `Modal`, `Dialog` and `Heading`, rendered in a portal at the end of `<body>`:
+- **The page behind:** React Aria hides it from assistive technology (`aria-hidden`) and the `gf-dialog-overlay` backdrop covers it. Tab and Shift+Tab stay inside the dialog and wrap.
+- **Escape and a press outside:** close the dialog through `onClose`, when it is dismissible. The component stays controlled: the parent sets `open` to false.
+- **Focus on open:** goes to `initialFocus`; without it React Aria focuses the dialog itself, so screen readers read the title and description first and Tab then reaches the first control.
 - **Close button:** named by `closeLabel` (default "Close"); translate it with the page.
-- **Focus on close:** returns to the element that had it before the dialog opened.
+- **Focus on close:** React Aria returns it to the element that had it before the dialog opened.
 - **The title:** it is the accessible name (`aria-labelledby`), and `description` is tied with `aria-describedby`.
-- **Non-dismissible:** `dismissible: false` hides the close button and ignores Escape. Use it only while an action runs.
+- **Non-dismissible:** `dismissible: false` hides the close button and ignores Escape and presses outside. Use it only while an action runs.
 - **Width:** `sm`, `md` or `lg`. The dialog always fits a phone.
 
 ## Tag
 
 ```js
 h(Tag, { tone: 'ok' }, 'Paid');
-h('div', { className: 'gf-tag-list' },
-  h(Tag, { tone: 'accent', onRemove: () => clearFilter('open'), removeLabel: 'Remove filter Open' }, 'Open'),
-  h(Tag, { tone: 'accent', onRemove: () => clearFilter('paid'), removeLabel: 'Remove filter Paid' }, 'Paid'),
-);
 ```
 
-- **Plain:** a plain tag is text (`<span>`).
-- **Removable:** with `onRemove` it becomes a button named "Remove ‹text›" by default (when the text is a string or number; otherwise set `removeLabel`). The tag looks 24px tall, but its hit area is at least 44px each way and reaches 10px past the tag, so put removable tags in a `gf-tag-list` (20px gaps) or space them at least 20px apart; closer, a press can land on the neighbouring tag.
-- **Disabled:** pass `disabled` to a removable tag; it dims and ignores presses.
-- **Tones:** `neutral`, `accent`, `ok`, `warn`, `danger` and `info`.
+- **Static:** a tag is text (`<span>`), never a control. Tones: `neutral`, `accent`, `ok`, `warn`, `danger` and `info`.
+- **Removable or selectable:** use `TagGroup`. `Tag` no longer has `onRemove`, `removeLabel` or `disabled`.
+
+## TagGroup
+
+```js
+const [filters, setFilters] = useState([{ id: 'open', label: 'Open' }, { id: 'paid', label: 'Paid' }]);
+h(TagGroup, {
+  label: 'Active filters', tone: 'accent', items: filters,
+  onRemove: (keys) => setFilters((list) => list.filter((f) => !keys.has(f.id))),
+});
+h(TagGroup, { label: 'Kinds', selectionMode: 'multiple', selectedKeys, onSelectionChange: setSelectedKeys, items: kinds });
+```
+
+Built on React Aria `TagGroup`, `TagList` and `Tag`:
+- **Keyboard:** the group is one tab stop. Arrow keys move between tags, Home and End jump to the ends. With `onRemove`, Delete or Backspace removes the focused tag and focus moves to the next one; with `selectionMode`, Space or Enter selects.
+- **Remove button:** each removable tag has a × button (`slot="remove"`) named "Remove ‹tag›" (`removeLabel` sets the first word; translate it). The tag looks 24px tall, but the button's hit area covers the whole tag and reaches at least 44px each way (10px past it); the `gf-tag-list` 20px gaps keep neighbours' areas apart. In a selectable group the tag itself is the 44px target and the × gets its own 44px area.
+- **Items:** `{ id, label, textValue?, tone? }`. A label that is not a string or number needs `textValue`, or the tag is named by its id and a development warning is logged.
+- **Disabled tags:** `disabledKeys` dims them; they can't be removed or selected.
+- **Last tag removed:** move focus to the control that adds filters.
 
 ## Moving the tax client admin to these components
 
@@ -114,16 +129,17 @@ The tax client admin (`GemsForge-LLC/tax-client-platform`, `admin/components/ui`
 | `TextField hideLabel`, `onChange(value)` | `showLabel={false}`, `onChange(value)` (same signature) |
 | `Card title hint lead quiet` | Same props; `quiet` becomes `variant="quiet"` |
 | `Badge tone="new" / "contacted" / "closed"` | `Tag tone="info"` / `"accent"` / `"neutral"` (map to taste) |
-| `Chip onRemove` (named "Remove filter …") | `Tag onRemove removeLabel="Remove filter …"` |
+| `Chip onRemove` (named "Remove filter …") | `TagGroup label="Active filters" items onRemove` (removeLabel "Remove filter") |
 | `useConfirm` (the browser's `confirm()`) | `Dialog tone="danger"` with Cancel and the action |
 
 ## Checks
 
 - `npm run check` validates every contract and requires one per component folder.
-- `test/components.test.mjs` (jsdom) covers each contract's markup, ARIA, presses, controlled values and dialog focus. It also checks that every class a component renders exists in `components.css`.
+- `test/components.test.mjs` (jsdom) covers each contract's markup, ARIA, presses (click, Enter, Space), controlled values, dialog focus, Escape and focus return, and TagGroup arrow keys and Delete, driving React Aria with the events it listens for (`test/dom.mjs` sets up jsdom before React Aria loads). It also checks that every class a component renders exists in `components.css`.
 - Before a PR, a browser pass covers what jsdom can't (see the PR for each run):
   - axe in every theme and mode at 1280px and 390px
   - 44px targets
   - Tab staying inside the open dialog
+  - TagGroup arrow keys, Delete, and the remove hit areas not landing on a neighbour
   - Escape and focus return
   - the spinner stopping under reduced motion
