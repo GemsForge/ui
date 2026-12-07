@@ -566,6 +566,14 @@
     min-width: 0;
     padding: var(--space-5) var(--space-5) calc(var(--target-min) + var(--space-3) + var(--space-6));
   }
+  /* The banner slot (#66): cancels main's padding (space-5, space-6 from 900px) so the forest band runs
+     edge to edge beside the navigation, and lines the band's content up with the page below. */
+  .gf-shell__banner {
+    margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) var(--space-6);
+  }
+  .gf-shell__banner > .gf-banner--band {
+    padding-inline: var(--space-5);
+  }
   .gf-shell__main:focus {
     outline: none;
   }
@@ -598,6 +606,12 @@
     }
     .gf-shell__main {
       padding: var(--space-5) var(--space-6);
+    }
+    .gf-shell__banner {
+      margin-inline: calc(-1 * var(--space-6));
+    }
+    .gf-shell__banner > .gf-banner--band {
+      padding-inline: var(--space-6);
     }
   }
 
@@ -1133,6 +1147,17 @@
     .gf-banner__art {
       display: none;
     }
+  }
+  /* The forest band (signature S3, #66): BannerHeader featured. Full width, square, no glow; the content
+     keeps the page's width. The bottom edge keeps the band visible where --dark is close to the page (dark
+     mode, until #64). */
+  .gf-banner--band {
+    border-width: 0 0 1px;
+    border-color: var(--line-strong);
+    border-radius: 0;
+    box-shadow: none;
+    padding-block: var(--space-7);
+    padding-inline: max(var(--space-5), calc((100% - var(--layout-wrap)) / 2));
   }
 
   /* Tag group (@gemsforge/ui TagGroup, on React Aria): a label over a .gf-tag-list grid. Each tag is a

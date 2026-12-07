@@ -88,3 +88,23 @@ test('G1: prism hues appear only in the mark and thin accents, with no animation
   for (const r of panels) assert.doesNotMatch(r.body, /clip-path|mask/, `${r.sel}: no gem-shaped panels`);
   assert.match(css, /\[data-theme='wireframe'\][^{]*gf-prism-mark[^{]*\{\s*filter: grayscale\(1\)/, 'Wireframe shows the signature in grey');
 });
+
+// #66: variant featured is the forest band (signature S3): full width, square, on --dark, no glow.
+test('BannerHeader featured is the forest band; other variants fall back to the raised panel', () => {
+  const band = render(h(BannerHeader, { variant: 'featured', title: 'This week', titleLevel: 1, lead: 'x' }));
+  assert.match(band.className, /\bgf-card--featured\b/);
+  assert.match(band.className, /\bgf-banner--band\b/);
+  assert.doesNotMatch(band.className, /gf-card--glow/, 'the band has no glow');
+  assert.ok(band.querySelector('h1.gf-banner__title'));
+  const raised = render(h(BannerHeader, { title: 'x' }));
+  assert.match(raised.className, /gf-card--glow/);
+  assert.doesNotMatch(raised.className, /featured|--band/);
+  assert.doesNotMatch(render(h(BannerHeader, { title: 'x', variant: 'quiet' })).className, /featured|--band|quiet/, 'outside the contract: raised');
+  const rule = css.match(/^\s*\.gf-banner--band \{([^}]*)\}/m)?.[1] ?? '';
+  assert.match(rule, /border-radius: 0;/, 'square: it runs edge to edge');
+  assert.match(rule, /box-shadow: none;/);
+  assert.match(rule, /border-color: var\(--line-strong\);/, 'a bottom edge keeps it visible on a dark page');
+  assert.match(rule, /padding-inline: max\(var\(--space-5\), calc\(\(100% - var\(--layout-wrap\)\) \/ 2\)\);/, 'content keeps the page width');
+  const contract = contracts.get('BannerHeader').contract;
+  assert.deepEqual(contract.narrow.variants, ['raised', 'featured']);
+});

@@ -6,13 +6,12 @@
     "regions": {
       "brand": { "content": "Product name, linking home" },
       "actions": { "components": [{ "component": "Button", "variant": "ghost", "content": "Account" }] },
-      "nav": { "content": "Home, Items (current), Settings" }
+      "nav": { "content": "Home, Items (current), Settings" },
+      "banner": { "components": [{ "component": "BannerHeader", "variant": "featured", "props": { "title": "Items", "titleLevel": 1, "lead": "Everything in one list." } }, { "component": "Button", "variant": "outline", "content": "New item" }], "content": "The forest band (signature S3): the page title, one line, and New item" }
     }
   },
   "template": "ListDetailLayout",
   "regions": {
-    "title": { "content": "Items" },
-    "actions": { "components": [{ "component": "Button", "content": "New item" }] },
     "list": { "components": [{ "component": "Card", "variant": "quiet", "props": { "title": "All items" }, "content": "Item names, each linking to its detail; the chosen one is marked" }] },
     "detail": { "components": [{ "component": "Card", "props": { "title": "Item name" }, "content": "What the item is, its status and its main action" }, { "component": "Tag", "content": "Status" }, { "component": "Button", "variant": "outline", "content": "Edit" }] },
     "back": { "components": [{ "component": "Button", "variant": "ghost", "content": "Back to items" }] }
@@ -36,7 +35,7 @@
     "success": { "description": "The list shows the items and the detail shows the chosen one." }
   },
   "breakpoints": [
-    { "at": "base", "description": "Navigation is a bottom tab bar; one pane shows at a time, the detail with Back to items above it." },
-    { "at": "md", "description": "Navigation becomes a sidebar; the list sits beside the detail." }
+    { "at": "base", "description": "Navigation is a bottom tab bar; the band runs the full width; one pane shows at a time, the detail with Back to items above it." },
+    { "at": "md", "description": "Navigation becomes a sidebar; the band runs edge to edge beside it; the list sits beside the detail." }
   ]
 }

@@ -111,7 +111,7 @@ The current page is marked with `aria-current="page"`, which also styles it.
 For two to four mutually exclusive options that apply at once. Keep `aria-pressed` in step from script.
 
 ## GemsForge signature (G1)
-`gf-prism-mark` (with `gf-icon`, sized by the element's width and height) is the small gem. `gf-accent-rule` is the thin 48px prism rule. `gf-card--glow` is the soft accent glow, and `gf-card--accent` adds a prism rule along a card's top. `gf-banner` (with `__text`, `__titlebar`, `__title`, `__lead`, `__actions`, `__art`) is the compact page introduction. Gems appear only in the mark and these thin accents. Under `data-theme="wireframe"` they turn grey.
+`gf-prism-mark` (with `gf-icon`, sized by the element's width and height) is the small gem. `gf-accent-rule` is the thin 48px prism rule. `gf-card--glow` is the soft accent glow, and `gf-card--accent` adds a prism rule along a card's top. `gf-banner` (with `__text`, `__titlebar`, `__title`, `__lead`, `__actions`, `__art`) is the compact page introduction; `gf-banner gf-banner--band` with `gf-card--featured` is the forest band (signature S3, #66), full width and square on `--dark`, and `gf-shell__banner` is the `AppShell` slot that runs it edge to edge. Gems appear only in the mark and these thin accents. Under `data-theme="wireframe"` they turn grey.
 
 ## Text and layout helpers
 `gf-kicker` (small uppercase label), `gf-lead`, `gf-fine`, `gf-display` (serif), `gf-wrap` (centred page width), `gf-stack` (vertical gap), `gf-cluster` (wrapping row), `gf-tag-list` (wrapping row of tags, 20px gaps for removable tags), `gf-grid` (responsive columns, min 240px), `gf-visually-hidden`.

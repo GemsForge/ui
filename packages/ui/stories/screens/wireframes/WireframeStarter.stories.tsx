@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { AppShell, Button, Card, ListDetailLayout, Tag, type AppShellNavItem } from '../../../src/index.js';
+import { AppShell, BannerHeader, Button, Card, ListDetailLayout, Tag, type AppShellNavItem } from '../../../src/index.js';
 import { phone, wireframe } from '../../wireframes.js';
 
 // The starting point for a new wireframe (GemsForge/ui#62). Copy this file and WireframeStarter.screen.json,
@@ -24,10 +24,13 @@ const items = ['First item', 'Second item', 'Third item'];
 
 function Screen({ list, detail, showDetail = false }: { list: ReactNode; detail: ReactNode; showDetail?: boolean }) {
   return (
-    <AppShell brand={brand} actions={<Button variant="ghost">Account</Button>} nav={nav}>
+    <AppShell
+      brand={brand}
+      actions={<Button variant="ghost">Account</Button>}
+      nav={nav}
+      banner={<BannerHeader variant="featured" title="Items" titleLevel={1} lead="Everything in one list." actions={<Button variant="outline">New item</Button>} />}
+    >
       <ListDetailLayout
-        title="Items"
-        actions={<Button>New item</Button>}
         list={list}
         detail={detail}
         listLabel="All items"

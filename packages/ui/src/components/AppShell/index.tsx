@@ -22,6 +22,8 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chi
   navLabel?: string;
   skipLabel?: string;
   mainId?: string;
+  /** A full-width band at the top of main, edge to edge beside the navigation: BannerHeader variant featured. */
+  banner?: ReactNode;
   /** Renders a link with a client router; spread the props. Defaults to <a>. */
   renderLink?: (props: AppShellLinkProps) => ReactNode;
   children: ReactNode;
@@ -38,6 +40,7 @@ export function AppShell({
   skipLabel = 'Skip to main content',
   mainId = 'main',
   renderLink = anchor,
+  banner,
   className,
   children,
   ...rest
@@ -75,6 +78,7 @@ export function AppShell({
         </ul>
       </nav>
       <main className="gf-shell__main" id={mainId} tabIndex={-1}>
+        {banner && <div className="gf-shell__banner">{banner}</div>}
         {children}
       </main>
     </div>

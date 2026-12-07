@@ -6,7 +6,7 @@
     "use": "The compact introduction at the top of a page: title, one line of description, the prism mark and optional actions or artwork.",
     "avoid": "Section headings inside a page (use a Card title) or tall hero banners that push content below the fold."
   },
-  "narrow": { "variants": ["raised"] },
+  "narrow": { "variants": ["raised", "featured"] },
   "props": [
     { "name": "mark", "type": "boolean", "default": true, "description": "Shows the PrismMark beside the title." },
     { "name": "actions", "type": "ReactNode", "description": "Buttons for the page, after the text." },
@@ -17,15 +17,17 @@
     { "name": "actions", "description": "Page buttons." },
     { "name": "art", "description": "Decorative artwork." }
   ],
-  "tokens": ["prism-*", "accent", "r-panel", "r-pill", "fs-page", "fs-small", "lh-title", "layout-measure", "bp-sm"],
+  "tokens": ["prism-*", "accent", "r-panel", "r-pill", "fs-page", "fs-small", "lh-title", "layout-measure", "bp-sm", "dark", "on-dark", "on-dark-muted", "focus-on-dark", "line-strong", "layout-wrap", "space-*"],
   "motion": { "effect": "none: the banner is static.", "reducedMotion": "none" },
   "do": [
     "Use one per page, at the top, with titleLevel 1 when it holds the page title.",
-    "Keep the description to one sentence so content starts above the fold."
+    "Keep the description to one sentence so content starts above the fold.",
+    "Use variant featured for the forest band (signature S3, design brief §2): a full-width green-black band at the top of the page holding the page title (titleLevel 1). In an app, pass it to AppShell's banner so it runs edge to edge."
   ],
-  "dont": ["Don't put information only in the artwork; it is hidden from screen readers."],
+  "dont": ["Don't put information only in the artwork; it is hidden from screen readers.", "Don't put a glow card or a second band inside the band; one thing leads."],
   "sources": [
     "GemsForge/aura-logbook-api aura-ui/src/components/ui/ThemeBanner.tsx (compact page introduction, decorative art, text kept short)",
-    "GemsForge/dev-wiki-api design/gem-style-picker.html G1 (.accent: thin 3px rule)"
+    "GemsForge/dev-wiki-api design/gem-style-picker.html G1 (.accent: thin 3px rule)",
+    "design/DESIGN-BRIEF.md §2 and design/picker-signature.html S3, the forest band (owner, 7 Dec 2026; full width, #66)"
   ]
 }

@@ -152,7 +152,7 @@ These are opt-in signature pieces in the G1 "restrained spa" style: soft rounded
 |---|---|---|
 | `PrismMark` | `Icon` | The small gem beside a product name or page title. Decorative (`aria-hidden`) unless `label` is set. `size` sets the width, and the height follows the 1.28 facet ratio |
 | `GlowCard` | `Card` | A card with the soft accent glow. `accent` adds the thin prism rule along the top. Use a few per view |
-| `BannerHeader` | `Card` | Compact page introduction with: prism mark, title, thin prism rule, one-line `lead`, `actions`, and decorative `art` (hidden on screens under 600px). Pass `titleLevel: 1` when it holds the page title. Like `Card`, it is a `<section>` named by its title, or a plain `<div>` with no heading when there is no title |
+| `BannerHeader` | `Card` | Compact page introduction with: prism mark, title, thin prism rule, one-line `lead`, `actions`, and decorative `art` (hidden on screens under 600px). Pass `titleLevel: 1` when it holds the page title. Like `Card`, it is a `<section>` named by its title, or a plain `<div>` with no heading when there is no title. `variant: 'featured'` is the **forest band** (signature S3, #66): full width, square, on `--dark`, with no glow; in an app pass it to `AppShell`'s `banner` so it runs edge to edge |
 
 ```js
 h(BannerHeader, { title: 'Journal', titleLevel: 1, lead: 'Your entries this week.', actions: h(Button, null, 'New entry') });

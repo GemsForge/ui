@@ -18,6 +18,10 @@
           "name": "nav",
           "required": true,
           "description": "The main destinations (five at most)."
+        },
+        {
+          "name": "banner",
+          "description": "A full-width forest band at the top of main (BannerHeader, variant featured) holding the page title."
         }
       ]
     },
