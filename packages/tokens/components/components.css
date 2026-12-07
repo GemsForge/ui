@@ -142,7 +142,8 @@
   .gf-btn:hover {
     background: var(--accent-hover);
   }
-  .gf-btn:active {
+  .gf-btn:active,
+  .gf-btn[data-pressed] {
     transform: translateY(1px);
   }
   .gf-btn--secondary {
@@ -176,7 +177,7 @@
     font-size: 16px;
   }
   .gf-btn:disabled,
-  .gf-btn[aria-disabled='true'] {
+  .gf-btn[aria-disabled='true']:not([data-pending]) {
     opacity: 0.55;
     cursor: not-allowed;
     transform: none;
@@ -797,8 +798,11 @@
   .gf-btn[aria-pressed='true'] {
     box-shadow: inset 0 0 0 2px currentColor;
   }
-  .gf-btn[aria-busy='true'] {
+  /* Loading: aria-busy in plain HTML, data-pending on a React Aria Button (which also sets aria-disabled) */
+  .gf-btn[aria-busy='true'],
+  .gf-btn[data-pending] {
     cursor: progress;
+    transform: none;
   }
   .gf-btn__icon {
     display: inline-flex;
@@ -853,10 +857,12 @@
     margin: 0 0 var(--space-4);
   }
 
-  /* Dialog: native <dialog> opened with showModal() */
+  /* Dialog: a native <dialog> opened with showModal(), or the React Aria Modal (div.gf-dialog) inside
+     div.gf-dialog-overlay, which @gemsforge/ui Dialog renders */
   .gf-dialog {
     width: min(100% - 2 * var(--space-5), 560px);
     max-height: calc(100% - 2 * var(--space-5));
+    overflow: auto;
     padding: 0;
     border: 1px solid var(--line);
     border-radius: var(--r-panel);
@@ -873,8 +879,23 @@
   .gf-dialog--danger {
     border-top: 4px solid var(--danger);
   }
-  .gf-dialog::backdrop {
+  .gf-dialog::backdrop,
+  .gf-dialog-overlay {
     background: color-mix(in srgb, var(--dark) 55%, transparent);
+  }
+  /* Covers the viewport and centres the dialog, above page content (no token exists for stacking, so the
+     z-index is local). */
+  .gf-dialog-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* The dialog element itself takes focus when nothing inside asks for it; it is not a control, so no ring. */
+  .gf-dialog__inner:focus {
+    outline: none;
   }
   .gf-dialog__inner {
     display: grid;
@@ -928,13 +949,28 @@
     gap: var(--space-3);
   }
   @media (prefers-reduced-motion: no-preference) {
-    .gf-dialog[open] {
+    .gf-dialog[open],
+    .gf-dialog[data-entering] {
       animation: gf-dialog-in var(--dur-base) var(--ease-standard);
+    }
+    .gf-dialog[data-exiting] {
+      animation: gf-dialog-in var(--dur-base) var(--ease-standard) reverse;
+    }
+    .gf-dialog-overlay[data-entering] {
+      animation: gf-fade-in var(--dur-base) var(--ease-standard);
+    }
+    .gf-dialog-overlay[data-exiting] {
+      animation: gf-fade-in var(--dur-base) var(--ease-standard) reverse;
     }
     @keyframes gf-dialog-in {
       from {
         opacity: 0;
         transform: translateY(var(--space-2));
+      }
+    }
+    @keyframes gf-fade-in {
+      from {
+        opacity: 0;
       }
     }
   }
@@ -946,20 +982,29 @@
     font-family: inherit;
   }
   /* The visible tag is at least 24px tall (WCAG 2.5.8), so tags side by side pass on their own boxes;
-     ::after then widens the pressable area to the 44px target. */
+     ::after then grows the pressable area, centred, to at least 44px each way. It reaches up to 10px
+     past each edge of the tag, so removable tags sit in .gf-tag-list (20px gaps) to keep neighbouring
+     hit areas from overlapping. */
   .gf-tag--removable {
+    min-width: 24px;
     min-height: 24px;
     cursor: pointer;
   }
   .gf-tag--removable::after {
     content: '';
     position: absolute;
-    inset: 50% 0 auto;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--target-min));
     min-height: var(--target-min);
-    transform: translateY(-50%);
+    transform: translate(-50%, -50%);
   }
-  .gf-tag--removable:hover {
+  .gf-tag--removable:hover:not(:disabled) {
     box-shadow: inset 0 0 0 1px currentColor;
+  }
+  .gf-tag--removable:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
   }
 
   /* Icon: decorative unless labelled; size comes from the component */
@@ -1062,6 +1107,81 @@
       display: none;
     }
   }
+
+  /* Tag group (@gemsforge/ui TagGroup, on React Aria): a label over a .gf-tag-list grid. Each tag is a
+     focusable row (one tab stop for the group, arrow keys between tags) with React Aria state attributes. */
+  .gf-tag-group {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-2);
+  }
+  .gf-tag-group > .gf-hint {
+    margin: 0;
+  }
+  .gf-tag-group .gf-tag {
+    min-width: 24px;
+    min-height: 24px;
+    gap: var(--space-1);
+    cursor: default;
+  }
+  .gf-tag-group .gf-tag[data-hovered]:not([data-disabled]) {
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
+  .gf-tag-group .gf-tag[data-disabled] {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  /* The remove button: a bare ×. Its ::after is placed on the tag (the nearest positioned box), centred and
+     at least 44px each way, exactly like .gf-tag--removable::after: a press anywhere on the tag, or up to
+     10px past it, removes it. The 20px gaps of .gf-tag-list keep neighbours' hit areas apart. */
+  .gf-tag__remove {
+    display: inline-flex;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .gf-tag__remove::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--target-min));
+    min-height: var(--target-min);
+    transform: translate(-50%, -50%);
+  }
+  .gf-tag__remove:disabled {
+    cursor: not-allowed;
+  }
+  /* Selectable tags: the tag itself is the 44px target (::before, centred like the remove area); a remove
+     button inside then gets its own 44px area centred on the ×, painted above the tag's. */
+  .gf-tag-group .gf-tag--selectable {
+    cursor: pointer;
+  }
+  .gf-tag--selectable::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--target-min));
+    min-height: var(--target-min);
+    transform: translate(-50%, -50%);
+  }
+  .gf-tag--selectable .gf-tag__remove {
+    position: relative;
+  }
+  .gf-tag--selectable .gf-tag__remove::after {
+    width: var(--target-min);
+  }
+  .gf-tag[data-selected] {
+    background: var(--accent);
+    color: var(--on-accent);
+    box-shadow: inset 0 0 0 1.5px var(--heading);
+  }
 }
 
 /* ---------- Layout utilities ---------- */
@@ -1080,6 +1200,17 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-3);
+  }
+  /* A wrapping row of tags. The 20px row and column gaps keep the 44px hit areas of removable tags
+     (24px tall, at least 24px wide) from overlapping a neighbour's. */
+  .gf-tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
   .gf-grid {
     display: grid;

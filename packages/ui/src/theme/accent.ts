@@ -40,14 +40,7 @@ function adjust(hex: string, direction: number, test: (candidate: string) => boo
 
 const passes = (fg: string, backgrounds: readonly string[], min: number) => backgrounds.every((bg) => contrast(fg, bg) >= min);
 
-/**
- * Derives accent tokens from a user's colour for one theme mode.
- * `surfaces` are the theme's own backgrounds for that mode (at least --bg and --surface).
- * Returns { accent, 'accent-hover', 'accent-text', 'on-accent', focus }:
- * - text on the accent fill (on-accent) reaches 4.5:1 on accent and accent-hover;
- * - accent-text reaches 4.5:1 on every surface; focus reaches 3:1 on every surface.
- * Colours move only in lightness, so the hue the user picked is kept.
- */
+/** Accent tokens for one theme mode, keyed by token name without "--". */
 export interface AccentTokens {
   accent: string;
   'accent-hover': string;
@@ -56,6 +49,14 @@ export interface AccentTokens {
   focus: string;
 }
 
+/**
+ * Derives accent tokens from a user's colour for one theme mode.
+ * `surfaces` are the theme's own backgrounds for that mode (at least --bg and --surface).
+ * Returns { accent, 'accent-hover', 'accent-text', 'on-accent', focus }:
+ * - text on the accent fill (on-accent) reaches 4.5:1 on accent and accent-hover;
+ * - accent-text reaches 4.5:1 on every surface; focus reaches 3:1 on every surface.
+ * Colours move only in lightness, so the hue the user picked is kept.
+ */
 export function deriveAccentTokens(color: string, { surfaces, mode = 'light' }: { surfaces?: readonly string[]; mode?: 'light' | 'dark' } = {}): AccentTokens {
   parseHex(color);
   if (!Array.isArray(surfaces) || surfaces.length === 0) throw new Error('deriveAccentTokens needs the theme surfaces for this mode.');

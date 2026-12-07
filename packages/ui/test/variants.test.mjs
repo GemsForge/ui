@@ -30,7 +30,7 @@ test('each variant extends a base contract and resolves to it', () => {
 test('PrismMark and Icon are decorative unless labelled', () => {
   const mark = render(h(PrismMark, { size: 25 }));
   assert.equal(mark.getAttribute('aria-hidden'), 'true');
-  assert.match(mark.className, /gf-icon gf-prism-mark/);
+  assert.equal(mark.className, 'gf-icon gf-prism-mark', 'no unstyled facet modifier class');
   assert.match(mark.getAttribute('style'), /width:25px;height:32px/, 'fixed 1.28 facet ratio');
   const named = render(h(PrismMark, { label: 'GemsForge' }));
   assert.equal(named.getAttribute('role'), 'img');
@@ -61,6 +61,18 @@ test('BannerHeader: a named region with a decorative mark, rule and art', () => 
   assert.equal(banner.querySelector('.gf-banner__art').getAttribute('aria-hidden'), 'true');
   assert.equal(banner.querySelector('.gf-banner__actions button').textContent, 'New entry');
   assert.equal(render(h(BannerHeader, { title: 'x', mark: false })).querySelector('.gf-prism-mark'), null);
+  assert.equal(render(h(BannerHeader, { title: 'x', as: 'div' })).hasAttribute('aria-labelledby'), false, 'only a landmark is labelled');
+});
+
+test('BannerHeader without a title is a plain div with no empty heading', () => {
+  const banner = render(h(BannerHeader, { lead: 'Your entries this week.' }));
+  assert.equal(banner.tagName, 'DIV');
+  assert.equal(banner.hasAttribute('aria-labelledby'), false);
+  assert.equal(banner.querySelector('h1, h2, h3, h4'), null);
+  assert.equal(banner.querySelector('.gf-prism-mark').getAttribute('aria-hidden'), 'true', 'the mark stays');
+  const bare = render(h(BannerHeader, { mark: false, lead: 'x' }));
+  assert.equal(bare.querySelector('.gf-banner__titlebar'), null, 'no empty title bar');
+  assert.equal(render(h(BannerHeader, { as: 'section', lead: 'x' })).hasAttribute('aria-labelledby'), false);
 });
 
 test('G1: prism hues appear only in the mark and thin accents, with no animation', () => {
@@ -70,6 +82,9 @@ test('G1: prism hues appear only in the mark and thin accents, with no animation
   assert.deepEqual(users.sort(), ['.gf-accent-rule', '.gf-card--accent::before', '.gf-prism-mark'].sort());
   const signature = rules.filter((r) => /gf-(prism-mark|accent-rule|card--glow|card--accent|banner)/.test(r.sel));
   for (const r of signature) assert.doesNotMatch(r.body, /animation|transition/, `${r.sel} is static`);
-  assert.doesNotMatch(css, /gf-card--glow[^{]*\{[^}]*clip-path/, 'no gem-shaped panels');
+  // No gem panels: only the small mark is cut like a gem; glow cards and banners stay rectangles.
+  const panels = rules.filter((r) => /gf-(card--glow|card--accent|banner)/.test(r.sel));
+  assert.ok(panels.some((r) => r.sel.startsWith('.gf-banner')), 'banner rules are checked');
+  for (const r of panels) assert.doesNotMatch(r.body, /clip-path|mask/, `${r.sel}: no gem-shaped panels`);
   assert.match(css, /\[data-theme='wireframe'\][^{]*gf-prism-mark[^{]*\{\s*filter: grayscale\(1\)/, 'Wireframe shows the signature in grey');
 });

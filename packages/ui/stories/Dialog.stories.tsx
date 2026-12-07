@@ -5,7 +5,7 @@ import contract from '../contracts/Dialog.contract.json';
 import { Button, Dialog, type DialogProps } from '../src/index.js';
 import { Matrix } from './Matrix.js';
 
-// A modal dialog sits in the browser's top layer, so only one shows at a time: themes and modes come from
+// A modal dialog covers the page, so only one shows at a time: themes and modes come from
 // the toolbar here rather than a side-by-side grid.
 function Demo(props: Partial<DialogProps>) {
   const [open, setOpen] = useState(false);
@@ -47,9 +47,9 @@ export const AllOptions: Story = {
   ),
 };
 /**
- * Keyboard flow: open, focus lands on the first action (Cancel), Enter closes, focus returns to the opener.
- * Escape is checked with a real browser key press by the Storybook smoke (scripts/smoke-storybook.mjs): the
- * simulated keys used here don't fire the native dialog's cancel event.
+ * Keyboard flow: open, focus lands on the dialog itself (React Aria, so the title and description are read
+ * first), Escape closes, focus returns to the opener. The Storybook smoke (scripts/smoke-storybook.mjs) also
+ * presses a real Escape key.
  */
 export const KeyboardFlow: Story = {
   args: { tone: 'danger' },
@@ -59,9 +59,9 @@ export const KeyboardFlow: Story = {
     await userEvent.click(opener);
     const dialog = within(canvasElement.ownerDocument.body).getByRole('dialog', { name: 'Delete entry?' });
     await waitFor(() => expect(dialog).toBeVisible()); // after the opening fade
-    await expect(within(dialog).getByRole('button', { name: 'Cancel' })).toHaveFocus();
-    await userEvent.keyboard('{Enter}');
+    await expect(dialog).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(opener).toHaveFocus());
-    await expect(dialog).not.toHaveAttribute('open');
+    await waitFor(() => expect(dialog).not.toBeInTheDocument()); // React Aria unmounts it after the closing fade
   },
 };

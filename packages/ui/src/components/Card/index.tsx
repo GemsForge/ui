@@ -1,13 +1,13 @@
 // Card (GemsForge/ui#7). Contract: contracts/Card.contract.json. Seeded from the tax client admin Card
 // (title, hint, lead, quiet); styled by @gemsforge/tokens .gf-card.
-import { forwardRef, useId, type HTMLAttributes, type ReactNode } from 'react';
+import { createElement, forwardRef, useId, type HTMLAttributes, type ReactNode } from 'react';
 import { cx } from '../../internal/cx.js';
+import { LANDMARKS } from '../../internal/landmarks.js';
 
 export type CardVariant = 'raised' | 'quiet' | 'featured';
 export type CardElement = 'section' | 'article' | 'div' | 'li';
 
 const VARIANT_CLASS: Record<CardVariant, string> = { raised: '', quiet: 'gf-card--quiet', featured: 'gf-card--featured' };
-const LANDMARKS = new Set<CardElement>(['section', 'article']);
 
 export interface CardProps extends Omit<HTMLAttributes<HTMLElement>, 'title'> {
   /** The card's heading. */
@@ -32,21 +32,17 @@ export const Card = forwardRef<HTMLElement, CardProps>(function Card(
   const Element = as ?? (title ? 'section' : 'div');
   const named = Boolean(title) && LANDMARKS.has(Element);
   const Heading = `h${[1, 2, 3, 4].includes(titleLevel) ? titleLevel : 2}` as 'h2';
-  return (
-    <Element
-      {...rest}
-      ref={ref as never}
-      className={cx('gf-card', VARIANT_CLASS[variant], className)}
-      aria-labelledby={named ? titleId : undefined}
-    >
-      {title && (
-        <Heading id={titleId} className="gf-card__title">
-          {title}
-        </Heading>
-      )}
-      {hint && <p className="gf-hint">{hint}</p>}
-      {lead && <p className="gf-lead">{lead}</p>}
-      {children}
-    </Element>
+  // createElement types the ref for any HTML element, so the element can vary without a cast.
+  return createElement(
+    Element,
+    { ...rest, ref, className: cx('gf-card', VARIANT_CLASS[variant], className), 'aria-labelledby': named ? titleId : undefined },
+    title && (
+      <Heading id={titleId} className="gf-card__title">
+        {title}
+      </Heading>
+    ),
+    hint && <p className="gf-hint">{hint}</p>,
+    lead && <p className="gf-lead">{lead}</p>,
+    children,
   );
 });

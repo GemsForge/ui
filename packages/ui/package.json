@@ -57,7 +57,8 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@gemsforge/tokens": "0.1.0"
+    "@gemsforge/tokens": "0.1.0",
+    "react-aria-components": "^1.23.0"
   },
   "peerDependencies": {
     "@hookform/resolvers": "^5.1.0 || ^7.0.0",
@@ -80,6 +81,7 @@
   "devDependencies": {
     "@hookform/resolvers": "^7.0.12",
     "@storybook/react-vite": "^11.0.2",
+    "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "jsdom": "^26.1.0",

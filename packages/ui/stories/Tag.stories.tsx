@@ -12,8 +12,7 @@ const matrix = (
     contract={contract}
     propNames={{ variants: null, sizes: null }}
     render={(p) => <Tag children={String(p.tone ?? 'Tag')} {...p} />}
-    states={{ removable: { tone: 'accent', onRemove: () => {}, children: 'Work' } }}
-    notApplicable={{ disabled: 'a status label; remove the tag instead of disabling it' }}
+    notApplicable={{ disabled: 'a static status label; removable and selectable tags are TagGroup' }}
   />
 );
 

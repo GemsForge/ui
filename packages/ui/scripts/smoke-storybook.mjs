@@ -6,7 +6,7 @@
 // 390px, and show no "Contract states with no story" warning (stories/Matrix.tsx). The theme toolbar is set
 // through the URL; the AllThemes stories render every theme on one page.
 // It also presses a real Escape in the Dialog playground and checks focus returns to the opener (play
-// functions can't: their simulated keys don't fire the native dialog's cancel event).
+// functions only simulate).
 // The 44px target check stays in scripts/smoke.mjs (#11), whose stories show controls in real layouts.
 // Needs `playwright` and `axe-core` resolvable from the current directory: `npm i --no-save playwright axe-core`.
 // Usage: node scripts/smoke-storybook.mjs [story-id ...]
@@ -95,10 +95,10 @@ for (const id of ids) {
       if (id === 'components-dialog--playground') {
         const opener = page.locator('#storybook-root button').first();
         await opener.click();
-        await page.locator('dialog[open]').waitFor();
+        await page.locator('[role="dialog"]').waitFor();
         await page.keyboard.press('Escape');
         const back = await page
-          .waitForFunction(() => !document.querySelector('dialog[open]') && document.activeElement === document.querySelector('#storybook-root button'), null, { timeout: 3000 })
+          .waitForFunction(() => !document.querySelector('[role="dialog"]') && document.activeElement === document.querySelector('#storybook-root button'), null, { timeout: 3000 })
           .then(() => true, () => false);
         if (!back) failures.push(`${tag}: Escape did not close the dialog and return focus to its opener`);
       }

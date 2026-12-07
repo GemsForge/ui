@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import contract from '../contracts/Form.contract.json';
 import { Card } from '../src/index.js';
 import { SearchForm, SettingsForm, SignInForm, SignUpForm } from '../src/forms/index.js';
@@ -25,9 +25,9 @@ export const SignUpErrors: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole('button', { name: 'Create account' }));
-    const summary = await canvas.findByRole('alert');
-    await expect(summary).toHaveTextContent('Enter your name');
-    await expect(summary.parentElement).toHaveFocus();
+    // The summary and each field's error are alerts; the summary is the one inside the focused .gf-error-summary.
+    await waitFor(() => expect(canvasElement.querySelector('.gf-error-summary')).toHaveFocus());
+    await expect(canvasElement.querySelector('.gf-error-summary')).toHaveTextContent('Enter your name');
   },
 };
 /** A valid sign-in that the server rejects: busy while submitting, then the form error. */

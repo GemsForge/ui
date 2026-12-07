@@ -20,6 +20,8 @@ export { Icon } from './Icon/index.js';
 export type { IconProps } from './Icon/index.js';
 export { Tag } from './Tag/index.js';
 export type { TagProps, TagTone } from './Tag/index.js';
+export { TagGroup } from './TagGroup/index.js';
+export type { TagGroupItem, TagGroupProps } from './TagGroup/index.js';
 export { TextField } from './TextField/index.js';
 export type { TextFieldKind, TextFieldProps } from './TextField/index.js';
 // GemsForge variants (opt-in signature style, G1 restrained spa)

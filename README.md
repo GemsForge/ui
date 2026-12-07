@@ -65,9 +65,10 @@ npm run verify   # check generated files are current, build every package, run e
 
 | Command | What it does |
 |---|---|
-| `npm run build` | Builds every package that has a build (today: tokens writes `dist/` and `docs/contrast.md`) |
-| `npm run check` | Fails if a package's committed generated files are out of date |
-| `npm test` | Workspace rules (`test/`), then every package's own tests |
+| `npm run build` | Builds every package that has a build: tokens writes `dist/` and `docs/contrast.md`; `@gemsforge/ui` compiles its TypeScript with `tsc` into `dist/` (not committed) |
+| `npm run check` | Fails if a package's committed generated files are out of date, or a component contract is invalid (the ui check builds the package first) |
+| `npm test` | Workspace rules (`test/`), then every package's own tests. The `@gemsforge/ui` tests import the built `dist/`, so run `npm run build` first; `npm run verify` does |
+| `npm run typecheck -w @gemsforge/ui` | Type-checks `@gemsforge/ui` without writing `dist/` |
 | `npm run smoke -w @gemsforge/tokens` | Catalog screenshots, axe and keyboard check in every theme and mode (needs `npm i --no-save playwright axe-core`) |
 | `npm run storybook -w @gemsforge/ui` | The [Storybook catalog](packages/ui/docs/catalog.md) at http://localhost:6006 (run `npm run build` first); CI keeps a built copy as the `storybook-catalog` artifact |
 
