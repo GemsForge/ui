@@ -1,0 +1,26 @@
+{
+  "name": "PrismMark",
+  "layer": "gemsforge",
+  "extends": "Icon",
+  "purpose": {
+    "use": "The small GemsForge gem beside a product name or page title: the one place gem colours appear at full strength (G1 restrained spa).",
+    "avoid": "Decoration across panels, backgrounds or buttons: gems appear only in this mark and thin accents."
+  },
+  "props": [
+    { "name": "facets", "type": "'prism'", "default": "prism", "description": "The five-sided prism cut; the only cut in v0." }
+  ],
+  "tokens": ["prism-*", "surface", "sh-1"],
+  "do": [
+    "Place it next to the text that names the product or page, so it stays decorative.",
+    "Keep it small: 16 to 32px wide."
+  ],
+  "dont": [
+    "Don't animate it; G1 is calm.",
+    "Don't recolour it per theme; the Wireframe theme shows it in grey automatically."
+  ],
+  "motion": { "effect": "none: the mark is static.", "reducedMotion": "none" },
+  "sources": [
+    "GemsForge/dev-wiki-api design/gem-style-picker.html G1 (.mark: five-sided clip-path, conic gradient of the prism hues)",
+    "GemsForge/aura-logbook-api aura-ui/src/components/layout/PrismMark.tsx (facet ratio 1.28, highlight facet)"
+  ]
+}

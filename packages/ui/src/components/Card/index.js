@@ -22,7 +22,7 @@ export const Card = forwardRef(function Card(
       className: cx('gf-card', VARIANT_CLASS[variant], className),
       'aria-labelledby': named ? titleId : undefined,
     },
-    title && h(`h${[2, 3, 4].includes(titleLevel) ? titleLevel : 2}`, { id: titleId, className: 'gf-card__title' }, title),
+    title && h(`h${[1, 2, 3, 4].includes(titleLevel) ? titleLevel : 2}`, { id: titleId, className: 'gf-card__title' }, title),
     hint && h('p', { className: 'gf-hint' }, hint),
     lead && h('p', { className: 'gf-lead' }, lead),
     children,

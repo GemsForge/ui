@@ -1,0 +1,24 @@
+{
+  "name": "GlowCard",
+  "layer": "gemsforge",
+  "extends": "Card",
+  "purpose": {
+    "use": "A content panel with the GemsForge soft glow: the signature surface for a featured stat, summary or section.",
+    "avoid": "Every card on a page: the glow marks a few surfaces; use Card for the rest."
+  },
+  "narrow": { "variants": ["raised"] },
+  "props": [
+    { "name": "accent", "type": "boolean", "default": false, "description": "Adds the thin prism rule along the top edge." }
+  ],
+  "slots": [
+    { "name": "accent", "description": "The thin prism rule (decorative)." }
+  ],
+  "tokens": ["accent", "line", "prism-*", "r-card"],
+  "motion": { "effect": "none: the glow is static.", "reducedMotion": "none" },
+  "do": ["Use at most a few per view so the glow still means something."],
+  "dont": ["Don't shape the panel like a gem; G1 keeps panels soft and rounded."],
+  "sources": [
+    "GemsForge/dev-wiki-api design/gem-style-picker.html G1 (.card: 1.5px line border, 16px radius, 0 12px 38px glow)",
+    "GemsForge/aura-logbook-api aura-ui/src/components/dashboard/MoodStatCard.tsx (theme glow shadow, 3px accent rule)"
+  ]
+}

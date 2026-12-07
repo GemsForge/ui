@@ -633,6 +633,107 @@
   .gf-tag--removable:hover {
     box-shadow: inset 0 0 0 1px currentColor;
   }
+
+  /* Icon: decorative unless labelled; size comes from the component */
+  .gf-icon {
+    display: inline-flex;
+    flex: none;
+    color: inherit;
+  }
+  .gf-icon > svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* GemsForge signature, G1 restrained spa: gems only in the prism mark and thin accents */
+  .gf-prism-mark {
+    clip-path: polygon(50% 0, 100% 42%, 72% 100%, 28% 100%, 0 42%);
+    background:
+      linear-gradient(145deg, color-mix(in srgb, var(--surface) 55%, transparent) 0 22%, transparent 23%),
+      conic-gradient(
+        from 215deg at 50% 42%,
+        var(--prism-orchid),
+        var(--prism-tide),
+        var(--prism-leaf),
+        var(--prism-sun),
+        var(--prism-rose),
+        var(--prism-orchid)
+      );
+  }
+  .gf-accent-rule {
+    display: block;
+    width: 48px;
+    height: 3px;
+    border-radius: var(--r-pill);
+    background: linear-gradient(90deg, var(--prism-orchid), var(--prism-tide), var(--prism-leaf), var(--prism-sun), var(--prism-rose));
+  }
+  /* Wireframe shows the signature in grey, so switching themes needs no component change */
+  [data-theme='wireframe'] :is(.gf-prism-mark, .gf-accent-rule),
+  [data-theme='wireframe'] .gf-card--accent::before {
+    filter: grayscale(1);
+  }
+  .gf-card--glow {
+    border-width: 1.5px;
+    box-shadow: 0 12px 38px color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+  .gf-card--accent {
+    position: relative;
+    overflow: hidden;
+  }
+  .gf-card--accent::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    background: linear-gradient(90deg, var(--prism-orchid), var(--prism-tide), var(--prism-leaf), var(--prism-sun), var(--prism-rose));
+  }
+
+  /* Banner header: compact page introduction */
+  .gf-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4) var(--space-6);
+    padding: var(--space-5) var(--space-6);
+    border-radius: var(--r-panel);
+  }
+  .gf-banner__text {
+    display: grid;
+    flex: 1 1 280px;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .gf-banner__titlebar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .gf-banner__title {
+    margin: 0;
+    font-size: var(--fs-page);
+    line-height: var(--lh-title);
+    letter-spacing: normal;
+  }
+  .gf-banner__lead {
+    margin: 0;
+    max-width: var(--layout-measure);
+    color: var(--muted);
+    font-size: var(--fs-small);
+  }
+  .gf-banner__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+  .gf-banner__art {
+    flex: none;
+    max-width: 160px;
+  }
+  @media (max-width: 599px) {
+    .gf-banner__art {
+      display: none;
+    }
+  }
 }
 
 /* ---------- Layout utilities ---------- */
