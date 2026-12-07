@@ -29,6 +29,7 @@ export const Button = forwardRef(function Button(
     label,
     loading = false,
     disabled = false,
+    focusableWhenDisabled = false,
     pressed,
     fullWidth = false,
     className,
@@ -37,7 +38,10 @@ export const Button = forwardRef(function Button(
   },
   ref,
 ) {
-  const blocked = disabled || loading;
+  // Focusable disabled: the caller asked for it, or passed aria-disabled itself. Either way presses are ignored.
+  const ariaDisabled = rest['aria-disabled'] === true || rest['aria-disabled'] === 'true';
+  const softDisabled = (disabled && focusableWhenDisabled) || ariaDisabled;
+  const blocked = disabled || loading || ariaDisabled;
   const handle = (event) => {
     if (blocked) {
       event.preventDefault();
@@ -61,9 +65,21 @@ export const Button = forwardRef(function Button(
     icon('end', endIcon),
   ];
   if (href !== undefined) {
-    // A disabled link stays focusable (aria-disabled) so it can explain why; presses are ignored.
-    return h('a', { ...props, href, 'aria-disabled': blocked ? 'true' : undefined }, ...content);
+    // A blocked link drops its href so no click (middle-click included) can follow it. It stays one tab
+    // stop with role="link" and aria-disabled, so it can explain why; presses are ignored.
+    if (blocked) return h('a', { ...props, role: 'link', tabIndex: 0, 'aria-disabled': 'true' }, ...content);
+    return h('a', { ...props, href }, ...content);
   }
-  // Loading keeps the button focusable (aria-busy, presses ignored); disabled uses the native attribute.
-  return h('button', { ...props, type, disabled: disabled || undefined }, ...content);
+  // Loading keeps the button focusable (aria-busy, presses ignored). Disabled uses the native attribute,
+  // unless focusableWhenDisabled (or aria-disabled) keeps it focusable with aria-disabled instead.
+  return h(
+    'button',
+    {
+      ...props,
+      type,
+      disabled: (disabled && !softDisabled) || undefined,
+      'aria-disabled': softDisabled ? 'true' : undefined,
+    },
+    ...content,
+  );
 });

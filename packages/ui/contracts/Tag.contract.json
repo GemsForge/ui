@@ -13,7 +13,7 @@
   },
   "accessibility": {
     "role": "none (text); button when removable",
-    "name": "The tag's text. A removable tag is named \"Remove <text>\" (or removeLabel).",
+    "name": "The tag's text. A removable tag is named \"Remove <text>\" when the text is a string or number, or removeLabel; text that is an element needs removeLabel (without it the name is \"Remove\" and a development warning is logged).",
     "aria": [
       { "attribute": "aria-label", "when": "onRemove is set; says what removing does" }
     ]
@@ -27,10 +27,11 @@
     "default": "md"
   },
   "props": [
-    { "name": "children", "type": "string", "description": "The label text.", "required": true },
+    { "name": "children", "type": "ReactNode", "description": "The label text; keep it a string or number. Other content needs removeLabel on a removable tag.", "required": true },
     { "name": "tone", "type": "'neutral' | 'accent' | 'ok' | 'warn' | 'danger' | 'info'", "default": "neutral", "description": "Meaning of the label." },
     { "name": "onRemove", "type": "() => void", "description": "Makes the tag a removable filter: it renders as a button that calls this." },
-    { "name": "removeLabel", "type": "string", "description": "Accessible name of a removable tag; defaults to \"Remove <text>\"." }
+    { "name": "removeLabel", "type": "string", "description": "Accessible name of a removable tag; defaults to \"Remove <text>\" when the text is a string or number. Required when the text is an element." },
+    { "name": "disabled", "type": "boolean", "default": false, "description": "On a removable tag: dims it and ignores presses (native disabled attribute)." }
   ],
   "states": ["default", "hover", "focus-visible", "disabled"],
   "slots": [
@@ -52,11 +53,13 @@
   },
   "do": [
     "Keep the text to one or two words.",
+    "Put removable tags in a .gf-tag-list (20px gaps), or space them at least 20px apart: the 44px hit area reaches 10px past the 24px tag.",
     "After removing a filter tag, move focus to the next tag or the filter control."
   ],
   "dont": [
     "Don't use colour as the only difference between tags; the text says it.",
-    "Don't make a plain tag clickable."
+    "Don't make a plain tag clickable.",
+    "Don't pack removable tags closer than 20px; a press would land on the neighbour."
   ],
   "sources": [
     "GemsForge-LLC/tax-client-platform admin/components/ui/Badge.tsx (status label) and Chip.tsx (removable filter, aria-label \"Remove filter …\")",
