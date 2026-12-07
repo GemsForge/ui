@@ -91,31 +91,35 @@
       "mono": {
         "$type": "fontFamily",
         "$value": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
-      },
-      "heading": {
-        "$value": "var(--font-sans)"
       }
     },
     "fs": {
       "meta": {
+        "$type": "dimension",
         "$value": "12px"
       },
       "caption": {
+        "$type": "dimension",
         "$value": "13px"
       },
       "small": {
+        "$type": "dimension",
         "$value": "15px"
       },
       "body": {
+        "$type": "dimension",
         "$value": "17px"
       },
       "lead": {
+        "$type": "dimension",
         "$value": "19px"
       },
       "card-title": {
+        "$type": "dimension",
         "$value": "20px"
       },
       "h3": {
+        "$type": "dimension",
         "$value": "20px"
       },
       "h2": {
@@ -125,9 +129,11 @@
         "$value": "clamp(44px, 5.6vw, 76px)"
       },
       "page": {
+        "$type": "dimension",
         "$value": "28px"
       },
       "section": {
+        "$type": "dimension",
         "$value": "17px"
       }
     },
@@ -166,47 +172,61 @@
     },
     "space": {
       "1": {
+        "$type": "dimension",
         "$value": "4px"
       },
       "2": {
+        "$type": "dimension",
         "$value": "8px"
       },
       "3": {
+        "$type": "dimension",
         "$value": "12px"
       },
       "4": {
+        "$type": "dimension",
         "$value": "16px"
       },
       "5": {
+        "$type": "dimension",
         "$value": "20px"
       },
       "6": {
+        "$type": "dimension",
         "$value": "24px"
       },
       "7": {
+        "$type": "dimension",
         "$value": "32px"
       },
       "8": {
+        "$type": "dimension",
         "$value": "48px"
       },
       "9": {
+        "$type": "dimension",
         "$value": "64px"
       },
       "10": {
+        "$type": "dimension",
         "$value": "104px"
       }
     },
     "r": {
       "ctl": {
+        "$type": "dimension",
         "$value": "10px"
       },
       "card": {
+        "$type": "dimension",
         "$value": "16px"
       },
       "panel": {
+        "$type": "dimension",
         "$value": "22px"
       },
       "pill": {
+        "$type": "dimension",
         "$value": "999px"
       }
     },
@@ -233,41 +253,55 @@
     },
     "ease": {
       "standard": {
-        "$value": "cubic-bezier(0.2, 0, 0, 1)"
+        "$type": "cubicBezier",
+        "$value": [
+          0.2,
+          0,
+          0,
+          1
+        ]
       }
     },
     "focus": {
       "width": {
+        "$type": "dimension",
         "$value": "3px"
       },
       "offset": {
+        "$type": "dimension",
         "$value": "3px"
       }
     },
     "target": {
       "min": {
+        "$type": "dimension",
         "$value": "44px"
       }
     },
     "layout": {
       "wrap": {
+        "$type": "dimension",
         "$value": "1180px"
       },
       "measure": {
         "$value": "68ch"
       },
       "side": {
+        "$type": "dimension",
         "$value": "240px"
       }
     },
     "bp": {
       "sm": {
+        "$type": "dimension",
         "$value": "600px"
       },
       "md": {
+        "$type": "dimension",
         "$value": "900px"
       },
       "lg": {
+        "$type": "dimension",
         "$value": "1200px"
       }
     }

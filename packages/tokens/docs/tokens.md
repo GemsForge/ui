@@ -21,7 +21,7 @@ Adding one is a single new file in `tokens/themes/` with `"kind": "product"` or 
 
 ## Fonts
 
-Brand kit fonts for everyone: `--font-serif` (Georgia) for display, `--font-sans` (the Avenir Next stack) for interface text, `--font-mono` for code. Headings use `--font-heading`, which defaults to `--font-sans`. A product theme may override **only** its heading font:
+Brand kit fonts for everyone: `--font-serif` (Georgia) for display, `--font-sans` (the Avenir Next stack) for interface text, `--font-mono` for code. Headings use `--font-heading` when a theme sets it and otherwise inherit the body font, so a product's own body font still reaches its headings. A product theme may override **only** its heading font:
 
 ```json
 { "name": "aurora", "kind": "product", "fonts": { "heading": "'Cormorant Garamond', Georgia, serif" }, "modes": { … } }
@@ -60,7 +60,7 @@ Every value and ratio is in [contrast.md](contrast.md).
 
 | Group | Tokens |
 |---|---|
-| Font | `--font-sans` (Avenir Next, Figtree fallback), `--font-serif` (Georgia, display only), `--font-mono`, `--font-heading` (defaults to sans) |
+| Font | `--font-sans` (Avenir Next, Figtree fallback), `--font-serif` (Georgia, display only), `--font-mono`; `--font-heading` only when a theme overrides it |
 | Size | `--fs-meta` 12 · `--fs-caption` 13 · `--fs-small` 15 · `--fs-body` 17 · `--fs-lead` 19 · `--fs-card-title`/`--fs-h3` 20 · `--fs-h2` 28–42 · `--fs-h1` 44–76; admin: `--fs-page` 28, `--fs-section` 17 |
 | Weight, leading | `--fw-body` 400 · `--fw-title` 600 · `--fw-strong` 700; `--lh-tight` 1.08 · `--lh-title` 1.25 · `--lh-body` 1.6 |
 | Space | `--space-1` 4 · 8 · 12 · 16 · 20 · 24 · 32 · 48 · 64 · `--space-10` 104 |
@@ -93,6 +93,6 @@ Every value and ratio is in [contrast.md](contrast.md).
 | Space | The 4px-based `--space-1` to `--space-10` scale | Owner confirmed, 7 Dec 2026 |
 | Layer 1 | The three brand kit colours in `tokens/brand.json` | Owner direction, 7 Dec 2026 (UI library milestone, PR 77) |
 | Wireframe theme, grey palette | Values in `tokens/themes/wireframe.json` and `tokens/palettes.json` | **Proposed** (#3) |
-| Breakpoints, heading default | `--bp-*` and `--font-heading: var(--font-sans)` | **Proposed** (#3) |
+| Breakpoints | `--bp-*` (600, 900, 1200px); layout templates (#10) must use these | **Proposed** (#3) |
 
 Change any of these only through the `design-brief` skill, and record the new decision here.

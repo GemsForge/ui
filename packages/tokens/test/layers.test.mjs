@@ -38,6 +38,7 @@ test('no theme redefines the brand', () => {
   assert.match(problems((t) => (theme(t, 'espresso').modes.light.accent = '{brand.forest}')), /only the GemsForge brand theme may/);
   assert.match(problems((t) => (t.brand.forest = '#00ff00') && delete t.brand['off-white']), /off-white must be an opaque hex/);
   assert.match(problems((t) => (t.brand.sage = '#5f6b66')), /"sage" is not part of the brand kit/);
+  assert.match(problems((t) => (theme(t, 'wireframe').kind = 'brand')), /Only the gemsforge theme may be kind "brand"/);
 });
 
 test('primitives: palettes, type, space, radius, shadows, durations and breakpoints', () => {
@@ -92,13 +93,14 @@ test('fonts follow the brand kit; a product may override only its heading font',
   assert.match(scales.font.serif, /^Georgia/);
   assert.match(scales.font.sans, /^'Avenir Next'/);
   assert.match(scales.font.mono, /monospace$/);
-  assert.equal(scales.font.heading, 'var(--font-sans)');
-  assert.match(read('components/components.css'), /h4 \{[^}]*font-family: var\(--font-heading\);/);
+  assert.equal(scales.font.heading, undefined, 'headings inherit the body font unless a theme overrides them');
+  assert.match(read('components/components.css'), /h4 \{[^}]*font-family: var\(--font-heading, inherit\);/);
   const tokens = structuredClone(loadTokens());
   theme(tokens, 'wireframe').fonts = { heading: 'Georgia, serif' };
   assert.match(outputs(tokens)['dist/tokens.css'], /\[data-theme="wireframe"\] \{\n  color-scheme: light;[^}]*--font-heading: Georgia, serif;/);
   assert.match(problems((t) => (theme(t, 'wireframe').fonts = { heading: 'Georgia', sans: 'Inter' })), /may override only its heading font/);
   assert.match(problems((t) => (theme(t, 'wireframe').fonts = { heading: '' })), /fonts.heading must be a font stack/);
+  assert.match(problems((t) => (theme(t, 'wireframe').fonts = { heading: 'Lora; } body { display: none' })), /may not contain/);
 });
 
 test('text and background pairs meet AA in every theme and mode', () => {
@@ -116,6 +118,9 @@ test('outputs tokens.css and a DTCG file that keeps brand aliases', () => {
   assert.deepEqual(dtcg.theme.gemsforge.light.accent, { $type: 'color', $value: '{brand.forest}' });
   assert.deepEqual(dtcg.theme.wireframe.dark.bg, { $type: 'color', $value: '{palette.grey.950}' });
   assert.deepEqual(dtcg.scale.fw.title, { $type: 'fontWeight', $value: 600 });
+  assert.deepEqual(dtcg.scale.space['4'], { $type: 'dimension', $value: '16px' });
+  assert.deepEqual(dtcg.scale.ease.standard, { $type: 'cubicBezier', $value: [0.2, 0, 0, 1] });
+  assert.deepEqual(dtcg.scale.fs.h1, { $value: 'clamp(44px, 5.6vw, 76px)' }, 'non-px CSS values stay untyped');
   const pkg = JSON.parse(read('package.json'));
   assert.equal(pkg.exports['./tokens.dtcg.json'], './dist/tokens.dtcg.json');
 });

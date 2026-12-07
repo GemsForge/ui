@@ -85,12 +85,15 @@ function sourceProblems({ brand, palettes, slots, themes }) {
   for (const k of Object.keys(strip(brand))) if (!BRAND_KEYS.includes(k)) problems.push(`brand.json: "${k}" is not part of the brand kit (${BRAND_KEYS.join(', ')}).`);
   for (const [family, steps] of Object.entries(strip(palettes)))
     for (const [step, v] of Object.entries(steps)) if (!isHex(v)) problems.push(`palettes.json: ${family}.${step} must be an opaque hex colour.`);
+  const brands = themes.filter((t) => t.kind === 'brand').map((t) => t.name);
+  if (brands.length !== 1 || brands[0] !== 'gemsforge') problems.push(`Only the gemsforge theme may be kind "brand" (found: ${brands.join(', ') || 'none'}).`);
   const brandHex = new Set(BRAND_KEYS.map((k) => String(brand[k]).toLowerCase()));
   for (const t of themes) {
     if (!KINDS.includes(t.kind)) problems.push(`${t.name}: kind must be one of ${KINDS.join(', ')}.`);
     if ((t.kind === 'product' || t.kind === 'client') && !slotNames(slots, t.kind).includes(t.name)) {
       problems.push(`${t.name}: a ${t.kind} theme needs a slot in tokens/slots.json.`);
     }
+    if (t.fonts?.heading && /[;{}\n<]/.test(t.fonts.heading)) problems.push(`${t.name}: fonts.heading may not contain ; { } < or line breaks.`);
     if (t.fonts !== undefined) {
       const keys = Object.keys(t.fonts ?? {});
       if (keys.some((k) => k !== 'heading')) problems.push(`${t.name}: a theme may override only its heading font (fonts.heading).`);
@@ -217,7 +220,14 @@ function contrastMd(tokens) {
 /** The W3C Design Tokens (DTCG) form: brand, palette, scale and theme groups; theme colours keep their aliases. */
 function dtcg(tokens) {
   const color = (v) => ({ $type: 'color', $value: v });
-  const typed = { font: 'fontFamily', fw: 'fontWeight', dur: 'duration' };
+  const typed = { font: 'fontFamily', fw: 'fontWeight', dur: 'duration', ease: 'cubicBezier', sh: 'shadow' };
+  // A px value is a DTCG dimension; other CSS values (clamp(), ch, unitless) stay untyped strings.
+  const typeOf = (group, v) => typed[group] ?? (/^-?\d+(\.\d+)?px$/.test(v) ? 'dimension' : null);
+  const value = (type, v) => {
+    if (type === 'fontWeight') return Number(v);
+    if (type === 'cubicBezier') return (/cubic-bezier\(([^)]+)\)/.exec(v)?.[1] ?? '').split(',').map(Number);
+    return v;
+  };
   const out = {
     $description: 'GemsForge tokens (GemsForge/ui). Generated: change tokens/*.json and run npm run build.',
     brand: Object.fromEntries(BRAND_KEYS.map((k) => [k, color(tokens.brand[k])])),
@@ -226,7 +236,10 @@ function dtcg(tokens) {
     theme: {},
   };
   for (const [group, values] of Object.entries(strip(tokens.scales))) {
-    out.scale[group] = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, typed[group] && !v.startsWith('var(') ? { $type: typed[group], $value: typed[group] === 'fontWeight' ? Number(v) : v } : { $value: v }]));
+    out.scale[group] = Object.fromEntries(Object.entries(values).map(([k, v]) => {
+      const type = group === 'sh' ? null : typeOf(group, v); // CSS shadow strings are not DTCG shadow objects
+      return [k, type ? { $type: type, $value: value(type, v) } : { $value: v }];
+    }));
   }
   for (const t of tokens.themes) {
     out.theme[t.name] = { $description: `${t.label} (${t.kind})` };
