@@ -88,9 +88,10 @@ export const TagGroup = forwardRef<HTMLDivElement, TagGroupProps>(function TagGr
               className={cx('gf-badge', 'gf-tag', TAG_TONES.has(itemTone) && `gf-badge--${itemTone}`, selectable && 'gf-tag--selectable')}
             >
               {item.label}
-              {/* RAC names the remove button "<removeLabel> <tag text>" (aria-labelledby the button and the tag). */}
+              {/* RAC names the remove button "<removeLabel> <tag text>" (aria-labelledby the button and the tag). It is
+                  out of the tab order, so the group stays one tab stop: keyboard users remove with Delete or Backspace. */}
               {onRemove && (
-                <RACButton slot="remove" className="gf-tag__remove" aria-label={removeLabel}>
+                <RACButton slot="remove" className="gf-tag__remove" aria-label={removeLabel} excludeFromTabOrder>
                   <span aria-hidden="true">×</span>
                 </RACButton>
               )}
