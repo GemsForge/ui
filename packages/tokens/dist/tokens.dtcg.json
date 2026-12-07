@@ -291,6 +291,28 @@
         "$value": "240px"
       }
     },
+    "prism": {
+      "orchid": {
+        "$type": "color",
+        "$value": "#815f7e"
+      },
+      "tide": {
+        "$type": "color",
+        "$value": "#2d7180"
+      },
+      "leaf": {
+        "$type": "color",
+        "$value": "#5e7f4e"
+      },
+      "sun": {
+        "$type": "color",
+        "$value": "#e3a63b"
+      },
+      "rose": {
+        "$type": "color",
+        "$value": "#c79a98"
+      }
+    },
     "bp": {
       "sm": {
         "$type": "dimension",

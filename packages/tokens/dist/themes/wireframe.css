@@ -50,6 +50,11 @@
   --layout-wrap: 1180px;
   --layout-measure: 68ch;
   --layout-side: 240px;
+  --prism-orchid: #815f7e;
+  --prism-tide: #2d7180;
+  --prism-leaf: #5e7f4e;
+  --prism-sun: #e3a63b;
+  --prism-rose: #c79a98;
   --bp-sm: 600px;
   --bp-md: 900px;
   --bp-lg: 1200px;

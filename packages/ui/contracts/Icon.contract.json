@@ -1,0 +1,39 @@
+{
+  "name": "Icon",
+  "layer": "base",
+  "purpose": {
+    "use": "A small graphic beside text, or a meaningful graphic that needs its own name.",
+    "avoid": "The only way to say what a control does: give the control a visible label or a label prop."
+  },
+  "element": { "default": "span" },
+  "accessibility": {
+    "role": "none (decorative, aria-hidden) by default; img when label is set",
+    "name": "label, when set; otherwise the icon is hidden from assistive technology because nearby text names it.",
+    "aria": [
+      { "attribute": "aria-hidden", "when": "label is not set" },
+      { "attribute": "aria-label", "when": "label is set; role=img is set with it" }
+    ]
+  },
+  "variants": { "options": ["inline"], "default": "inline" },
+  "tones": { "options": ["inherit"], "default": "inherit" },
+  "props": [
+    { "name": "children", "type": "ReactNode", "description": "The graphic, usually an inline SVG using currentColor." },
+    { "name": "label", "type": "string", "description": "Makes the icon meaningful: role=img with this name." },
+    { "name": "size", "type": "number", "default": 20, "description": "Width in px." }
+  ],
+  "states": ["default", "focus-visible", "disabled"],
+  "slots": [
+    { "name": "graphic", "description": "The SVG or shape." }
+  ],
+  "tokens": ["ink"],
+  "keyboard": [
+    { "keys": ["Tab"], "action": "Never a tab stop." }
+  ],
+  "motion": { "effect": "none", "reducedMotion": "none" },
+  "do": ["Hide decorative icons; name only icons that carry meaning on their own."],
+  "dont": ["Don't make an icon clickable; put it inside a Button with a label."],
+  "sources": [
+    "GemsForge-LLC/tax-client-platform admin/components/ui/Icon.tsx (decorative line icons)",
+    "GemsForge/aura-logbook-api aura-ui/src/components/layout/PrismMark.tsx (decorative, aria-hidden because the wordmark names it)"
+  ]
+}

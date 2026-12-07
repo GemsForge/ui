@@ -143,3 +143,23 @@ The tax client admin (`GemsForge-LLC/tax-client-platform`, `admin/components/ui`
   - TagGroup arrow keys, Delete, and the remove hit areas not landing on a neighbour
   - Escape and focus return
   - the spinner stopping under reduced motion
+
+## GemsForge variants (#8)
+
+These are opt-in signature pieces in the G1 "restrained spa" style: soft rounded surfaces, warm neutrals, and gem colours only in the small prism mark and thin accents. No panel is gem-shaped. Each variant extends a base contract and keeps that base's accessibility. All three are static, so reduced motion changes nothing. In the Wireframe theme the gem colours turn grey automatically.
+
+| Component | Extends | Use |
+|---|---|---|
+| `PrismMark` | `Icon` | The small gem beside a product name or page title. Decorative (`aria-hidden`) unless `label` is set. `size` sets the width, and the height follows the 1.28 facet ratio |
+| `GlowCard` | `Card` | A card with the soft accent glow. `accent` adds the thin prism rule along the top. Use a few per view |
+| `BannerHeader` | `Card` | Compact page introduction with: prism mark, title, thin prism rule, one-line `lead`, `actions`, and decorative `art` (hidden on screens under 600px). Pass `titleLevel: 1` when it holds the page title. Like `Card`, it is a `<section>` named by its title, or a plain `<div>` with no heading when there is no title |
+
+```js
+h(BannerHeader, { title: 'Journal', titleLevel: 1, lead: 'Your entries this week.', actions: h(Button, null, 'New entry') });
+h(GlowCard, { title: 'This month', accent: true }, '12 entries');
+h(PrismMark, { size: 24 });
+```
+
+`Icon` is the base for decorative graphics. It is hidden from assistive technology unless `label` names it, in which case it becomes `role="img"`.
+
+The prism hues are the `--prism-*` tokens (orchid, tide, leaf, sun, rose), taken from the approved G1 sample in GemsForge/dev-wiki-api `design/gem-style-picker.html`. They are decoration only: never text, never a fill behind text, and never status. `test/variants.test.mjs` fails if any other rule in `components.css` uses them.

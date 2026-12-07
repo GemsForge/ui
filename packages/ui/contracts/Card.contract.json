@@ -23,7 +23,7 @@
   "tones": { "options": ["neutral"], "default": "neutral" },
   "props": [
     { "name": "title", "type": "ReactNode", "description": "The card's heading." },
-    { "name": "titleLevel", "type": "2 | 3 | 4", "default": 2, "description": "Heading level of the title, so the page outline stays correct." },
+    { "name": "titleLevel", "type": "1 | 2 | 3 | 4", "default": 2, "description": "Heading level of the title, so the page outline stays correct. 1 only for a page's own title (a banner header)." },
     { "name": "hint", "type": "ReactNode", "description": "One line under the title explaining the card." },
     { "name": "lead", "type": "ReactNode", "description": "A longer intro paragraph under the title." },
     { "name": "variant", "type": "'raised' | 'quiet' | 'featured'", "default": "raised", "description": "Raised for content, quiet for secondary options, featured (inverse) for the one item that should stand out." },
