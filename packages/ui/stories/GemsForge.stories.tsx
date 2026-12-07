@@ -39,7 +39,7 @@ export const ForestBand: Story = {
         { href: '#entries', label: 'Entries' },
         { href: '#settings', label: 'Settings' },
       ]}
-      banner={<BannerHeader variant="featured" title="This week" titleLevel={1} lead="Your entries, in one calm place." actions={<Button variant="outline">New entry</Button>} />}
+      banner={<BannerHeader variant="featured" kicker="Journal" title="This week" titleLevel={1} lead="Your entries, in one calm place." actions={<Button variant="outline">New entry</Button>} />}
     >
       <div className="gf-stack">
         <GlowCard title="Today" accent><p>Two entries so far.</p></GlowCard>

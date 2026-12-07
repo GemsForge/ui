@@ -7,7 +7,7 @@
       "brand": { "content": "Product name, linking home" },
       "actions": { "components": [{ "component": "Button", "variant": "ghost", "content": "Account" }] },
       "nav": { "content": "Home, Items (current), Settings" },
-      "banner": { "components": [{ "component": "BannerHeader", "variant": "featured", "props": { "title": "Items", "titleLevel": 1, "lead": "Everything in one list." } }, { "component": "Button", "variant": "outline", "content": "New item" }], "content": "The forest band (signature S3): the page title, one line, and New item" }
+      "banner": { "components": [{ "component": "BannerHeader", "variant": "featured", "props": { "kicker": "Workspace", "title": "Items", "titleLevel": 1, "lead": "Everything in one list." } }, { "component": "Button", "variant": "outline", "content": "New item" }], "content": "The forest band (signature S3, B4): a kicker with the gem, the page title in Georgia, one line, and New item" }
     }
   },
   "template": "ListDetailLayout",

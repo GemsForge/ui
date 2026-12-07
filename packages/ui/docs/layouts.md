@@ -19,7 +19,7 @@ GemsForge/ui#10. New screens start from a decided structure. Every template come
 `banner` (optional, #66) puts a full-width band at the top of `main`: the forest band, `BannerHeader` with `variant: 'featured'` and `titleLevel: 1`, holding the page title. It cancels `main`'s padding, so the band runs edge to edge beside the sidebar (and full width above the phone tab bar), and lines its content up with the page below. The layout under it then has no title of its own. In a screen contract it is the frame's `banner` region.
 
 ```js
-h(AppShell, { brand, nav, banner: h(BannerHeader, { variant: 'featured', title: 'Items', titleLevel: 1, actions: h(Button, { variant: 'outline' }, 'New item') }) }, h(ListDetailLayout, { list, detail }));
+h(AppShell, { brand, nav, banner: h(BannerHeader, { variant: 'featured', kicker: 'Workspace', title: 'Items', titleLevel: 1, actions: h(Button, { variant: 'outline' }, 'New item') }) }, h(ListDetailLayout, { list, detail }));
 ```
 
 ## AppShell navigation

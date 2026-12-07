@@ -96,8 +96,18 @@ test('BannerHeader featured is the forest band; other variants fall back to the 
   assert.match(band.className, /\bgf-banner--band\b/);
   assert.doesNotMatch(band.className, /gf-card--glow/, 'the band has no glow');
   assert.ok(band.querySelector('h1.gf-banner__title'));
+  // B4 (owner pick): the gem moves to the kicker, the title has no gem beside it, and there is no prism rule.
+  const withKicker = render(h(BannerHeader, { variant: 'featured', kicker: 'Workspace', title: 'Items' }));
+  assert.equal(withKicker.querySelector('.gf-banner__kicker').textContent, 'Workspace');
+  assert.ok(withKicker.querySelector('.gf-banner__kicker .gf-prism-mark'), 'the gem sits in the kicker');
+  assert.equal(withKicker.querySelector('.gf-banner__titlebar .gf-prism-mark'), null);
+  assert.equal(withKicker.querySelector('.gf-accent-rule'), null, 'no rainbow rule in the band');
+  assert.equal(render(h(BannerHeader, { variant: 'featured', title: 'x', mark: false })).querySelector('.gf-banner__kicker'), null, 'no empty kicker');
+  assert.match(css, /\.gf-banner--band \.gf-banner__title \{[^}]*font-family: var\(--font-serif\);[^}]*font-size: var\(--fs-h2\);/, 'Georgia display title');
+  assert.match(css, /\.gf-banner--band \.gf-btn--outline \{[^}]*background: var\(--on-dark\);[^}]*color: var\(--dark\);/, 'a solid light action');
   const raised = render(h(BannerHeader, { title: 'x' }));
   assert.match(raised.className, /gf-card--glow/);
+  assert.ok(raised.querySelector('.gf-banner__titlebar .gf-prism-mark') && raised.querySelector('.gf-accent-rule'), 'the panel keeps the gem by the title and the rule');
   assert.doesNotMatch(raised.className, /featured|--band/);
   assert.doesNotMatch(render(h(BannerHeader, { title: 'x', variant: 'quiet' })).className, /featured|--band|quiet/, 'outside the contract: raised');
   const rule = css.match(/^\s*\.gf-banner--band \{([^}]*)\}/m)?.[1] ?? '';

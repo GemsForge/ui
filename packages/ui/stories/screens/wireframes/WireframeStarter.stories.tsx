@@ -28,7 +28,7 @@ function Screen({ list, detail, showDetail = false }: { list: ReactNode; detail:
       brand={brand}
       actions={<Button variant="ghost">Account</Button>}
       nav={nav}
-      banner={<BannerHeader variant="featured" title="Items" titleLevel={1} lead="Everything in one list." actions={<Button variant="outline">New item</Button>} />}
+      banner={<BannerHeader variant="featured" kicker="Workspace" title="Items" titleLevel={1} lead="Everything in one list." actions={<Button variant="outline">New item</Button>} />}
     >
       <ListDetailLayout
         list={list}

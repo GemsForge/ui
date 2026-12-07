@@ -1156,8 +1156,39 @@
     border-color: var(--line-strong);
     border-radius: 0;
     box-shadow: none;
-    padding-block: var(--space-7);
+    padding-block: var(--space-8);
     padding-inline: max(var(--space-5), calc((100% - var(--layout-wrap)) / 2));
+  }
+  /* B4, "refined in place" (owner pick): a kicker with the gem above a large Georgia title, more air, and the
+     band's outline action as a solid light button. */
+  .gf-banner__kicker {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font: 600 var(--fs-meta) / 1 var(--font-mono);
+    letter-spacing: var(--tracking-kicker);
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .gf-banner--band .gf-banner__text {
+    gap: var(--space-3);
+  }
+  .gf-banner--band .gf-banner__title {
+    font-family: var(--font-serif);
+    font-size: var(--fs-h2);
+    font-weight: var(--fw-strong);
+    line-height: var(--lh-tight);
+    letter-spacing: -0.01em;
+  }
+  .gf-banner--band .gf-btn--outline {
+    background: var(--on-dark);
+    border-color: var(--on-dark);
+    color: var(--dark);
+  }
+  .gf-banner--band .gf-btn--outline:hover {
+    background: var(--on-dark-muted);
+    border-color: var(--on-dark-muted);
   }
 
   /* Tag group (@gemsforge/ui TagGroup, on React Aria): a label over a .gf-tag-list grid. Each tag is a
