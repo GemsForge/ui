@@ -31,6 +31,11 @@
       "types": "./dist/contracts/index.d.ts",
       "default": "./dist/contracts/index.js"
     },
+    "./screens": {
+      "types": "./dist/screens/index.d.ts",
+      "default": "./dist/screens/index.js"
+    },
+    "./screens/templates.json": "./screens/templates.json",
     "./contracts/*.json": "./contracts/*.json",
     "./accessibility/checklist.json": "./accessibility/checklist.json"
   },
@@ -39,12 +44,13 @@
     "src",
     "docs",
     "contracts",
+    "screens",
     "accessibility"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.stories.json",
-    "check": "npm run build && tsc -p tsconfig.stories.json && node scripts/check-contracts.mjs",
+    "check": "npm run build && tsc -p tsconfig.stories.json && node scripts/check-contracts.mjs && node scripts/check-screens.mjs",
     "prepack": "npm run build",
     "test": "node --test test/*.test.mjs",
     "smoke": "node scripts/smoke.mjs",
