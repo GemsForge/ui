@@ -38,7 +38,10 @@ export interface ButtonProps extends NativeProps {
   label?: string;
   /** Shows the spinner, sets aria-busy and ignores presses; stays focusable. */
   loading?: boolean;
+  /** Not available: the native disabled attribute (skipped by Tab) unless focusableWhenDisabled is set. */
   disabled?: boolean;
+  /** With disabled, keeps the button focusable: aria-disabled="true" instead of the native attribute; presses are ignored. */
+  focusableWhenDisabled?: boolean;
   /** Makes the button a toggle with aria-pressed. */
   pressed?: boolean;
   fullWidth?: boolean;
@@ -69,6 +72,7 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonPr
     label,
     loading = false,
     disabled = false,
+    focusableWhenDisabled = false,
     pressed,
     fullWidth = false,
     className,
@@ -77,7 +81,10 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonPr
   },
   ref,
 ) {
-  const blocked = disabled || loading;
+  // Focusable disabled: the caller asked for it, or passed aria-disabled itself. Either way presses are ignored.
+  const ariaDisabled = rest['aria-disabled'] === true || rest['aria-disabled'] === 'true';
+  const softDisabled = (disabled && focusableWhenDisabled) || ariaDisabled;
+  const blocked = disabled || loading || ariaDisabled;
   const handle = (event: MouseEvent<HTMLElement>) => {
     if (blocked) {
       event.preventDefault();
@@ -102,16 +109,31 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonPr
     </>
   );
   if (href !== undefined) {
-    // A disabled link stays focusable (aria-disabled) so it can explain why; presses are ignored.
+    // A blocked link drops its href so no click (middle-click included) can follow it. It stays one tab
+    // stop with role="link" and aria-disabled, so it can explain why; presses are ignored.
+    if (blocked) {
+      return (
+        <a {...props} ref={ref as Ref<HTMLAnchorElement>} role="link" tabIndex={0} aria-disabled="true">
+          {content}
+        </a>
+      );
+    }
     return (
-      <a {...props} ref={ref as Ref<HTMLAnchorElement>} href={href} aria-disabled={blocked ? 'true' : undefined}>
+      <a {...props} ref={ref as Ref<HTMLAnchorElement>} href={href}>
         {content}
       </a>
     );
   }
-  // Loading keeps the button focusable (aria-busy, presses ignored); disabled uses the native attribute.
+  // Loading keeps the button focusable (aria-busy, presses ignored). Disabled uses the native attribute,
+  // unless focusableWhenDisabled (or aria-disabled) keeps it focusable with aria-disabled instead.
   return (
-    <button {...props} ref={ref as Ref<HTMLButtonElement>} type={type} disabled={disabled || undefined}>
+    <button
+      {...props}
+      ref={ref as Ref<HTMLButtonElement>}
+      type={type}
+      disabled={(disabled && !softDisabled) || undefined}
+      aria-disabled={softDisabled ? 'true' : undefined}
+    >
       {content}
     </button>
   );

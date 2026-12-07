@@ -16,7 +16,7 @@
     "name": "The visible label. An icon-only button must set label, which becomes aria-label.",
     "aria": [
       { "attribute": "aria-busy", "when": "loading is true; the button keeps its label and stays focusable" },
-      { "attribute": "aria-disabled", "when": "disabled is true and the button must stay focusable to explain why; otherwise use the native disabled attribute" },
+      { "attribute": "aria-disabled", "when": "disabled with focusableWhenDisabled (or aria-disabled passed directly), so the button stays focusable to explain why and ignores presses; a disabled or loading link always uses it. Otherwise disabled uses the native disabled attribute" },
       { "attribute": "aria-pressed", "when": "pressed is set, for a toggle button" }
     ]
   },
@@ -41,7 +41,8 @@
     { "name": "endIcon", "type": "ReactNode", "description": "Icon after the label; decorative (aria-hidden)." },
     { "name": "label", "type": "string", "description": "Accessible name for an icon-only button." },
     { "name": "loading", "type": "boolean", "default": false, "description": "Shows the spinner, sets aria-busy and ignores presses." },
-    { "name": "disabled", "type": "boolean", "default": false, "description": "Not available. Say why nearby." },
+    { "name": "disabled", "type": "boolean", "default": false, "description": "Not available. Say why nearby. Uses the native disabled attribute (skipped by Tab) unless focusableWhenDisabled is set. A disabled link drops its href and keeps role=\"link\" with aria-disabled." },
+    { "name": "focusableWhenDisabled", "type": "boolean", "default": false, "description": "With disabled, keeps the button focusable: sets aria-disabled=\"true\" instead of the native attribute and ignores presses, so a tooltip or nearby text can explain why." },
     { "name": "pressed", "type": "boolean", "description": "Makes the button a toggle and sets aria-pressed." },
     { "name": "fullWidth", "type": "boolean", "default": false, "description": "Fills its container's width." }
   ],
@@ -53,9 +54,9 @@
     { "name": "spinner", "description": "Shown while loading, in place of startIcon." }
   ],
   "tokens": [
-    "accent", "accent-hover", "on-accent", "surface", "surface-2", "heading", "control-line",
-    "danger", "danger-bg", "focus", "focus-width", "focus-offset",
-    "r-ctl", "space-*", "font-sans", "fs-small", "fw-strong", "target-min", "dur-base", "ease-standard"
+    "accent", "accent-hover", "accent-text", "on-accent", "surface", "surface-2", "ink", "heading", "control-line",
+    "danger", "danger-bg", "dark", "dark-hover", "on-dark", "focus", "focus-width", "focus-offset",
+    "r-ctl", "r-pill", "space-*", "font-sans", "fs-small", "fw-strong", "target-min", "dur-base", "ease-standard"
   ],
   "keyboard": [
     { "keys": ["Enter", "Space"], "action": "Activates the button." },

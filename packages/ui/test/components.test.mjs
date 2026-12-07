@@ -96,6 +96,43 @@ test('Button: href, loading, disabled, toggle and icon-only follow the contract'
   await m.unmount();
 });
 
+test('Button: focusableWhenDisabled (or aria-disabled) keeps it focusable and ignores presses', async () => {
+  const soft = render(h(Button, { disabled: true, focusableWhenDisabled: true }, 'Send'));
+  assert.equal(soft.hasAttribute('disabled'), false, 'no native disabled, so it stays a tab stop');
+  assert.equal(soft.getAttribute('aria-disabled'), 'true');
+  const passed = render(h(Button, { 'aria-disabled': true }, 'Send'));
+  assert.equal(passed.hasAttribute('disabled'), false);
+  assert.equal(passed.getAttribute('aria-disabled'), 'true');
+  assert.equal(render(h(Button, { focusableWhenDisabled: true }, 'Send')).hasAttribute('aria-disabled'), false, 'only applies with disabled');
+
+  let presses = 0;
+  let submits = 0;
+  const m = await mount(h('form', { onSubmit: (e) => { e.preventDefault(); submits++; } },
+    h(Button, { onPress: () => presses++, disabled: true, focusableWhenDisabled: true, type: 'submit' }, 'Soft'),
+    h(Button, { onPress: () => presses++, 'aria-disabled': 'true' }, 'Passed')));
+  const [softBtn, passedBtn] = m.host.querySelectorAll('button');
+  softBtn.focus();
+  assert.equal(document.activeElement, softBtn, 'focusable');
+  await act(async () => { softBtn.click(); passedBtn.click(); });
+  assert.equal(presses, 0, 'presses are ignored');
+  assert.equal(submits, 0, 'a soft-disabled submit button does not submit');
+  await m.unmount();
+});
+
+test('Button: a disabled or loading link drops its href and stays a focusable link', () => {
+  for (const props of [{ disabled: true }, { loading: true }]) {
+    const link = render(h(Button, { href: '/work', ...props }, 'See work'));
+    assert.equal(link.tagName, 'A');
+    assert.equal(link.hasAttribute('href'), false, 'no href, so middle-click cannot open it');
+    assert.equal(link.getAttribute('role'), 'link');
+    assert.equal(link.getAttribute('aria-disabled'), 'true');
+    assert.equal(link.getAttribute('tabindex'), '0');
+  }
+  const live = render(h(Button, { href: '/work' }, 'See work'));
+  assert.equal(live.hasAttribute('role'), false);
+  assert.equal(live.hasAttribute('aria-disabled'), false);
+});
+
 test('TextField ties label, hint and error to the control', async () => {
   const field = render(h(TextField, { label: 'Email', kind: 'email', hint: 'For receipts', error: 'Enter an email address like name@example.com.', required: true, id: 'em' }));
   const input = field.querySelector('input');
@@ -159,6 +196,27 @@ test('Tag is text, or a named button when removable', async () => {
   assert.equal(button.querySelector('[aria-hidden="true"]').textContent, '×');
   await act(async () => button.click());
   assert.equal(removed, 1);
+  await m.unmount();
+});
+
+test('Tag: a removable tag with non-text children needs removeLabel', (t) => {
+  assert.equal(render(h(Tag, { onRemove() {} }, 3)).getAttribute('aria-label'), 'Remove 3');
+  assert.equal(render(h(Tag, { onRemove() {}, removeLabel: 'Clear filter' }, h('b', null, 'Open'))).getAttribute('aria-label'), 'Clear filter');
+  const warn = t.mock.method(console, 'warn', () => {});
+  const named = render(h(Tag, { onRemove() {} }, h('b', null, 'Open'))).getAttribute('aria-label');
+  assert.equal(named, 'Remove');
+  assert.doesNotMatch(named, /object/);
+  assert.equal(warn.mock.callCount(), 1);
+  assert.match(warn.mock.calls[0].arguments[0], /removeLabel/);
+});
+
+test('Tag: a disabled removable tag ignores presses', async () => {
+  let removed = 0;
+  const m = await mount(h(Tag, { onRemove: () => removed++, disabled: true }, 'Open'));
+  const button = m.host.querySelector('button');
+  assert.equal(button.disabled, true);
+  await act(async () => button.click());
+  assert.equal(removed, 0);
   await m.unmount();
 });
 

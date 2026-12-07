@@ -37,7 +37,7 @@
     { "name": "kind", "type": "'text' | 'number' | 'email' | 'phone' | 'url'", "default": "text", "description": "Sets the input type, keyboard (inputmode) and autocomplete hints. Phone renders type=\"tel\"." },
     { "name": "multiline", "type": "boolean", "default": false, "description": "Renders a textarea that grows vertically." },
     { "name": "width", "type": "'xs' | 'short' | 'medium' | 'long'", "default": "long", "description": "Width that hints at the expected length." },
-    { "name": "hint", "type": "string", "description": "Help text under the field, tied with aria-describedby." },
+    { "name": "hint", "type": "string", "description": "Help text between the label and the control, so it is read before typing; tied with aria-describedby." },
     { "name": "error", "type": "string", "description": "Error text. Sets aria-invalid and is announced." },
     { "name": "required", "type": "boolean", "default": false, "description": "Marks the field required (native attribute and a visible marker)." },
     { "name": "disabled", "type": "boolean", "default": false, "description": "Not editable and skipped by Tab." },
@@ -48,7 +48,7 @@
   "slots": [
     { "name": "label", "description": "The field's label.", "required": true },
     { "name": "control", "description": "The input or textarea.", "required": true },
-    { "name": "hint", "description": "Help text under the control." },
+    { "name": "hint", "description": "Help text between the label and the control." },
     { "name": "error", "description": "Error text under the control." }
   ],
   "tokens": [
