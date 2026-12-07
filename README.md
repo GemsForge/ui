@@ -6,11 +6,11 @@ The shared GemsForge design system: tokens, themes and components that every Gem
 
 | Package | What it is | Status |
 |---|---|---|
-| [`@gemsforge/tokens`](packages/tokens/README.md) | Design tokens, the GemsForge brand theme, client themes, framework-free components (CSS), catalog, brand exports for design tools | **0.1.0**, publishable |
-| [`@gemsforge/ui`](packages/ui/README.md) | Shared React components built from the tokens | [Component contracts](packages/ui/contracts/README.md) (#2), [theme system](packages/ui/docs/theme.md) (#4), [base components](packages/ui/docs/components.md) (#7, #8), [form kit](packages/ui/docs/forms.md) (#9), [layout templates](packages/ui/docs/layouts.md) (#10), [accessibility checklist](packages/ui/docs/accessibility.md) (#11) |
-| [`@gemsforge/ui-tamagui`](packages/ui-tamagui/README.md) | The GemsForgeAPI Console's Tamagui components, with the GemsForge brand from the tokens | Moved in [#14](https://github.com/GemsForge/ui/issues/14); private |
+| [`@gemsforge/tokens`](packages/tokens/README.md) | Design tokens, the GemsForge brand theme, client themes, framework-free components (CSS), catalog, brand exports for design tools | **0.2.0**, published |
+| [`@gemsforge/ui`](packages/ui/README.md) | Shared React components built from the tokens | [Component contracts](packages/ui/contracts/README.md) (#2), [theme system](packages/ui/docs/theme.md) (#4), [base components](packages/ui/docs/components.md) (#7, #8), [form kit](packages/ui/docs/forms.md) (#9), [layout templates](packages/ui/docs/layouts.md) (#10), [accessibility checklist](packages/ui/docs/accessibility.md) (#11); **0.1.0**, published (#47) |
+| [`@gemsforge/ui-tamagui`](packages/ui-tamagui/README.md) | The GemsForgeAPI Console's Tamagui components, with the GemsForge brand from the tokens | Moved in [#14](https://github.com/GemsForge/ui/issues/14); **0.1.0**, published (#47) |
 
-Placeholder packages are marked `private` so an empty package can never be published.
+A package marked `private` is never published; all three are published since [#47](https://github.com/GemsForge/ui/issues/47).
 
 ## Install
 
@@ -29,6 +29,8 @@ The packages are published privately to **GitHub Packages** (`https://npm.pkg.gi
 
    ```sh
    npm install @gemsforge/tokens
+   npm install @gemsforge/ui react-aria-components   # React components (React 18 or 19)
+   npm install @gemsforge/ui-tamagui                # Tamagui components (Tamagui 3, React 19, Day.js)
    ```
 
 4. **In CI** (GitHub Actions), use `actions/setup-node` with `registry-url: https://npm.pkg.github.com` and `scope: '@gemsforge'`, and set `NODE_AUTH_TOKEN` to a secret holding a `read:packages` token. A repository outside the GemsForge organization (for example under GemsForge-LLC) needs a token from an account that can read GemsForge/ui.
@@ -80,7 +82,7 @@ Versions follow [semantic versioning](https://semver.org) and each package keeps
 
 1. **In each PR** that changes a published package, run `npm run changeset`, choose the packages and the bump (patch for fixes, minor for additions, major for breaking changes), write one line for the changelog, and commit the file it creates in `.changeset/`.
 2. **To prepare a release**, run `npm run version-packages` on a branch. It applies the pending changesets: bumps versions, writes the changelogs, and deletes the used changeset files. Open a PR with the result.
-3. **To publish**, after that PR merges, run the *Release packages* workflow (Actions → Release packages → Run workflow). It runs every check and test, then publishes any version that is not on GitHub Packages yet.
+3. **To publish**, after that PR merges into `staging`, cut `chore/<issue>-release-<date>` from `staging` and open a release PR into `master`. Once it merges, run the *Release packages* workflow on `master` (Actions → Release packages → Run workflow; it refuses other branches). It runs every check and test, then publishes any version that is not on GitHub Packages yet.
 
 ## Conventions
 

@@ -1,6 +1,6 @@
 {
   "name": "@gemsforge/tokens",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "GemsForge design tokens, themes and framework-free components.",
   "license": "UNLICENSED",
@@ -25,12 +25,20 @@
     "./color": "./scripts/color.mjs",
     "./brand/*": "./dist/brand/*"
   },
-  "files": ["dist", "components", "docs", "scripts/color.mjs", "CHANGELOG.md"],
+  "files": [
+    "dist",
+    "components",
+    "docs",
+    "scripts/color.mjs",
+    "CHANGELOG.md"
+  ],
   "scripts": {
     "build": "node scripts/build.mjs",
     "check": "node scripts/build.mjs --check",
     "test": "node --test test/*.test.mjs",
     "smoke": "node scripts/smoke.mjs"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }
