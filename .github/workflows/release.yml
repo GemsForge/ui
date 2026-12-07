@@ -10,6 +10,10 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    # Write access only to push the version tags that `changeset publish` creates.
+    permissions:
+      contents: write
+      packages: write
     steps:
       # Production releases come only from master (story → staging → release PR → master).
       - if: github.ref != 'refs/heads/master'
@@ -28,3 +32,6 @@ jobs:
       - run: npm run release
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # changeset publish tags each version it publishes (@gemsforge/<package>@<version>) on the
+      # runner only; push them so every published version has a tag on GitHub.
+      - run: git push origin --tags
