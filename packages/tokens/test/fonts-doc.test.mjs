@@ -46,11 +46,13 @@ test('every font the guide names has a licence row', () => {
     'SF Mono', 'Menlo', 'Consolas', 'Segoe UI', 'Times New Roman',
   ];
   for (const name of named) assert.ok(licensed.includes(name), `no licence row for ${name}`);
-  // Every quoted family in the token stacks is either licensed or a generic CSS keyword.
-  const generic = new Set(['serif', 'sans-serif', 'monospace', 'system-ui', 'ui-monospace', 'SFMono-Regular']);
+  // Every family in the token stacks is a generic CSS keyword, or has a licence row
+  // (directly, or through an alias for a font's PostScript name).
+  const generic = new Set(['serif', 'sans-serif', 'monospace', 'system-ui', 'ui-monospace']);
+  const alias = { 'SFMono-Regular': 'SF Mono' };
   for (const stack of Object.values(font)) {
     for (const fam of stack.split(',').map((f) => f.trim().replace(/'/g, ''))) {
-      if (!generic.has(fam)) assert.ok(licensed.includes(fam), `stack font ${fam} has no licence row`);
+      if (!generic.has(fam)) assert.ok(licensed.includes(alias[fam] ?? fam), `stack font ${fam} has no licence row`);
     }
   }
 });

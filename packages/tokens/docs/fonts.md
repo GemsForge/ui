@@ -18,7 +18,7 @@ A product theme may set **only** its heading font (`fonts.heading` in its theme 
 
 | Product | Heading font | Licence | Rule |
 |---|---|---|---|
-| Aura Logbook (Prism Garden themes) | Cormorant Garamond, falling back to Georgia | SIL Open Font License 1.1 | Use at 20px and above |
+| Aura Logbook (Prism Garden themes) | Cormorant Garamond, falling back to Georgia | SIL Open Font License 1.1 | Headings only (`--font-heading`); body and code stay on the shared stacks |
 
 A new override needs an owner decision recorded through the `design-brief` skill, and its font must have a licence that covers every platform in the map below.
 
@@ -54,11 +54,11 @@ Gelasio and Source Code Pro are not in the token stacks today. Adding them to `-
 | Georgia | Microsoft (designed by Matthew Carter) | Installed with Windows, macOS and iOS; not sold separately by Microsoft | Use as an installed font on every platform that ships it, including web pages that name it in CSS. Microsoft-supplied fonts usually allow *editable embedding* in documents and PDFs. Not licensed for bundling in our own apps, self-hosting as a web font or uploading to Canva or CapCut | Microsoft Typography font list and font FAQ (via search results) |
 | Avenir Next, Avenir | Linotype / Monotype (designed by Adrian Frutiger and Akira Kobayashi) | Installed with macOS and iOS | Use as an installed font on Apple devices, including web pages that name it in CSS. Apple's licence does not clearly allow web self-hosting, app bundling or uploads; treat those as **not allowed** unless we buy a licence (Monotype, or Adobe Fonts for web) | Apple macOS font lists (via search results); licence terms **not verified** |
 | Figtree | The Figtree Project Authors (Erik Kennedy) | Google Fonts | SIL Open Font License 1.1: free for commercial use; may be self-hosted, bundled in apps, embedded in documents and uploaded to design tools | Google Fonts and Fontsource listings (via search results) |
-| Gelasio | Eben Sorkin | Google Fonts | SIL Open Font License 1.1 (same rights as Figtree) | **Not verified** this session |
-| Source Code Pro | Adobe | Google Fonts, GitHub | SIL Open Font License 1.1 (same rights as Figtree) | **Not verified** this session |
-| Cormorant Garamond | Christian Thalmann | Google Fonts | SIL Open Font License 1.1 (same rights as Figtree) | **Not verified** this session |
+| Gelasio | Eben Sorkin | Google Fonts | SIL Open Font License 1.1 (same rights as Figtree) | **Not verified** |
+| Source Code Pro | Adobe | Google Fonts, GitHub | SIL Open Font License 1.1 (same rights as Figtree) | **Not verified** |
+| Cormorant Garamond | Christian Thalmann | Google Fonts | SIL Open Font License 1.1 (same rights as Figtree) | **Not verified** |
 | SF Mono, Menlo | Apple | Installed with macOS and iOS | Use as installed fonts only (reached through `ui-monospace` and `Menlo` in CSS). Apple's SF font licence limits the downloadable files to Apple-platform mock-ups | Apple developer fonts page (via search results) |
-| Consolas, Segoe UI, Times New Roman | Microsoft | Installed with Windows and Office | Use as installed fonts; same embedding rules as Georgia | Microsoft font FAQ (via search results) |
+| Consolas, Segoe UI, Times New Roman | Microsoft (Times New Roman: Monotype, licensed to Microsoft) | Installed with Windows and Office | Use as installed fonts; same embedding rules as Georgia | Microsoft font FAQ (via search results) |
 
 Never commit font files from Windows, macOS or iOS to a repository, and never upload them to a web host or design tool. Only open-licence fonts (OFL) may be self-hosted, bundled or uploaded.
 
@@ -88,7 +88,9 @@ Pick Avenir Next and Georgia from the font menu; both are installed. Save the ch
 ### Google Workspace
 
 1. In Docs or Slides, open the font menu, choose *More fonts*, and add Figtree and Source Code Pro. Georgia is already in the menu.
-2. Set Figtree for normal text and Georgia for titles and headings, then choose *Format → Paragraph styles → Options → Save as my default styles*.
+2. In Docs, set Figtree for normal text and Georgia for titles and headings, then choose *Format → Paragraph styles → Options → Save as my default styles*.
+3. In Slides, open *Slide → Edit theme* (the theme builder), and set Georgia on the title placeholders and Figtree on the body placeholders of the master and its layouts.
+4. Sheets has no paragraph styles; set Figtree as the default font under *Format → Theme* when a sheet is shared as a deliverable.
 
 ### Canva
 
@@ -109,7 +111,7 @@ Pick Avenir Next and Georgia from the font menu; both are installed. Save the ch
 
 ## Not verified
 
-The network policy of the session that wrote this page blocked direct reads of vendor sites, so some facts come from search-result summaries. Check these before relying on them for a client deliverable:
+These facts come from secondary sources and were not checked against the vendors' own pages. Check them before relying on them for a client deliverable:
 
 - The licence terms of Avenir Next as supplied with macOS and iOS, and its embedding flag. Until confirmed, treat web self-hosting, app bundling and uploads as not allowed.
 - The OFL licence of Gelasio, Source Code Pro and Cormorant Garamond (check the `OFL.txt` shipped with each download), and Gelasio's metric match with Georgia.
