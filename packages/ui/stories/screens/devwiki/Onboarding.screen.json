@@ -1,0 +1,143 @@
+{
+  "name": "Onboarding",
+  "purpose": "devwiki onboarding, step 2: the learner names the parts of their stack they know and devwiki fills in the rest, labelling each part chosen, implied or suggested (dev-wiki-api #47).",
+  "template": "FirstRunLayout",
+  "regions": {
+    "brand": {
+      "content": "devwiki wordmark"
+    },
+    "title": {
+      "content": "Fill in your stack"
+    },
+    "lead": {
+      "content": "Pick what you know. devwiki fills in the rest, and says where each part came from."
+    },
+    "steps": {
+      "content": "Project type, Your stack (current), Your system"
+    },
+    "content": {
+      "components": [
+        {
+          "component": "TagGroup",
+          "tone": "accent",
+          "props": {
+            "label": "You picked",
+            "onRemove": "removes a pick"
+          },
+          "content": "The technologies the learner picked, removable"
+        },
+        {
+          "component": "Card",
+          "variant": "quiet",
+          "props": {
+            "title": "Filled in for you"
+          },
+          "content": "Each part devwiki filled in: part, technology, why; Keep and Change for suggestions"
+        },
+        {
+          "component": "Tag",
+          "tone": "info",
+          "content": "Source of each filled part: Implied or Suggested"
+        },
+        {
+          "component": "Card",
+          "variant": "quiet",
+          "props": {
+            "title": "Not picked yet"
+          },
+          "content": "Parts with no technology say so and list the common choices"
+        },
+        {
+          "component": "Tag",
+          "tone": "warn",
+          "content": "Not set"
+        }
+      ]
+    },
+    "actions": {
+      "components": [
+        {
+          "component": "Button",
+          "variant": "ghost",
+          "content": "Back"
+        },
+        {
+          "component": "Button",
+          "content": "Continue"
+        }
+      ]
+    }
+  },
+  "states": {
+    "loading": {
+      "description": "Filling in your stack is loading: the main object keeps its place and says Loading (aria-busy); the rail waits.",
+      "regions": {
+        "content": {
+          "components": [
+            {
+              "component": "Card",
+              "variant": "quiet",
+              "props": {
+                "title": "Filling in your stack"
+              },
+              "content": "Loading\u2026"
+            }
+          ]
+        }
+      }
+    },
+    "empty": {
+      "description": "Nothing picked yet: a search field asks for the first technology.",
+      "regions": {
+        "content": {
+          "components": [
+            {
+              "component": "TextField",
+              "props": {
+                "label": "Add a technology you use",
+                "kind": "search",
+                "hint": "For example ASP.NET Core, Express or Django."
+              },
+              "content": "Add a technology you use; hint gives examples"
+            }
+          ]
+        }
+      }
+    },
+    "error": {
+      "description": "the stack suggestions could not load: a card says so in text and offers Try again; navigation still works.",
+      "regions": {
+        "content": {
+          "components": [
+            {
+              "component": "Card",
+              "variant": "quiet",
+              "props": {
+                "title": "Couldn't load the stack suggestions"
+              },
+              "content": "Check your connection, then try again."
+            },
+            {
+              "component": "Button",
+              "variant": "outline",
+              "content": "Try again"
+            }
+          ]
+        }
+      }
+    },
+    "success": {
+      "description": "Picks, filled-in parts with their source, and unset parts with common choices are shown; Continue goes to the map."
+    }
+  },
+  "breakpoints": [
+    {
+      "at": "base",
+      "description": "Only the current step's name shows above the content; filled parts wrap onto several lines."
+    },
+    {
+      "at": "md",
+      "description": "The step list shows every step; each filled part sits on one line."
+    }
+  ]
+}

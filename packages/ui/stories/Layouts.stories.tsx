@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { AppShell, AuthLayout, Button, Card, DashboardLayout, FirstRunLayout, ListDetailLayout, PrismMark, SettingsLayout, type AppShellNavItem } from '../src/index.js';
+import { AppShell, AuthLayout, Button, Card, DashboardLayout, FirstRunLayout, FocusLayout, ListDetailLayout, PrismMark, SettingsLayout, type AppShellNavItem } from '../src/index.js';
 import { SettingsForm, SignInForm } from '../src/forms/index.js';
 import contract from '../contracts/AppShell.contract.json';
 
@@ -31,6 +31,13 @@ export const Dashboard: Story = {
       metrics={<><Card title="12 entries" variant="quiet" /><Card title="5-day streak" variant="quiet" /><Card title="3 drafts" variant="quiet" /></>}>
       <Card title="Recent"><ul>{entries.map((e) => <li key={e}>{e}</li>)}</ul></Card>
     </DashboardLayout>),
+};
+export const Focus: Story = {
+  render: () => shell('entries',
+    <FocusLayout title="Client call notes" lead="Edited this morning." actions={<Button variant="outline">Share</Button>} railLabel="About this entry"
+      rail={<><Card title="Tags" variant="quiet"><p>Work, Clients</p></Card><Card title="Linked entries" variant="quiet"><p>Weekly review</p></Card></>}>
+      <Card title="Notes" variant="raised"><p>Follow up on the budget by Friday. Send the revised scope after the call.</p></Card>
+    </FocusLayout>),
 };
 export const ListAndDetail: Story = {
   render: () => shell('entries', <ListDetailLayout title="Entries" list={list} detail={<Card title="Client call notes"><p>Follow up on the budget by Friday.</p></Card>} />),

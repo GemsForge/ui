@@ -57,6 +57,8 @@ test('controls meet the 44px target and have a focus ring', () => {
   assert.match(tag, /::after \{[^}]*min-height: var\(--target-min\)/);
   assert.match(css, /:focus-visible \{\n\s+outline: var\(--focus-width\) solid var\(--focus\);/);
   assert.match(css, /outline-color: var\(--focus-on-dark\)/);
+  // Legends and labels on a dark surface switch to the on-dark colour, like headings (GemsForge/ui#17).
+  assert.match(css, /\.gf-card--featured :is\(\.gf-legend, \.gf-label\) \{\n\s+color: var\(--on-dark\);/);
 });
 
 test('the catalog shows every contract colour', () => {

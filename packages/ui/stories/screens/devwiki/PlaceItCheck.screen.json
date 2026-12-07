@@ -1,0 +1,143 @@
+{
+  "name": "PlaceItCheck",
+  "purpose": "devwiki \"place it\" check: where in the flow a behaviour belongs, answered with the keyboard, each answer explained (dev-wiki-api #51).",
+  "frame": {
+    "template": "AppShell",
+    "regions": {
+      "brand": {
+        "content": "devwiki wordmark: dev bold, wiki light, linking to the map"
+      },
+      "actions": {
+        "components": [
+          {
+            "component": "Button",
+            "variant": "ghost",
+            "content": "Due-for-review count, linking to the review queue"
+          }
+        ]
+      },
+      "nav": {
+        "content": "Map, Collection, Settings; Map is current"
+      }
+    }
+  },
+  "template": "FocusLayout",
+  "regions": {
+    "title": {
+      "content": "Where does it belong?"
+    },
+    "lead": {
+      "content": "Place the behaviour in the flow."
+    },
+    "content": {
+      "components": [
+        {
+          "component": "Card",
+          "variant": "featured",
+          "content": "The behaviour, as a plain sentence"
+        },
+        {
+          "component": "FieldGroup",
+          "props": {
+            "legend": "Which part does this?"
+          },
+          "content": "One radio per map part, in flow order"
+        },
+        {
+          "component": "Button",
+          "content": "Check answer; after answering, Next question"
+        }
+      ],
+      "content": "After Check answer, a status message says right or wrong and why."
+    },
+    "rail": {
+      "components": [
+        {
+          "component": "Card",
+          "variant": "quiet",
+          "content": "Question 1 of 2; every answer comes with why"
+        },
+        {
+          "component": "Button",
+          "variant": "ghost",
+          "content": "Back to the deck"
+        }
+      ]
+    }
+  },
+  "states": {
+    "loading": {
+      "description": "The Routing check is loading: the main object keeps its place and says Loading (aria-busy); the rail waits.",
+      "regions": {
+        "content": {
+          "components": [
+            {
+              "component": "Card",
+              "variant": "quiet",
+              "props": {
+                "title": "The Routing check"
+              },
+              "content": "Loading\u2026"
+            }
+          ]
+        }
+      }
+    },
+    "empty": {
+      "description": "No checks for this concept yet: say so and send the learner back to the deck.",
+      "regions": {
+        "content": {
+          "components": [
+            {
+              "component": "Card",
+              "variant": "featured",
+              "props": {
+                "title": "No checks for Routing yet"
+              },
+              "content": "Study the deck for now."
+            },
+            {
+              "component": "Button",
+              "content": "Back to the deck"
+            }
+          ]
+        }
+      }
+    },
+    "error": {
+      "description": "this check could not load: a card says so in text and offers Try again; navigation still works.",
+      "regions": {
+        "content": {
+          "components": [
+            {
+              "component": "Card",
+              "variant": "quiet",
+              "props": {
+                "title": "Couldn't load this check"
+              },
+              "content": "Check your connection, then try again."
+            },
+            {
+              "component": "Button",
+              "variant": "outline",
+              "content": "Try again"
+            }
+          ]
+        }
+      }
+    },
+    "success": {
+      "description": "Answered: Routing is chosen and the explanation is announced as a status."
+    }
+  },
+  "breakpoints": [
+    {
+      "at": "base",
+      "description": "Tab bar navigation; the rail moves below the main object."
+    },
+    {
+      "at": "md",
+      "description": "Sidebar navigation; the rail sits beside the main object, which is twice as wide."
+    }
+  ]
+}

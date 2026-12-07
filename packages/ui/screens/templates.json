@@ -1,5 +1,5 @@
 {
-  "$description": "The layout templates a screen contract can name (GemsForge/ui#16), with the regions each one fills. Region names are the template's props (children is \"content\"). kind: frame wraps in-frame templates; page templates are whole pages. Source: src/layouts/index.tsx and contracts/AppShell.contract.json (GemsForge/ui#10).",
+  "$description": "The layout templates a screen contract can name (GemsForge/ui#16), with the regions each one fills. Region names are the template's props (children is \"content\"). kind: frame wraps in-frame templates; page templates are whole pages. Source: src/layouts/index.tsx and contracts/AppShell.contract.json (GemsForge/ui#10, FocusLayout #17).",
   "templates": [
     {
       "name": "AppShell",
@@ -74,6 +74,34 @@
         {
           "name": "back",
           "description": "Shown above the detail below 900px, to return to the list."
+        }
+      ]
+    },
+    {
+      "name": "FocusLayout",
+      "kind": "in-frame",
+      "regions": [
+        {
+          "name": "title",
+          "required": true,
+          "description": "The page h1."
+        },
+        {
+          "name": "lead",
+          "description": "One line under the title."
+        },
+        {
+          "name": "actions",
+          "description": "Page actions beside the title."
+        },
+        {
+          "name": "content",
+          "required": true,
+          "description": "The one main object of the page."
+        },
+        {
+          "name": "rail",
+          "description": "The slim rail beside it from 900px, below it on a phone (an aside)."
         }
       ]
     },

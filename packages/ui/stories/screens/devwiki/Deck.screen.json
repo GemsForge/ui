@@ -1,0 +1,161 @@
+{
+  "name": "Deck",
+  "purpose": "devwiki deck view: one collectible card at a time, flipped by click, tap or Space, rated Still learning, Almost or Got it; Peek opens the same concept in another stack (dev-wiki-api #48, #50).",
+  "frame": {
+    "template": "AppShell",
+    "regions": {
+      "brand": {
+        "content": "devwiki wordmark: dev bold, wiki light, linking to the map"
+      },
+      "actions": {
+        "components": [
+          {
+            "component": "Button",
+            "variant": "ghost",
+            "content": "Due-for-review count, linking to the review queue"
+          }
+        ]
+      },
+      "nav": {
+        "content": "Map, Collection, Settings; Map is current"
+      }
+    }
+  },
+  "template": "FocusLayout",
+  "regions": {
+    "title": {
+      "content": "The part's name: Routing"
+    },
+    "lead": {
+      "content": "The concept in one line: Send each URL to the right code."
+    },
+    "actions": {
+      "components": [
+        {
+          "component": "Button",
+          "variant": "outline",
+          "content": "Peek at another stack (opens the same concept in it; closing returns to the workspace stack)"
+        }
+      ]
+    },
+    "content": {
+      "content": "The collectible card (devwiki builds the framing): frame colour for rarity with rarity also in text, a title band with part and card number, the question (never code), and the stacks row. Reduced motion replaces the flip with a fade.",
+      "components": [
+        {
+          "component": "Card",
+          "variant": "featured",
+          "content": "Routing \u00b7 Card 02, Rarity: Uncommon, the question"
+        },
+        {
+          "component": "Tag",
+          "content": "One per stack the card covers"
+        },
+        {
+          "component": "Button",
+          "content": "Show answer (Space flips too)"
+        },
+        {
+          "component": "FieldGroup",
+          "props": {
+            "legend": "How well did you know it?"
+          },
+          "content": "How well did you know it?"
+        },
+        {
+          "component": "Button",
+          "variant": "outline",
+          "content": "Still learning, Almost, Got it"
+        }
+      ]
+    },
+    "rail": {
+      "components": [
+        {
+          "component": "Card",
+          "variant": "quiet",
+          "content": "Card 2 of 4, with ratings so far"
+        },
+        {
+          "component": "Card",
+          "variant": "quiet",
+          "content": "Terms in this deck"
+        }
+      ]
+    }
+  },
+  "states": {
+    "loading": {
+      "description": "The Routing deck is loading: the main object keeps its place and says Loading (aria-busy); the rail waits.",
+      "regions": {
+        "content": {
+          "components": [
+            {
+              "component": "Card",
+              "variant": "quiet",
+              "props": {
+                "title": "The Routing deck"
+              },
+              "content": "Loading\u2026"
+            }
+          ]
+        }
+      }
+    },
+    "empty": {
+      "description": "The deck has no cards yet: say so and point to the check, which is ready.",
+      "regions": {
+        "content": {
+          "components": [
+            {
+              "component": "Card",
+              "variant": "featured",
+              "props": {
+                "title": "No cards in this deck yet"
+              },
+              "content": "Routing's cards are on their way. Its check is ready now."
+            },
+            {
+              "component": "Button",
+              "content": "Take the Routing check"
+            }
+          ]
+        }
+      }
+    },
+    "error": {
+      "description": "this deck could not load: a card says so in text and offers Try again; navigation still works.",
+      "regions": {
+        "content": {
+          "components": [
+            {
+              "component": "Card",
+              "variant": "quiet",
+              "props": {
+                "title": "Couldn't load this deck"
+              },
+              "content": "Check your connection, then try again."
+            },
+            {
+              "component": "Button",
+              "variant": "outline",
+              "content": "Try again"
+            }
+          ]
+        }
+      }
+    },
+    "success": {
+      "description": "The card's front with the flip button and the three ratings; the rail shows position and terms."
+    }
+  },
+  "breakpoints": [
+    {
+      "at": "base",
+      "description": "Tab bar navigation; the rail moves below the main object."
+    },
+    {
+      "at": "md",
+      "description": "Sidebar navigation; the rail sits beside the main object, which is twice as wide."
+    }
+  ]
+}

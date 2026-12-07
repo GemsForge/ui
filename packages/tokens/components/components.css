@@ -228,6 +228,11 @@
   .gf-card--featured :is(p, .gf-fine, .gf-card__body) {
     color: var(--on-dark-muted);
   }
+  /* Form parts on a dark surface (GemsForge/ui#17): legends and labels read like headings there. */
+  .gf-inverse :is(.gf-legend, .gf-label),
+  .gf-card--featured :is(.gf-legend, .gf-label) {
+    color: var(--on-dark);
+  }
   .gf-inverse a:not(.gf-btn),
   .gf-card--featured a:not(.gf-btn) {
     color: var(--on-dark);
@@ -635,6 +640,23 @@
     }
     .gf-list-detail__back {
       display: none;
+    }
+  }
+
+  /* FocusLayout (GemsForge/ui#17): one main object, then a slim rail. The rail follows the main object in
+     the DOM, so it reads second; from 900px it sits beside it (main twice as wide), and below on a phone. */
+  .gf-focus {
+    display: grid;
+    gap: var(--space-5);
+  }
+  .gf-focus__main,
+  .gf-focus__rail {
+    min-width: 0;
+  }
+  @media (min-width: 900px) {
+    .gf-focus {
+      grid-template-columns: minmax(0, 2fr) minmax(var(--layout-side), 1fr);
+      align-items: start;
     }
   }
 
