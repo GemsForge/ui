@@ -272,6 +272,7 @@ test('TagGroup: a labelled grid of removable tags; Delete, Backspace and the rem
   const name = remove.getAttribute('aria-labelledby').split(' ').map((id) => document.getElementById(id).getAttribute('aria-label')).join(' ');
   assert.equal(name, 'Remove Open', 'the remove button is named "Remove <tag>"');
   assert.equal(remove.querySelector('[aria-hidden="true"]').textContent, '×');
+  assert.equal(remove.getAttribute('tabindex'), '-1', 'out of the tab order: the group is one tab stop, Delete removes');
 
   await click(remove);
   assert.deepEqual(removed, ['open'], 'the remove button removes its tag');
