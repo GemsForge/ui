@@ -1,0 +1,72 @@
+{
+  "name": "TagGroup",
+  "layer": "base",
+  "purpose": {
+    "use": "A labelled set of tags the user acts on: active filters they can remove, or categories they can select.",
+    "avoid": "Static status or category labels (use Tag), a single action (use a button), or a long list of options (use a select or checkboxes)."
+  },
+  "element": { "default": "div" },
+  "accessibility": {
+    "role": "grid (React Aria TagGroup and TagList): div.gf-tag-group holds the label and a div.gf-tag-list role=\"grid\"; each tag is a row, and a removable tag holds a remove <button>",
+    "name": "The group's label (React Aria Label), tied to the grid with aria-labelledby. Each tag is named by its text (textValue); its remove button is named \"<removeLabel> <tag text>\" (\"Remove Open\").",
+    "aria": [
+      { "attribute": "aria-labelledby", "when": "always; the grid points at the label, and each remove button at itself and its tag" },
+      { "attribute": "aria-describedby", "when": "description is set; points at it" },
+      { "attribute": "aria-selected", "when": "selectionMode is single or multiple; on each tag" },
+      { "attribute": "aria-disabled", "when": "the tag's id is in disabledKeys" },
+      { "attribute": "aria-label", "when": "on each tag (its textValue) and each remove button (removeLabel)" }
+    ]
+  },
+  "variants": { "options": ["soft"], "default": "soft" },
+  "tones": { "options": ["neutral", "accent", "ok", "warn", "danger", "info"], "default": "neutral" },
+  "sizes": { "options": [{ "name": "md", "height": 24, "target": 44 }], "default": "md" },
+  "props": [
+    { "name": "label", "type": "string", "description": "The group's visible label, like \"Active filters\". Required even when hidden.", "required": true },
+    { "name": "showLabel", "type": "boolean", "default": true, "description": "Hides the label visually only; it stays the grid's accessible name." },
+    { "name": "items", "type": "Array<{ id: string | number; label: ReactNode; textValue?: string; tone?: Tone }>", "description": "The tags. label is what shows; textValue names a tag whose label is not a string or number (without it the tag is named by its id and a development warning is logged).", "required": true },
+    { "name": "tone", "type": "'neutral' | 'accent' | 'ok' | 'warn' | 'danger' | 'info'", "default": "neutral", "description": "Tone of every tag; an item's own tone wins." },
+    { "name": "onRemove", "type": "(keys: Set<Key>) => void", "description": "Makes the tags removable: each gets a remove button, and Delete or Backspace removes the focused tag (or the selected ones). Remove the ids from items here." },
+    { "name": "removeLabel", "type": "string", "default": "Remove", "description": "First word of each remove button's name; the tag's text follows. Translate it with the page." },
+    { "name": "selectionMode", "type": "'none' | 'single' | 'multiple'", "default": "none", "description": "Makes the tags selectable (React Aria selection)." },
+    { "name": "selectedKeys", "type": "'all' | Iterable<Key>", "description": "Controlled selection." },
+    { "name": "defaultSelectedKeys", "type": "'all' | Iterable<Key>", "description": "Uncontrolled starting selection." },
+    { "name": "onSelectionChange", "type": "(keys: Selection) => void", "description": "Called when the selection changes." },
+    { "name": "disabledKeys", "type": "Iterable<Key>", "description": "Tags that can't be removed, selected or focused; they dim." },
+    { "name": "description", "type": "ReactNode", "description": "Help text under the label (React Aria Text slot=\"description\"), tied with aria-describedby." }
+  ],
+  "states": ["default", "hover", "focus-visible", "selected", "disabled"],
+  "slots": [
+    { "name": "label", "description": "The group's label.", "required": true },
+    { "name": "description", "description": "Help text under the label." },
+    { "name": "tag", "description": "Each tag's text.", "required": true },
+    { "name": "remove", "description": "The × remove button in a removable tag (React Aria Button slot=\"remove\")." }
+  ],
+  "tokens": [
+    "surface-2", "muted", "line-strong", "tint", "tint-line", "accent", "accent-text", "on-accent", "ok", "ok-bg",
+    "warn", "warn-bg", "danger", "danger-bg", "info", "info-bg", "heading", "r-pill", "space-*", "fs-caption",
+    "fs-small", "fw-title", "target-min", "focus", "focus-width", "focus-offset"
+  ],
+  "keyboard": [
+    { "keys": ["Tab", "Shift+Tab"], "action": "The group is one tab stop: Tab moves focus to the last focused tag (the first at the start) and out again." },
+    { "keys": ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"], "action": "Move focus between tags (left and right follow the reading direction)." },
+    { "keys": ["Home", "End"], "action": "Move focus to the first or last tag." },
+    { "keys": ["Delete", "Backspace"], "action": "Removes the focused tag (or the selected tags) when onRemove is set; focus moves to the next tag." },
+    { "keys": ["Space", "Enter"], "action": "Selects or deselects the focused tag when selectionMode is set." }
+  ],
+  "motion": { "effect": "none", "reducedMotion": "none" },
+  "do": [
+    "Name the group with what the tags are, like \"Active filters\".",
+    "Keep each tag's text to one or two words, and give non-text labels a textValue.",
+    "When the last tag is removed, move focus to the filter control that adds tags."
+  ],
+  "dont": [
+    "Don't use a TagGroup for static labels; use Tag.",
+    "Don't put removable tags closer than the .gf-tag-list gap (20px): the 44px hit areas would overlap a neighbour.",
+    "Don't use colour as the only difference between tags; the text says it."
+  ],
+  "sources": [
+    "GemsForge-LLC/tax-client-platform admin/components/ui/Chip.tsx (removable filter, aria-label \"Remove filter …\")",
+    "React Aria Components TagGroup, TagList, Tag and Button slot=\"remove\" (owner decision, 7 Dec 2026)",
+    "@gemsforge/tokens components.css .gf-badge tones, .gf-tag and .gf-tag-list"
+  ]
+}
