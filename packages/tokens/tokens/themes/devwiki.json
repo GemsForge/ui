@@ -1,0 +1,35 @@
+{
+  "$description": "devwiki: P1 \"forest at night\" on a near-white mist page, with Bricolage Grotesque headings. Source: GemsForge/dev-wiki-api design/DESIGN-BRIEF.md. Decided by the owner there: the P1 colours (page, surface, surface-soft, line, mist-strong, ink, sub, forest, night, night-raised) and the heading font. Proposed here (not owner decisions): line-strong, control-line, accent-hover, tint-line, the dark-mode accent text and hover, the focus colours and every status colour (taken from the Wireframe theme so meaning stays readable). devwiki's own colours (trail yellow, the three layer traces, the rarity frames) are not semantic tokens; the devwiki app defines them.",
+  "name": "devwiki",
+  "label": "devwiki",
+  "kind": "product",
+  "fonts": { "heading": "'Bricolage Grotesque', 'Avenir Next', system-ui, sans-serif" },
+  "modes": {
+    "light": {
+      "bg": "#FAFCFB", "surface": "#FFFFFF", "surface-2": "#E4ECE7",
+      "line": "#D3DDD8", "line-strong": "#B9C8C0", "control-line": "#6A7B73",
+      "ink": "#16201C", "heading": "#16201C", "muted": "#4A5852",
+      "accent": "#1F4D3A", "accent-hover": "#173D2E", "accent-text": "#1F4D3A", "on-accent": "#FFFFFF",
+      "tint": "#DCE8E1", "tint-line": "#BFD2C7",
+      "dark": "#102A20", "dark-hover": "#18392C", "on-dark": "#E9F1EC", "on-dark-muted": "#A9C2B6",
+      "focus": "#1F4D3A", "focus-on-dark": "#A9C2B6",
+      "danger": "#9b2c1a", "danger-bg": "#fbe9e5",
+      "ok": "#2f6b2f", "ok-bg": "#e6f1e7",
+      "warn": "#7a5000", "warn-bg": "#fbf0d9",
+      "info": "#1f5a8a", "info-bg": "#e5eef7"
+    },
+    "dark": {
+      "bg": "#0E1A15", "surface": "#14261E", "surface-2": "#1A2E25",
+      "line": "#2A4136", "line-strong": "#3A5447", "control-line": "#7F978B",
+      "ink": "#E9F1EC", "heading": "#E9F1EC", "muted": "#A9C2B6",
+      "accent": "#2E6B52", "accent-hover": "#245A44", "accent-text": "#8FC7A9", "on-accent": "#FFFFFF",
+      "tint": "#1F3A2E", "tint-line": "#2F5446",
+      "dark": "#102A20", "dark-hover": "#18392C", "on-dark": "#E9F1EC", "on-dark-muted": "#A9C2B6",
+      "focus": "#A9C2B6", "focus-on-dark": "#A9C2B6",
+      "danger": "#f0a597", "danger-bg": "#3a1a14",
+      "ok": "#9fd19f", "ok-bg": "#16301a",
+      "warn": "#f0c46a", "warn-bg": "#33270e",
+      "info": "#9cc7ee", "info-bg": "#132a3d"
+    }
+  }
+}

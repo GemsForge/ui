@@ -4,6 +4,10 @@
     "prism-garden": {
       "label": "Prism Garden (Aura Logbook)",
       "themes": ["aurora", "earth", "ocean", "sunset", "amethyst", "midnight"]
+    },
+    "devwiki": {
+      "label": "devwiki",
+      "themes": ["devwiki"]
     }
   },
   "client": {

@@ -54,3 +54,39 @@ test('Peek: shown in the deck, and the workspace stack changes only in settings'
     assert.doesNotMatch(JSON.stringify(screen(name)), /Change stack/, `${name} doesn't change the workspace stack`);
   }
 });
+
+// #18: the approved wireframes become the production screens by switching theme, not components.
+test('the devwiki theme ships in @gemsforge/tokens as a product theme with its decided colours and heading font', async () => {
+  const { default: tokens } = await import('@gemsforge/tokens/tokens.json', { with: { type: 'json' } });
+  const t = tokens.themes.devwiki;
+  assert.equal(t.kind, 'product');
+  assert.deepEqual(tokens.slots.product.devwiki.themes, ['devwiki']);
+  assert.match(t.fonts.heading, /^'Bricolage Grotesque'/);
+  // P1 from the devwiki brief: near-white mist page, forest primary, night inverse surface.
+  assert.equal(t.modes.light.bg, '#FAFCFB');
+  assert.equal(t.modes.light.accent, '#1F4D3A');
+  assert.equal(t.modes.light.dark, '#102A20');
+  assert.equal(t.modes.dark.bg, '#0E1A15');
+  assert.ok(!/F5F0E6|FAF6EE|linen|beige/i.test(JSON.stringify(t.modes)), 'never a warm beige or linen page');
+});
+
+for (const name of SCREENS) {
+  test(`${name}: the production stories reuse the approved success state and change only the theme`, () => {
+    const source = read(`${name}.stories.tsx`);
+    assert.match(source, /export const Production: Story = \{ \.\.\.SuccessState, globals: devwiki \};/);
+    assert.match(source, /export const ProductionMobile: Story = \{ \.\.\.SuccessState, globals: \{ \.\.\.devwiki, \.\.\.phone \} \};/);
+  });
+}
+
+test('the stand-ins follow the brief: four rarities only, and the logo keeps its "d." mark', () => {
+  assert.match(read('shared.tsx'), /export type Rarity = 'Common' \| 'Rare' \| 'Epic' \| 'Legendary';/);
+  for (const name of SCREENS) assert.doesNotMatch(read(`${name}.stories.tsx`) + JSON.stringify(screen(name)), /Uncommon/);
+  assert.match(read('shared.tsx'), /aria-hidden="true"[^>]*>d\.<\/span>/);
+});
+
+test('the differences from the devwiki brief are recorded as fixed or accepted', () => {
+  const doc = readFileSync(fileURLToPath(new URL('../docs/devwiki-production.md', import.meta.url)), 'utf8');
+  const rows = doc.split('\n').filter((l) => /^\| \d+ \|/.test(l));
+  assert.ok(rows.length >= 5);
+  for (const row of rows) assert.match(row, /\*\*(Fixed|Accepted)/, row);
+});

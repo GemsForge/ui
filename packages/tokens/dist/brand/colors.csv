@@ -41,6 +41,40 @@ GemsForge Dark,danger,--danger,#F0A597,240,165,151,errors only
 GemsForge Dark,ok,--ok,#9FD19F,159,209,159,success only
 GemsForge Dark,warn,--warn,#F0C46A,240,196,106,warnings only
 GemsForge Dark,info,--info,#9CC7EE,156,199,238,information only
+devwiki,bg,--bg,#FAFCFB,250,252,251,page background
+devwiki,surface,--surface,#FFFFFF,255,255,255,"cards, panels"
+devwiki,surface-2,--surface-2,#E4ECE7,228,236,231,raised or alternate surface
+devwiki,line,--line,#D3DDD8,211,221,216,dividers
+devwiki,ink,--ink,#16201C,22,32,28,body text
+devwiki,heading,--heading,#16201C,22,32,28,headings
+devwiki,muted,--muted,#4A5852,74,88,82,secondary text
+devwiki,accent,--accent,#1F4D3A,31,77,58,"buttons, links, highlights"
+devwiki,accent-hover,--accent-hover,#173D2E,23,61,46,"accent, pressed or hovered"
+devwiki,on-accent,--on-accent,#FFFFFF,255,255,255,text on accent
+devwiki,tint,--tint,#DCE8E1,220,232,225,soft accent background
+devwiki,dark,--dark,#102A20,16,42,32,"dark bands, footers"
+devwiki,on-dark,--on-dark,#E9F1EC,233,241,236,text on dark
+devwiki,danger,--danger,#9B2C1A,155,44,26,errors only
+devwiki,ok,--ok,#2F6B2F,47,107,47,success only
+devwiki,warn,--warn,#7A5000,122,80,0,warnings only
+devwiki,info,--info,#1F5A8A,31,90,138,information only
+devwiki Dark,bg,--bg,#0E1A15,14,26,21,page background
+devwiki Dark,surface,--surface,#14261E,20,38,30,"cards, panels"
+devwiki Dark,surface-2,--surface-2,#1A2E25,26,46,37,raised or alternate surface
+devwiki Dark,line,--line,#2A4136,42,65,54,dividers
+devwiki Dark,ink,--ink,#E9F1EC,233,241,236,body text
+devwiki Dark,heading,--heading,#E9F1EC,233,241,236,headings
+devwiki Dark,muted,--muted,#A9C2B6,169,194,182,secondary text
+devwiki Dark,accent,--accent,#2E6B52,46,107,82,"buttons, links, highlights"
+devwiki Dark,accent-hover,--accent-hover,#245A44,36,90,68,"accent, pressed or hovered"
+devwiki Dark,on-accent,--on-accent,#FFFFFF,255,255,255,text on accent
+devwiki Dark,tint,--tint,#1F3A2E,31,58,46,soft accent background
+devwiki Dark,dark,--dark,#102A20,16,42,32,"dark bands, footers"
+devwiki Dark,on-dark,--on-dark,#E9F1EC,233,241,236,text on dark
+devwiki Dark,danger,--danger,#F0A597,240,165,151,errors only
+devwiki Dark,ok,--ok,#9FD19F,159,209,159,success only
+devwiki Dark,warn,--warn,#F0C46A,240,196,106,warnings only
+devwiki Dark,info,--info,#9CC7EE,156,199,238,information only
 Espresso,bg,--bg,#F8F3EA,248,243,234,page background
 Espresso,surface,--surface,#FFFFFF,255,255,255,"cards, panels"
 Espresso,surface-2,--surface-2,#FBF7F0,251,247,240,raised or alternate surface

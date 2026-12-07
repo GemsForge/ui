@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button, Card, FieldGroup, SettingsLayout, TagGroup } from '../../../src/index.js';
-import { Failed, Loading, Shell, phone, wireframe } from './shared.js';
+import { Failed, Loading, Shell, devwiki, phone, wireframe } from './shared.js';
 
 // devwiki settings with Peek (GemsForge/ui#17; dev-wiki-api #48): the workspace stack changes only here,
 // and "Only show my stack" hides Peek. Settings.screen.json.
@@ -43,3 +43,7 @@ export const EmptyState: Story = {
 export const ErrorState: Story = { render: () => page(<Failed what="your settings" />) };
 export const SuccessState: Story = { render: () => page(settings) };
 export const SuccessStateMobile: Story = { globals: phone, render: () => page(settings) };
+
+// The approved wireframe in the devwiki theme (#18): only the theme global changes.
+export const Production: Story = { ...SuccessState, globals: devwiki };
+export const ProductionMobile: Story = { ...SuccessState, globals: { ...devwiki, ...phone } };

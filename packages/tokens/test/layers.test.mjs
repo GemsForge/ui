@@ -127,7 +127,7 @@ test('outputs tokens.css and a DTCG file that keeps brand aliases', () => {
 
 test('client theme files carry no brand-kit variables', () => {
   const files = outputs(loadTokens());
-  for (const name of ['espresso', 'ivory', 'onyx', 'wireframe']) assert.ok(!files[`dist/themes/${name}.css`].includes('--brand-'), `${name}.css`);
+  for (const name of ['espresso', 'ivory', 'onyx', 'wireframe', 'devwiki']) assert.ok(!files[`dist/themes/${name}.css`].includes('--brand-'), `${name}.css`);
   assert.ok(files['dist/themes/gemsforge.css'].includes('--brand-forest'));
 });
 

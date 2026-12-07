@@ -65,6 +65,50 @@ For CapCut and any tool that takes a hex code or RGB values. Use the colours of 
 | warn | `--warn` | `#F0C46A` | 240, 196, 106 | warnings only |
 | info | `--info` | `#9CC7EE` | 156, 199, 238 | information only |
 
+## devwiki
+
+| Name | Token | Hex | RGB | Use |
+|---|---|---|---|---|
+| bg | `--bg` | `#FAFCFB` | 250, 252, 251 | page background |
+| surface | `--surface` | `#FFFFFF` | 255, 255, 255 | cards, panels |
+| surface-2 | `--surface-2` | `#E4ECE7` | 228, 236, 231 | raised or alternate surface |
+| line | `--line` | `#D3DDD8` | 211, 221, 216 | dividers |
+| ink | `--ink` | `#16201C` | 22, 32, 28 | body text |
+| heading | `--heading` | `#16201C` | 22, 32, 28 | headings |
+| muted | `--muted` | `#4A5852` | 74, 88, 82 | secondary text |
+| accent | `--accent` | `#1F4D3A` | 31, 77, 58 | buttons, links, highlights |
+| accent-hover | `--accent-hover` | `#173D2E` | 23, 61, 46 | accent, pressed or hovered |
+| on-accent | `--on-accent` | `#FFFFFF` | 255, 255, 255 | text on accent |
+| tint | `--tint` | `#DCE8E1` | 220, 232, 225 | soft accent background |
+| dark | `--dark` | `#102A20` | 16, 42, 32 | dark bands, footers |
+| on-dark | `--on-dark` | `#E9F1EC` | 233, 241, 236 | text on dark |
+| danger | `--danger` | `#9B2C1A` | 155, 44, 26 | errors only |
+| ok | `--ok` | `#2F6B2F` | 47, 107, 47 | success only |
+| warn | `--warn` | `#7A5000` | 122, 80, 0 | warnings only |
+| info | `--info` | `#1F5A8A` | 31, 90, 138 | information only |
+
+## devwiki Dark
+
+| Name | Token | Hex | RGB | Use |
+|---|---|---|---|---|
+| bg | `--bg` | `#0E1A15` | 14, 26, 21 | page background |
+| surface | `--surface` | `#14261E` | 20, 38, 30 | cards, panels |
+| surface-2 | `--surface-2` | `#1A2E25` | 26, 46, 37 | raised or alternate surface |
+| line | `--line` | `#2A4136` | 42, 65, 54 | dividers |
+| ink | `--ink` | `#E9F1EC` | 233, 241, 236 | body text |
+| heading | `--heading` | `#E9F1EC` | 233, 241, 236 | headings |
+| muted | `--muted` | `#A9C2B6` | 169, 194, 182 | secondary text |
+| accent | `--accent` | `#2E6B52` | 46, 107, 82 | buttons, links, highlights |
+| accent-hover | `--accent-hover` | `#245A44` | 36, 90, 68 | accent, pressed or hovered |
+| on-accent | `--on-accent` | `#FFFFFF` | 255, 255, 255 | text on accent |
+| tint | `--tint` | `#1F3A2E` | 31, 58, 46 | soft accent background |
+| dark | `--dark` | `#102A20` | 16, 42, 32 | dark bands, footers |
+| on-dark | `--on-dark` | `#E9F1EC` | 233, 241, 236 | text on dark |
+| danger | `--danger` | `#F0A597` | 240, 165, 151 | errors only |
+| ok | `--ok` | `#9FD19F` | 159, 209, 159 | success only |
+| warn | `--warn` | `#F0C46A` | 240, 196, 106 | warnings only |
+| info | `--info` | `#9CC7EE` | 156, 199, 238 | information only |
+
 ## Espresso
 
 | Name | Token | Hex | RGB | Use |

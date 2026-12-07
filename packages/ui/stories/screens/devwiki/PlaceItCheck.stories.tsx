@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button, Card, FieldGroup, FocusLayout } from '../../../src/index.js';
-import { Failed, Loading, PARTS, Shell, phone, wireframe } from './shared.js';
+import { Failed, Loading, PARTS, Shell, devwiki, phone, wireframe } from './shared.js';
 
 // devwiki "place it" check (GemsForge/ui#17; dev-wiki-api #51). PlaceItCheck.screen.json.
 const meta = { title: 'Screens/devwiki/PlaceItCheck', parameters: { layout: 'fullscreen' }, globals: wireframe } satisfies Meta;
@@ -50,3 +50,7 @@ export const EmptyState: Story = {
 export const ErrorState: Story = { render: () => page(<Failed what="this check" />, false) };
 export const SuccessState: Story = { render: () => page(<Question answered />) };
 export const SuccessStateMobile: Story = { globals: phone, render: () => page(<Question answered />) };
+
+// The approved wireframe in the devwiki theme (#18): only the theme global changes.
+export const Production: Story = { ...SuccessState, globals: devwiki };
+export const ProductionMobile: Story = { ...SuccessState, globals: { ...devwiki, ...phone } };

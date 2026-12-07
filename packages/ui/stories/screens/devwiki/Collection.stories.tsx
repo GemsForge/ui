@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Button, Card, DashboardLayout, Tag, TagGroup } from '../../../src/index.js';
-import { CollectibleCard, Failed, Loading, PARTS, Shell, phone, wireframe } from './shared.js';
+import { CollectibleCard, Failed, Loading, PARTS, Shell, devwiki, phone, wireframe } from './shared.js';
 
 // devwiki card collection (GemsForge/ui#17; dev-wiki-api #53). The one place a grid is allowed, and even
 // here the newest card leads. Collection.screen.json.
@@ -21,7 +21,7 @@ const page = (content: ReactNode) => (
 const grid = (
   <>
     <div style={{ gridColumn: '1 / -1' }}>
-      <CollectibleCard part="Routing" number={2} rarity="Uncommon" question="Newest: what decides which code handles a request?" stacks={['ASP.NET Core', 'Express']} />
+      <CollectibleCard part="Routing" number={2} rarity="Rare" question="Newest: what decides which code handles a request?" stacks={['ASP.NET Core', 'Express']} />
     </div>
     {PARTS.map((part) => {
       const [have, of] = collected[part] ?? [0, 0];
@@ -41,3 +41,7 @@ export const EmptyState: Story = {
 export const ErrorState: Story = { render: () => page(<Failed what="your collection" />) };
 export const SuccessState: Story = { render: () => page(grid) };
 export const SuccessStateMobile: Story = { globals: phone, render: () => page(grid) };
+
+// The approved wireframe in the devwiki theme (#18): only the theme global changes.
+export const Production: Story = { ...SuccessState, globals: devwiki };
+export const ProductionMobile: Story = { ...SuccessState, globals: { ...devwiki, ...phone } };
