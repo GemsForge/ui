@@ -1,6 +1,6 @@
 # GemsForge UI design brief
 
-> **Pending.** The owner has not given a never-list yet (`design/picker-never.html`, round 1). Until they do, §7 has no owner-decided never items: verify-ui reports the never-list as "not verified: no owner never-list yet", never as "all pass". The signature element (S3 + S4), mood (M2, M3, M5) and default density (L3) are decided.
+> Round 1 is complete (7 Dec 2026): the signature element (S3 + S4), mood (M2, M3, M5), default density (L3) and the never-list (N8, N11) are decided. Six never-list items the owner marked **Unsure** stay proposed (§7).
 
 Read this whole file before designing any GemsForge UI screen. It overrides default layout habits.
 
@@ -24,15 +24,14 @@ Only these are the owner's decisions. Rows carried over from earlier work cite w
 | Signature elements | **S3 forest band** first, **S4 soft glow card** second: a deep green-black header band with the mark and page title, and the one leading card glowing softly in forest with the prism mark in its corner | "I'm drawn to these two. They remind me of my aura loogbook and recent email templates." (7 Dec 2026) | `design/picker-signature.html` (round 1, #29) |
 | Mood, in order | **M2 precise**, **M3 warm and human**, **M5 confident**. The first wins conflicts | "I like the precise for the button shape and the code like text. Merging 3 and 2 could be nice." (7 Dec 2026) | `design/picker-mood.html` (round 1, #29) |
 | Default density | **L3, focus + side rail**: one main object with a slim rail beside it for context; the rail drops below on phones. The owner also liked L4 (compact list) | "I like L3 and L4. Tough pick." (7 Dec 2026) | `design/picker-density.html` (round 1, #29) |
+| Never-list | **Never:** N8 gem-shaped panels; N11 warm beige or linen pages. **Fine:** N1, N3, N5, N6, N7, N14. **Unsure:** N2, N4, N9, N10, N12, N13 | No words given (7 Dec 2026); the answer was given as Never / Fine / Unsure per item | `design/picker-never.html` (round 1, #29) |
 | Per-app heading fonts | Product themes may override only their heading font. devwiki: Bricolage Grotesque ("slightly irregular … editorial"); Aura Logbook may keep its own heading serif (Cormorant Garamond) | devwiki: "slightly irregular … editorial" (devwiki brief). Aura: not quoted | GemsForge/dev-wiki-api `design/DESIGN-BRIEF.md`, `design/aura-serif-picker.html`; milestone decision update ("may keep its own heading serif") |
 
 Everything else in this brief is **proposed**. Treat proposals as defaults the owner may still change; never describe them as the owner's choice.
 
-### Open (round 1 pickers)
+### Open
 
-| Question | Picker | Options |
-|---|---|---|
-| Never-list | `design/picker-never.html` | N1–N14 (Never / Fine / Unsure) plus free text |
+Nothing from round 1. Still open: the never-list items the owner marked **Unsure** (§7), the dark-mode forest band (§2), and the button corner (§3).
 
 Not asked, because already decided: the heading font (Georgia, brand kit), colours and the gem style.
 
@@ -144,22 +143,36 @@ Sizes `--fs-meta` 12 to `--fs-h1` 44–76; weights `--fw-body` 400, `--fw-title`
 
 - Use semantic tokens only; let themes and modes do the switching.
 - Keep gems to the PrismMark and thin accents (decided, G1).
-- Give status a word or icon as well as a colour.
 - Write short, plain labels in sentence case.
+
+### Required regardless of taste (accessibility)
+
+These come from the accessibility checklist (`packages/ui/docs/accessibility.md`) and WCAG 2.2 AA, which every GemsForge screen must meet. They are not design preferences, so an answer on the never-list doesn't change them:
+
+- **Colour is never the only signal** (WCAG 1.4.1): status and meaning also have a word or an icon. The owner marked N14 "Fine" as a never-list preference; this requirement still applies.
+- Text contrast 4.5:1, controls and focus 3:1, targets at least 44px, a visible focus ring, and reduced motion honoured.
 
 ### Never (owner's decisions)
 
-None yet: the owner answers `design/picker-never.html`. Only the decided G1 rule already rules out **gem-shaped panels** and gem hues beyond the mark and thin accents.
+Decided 7 Dec 2026 in `design/picker-never.html` (no words given). UI checks mark each one pass or fail on every screen:
+
+- **N8 Gem-shaped panels:** no faceted or chamfered cards and buttons, and no saturated gem fills. Gems stay in the PrismMark and thin accents (G1).
+- **N11 Warm beige or linen pages:** no kraft, parchment or linen page colours. The GemsForge page is the neutral off-white `--bg` (`#f4f4f2`). *Proposed reading, not decided:* the rule covers GemsForge, product and wireframe themes, not client themes, because "client themes stay separate" (base look, decided). The espresso client theme's page (`#f8f3ea`) is a warm cream; the owner may still rule on it.
+
+### Fine for GemsForge (owner's answers)
+
+The owner marked these **Fine**, so they are not never items for GemsForge (devwiki's own never-list still applies to devwiki): N1 hero + three cards, N3 dashboard chrome, N5 emoji or stock icon sets, N6 fake metrics, N7 changing the logo or wordmark, N14 colour as the only signal (but see the accessibility requirement above).
 
 ### Never (proposed)
 
-Candidates shown in `design/picker-never.html`; none is the owner's decision for GemsForge:
+The owner marked these **Unsure**. They stay proposed: follow them by default, and ask the owner before breaking one.
 
-- Hero + three equal cards; same-size grids where nothing leads; dashboard chrome as the default screen; a marketing page inside an app.
-- Emoji or stock icon sets standing in for meaning; fake metrics (streaks, XP, leaderboards).
-- Changing the logo or wordmark; prism hues as text, fills or status.
-- Purple/blue gradients, glassmorphism, neon glows; warm beige or linen pages; bubbly display fonts.
-- Title Case Headings and exclamation marks; colour as the only signal.
+- N2 same-size grids where nothing leads (the decided L3 density already has one leading object).
+- N4 a marketing landing page inside an app.
+- N9 prism hues as text, fills or status (also today's token rule for `--prism-*`).
+- N10 purple/blue gradients, glassmorphism, neon glows.
+- N12 Title Case Headings and exclamation marks (the decided mood leads with precise).
+- N13 bubbly or rounded display fonts (the display font is Georgia, decided).
 
 ## 8. References
 
