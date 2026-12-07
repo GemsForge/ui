@@ -1,0 +1,6 @@
+{
+  "$description": "Layer 1: the GemsForge brand kit (BRAND.md; email signature). Themes reference these as {brand.<name>} and never redefine them. Change only with the brand owner's approval.",
+  "forest": "#365e3c",
+  "green-black": "#1f2a22",
+  "off-white": "#f4f4f2"
+}

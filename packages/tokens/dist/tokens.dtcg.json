@@ -1,0 +1,1118 @@
+{
+  "$description": "GemsForge tokens (GemsForge/ui). Generated: change tokens/*.json and run npm run build.",
+  "brand": {
+    "forest": {
+      "$type": "color",
+      "$value": "#365e3c"
+    },
+    "green-black": {
+      "$type": "color",
+      "$value": "#1f2a22"
+    },
+    "off-white": {
+      "$type": "color",
+      "$value": "#f4f4f2"
+    }
+  },
+  "palette": {
+    "grey": {
+      "0": {
+        "$type": "color",
+        "$value": "#ffffff"
+      },
+      "50": {
+        "$type": "color",
+        "$value": "#f5f5f5"
+      },
+      "100": {
+        "$type": "color",
+        "$value": "#ebebeb"
+      },
+      "150": {
+        "$type": "color",
+        "$value": "#e0e0e0"
+      },
+      "200": {
+        "$type": "color",
+        "$value": "#cccccc"
+      },
+      "300": {
+        "$type": "color",
+        "$value": "#b3b3b3"
+      },
+      "400": {
+        "$type": "color",
+        "$value": "#8a8a8a"
+      },
+      "500": {
+        "$type": "color",
+        "$value": "#6b6b6b"
+      },
+      "600": {
+        "$type": "color",
+        "$value": "#545454"
+      },
+      "700": {
+        "$type": "color",
+        "$value": "#3d3d3d"
+      },
+      "800": {
+        "$type": "color",
+        "$value": "#2b2b2b"
+      },
+      "850": {
+        "$type": "color",
+        "$value": "#242424"
+      },
+      "900": {
+        "$type": "color",
+        "$value": "#1c1c1c"
+      },
+      "950": {
+        "$type": "color",
+        "$value": "#141414"
+      },
+      "1000": {
+        "$type": "color",
+        "$value": "#0a0a0a"
+      }
+    }
+  },
+  "scale": {
+    "font": {
+      "sans": {
+        "$type": "fontFamily",
+        "$value": "'Avenir Next', Avenir, Figtree, 'Segoe UI', system-ui, sans-serif"
+      },
+      "serif": {
+        "$type": "fontFamily",
+        "$value": "Georgia, 'Times New Roman', serif"
+      },
+      "mono": {
+        "$type": "fontFamily",
+        "$value": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+      },
+      "heading": {
+        "$value": "var(--font-sans)"
+      }
+    },
+    "fs": {
+      "meta": {
+        "$value": "12px"
+      },
+      "caption": {
+        "$value": "13px"
+      },
+      "small": {
+        "$value": "15px"
+      },
+      "body": {
+        "$value": "17px"
+      },
+      "lead": {
+        "$value": "19px"
+      },
+      "card-title": {
+        "$value": "20px"
+      },
+      "h3": {
+        "$value": "20px"
+      },
+      "h2": {
+        "$value": "clamp(28px, 3.2vw, 42px)"
+      },
+      "h1": {
+        "$value": "clamp(44px, 5.6vw, 76px)"
+      },
+      "page": {
+        "$value": "28px"
+      },
+      "section": {
+        "$value": "17px"
+      }
+    },
+    "fw": {
+      "body": {
+        "$type": "fontWeight",
+        "$value": 400
+      },
+      "title": {
+        "$type": "fontWeight",
+        "$value": 600
+      },
+      "strong": {
+        "$type": "fontWeight",
+        "$value": 700
+      }
+    },
+    "lh": {
+      "tight": {
+        "$value": "1.08"
+      },
+      "title": {
+        "$value": "1.25"
+      },
+      "body": {
+        "$value": "1.6"
+      }
+    },
+    "tracking": {
+      "display": {
+        "$value": "-0.025em"
+      },
+      "kicker": {
+        "$value": "0.12em"
+      }
+    },
+    "space": {
+      "1": {
+        "$value": "4px"
+      },
+      "2": {
+        "$value": "8px"
+      },
+      "3": {
+        "$value": "12px"
+      },
+      "4": {
+        "$value": "16px"
+      },
+      "5": {
+        "$value": "20px"
+      },
+      "6": {
+        "$value": "24px"
+      },
+      "7": {
+        "$value": "32px"
+      },
+      "8": {
+        "$value": "48px"
+      },
+      "9": {
+        "$value": "64px"
+      },
+      "10": {
+        "$value": "104px"
+      }
+    },
+    "r": {
+      "ctl": {
+        "$value": "10px"
+      },
+      "card": {
+        "$value": "16px"
+      },
+      "panel": {
+        "$value": "22px"
+      },
+      "pill": {
+        "$value": "999px"
+      }
+    },
+    "sh": {
+      "1": {
+        "$value": "0 1px 2px rgba(20, 14, 8, 0.06), 0 2px 6px rgba(20, 14, 8, 0.05)"
+      },
+      "2": {
+        "$value": "0 1px 2px rgba(20, 14, 8, 0.06), 0 8px 24px -6px rgba(20, 14, 8, 0.14)"
+      },
+      "3": {
+        "$value": "0 2px 4px rgba(20, 14, 8, 0.06), 0 24px 60px -18px rgba(20, 14, 8, 0.28)"
+      }
+    },
+    "dur": {
+      "fast": {
+        "$type": "duration",
+        "$value": "120ms"
+      },
+      "base": {
+        "$type": "duration",
+        "$value": "200ms"
+      }
+    },
+    "ease": {
+      "standard": {
+        "$value": "cubic-bezier(0.2, 0, 0, 1)"
+      }
+    },
+    "focus": {
+      "width": {
+        "$value": "3px"
+      },
+      "offset": {
+        "$value": "3px"
+      }
+    },
+    "target": {
+      "min": {
+        "$value": "44px"
+      }
+    },
+    "layout": {
+      "wrap": {
+        "$value": "1180px"
+      },
+      "measure": {
+        "$value": "68ch"
+      },
+      "side": {
+        "$value": "240px"
+      }
+    },
+    "bp": {
+      "sm": {
+        "$value": "600px"
+      },
+      "md": {
+        "$value": "900px"
+      },
+      "lg": {
+        "$value": "1200px"
+      }
+    }
+  },
+  "theme": {
+    "gemsforge": {
+      "$description": "GemsForge (brand)",
+      "light": {
+        "bg": {
+          "$type": "color",
+          "$value": "{brand.off-white}"
+        },
+        "surface": {
+          "$type": "color",
+          "$value": "#ffffff"
+        },
+        "surface-2": {
+          "$type": "color",
+          "$value": "#eceeea"
+        },
+        "line": {
+          "$type": "color",
+          "$value": "#e1e4df"
+        },
+        "line-strong": {
+          "$type": "color",
+          "$value": "#cdd3cc"
+        },
+        "control-line": {
+          "$type": "color",
+          "$value": "#7d8a82"
+        },
+        "ink": {
+          "$type": "color",
+          "$value": "{brand.green-black}"
+        },
+        "heading": {
+          "$type": "color",
+          "$value": "{brand.green-black}"
+        },
+        "muted": {
+          "$type": "color",
+          "$value": "#5f6b66"
+        },
+        "accent": {
+          "$type": "color",
+          "$value": "{brand.forest}"
+        },
+        "accent-hover": {
+          "$type": "color",
+          "$value": "#2a4a2f"
+        },
+        "accent-text": {
+          "$type": "color",
+          "$value": "{brand.forest}"
+        },
+        "on-accent": {
+          "$type": "color",
+          "$value": "#ffffff"
+        },
+        "tint": {
+          "$type": "color",
+          "$value": "#e6eee6"
+        },
+        "tint-line": {
+          "$type": "color",
+          "$value": "#c5d6c6"
+        },
+        "dark": {
+          "$type": "color",
+          "$value": "{brand.green-black}"
+        },
+        "dark-hover": {
+          "$type": "color",
+          "$value": "#2e3c32"
+        },
+        "on-dark": {
+          "$type": "color",
+          "$value": "#ffffff"
+        },
+        "on-dark-muted": {
+          "$type": "color",
+          "$value": "#c9d3cc"
+        },
+        "focus": {
+          "$type": "color",
+          "$value": "{brand.forest}"
+        },
+        "focus-on-dark": {
+          "$type": "color",
+          "$value": "#a8d0b0"
+        },
+        "danger": {
+          "$type": "color",
+          "$value": "#9b2c1a"
+        },
+        "danger-bg": {
+          "$type": "color",
+          "$value": "#fbe9e5"
+        },
+        "ok": {
+          "$type": "color",
+          "$value": "#2f6b2f"
+        },
+        "ok-bg": {
+          "$type": "color",
+          "$value": "#e6f1e7"
+        },
+        "warn": {
+          "$type": "color",
+          "$value": "#7a5000"
+        },
+        "warn-bg": {
+          "$type": "color",
+          "$value": "#fbf0d9"
+        },
+        "info": {
+          "$type": "color",
+          "$value": "#1f5a8a"
+        },
+        "info-bg": {
+          "$type": "color",
+          "$value": "#e5eef7"
+        }
+      },
+      "dark": {
+        "bg": {
+          "$type": "color",
+          "$value": "#111713"
+        },
+        "surface": {
+          "$type": "color",
+          "$value": "#18201b"
+        },
+        "surface-2": {
+          "$type": "color",
+          "$value": "#1e2822"
+        },
+        "line": {
+          "$type": "color",
+          "$value": "#2a352e"
+        },
+        "line-strong": {
+          "$type": "color",
+          "$value": "#3a473f"
+        },
+        "control-line": {
+          "$type": "color",
+          "$value": "#7a8a80"
+        },
+        "ink": {
+          "$type": "color",
+          "$value": "#e6ece7"
+        },
+        "heading": {
+          "$type": "color",
+          "$value": "#f3f6f3"
+        },
+        "muted": {
+          "$type": "color",
+          "$value": "#a7b4ab"
+        },
+        "accent": {
+          "$type": "color",
+          "$value": "#8fc49a"
+        },
+        "accent-hover": {
+          "$type": "color",
+          "$value": "#a8d4b1"
+        },
+        "accent-text": {
+          "$type": "color",
+          "$value": "#9fcfa9"
+        },
+        "on-accent": {
+          "$type": "color",
+          "$value": "#0f1a12"
+        },
+        "tint": {
+          "$type": "color",
+          "$value": "#1f3325"
+        },
+        "tint-line": {
+          "$type": "color",
+          "$value": "#2f4a36"
+        },
+        "dark": {
+          "$type": "color",
+          "$value": "#0a0f0c"
+        },
+        "dark-hover": {
+          "$type": "color",
+          "$value": "#16201a"
+        },
+        "on-dark": {
+          "$type": "color",
+          "$value": "#f3f6f3"
+        },
+        "on-dark-muted": {
+          "$type": "color",
+          "$value": "#b9c5bd"
+        },
+        "focus": {
+          "$type": "color",
+          "$value": "#a8d4b1"
+        },
+        "focus-on-dark": {
+          "$type": "color",
+          "$value": "#a8d4b1"
+        },
+        "danger": {
+          "$type": "color",
+          "$value": "#f0a597"
+        },
+        "danger-bg": {
+          "$type": "color",
+          "$value": "#3a1a14"
+        },
+        "ok": {
+          "$type": "color",
+          "$value": "#9fd19f"
+        },
+        "ok-bg": {
+          "$type": "color",
+          "$value": "#16301a"
+        },
+        "warn": {
+          "$type": "color",
+          "$value": "#f0c46a"
+        },
+        "warn-bg": {
+          "$type": "color",
+          "$value": "#33270e"
+        },
+        "info": {
+          "$type": "color",
+          "$value": "#9cc7ee"
+        },
+        "info-bg": {
+          "$type": "color",
+          "$value": "#132a3d"
+        }
+      }
+    },
+    "espresso": {
+      "$description": "Espresso (client)",
+      "light": {
+        "bg": {
+          "$type": "color",
+          "$value": "#f8f3ea"
+        },
+        "surface": {
+          "$type": "color",
+          "$value": "#ffffff"
+        },
+        "surface-2": {
+          "$type": "color",
+          "$value": "#fbf7f0"
+        },
+        "line": {
+          "$type": "color",
+          "$value": "#e7dcc7"
+        },
+        "line-strong": {
+          "$type": "color",
+          "$value": "#d9ccb3"
+        },
+        "control-line": {
+          "$type": "color",
+          "$value": "#8f7d66"
+        },
+        "ink": {
+          "$type": "color",
+          "$value": "#16110d"
+        },
+        "heading": {
+          "$type": "color",
+          "$value": "#3a2618"
+        },
+        "muted": {
+          "$type": "color",
+          "$value": "#5c4f44"
+        },
+        "accent": {
+          "$type": "color",
+          "$value": "#c99a3e"
+        },
+        "accent-hover": {
+          "$type": "color",
+          "$value": "#e0b862"
+        },
+        "accent-text": {
+          "$type": "color",
+          "$value": "#8a6420"
+        },
+        "on-accent": {
+          "$type": "color",
+          "$value": "#16110d"
+        },
+        "tint": {
+          "$type": "color",
+          "$value": "#f8eedb"
+        },
+        "tint-line": {
+          "$type": "color",
+          "$value": "#ecd9b0"
+        },
+        "dark": {
+          "$type": "color",
+          "$value": "#3a2618"
+        },
+        "dark-hover": {
+          "$type": "color",
+          "$value": "#4b3222"
+        },
+        "on-dark": {
+          "$type": "color",
+          "$value": "#ffffff"
+        },
+        "on-dark-muted": {
+          "$type": "color",
+          "$value": "#eadfce"
+        },
+        "focus": {
+          "$type": "color",
+          "$value": "#16110d"
+        },
+        "focus-on-dark": {
+          "$type": "color",
+          "$value": "#e6c47c"
+        },
+        "danger": {
+          "$type": "color",
+          "$value": "#9b2c1a"
+        },
+        "danger-bg": {
+          "$type": "color",
+          "$value": "#fbe9e5"
+        },
+        "ok": {
+          "$type": "color",
+          "$value": "#2f6b2f"
+        },
+        "ok-bg": {
+          "$type": "color",
+          "$value": "#e6f1e7"
+        },
+        "warn": {
+          "$type": "color",
+          "$value": "#7a5000"
+        },
+        "warn-bg": {
+          "$type": "color",
+          "$value": "#fbf0d9"
+        },
+        "info": {
+          "$type": "color",
+          "$value": "#1f5a8a"
+        },
+        "info-bg": {
+          "$type": "color",
+          "$value": "#e5eef7"
+        }
+      }
+    },
+    "ivory": {
+      "$description": "Ivory (client)",
+      "light": {
+        "bg": {
+          "$type": "color",
+          "$value": "#fbf9f4"
+        },
+        "surface": {
+          "$type": "color",
+          "$value": "#ffffff"
+        },
+        "surface-2": {
+          "$type": "color",
+          "$value": "#f7f3ea"
+        },
+        "line": {
+          "$type": "color",
+          "$value": "#e6ddca"
+        },
+        "line-strong": {
+          "$type": "color",
+          "$value": "#d6cbb4"
+        },
+        "control-line": {
+          "$type": "color",
+          "$value": "#8a8172"
+        },
+        "ink": {
+          "$type": "color",
+          "$value": "#141414"
+        },
+        "heading": {
+          "$type": "color",
+          "$value": "#141414"
+        },
+        "muted": {
+          "$type": "color",
+          "$value": "#55504a"
+        },
+        "accent": {
+          "$type": "color",
+          "$value": "#c99a3e"
+        },
+        "accent-hover": {
+          "$type": "color",
+          "$value": "#d9ad55"
+        },
+        "accent-text": {
+          "$type": "color",
+          "$value": "#7d5a1c"
+        },
+        "on-accent": {
+          "$type": "color",
+          "$value": "#141414"
+        },
+        "tint": {
+          "$type": "color",
+          "$value": "#f4efe4"
+        },
+        "tint-line": {
+          "$type": "color",
+          "$value": "#e6d9bd"
+        },
+        "dark": {
+          "$type": "color",
+          "$value": "#141414"
+        },
+        "dark-hover": {
+          "$type": "color",
+          "$value": "#2a2a2a"
+        },
+        "on-dark": {
+          "$type": "color",
+          "$value": "#ffffff"
+        },
+        "on-dark-muted": {
+          "$type": "color",
+          "$value": "#e4ddd0"
+        },
+        "focus": {
+          "$type": "color",
+          "$value": "#141414"
+        },
+        "focus-on-dark": {
+          "$type": "color",
+          "$value": "#ffffff"
+        },
+        "danger": {
+          "$type": "color",
+          "$value": "#9b2c1a"
+        },
+        "danger-bg": {
+          "$type": "color",
+          "$value": "#fbe9e5"
+        },
+        "ok": {
+          "$type": "color",
+          "$value": "#2f6b2f"
+        },
+        "ok-bg": {
+          "$type": "color",
+          "$value": "#e6f1e7"
+        },
+        "warn": {
+          "$type": "color",
+          "$value": "#7a5000"
+        },
+        "warn-bg": {
+          "$type": "color",
+          "$value": "#fbf0d9"
+        },
+        "info": {
+          "$type": "color",
+          "$value": "#1f5a8a"
+        },
+        "info-bg": {
+          "$type": "color",
+          "$value": "#e5eef7"
+        }
+      }
+    },
+    "onyx": {
+      "$description": "Onyx (client)",
+      "light": {
+        "bg": {
+          "$type": "color",
+          "$value": "#f5f3ef"
+        },
+        "surface": {
+          "$type": "color",
+          "$value": "#ffffff"
+        },
+        "surface-2": {
+          "$type": "color",
+          "$value": "#f9f8f5"
+        },
+        "line": {
+          "$type": "color",
+          "$value": "#e2ddd3"
+        },
+        "line-strong": {
+          "$type": "color",
+          "$value": "#d3cdc1"
+        },
+        "control-line": {
+          "$type": "color",
+          "$value": "#85807a"
+        },
+        "ink": {
+          "$type": "color",
+          "$value": "#111111"
+        },
+        "heading": {
+          "$type": "color",
+          "$value": "#111111"
+        },
+        "muted": {
+          "$type": "color",
+          "$value": "#55524d"
+        },
+        "accent": {
+          "$type": "color",
+          "$value": "#d4a64a"
+        },
+        "accent-hover": {
+          "$type": "color",
+          "$value": "#e3bb66"
+        },
+        "accent-text": {
+          "$type": "color",
+          "$value": "#7d5a1c"
+        },
+        "on-accent": {
+          "$type": "color",
+          "$value": "#111111"
+        },
+        "tint": {
+          "$type": "color",
+          "$value": "#f6efe0"
+        },
+        "tint-line": {
+          "$type": "color",
+          "$value": "#e8d8b2"
+        },
+        "dark": {
+          "$type": "color",
+          "$value": "#111111"
+        },
+        "dark-hover": {
+          "$type": "color",
+          "$value": "#262626"
+        },
+        "on-dark": {
+          "$type": "color",
+          "$value": "#ffffff"
+        },
+        "on-dark-muted": {
+          "$type": "color",
+          "$value": "#d9d4ca"
+        },
+        "focus": {
+          "$type": "color",
+          "$value": "#111111"
+        },
+        "focus-on-dark": {
+          "$type": "color",
+          "$value": "#e6c47c"
+        },
+        "danger": {
+          "$type": "color",
+          "$value": "#9b2c1a"
+        },
+        "danger-bg": {
+          "$type": "color",
+          "$value": "#fbe9e5"
+        },
+        "ok": {
+          "$type": "color",
+          "$value": "#2f6b2f"
+        },
+        "ok-bg": {
+          "$type": "color",
+          "$value": "#e6f1e7"
+        },
+        "warn": {
+          "$type": "color",
+          "$value": "#7a5000"
+        },
+        "warn-bg": {
+          "$type": "color",
+          "$value": "#fbf0d9"
+        },
+        "info": {
+          "$type": "color",
+          "$value": "#1f5a8a"
+        },
+        "info-bg": {
+          "$type": "color",
+          "$value": "#e5eef7"
+        }
+      }
+    },
+    "wireframe": {
+      "$description": "Wireframe (wireframe)",
+      "light": {
+        "bg": {
+          "$type": "color",
+          "$value": "{palette.grey.50}"
+        },
+        "surface": {
+          "$type": "color",
+          "$value": "{palette.grey.0}"
+        },
+        "surface-2": {
+          "$type": "color",
+          "$value": "{palette.grey.100}"
+        },
+        "line": {
+          "$type": "color",
+          "$value": "{palette.grey.150}"
+        },
+        "line-strong": {
+          "$type": "color",
+          "$value": "{palette.grey.200}"
+        },
+        "control-line": {
+          "$type": "color",
+          "$value": "{palette.grey.500}"
+        },
+        "ink": {
+          "$type": "color",
+          "$value": "{palette.grey.900}"
+        },
+        "heading": {
+          "$type": "color",
+          "$value": "{palette.grey.950}"
+        },
+        "muted": {
+          "$type": "color",
+          "$value": "{palette.grey.600}"
+        },
+        "accent": {
+          "$type": "color",
+          "$value": "{palette.grey.700}"
+        },
+        "accent-hover": {
+          "$type": "color",
+          "$value": "{palette.grey.800}"
+        },
+        "accent-text": {
+          "$type": "color",
+          "$value": "{palette.grey.700}"
+        },
+        "on-accent": {
+          "$type": "color",
+          "$value": "{palette.grey.0}"
+        },
+        "tint": {
+          "$type": "color",
+          "$value": "{palette.grey.100}"
+        },
+        "tint-line": {
+          "$type": "color",
+          "$value": "{palette.grey.200}"
+        },
+        "dark": {
+          "$type": "color",
+          "$value": "{palette.grey.850}"
+        },
+        "dark-hover": {
+          "$type": "color",
+          "$value": "{palette.grey.800}"
+        },
+        "on-dark": {
+          "$type": "color",
+          "$value": "{palette.grey.0}"
+        },
+        "on-dark-muted": {
+          "$type": "color",
+          "$value": "{palette.grey.200}"
+        },
+        "focus": {
+          "$type": "color",
+          "$value": "{palette.grey.700}"
+        },
+        "focus-on-dark": {
+          "$type": "color",
+          "$value": "{palette.grey.300}"
+        },
+        "danger": {
+          "$type": "color",
+          "$value": "#9b2c1a"
+        },
+        "danger-bg": {
+          "$type": "color",
+          "$value": "#fbe9e5"
+        },
+        "ok": {
+          "$type": "color",
+          "$value": "#2f6b2f"
+        },
+        "ok-bg": {
+          "$type": "color",
+          "$value": "#e6f1e7"
+        },
+        "warn": {
+          "$type": "color",
+          "$value": "#7a5000"
+        },
+        "warn-bg": {
+          "$type": "color",
+          "$value": "#fbf0d9"
+        },
+        "info": {
+          "$type": "color",
+          "$value": "#1f5a8a"
+        },
+        "info-bg": {
+          "$type": "color",
+          "$value": "#e5eef7"
+        }
+      },
+      "dark": {
+        "bg": {
+          "$type": "color",
+          "$value": "{palette.grey.950}"
+        },
+        "surface": {
+          "$type": "color",
+          "$value": "{palette.grey.900}"
+        },
+        "surface-2": {
+          "$type": "color",
+          "$value": "{palette.grey.850}"
+        },
+        "line": {
+          "$type": "color",
+          "$value": "{palette.grey.800}"
+        },
+        "line-strong": {
+          "$type": "color",
+          "$value": "{palette.grey.700}"
+        },
+        "control-line": {
+          "$type": "color",
+          "$value": "{palette.grey.400}"
+        },
+        "ink": {
+          "$type": "color",
+          "$value": "{palette.grey.100}"
+        },
+        "heading": {
+          "$type": "color",
+          "$value": "{palette.grey.50}"
+        },
+        "muted": {
+          "$type": "color",
+          "$value": "{palette.grey.300}"
+        },
+        "accent": {
+          "$type": "color",
+          "$value": "{palette.grey.150}"
+        },
+        "accent-hover": {
+          "$type": "color",
+          "$value": "{palette.grey.0}"
+        },
+        "accent-text": {
+          "$type": "color",
+          "$value": "{palette.grey.150}"
+        },
+        "on-accent": {
+          "$type": "color",
+          "$value": "{palette.grey.950}"
+        },
+        "tint": {
+          "$type": "color",
+          "$value": "{palette.grey.850}"
+        },
+        "tint-line": {
+          "$type": "color",
+          "$value": "{palette.grey.700}"
+        },
+        "dark": {
+          "$type": "color",
+          "$value": "{palette.grey.1000}"
+        },
+        "dark-hover": {
+          "$type": "color",
+          "$value": "{palette.grey.900}"
+        },
+        "on-dark": {
+          "$type": "color",
+          "$value": "{palette.grey.50}"
+        },
+        "on-dark-muted": {
+          "$type": "color",
+          "$value": "{palette.grey.300}"
+        },
+        "focus": {
+          "$type": "color",
+          "$value": "{palette.grey.150}"
+        },
+        "focus-on-dark": {
+          "$type": "color",
+          "$value": "{palette.grey.150}"
+        },
+        "danger": {
+          "$type": "color",
+          "$value": "#f0a597"
+        },
+        "danger-bg": {
+          "$type": "color",
+          "$value": "#3a1a14"
+        },
+        "ok": {
+          "$type": "color",
+          "$value": "#9fd19f"
+        },
+        "ok-bg": {
+          "$type": "color",
+          "$value": "#16301a"
+        },
+        "warn": {
+          "$type": "color",
+          "$value": "#f0c46a"
+        },
+        "warn-bg": {
+          "$type": "color",
+          "$value": "#33270e"
+        },
+        "info": {
+          "$type": "color",
+          "$value": "#9cc7ee"
+        },
+        "info-bg": {
+          "$type": "color",
+          "$value": "#132a3d"
+        }
+      }
+    }
+  }
+}
