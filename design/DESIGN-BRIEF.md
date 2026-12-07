@@ -157,7 +157,7 @@ These come from the accessibility checklist (`packages/ui/docs/accessibility.md`
 Decided 7 Dec 2026 in `design/picker-never.html` (no words given). UI checks mark each one pass or fail on every screen:
 
 - **N8 Gem-shaped panels:** no faceted or chamfered cards and buttons, and no saturated gem fills. Gems stay in the PrismMark and thin accents (G1).
-- **N11 Warm beige or linen pages:** no kraft, parchment or linen page colours. The GemsForge page is the neutral off-white `--bg` (`#f4f4f2`). *Proposed reading, not decided:* the rule covers GemsForge, product and wireframe themes, not client themes, because "client themes stay separate" (base look, decided). The espresso client theme's page (`#f8f3ea`) is a warm cream; the owner may still rule on it.
+- **N11 Warm beige or linen pages:** no kraft, parchment or linen page colours. The GemsForge page is the neutral off-white `--bg` (`#f4f4f2`). It covers the GemsForge, product and wireframe themes, **not client themes** (owner, 7 Dec 2026: asked whether it should apply to client themes too, answered "no"). A client theme such as espresso (`#f8f3ea`, a warm cream page) may keep its own page colour.
 
 ### Fine for GemsForge (owner's answers)
 
