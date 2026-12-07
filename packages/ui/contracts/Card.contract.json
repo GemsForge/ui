@@ -8,129 +8,41 @@
   "element": {
     "default": "section",
     "when": [
-      {
-        "condition": "title is not set",
-        "element": "div"
-      },
-      {
-        "condition": "as is set",
-        "element": "the element named by as (article, section, div, li)"
-      }
+      { "condition": "title is not set", "element": "div" },
+      { "condition": "as is set", "element": "the element named by as (article, section, div, li)" }
     ]
   },
   "accessibility": {
     "role": "region when it has a title (section named by its heading); otherwise none",
     "name": "The title heading, tied with aria-labelledby.",
     "aria": [
-      {
-        "attribute": "aria-labelledby",
-        "when": "title is set; points at the title heading"
-      }
+      { "attribute": "aria-labelledby", "when": "title is set; points at the title heading" }
     ]
   },
-  "variants": {
-    "options": [
-      "raised",
-      "quiet",
-      "featured"
-    ],
-    "default": "raised"
-  },
-  "tones": {
-    "options": [
-      "neutral"
-    ],
-    "default": "neutral"
-  },
+  "variants": { "options": ["raised", "quiet", "featured"], "default": "raised" },
+  "tones": { "options": ["neutral"], "default": "neutral" },
   "props": [
-    {
-      "name": "title",
-      "type": "ReactNode",
-      "description": "The card's heading."
-    },
-    {
-      "name": "titleLevel",
-      "type": "1 | 2 | 3 | 4",
-      "default": 2,
-      "description": "Heading level of the title, so the page outline stays correct. 1 only for a page's own title (a banner header)."
-    },
-    {
-      "name": "hint",
-      "type": "ReactNode",
-      "description": "One line under the title explaining the card."
-    },
-    {
-      "name": "lead",
-      "type": "ReactNode",
-      "description": "A longer intro paragraph under the title."
-    },
-    {
-      "name": "variant",
-      "type": "'raised' | 'quiet' | 'featured'",
-      "default": "raised",
-      "description": "Raised for content, quiet for secondary options, featured (inverse) for the one item that should stand out."
-    },
-    {
-      "name": "as",
-      "type": "'section' | 'article' | 'div' | 'li'",
-      "description": "Element override, for example article for a listing or li inside a list."
-    },
-    {
-      "name": "children",
-      "type": "ReactNode",
-      "description": "The card's content."
-    }
+    { "name": "title", "type": "ReactNode", "description": "The card's heading." },
+    { "name": "titleLevel", "type": "1 | 2 | 3 | 4", "default": 2, "description": "Heading level of the title, so the page outline stays correct. 1 only for a page's own title (a banner header)." },
+    { "name": "hint", "type": "ReactNode", "description": "One line under the title explaining the card." },
+    { "name": "lead", "type": "ReactNode", "description": "A longer intro paragraph under the title." },
+    { "name": "variant", "type": "'raised' | 'quiet' | 'featured'", "default": "raised", "description": "Raised for content, quiet for secondary options, featured (inverse) for the one item that should stand out." },
+    { "name": "as", "type": "'section' | 'article' | 'div' | 'li'", "description": "Element override, for example article for a listing or li inside a list." },
+    { "name": "children", "type": "ReactNode", "description": "The card's content." }
   ],
-  "states": [
-    "default",
-    "focus-visible",
-    "disabled"
-  ],
+  "states": ["default", "focus-visible", "disabled"],
   "slots": [
-    {
-      "name": "title",
-      "description": "The heading."
-    },
-    {
-      "name": "hint",
-      "description": "Short help under the title."
-    },
-    {
-      "name": "lead",
-      "description": "Intro paragraph under the title."
-    },
-    {
-      "name": "content",
-      "description": "Everything else.",
-      "required": true
-    }
+    { "name": "title", "description": "The heading." },
+    { "name": "hint", "description": "Short help under the title." },
+    { "name": "lead", "description": "Intro paragraph under the title." },
+    { "name": "content", "description": "Everything else.", "required": true }
   ],
   "tokens": [
-    "surface",
-    "surface-2",
-    "line",
-    "ink",
-    "heading",
-    "muted",
-    "dark",
-    "on-dark",
-    "on-dark-muted",
-    "focus-on-dark",
-    "r-card",
-    "sh-1",
-    "space-*",
-    "fs-card-title",
-    "fs-caption",
-    "fs-lead"
+    "surface", "surface-2", "line", "ink", "heading", "muted", "dark", "on-dark", "on-dark-muted", "focus-on-dark",
+    "r-card", "sh-1", "space-*", "fs-card-title", "fs-caption", "fs-lead"
   ],
   "keyboard": [
-    {
-      "keys": [
-        "Tab",
-        "Shift+Tab"
-      ],
-      "action": "The card is not a tab stop; focus moves through the controls inside it."
-    }
+    { "keys": ["Tab", "Shift+Tab"], "action": "The card is not a tab stop; focus moves through the controls inside it." }
   ],
   "motion": {
     "effect": "none",

@@ -2,9 +2,9 @@
 // (title, hint, lead, quiet); styled by @gemsforge/tokens .gf-card.
 import { createElement as h, forwardRef, useId } from 'react';
 import { cx } from '../../internal/cx.js';
+import { LANDMARKS } from '../../internal/landmarks.js';
 
 const VARIANT_CLASS = { raised: '', quiet: 'gf-card--quiet', featured: 'gf-card--featured' };
-const LANDMARKS = new Set(['section', 'article']);
 
 /** A panel that groups content under an optional heading. */
 export const Card = forwardRef(function Card(
