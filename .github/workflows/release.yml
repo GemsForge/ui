@@ -7,10 +7,15 @@ on:
 permissions:
   contents: read
   packages: write
+# One release at a time: a second run waits instead of racing on publish and on the tag push.
+concurrency:
+  group: release
+  cancel-in-progress: false
 jobs:
   publish:
     runs-on: ubuntu-latest
-    # Write access only to push the version tags that `changeset publish` creates.
+    # contents: write is needed to push the version tags. It covers any branch or tag, so the
+    # checkout does not store the token: only the tag push step below uses it for git.
     permissions:
       contents: write
       packages: write
@@ -21,6 +26,8 @@ jobs:
           echo "::error::Release packages runs from master only (got ${{ github.ref }})."
           exit 1
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -29,9 +36,14 @@ jobs:
           scope: '@gemsforge'
       - run: npm ci
       - run: npm run verify
-      - run: npm run release
+      - id: publish
+        run: npm run release
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # changeset publish tags each version it publishes (@gemsforge/<package>@<version>) on the
-      # runner only; push them so every published version has a tag on GitHub.
-      - run: git push origin --tags
+      # runner only; push them so every published version has a tag on GitHub. Runs even when
+      # publish failed part-way, so the versions that did publish still get their tags.
+      - if: ${{ !cancelled() && (steps.publish.outcome == 'success' || steps.publish.outcome == 'failure') }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }}.git" --tags
