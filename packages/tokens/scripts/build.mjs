@@ -4,6 +4,8 @@
 //   dist/themes/<name>.css   one theme as the page default (client sites ship only theirs)
 //   dist/tokens.json         resolved values for tools
 //   dist/tokens.dtcg.json    the same tokens in the W3C Design Tokens (DTCG) format, with brand and palette aliases
+//   dist/mui/material.json   MUI Material ThemeOptions per theme and mode (scripts/adapters/mui.mjs)
+//   dist/mui/joy.json        MUI Joy extendTheme input per theme (scripts/adapters/mui.mjs)
 //   docs/contrast.md         the contrast report
 // Sources: brand.json (layer 1, the brand kit), palettes.json, scales.json, contract.json (semantic colours),
 // slots.json (theme names products and clients may add) and themes/*.json. Theme values may reference
