@@ -106,7 +106,8 @@
           <div class="gf-field" style="margin: 0">
             <label class="gf-label" for="theme">Theme</label>
             <select class="gf-input" id="theme">
-              <option value="gemsforge">GemsForge (brand)</option>
+              <option value="gemsforge" data-dark>GemsForge (brand)</option>
+              <option value="wireframe" data-dark>Wireframe (grey)</option>
               <option value="espresso">Espresso (client)</option>
               <option value="ivory">Ivory (client)</option>
               <option value="onyx">Onyx (client)</option>
@@ -302,7 +303,7 @@
         modeBtns.forEach(function (b) {
           b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
         });
-        var hasDark = themeSel.value === 'gemsforge';
+        var hasDark = themeSel.options[themeSel.selectedIndex].hasAttribute('data-dark');
         note.textContent = hasDark ? '' : themeSel.options[themeSel.selectedIndex].text + ' has a light mode only, so it stays light.';
         render();
         save();
