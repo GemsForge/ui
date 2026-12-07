@@ -5,6 +5,7 @@
 //   dist/tokens.json         resolved values for tools
 //   dist/tokens.dtcg.json    the same tokens in the W3C Design Tokens (DTCG) format, with brand and palette aliases
 //   docs/contrast.md         the contrast report
+//   dist/brand/              brand exports for design and video tools, and the brand sheet (scripts/brand.mjs, #13)
 // Sources: brand.json (layer 1, the brand kit), palettes.json, scales.json, contract.json (semantic colours),
 // slots.json (theme names products and clients may add) and themes/*.json. Theme values may reference
 // {brand.<name>} or {palette.<family>.<step>}.
@@ -15,6 +16,7 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync } from 
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { contrast, parseHex } from './color.mjs';
+import { brandFiles } from './brand.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => JSON.parse(readFileSync(join(root, p), 'utf8'));
@@ -258,6 +260,7 @@ export function outputs(tokens) {
   files['dist/tokens.json'] = JSON.stringify(json, null, 2) + '\n';
   files['dist/tokens.dtcg.json'] = JSON.stringify(dtcg(tokens), null, 2) + '\n';
   files['docs/contrast.md'] = contrastMd(tokens);
+  Object.assign(files, brandFiles(json, files['dist/tokens.css']));
   return files;
 }
 

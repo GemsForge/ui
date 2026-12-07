@@ -14,6 +14,7 @@ The GemsForge design tokens, themes and framework-free components. Products inst
 | `dist/themes/<name>.css` | One theme as the page default. Client sites ship only theirs. Generated |
 | `dist/tokens.json` | Resolved values for tools. Generated |
 | `dist/tokens.dtcg.json` | The same tokens in the W3C Design Tokens (DTCG) format, with brand and palette aliases, for Figma and token tools. Generated |
+| `dist/brand/` | Brand exports for design and video tools: Canva, Google Slides, Keynote and Pages, Office theme colours, a hex and RGB sheet for CapCut, and the [brand sheet](dist/brand/brand-sheet.html). How to load each: [dist/brand/README.md](dist/brand/README.md). Generated |
 | `components/components.css` | Buttons, cards, badges, alerts, form fields, navigation, segmented control, layout helpers |
 | `catalog/index.html` | Every token and component in every theme and mode |
 | `docs/` | [Tokens](docs/tokens.md), [components](docs/components.md), [adopting in a product](docs/adopting.md), [contrast report](docs/contrast.md) |
