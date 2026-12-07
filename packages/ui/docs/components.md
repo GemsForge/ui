@@ -28,7 +28,9 @@ h(Button, { label: 'Close', startIcon: closeIcon });   // icon-only: label becom
 | `size` | `md` (44px), `lg` (52px) |
 | `onPress` | Click, Enter or Space; ignored while `disabled` or `loading` |
 | `loading` | Spinner, `aria-busy`, stays focusable; the spinner stops under reduced motion |
-| `href` | Renders `<a>`; `disabled` then sets `aria-disabled` and blocks the press |
+| `disabled` | Native `disabled` (skipped by Tab); presses ignored |
+| `focusableWhenDisabled` | With `disabled`: `aria-disabled="true"` instead, stays a tab stop so nearby text or a tooltip can say why; presses ignored. Passing `aria-disabled` yourself does the same |
+| `href` | Renders `<a>`; `disabled` or `loading` then drops the `href` (so no click, middle-click included, follows it) and sets `role="link"`, `aria-disabled` and `tabIndex=0` |
 | `pressed` | Toggle button with `aria-pressed` |
 | `type` | Defaults to `button`, so it never submits a form by accident |
 
@@ -74,7 +76,8 @@ h(Dialog, {
 Built on the native `<dialog>` element, opened with `showModal()`:
 - **The page behind:** it is inert and gets a backdrop. Tab moves only between the dialog's controls and the browser's own controls.
 - **Escape:** closes the dialog through `onClose`. The component stays controlled: the parent sets `open` to false.
-- **Focus on open:** goes to `initialFocus`, or else to the first control in the body or the actions.
+- **Focus on open:** goes to `initialFocus`, or else to the first control in the body or the actions, then the close button, then the dialog itself.
+- **Close button:** named by `closeLabel` (default "Close"); translate it with the page.
 - **Focus on close:** returns to the element that had it before the dialog opened.
 - **The title:** it is the accessible name (`aria-labelledby`), and `description` is tied with `aria-describedby`.
 - **Non-dismissible:** `dismissible: false` hides the close button and ignores Escape. Use it only while an action runs.
@@ -84,11 +87,15 @@ Built on the native `<dialog>` element, opened with `showModal()`:
 
 ```js
 h(Tag, { tone: 'ok' }, 'Paid');
-h(Tag, { tone: 'accent', onRemove: () => clearFilter('open'), removeLabel: 'Remove filter Open' }, 'Open');
+h('div', { className: 'gf-tag-list' },
+  h(Tag, { tone: 'accent', onRemove: () => clearFilter('open'), removeLabel: 'Remove filter Open' }, 'Open'),
+  h(Tag, { tone: 'accent', onRemove: () => clearFilter('paid'), removeLabel: 'Remove filter Paid' }, 'Paid'),
+);
 ```
 
 - **Plain:** a plain tag is text (`<span>`).
-- **Removable:** with `onRemove` it becomes a button named "Remove ‹text›" by default. Its hit area is 44px tall although the tag looks 24px.
+- **Removable:** with `onRemove` it becomes a button named "Remove ‹text›" by default (when the text is a string or number; otherwise set `removeLabel`). The tag looks 24px tall, but its hit area is at least 44px each way and reaches 10px past the tag, so put removable tags in a `gf-tag-list` (20px gaps) or space them at least 20px apart; closer, a press can land on the neighbouring tag.
+- **Disabled:** pass `disabled` to a removable tag; it dims and ignores presses.
 - **Tones:** `neutral`, `accent`, `ok`, `warn`, `danger` and `info`.
 
 ## Moving the tax client admin to these components

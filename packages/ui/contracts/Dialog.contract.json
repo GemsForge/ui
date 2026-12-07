@@ -25,7 +25,8 @@
     { "name": "width", "type": "'sm' | 'md' | 'lg'", "default": "md", "description": "Maximum width; the dialog always fits a phone screen." },
     { "name": "tone", "type": "'neutral' | 'danger'", "default": "neutral", "description": "Danger for destructive confirmations; the main action should also be a danger button." },
     { "name": "dismissible", "type": "boolean", "default": true, "description": "Shows the close button and lets Escape close it. Turn off only while an action is running." },
-    { "name": "initialFocus", "type": "RefObject<HTMLElement>", "description": "Element to focus on open; by default the first focusable element after the title." },
+    { "name": "initialFocus", "type": "RefObject<HTMLElement>", "description": "Element to focus on open. By default the first focusable control in the body or the actions, then the close button, then the dialog itself." },
+    { "name": "closeLabel", "type": "string", "default": "Close", "description": "Accessible name of the close button; translate it with the rest of the page." },
     { "name": "children", "type": "ReactNode", "description": "The dialog's content." }
   ],
   "states": ["default", "focus-visible", "disabled"],
