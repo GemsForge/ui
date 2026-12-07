@@ -9,7 +9,7 @@
   "props": [
     { "name": "facets", "type": "'prism'", "default": "prism", "description": "The five-sided prism cut; the only cut in v0." }
   ],
-  "tokens": ["prism-*", "surface", "sh-1"],
+  "tokens": ["prism-*", "surface"],
   "do": [
     "Place it next to the text that names the product or page, so it stays decorative.",
     "Keep it small: 16 to 32px wide."

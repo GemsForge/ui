@@ -65,9 +65,10 @@ npm run verify   # check generated files are current, build every package, run e
 
 | Command | What it does |
 |---|---|
-| `npm run build` | Builds every package that has a build (today: tokens writes `dist/` and `docs/contrast.md`) |
-| `npm run check` | Fails if a package's committed generated files are out of date |
-| `npm test` | Workspace rules (`test/`), then every package's own tests |
+| `npm run build` | Builds every package that has a build: tokens writes `dist/` and `docs/contrast.md`; `@gemsforge/ui` compiles its TypeScript with `tsc` into `dist/` (not committed) |
+| `npm run check` | Fails if a package's committed generated files are out of date, or a component contract is invalid (the ui check builds the package first) |
+| `npm test` | Workspace rules (`test/`), then every package's own tests. The `@gemsforge/ui` tests import the built `dist/`, so run `npm run build` first; `npm run verify` does |
+| `npm run typecheck -w @gemsforge/ui` | Type-checks `@gemsforge/ui` without writing `dist/` |
 | `npm run smoke -w @gemsforge/tokens` | Catalog screenshots, axe and keyboard check in every theme and mode (needs `npm i --no-save playwright axe-core`) |
 
 A new package goes in `packages/<name>/` with a `package.json` named `@gemsforge/<name>`, a `test` script, a README, and the same `repository` and `publishConfig` fields as the others. `test/workspace.test.mjs` fails until it has them.

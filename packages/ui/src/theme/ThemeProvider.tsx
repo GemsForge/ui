@@ -18,7 +18,8 @@ import {
 } from './script.js';
 
 export interface ThemeContextValue {
-  theme: string;
+  /** The theme name; undefined only when the theme list is empty. */
+  theme: string | undefined;
   mode: Mode;
   /** The mode the page shows: light or dark, after following the OS and light-only themes. */
   resolvedMode: 'light' | 'dark';

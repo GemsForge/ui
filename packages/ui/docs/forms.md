@@ -21,8 +21,8 @@ Supported: `react-hook-form` 7.55 or later, `zod` 4, `@hookform/resolvers` 5.1 o
 | `Form` | forms | A `<form noValidate>` driven by React Hook Form and a Zod schema. Shows the error summary, then focuses it, on a failed submit; runs async submits; shows server errors |
 | `FormTextField` | forms | A `TextField` bound to one value by `name` (dots for nested values: `address.city`) |
 | `FormField` | forms | Any other control bound by `name`, with `Field`'s label, hint and error |
-| `FormSubmit` | forms | The submit `Button`; busy (`aria-busy`, presses ignored) while the submit runs |
-| `Field` | both | Label, hint, required marker and error for one control. `TextField` is built on it |
+| `FormSubmit` | forms | The submit `Button`; loading (spinner, `aria-disabled`, presses ignored) while the submit runs |
+| `Field` | both | Label, hint, required marker and error for one control. Same token classes as `TextField` (which uses React Aria Components) |
 | `FieldGroup` | both | A `fieldset` and `legend` for related controls (radio buttons, checkboxes, an address) |
 | `FormActions` | both | The button row at the end of a form, main action last; `align="start"` for long pages |
 | `ErrorSummary` | both | The list of problems with a link to each field |

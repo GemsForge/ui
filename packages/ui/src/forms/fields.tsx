@@ -50,7 +50,7 @@ export function FormField({ name, children, ...rest }: FormFieldProps) {
   );
 }
 
-/** The form's submit button: busy (aria-busy, presses ignored) while an async submit runs. */
+/** The form's submit button: pending (Button loading: aria-disabled, presses ignored) while an async submit runs; the form itself gets aria-busy. */
 export function FormSubmit({ children, ...rest }: Omit<ButtonProps, 'type' | 'loading' | 'href'>) {
   const { control } = useFormContext();
   const { isSubmitting } = useFormState({ control });
