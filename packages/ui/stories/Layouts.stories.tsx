@@ -1,0 +1,58 @@
+import type { ReactNode } from 'react';
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { AppShell, AuthLayout, Button, Card, DashboardLayout, FirstRunLayout, ListDetailLayout, PrismMark, SettingsLayout, type AppShellNavItem } from '../src/index.js';
+import { SettingsForm, SignInForm } from '../src/forms/index.js';
+import contract from '../contracts/AppShell.contract.json';
+
+// Whole screens; resize the canvas (or use the viewport toolbar) to see the phone layout below 900px.
+// AppShell's contract states, and the story that shows each: `current` is the highlighted nav item in every
+// story; `disabled` doesn't apply (the shell has no disabled state; its links and buttons do).
+const meta = {
+  title: 'Layouts',
+  parameters: { layout: 'fullscreen', contract: { name: contract.name, states: { current: 'Dashboard', disabled: 'not applicable' } } },
+} satisfies Meta;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const icon = (d: string) => <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6"><path d={d} /></svg>;
+const nav = (current: string): AppShellNavItem[] => [
+  { href: '#home', label: 'Home', icon: icon('M3 9l7-6 7 6v8H3z'), current: current === 'home' },
+  { href: '#entries', label: 'Entries', icon: icon('M4 5h12M4 10h12M4 15h8'), current: current === 'entries' },
+  { href: '#settings', label: 'Settings', icon: icon('M10 6a4 4 0 100 8 4 4 0 000-8z'), current: current === 'settings' },
+];
+const brand = <a href="#home" className="gf-cluster" style={{ color: 'inherit', textDecoration: 'none', minHeight: 44 }}><PrismMark size={20} />Logbook</a>;
+const shell = (current: string, children: ReactNode) => <AppShell brand={brand} actions={<Button variant="ghost">Account</Button>} nav={nav(current)}>{children}</AppShell>;
+const entries = ['Morning pages', 'Client call notes', 'Weekly review'];
+const list = <ul className="gf-nav" style={{ flexDirection: 'column' }}>{entries.map((e, i) => <li key={e}><a className="gf-nav-link" href="#e" aria-current={i === 1 ? 'page' : undefined}>{e}</a></li>)}</ul>;
+
+export const Dashboard: Story = {
+  render: () => shell('home',
+    <DashboardLayout title="Good morning" lead="Your week at a glance." actions={<Button>New entry</Button>}
+      metrics={<><Card title="12 entries" variant="quiet" /><Card title="5-day streak" variant="quiet" /><Card title="3 drafts" variant="quiet" /></>}>
+      <Card title="Recent"><ul>{entries.map((e) => <li key={e}>{e}</li>)}</ul></Card>
+    </DashboardLayout>),
+};
+export const ListAndDetail: Story = {
+  render: () => shell('entries', <ListDetailLayout title="Entries" list={list} detail={<Card title="Client call notes"><p>Follow up on the budget by Friday.</p></Card>} />),
+};
+export const DetailOnPhone: Story = {
+  globals: { viewport: { value: 'mobile2' } },
+  render: () => shell('entries', <ListDetailLayout title="Entries" showDetail back={<Button variant="ghost" href="#list">Back to entries</Button>} list={list} detail={<Card title="Client call notes"><p>Follow up on the budget by Friday.</p></Card>} />),
+};
+export const Settings: Story = {
+  render: () => shell('settings',
+    <SettingsLayout title="Settings" sections={[{ href: '#profile', label: 'Profile', current: true }, { href: '#security', label: 'Security' }]}>
+      <Card title="Profile"><SettingsForm onSubmit={() => {}} defaultValues={{ name: 'Alex Sample', email: 'alex@example.com' }} /></Card>
+    </SettingsLayout>),
+};
+export const Auth: Story = {
+  render: () => <AuthLayout brand={brand} title="Sign in" lead="Welcome back." footer={<a href="#privacy">Privacy</a>}><SignInForm onSubmit={() => {}} /></AuthLayout>,
+};
+export const FirstRun: Story = {
+  render: () => (
+    <FirstRunLayout brand={brand} title="Name your workspace" lead="You can change this later." steps={['Account', 'Workspace', 'Invite', 'Done']} current={1}
+      actions={<><Button variant="ghost">Back</Button><Button>Continue</Button></>}>
+      <p>Most people use their team or company name.</p>
+    </FirstRunLayout>
+  ),
+};

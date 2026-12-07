@@ -1,0 +1,20 @@
+{
+  "$description": "Primitive palettes. Themes reference them as {palette.<family>.<step>}; products never use them directly, only the semantic colours. Proposed values (not owner decisions): the neutral grey ramp for the Wireframe theme.",
+  "grey": {
+    "0": "#ffffff",
+    "50": "#f5f5f5",
+    "100": "#ebebeb",
+    "150": "#e0e0e0",
+    "200": "#cccccc",
+    "300": "#b3b3b3",
+    "400": "#8a8a8a",
+    "500": "#6b6b6b",
+    "600": "#545454",
+    "700": "#3d3d3d",
+    "800": "#2b2b2b",
+    "850": "#242424",
+    "900": "#1c1c1c",
+    "950": "#141414",
+    "1000": "#0a0a0a"
+  }
+}

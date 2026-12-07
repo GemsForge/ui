@@ -1,0 +1,44 @@
+{
+  "name": "@gemsforge/tokens",
+  "version": "0.2.0",
+  "type": "module",
+  "description": "GemsForge design tokens, themes and framework-free components.",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/GemsForge/ui.git",
+    "directory": "packages/tokens"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
+  "exports": {
+    "./tokens.css": "./dist/tokens.css",
+    "./tokens.json": "./dist/tokens.json",
+    "./mui/material.json": "./dist/mui/material.json",
+    "./mui/joy.json": "./dist/mui/joy.json",
+    "./tamagui.json": "./dist/tamagui/tamagui.json",
+    "./tokens.dtcg.json": "./dist/tokens.dtcg.json",
+    "./themes/*.css": "./dist/themes/*.css",
+    "./components.css": "./components/components.css",
+    "./color": "./scripts/color.mjs",
+    "./brand/*": "./dist/brand/*"
+  },
+  "files": [
+    "dist",
+    "components",
+    "docs",
+    "scripts/color.mjs",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs --check",
+    "test": "node --test test/*.test.mjs",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

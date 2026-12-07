@@ -1,0 +1,25 @@
+{
+  "name": "gemsforge-ui-workspace",
+  "private": true,
+  "type": "module",
+  "description": "GemsForge/ui workspace: @gemsforge/tokens, @gemsforge/ui and @gemsforge/ui-tamagui.",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "check": "npm run check --workspaces --if-present",
+    "test": "node --test test/*.test.mjs && npm test --workspaces --if-present",
+    "verify": "npm run check && npm run build && npm test",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "changeset publish"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^2.29.7",
+    "@types/node": "^22.20.7"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

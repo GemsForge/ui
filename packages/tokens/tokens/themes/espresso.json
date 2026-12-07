@@ -1,0 +1,39 @@
+{
+  "$description": "Warm cream and espresso brown with gold. The tax client template's default. Values extracted from GemsForge-LLC/tax-client-platform (public/styles.css and admin/styles/admin.css); control-line, focus and status colours added here. A client identity: never mix with the GemsForge brand.",
+  "name": "espresso",
+  "label": "Espresso",
+  "kind": "client",
+  "modes": {
+    "light": {
+      "bg": "#f8f3ea",
+      "surface": "#ffffff",
+      "surface-2": "#fbf7f0",
+      "line": "#e7dcc7",
+      "line-strong": "#d9ccb3",
+      "control-line": "#8f7d66",
+      "ink": "#16110d",
+      "heading": "#3a2618",
+      "muted": "#5c4f44",
+      "accent": "#c99a3e",
+      "accent-hover": "#e0b862",
+      "accent-text": "#8a6420",
+      "on-accent": "#16110d",
+      "tint": "#f8eedb",
+      "tint-line": "#ecd9b0",
+      "dark": "#3a2618",
+      "dark-hover": "#4b3222",
+      "on-dark": "#ffffff",
+      "on-dark-muted": "#eadfce",
+      "focus": "#16110d",
+      "focus-on-dark": "#e6c47c",
+      "danger": "#9b2c1a",
+      "danger-bg": "#fbe9e5",
+      "ok": "#2f6b2f",
+      "ok-bg": "#e6f1e7",
+      "warn": "#7a5000",
+      "warn-bg": "#fbf0d9",
+      "info": "#1f5a8a",
+      "info-bg": "#e5eef7"
+    }
+  }
+}

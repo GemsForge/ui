@@ -1,0 +1,33 @@
+# @gemsforge/tokens
+
+## 0.2.0
+
+### Minor Changes
+
+- a6d3385: Add component styles for the @gemsforge/ui base components: button tones (outline, danger, block, pressed, loading spinner), field widths and required marker, quiet card, dialog, and removable tag (24px box with a centred hit area of at least 44px each way, a disabled style, and the `gf-tag-list` utility whose 20px gaps keep neighbouring hit areas apart). The interactive styles also follow React Aria Components' state attributes, which `@gemsforge/ui` renders: `data-pressed` (button press, keyboard included), `data-pending` (loading button, not dimmed), the dialog's `gf-dialog-overlay` backdrop (heavier in dark modes, through `light-dark()`) with `data-entering`/`data-exiting` fade and rise (none under reduced motion), and a danger dialog cap drawn as an inset shadow so it follows the rounded corners, and the tag group (`gf-tag-group`; tags with `data-hovered`, `data-selected` and `data-disabled`; a `gf-tag__remove` button whose hit area covers the tag at 44px or more each way, and `gf-tag--selectable` tags with their own 44px area).
+- 6731ad3: Add brand exports generated from the tokens (GemsForge/ui#13) in `dist/brand/`, exported as `@gemsforge/tokens/brand/*`:
+
+  - Canva Brand Kit palettes
+  - Google Slides and Office theme colours (`office/*.xml`)
+  - a macOS colour-list script for Keynote and Pages
+  - a hex and RGB sheet for CapCut (`colors.md`, `colors.csv`)
+  - a self-contained brand sheet with the colour skins, gem hues and type
+
+  The vector logo and the GemHues reconciliation are still to do.
+
+- bdceb57: Add form kit styles for `@gemsforge/ui` (GemsForge/ui#9): fieldset and legend (`.gf-fieldset`, `.gf-legend`), the form button row (`.gf-form-actions`), the error summary (`.gf-error-summary`, focusable, with 44px links) and the search form layout (`.gf-search`).
+- 9a749ee: Add the decorative `--prism-*` hues and the GemsForge signature styles (prism mark, accent rule, glow card, banner header) in the G1 restrained spa style.
+- 00961bd: Brand kit as layer 1 (`--brand-forest`, `--brand-green-black`, `--brand-off-white`), referenced by the GemsForge theme and never redefined. New grey Wireframe theme (light and dark), primitive palettes, breakpoints (`--bp-*`), `--font-heading` (the one font a product theme may override), theme slots for Prism Garden and client themes, and `dist/tokens.dtcg.json` in the DTCG format. Headings use `--font-heading` only when a theme sets it, and otherwise inherit the body font as before.
+- 4022945: Add `--layout-narrow` (440px) and the layout styles for `@gemsforge/ui` (GemsForge/ui#10): the app shell (a sidebar from 900px and a bottom tab bar below it), the page header, list and detail, settings, the auth and first-run page, and the step list.
+- 5d8ac4b: Generate MUI Material and Joy themes from the tokens (`@gemsforge/tokens/mui/material.json`, `@gemsforge/tokens/mui/joy.json`).
+- 792d260: Add the Tamagui adapter, `@gemsforge/tokens/tamagui.json` (GemsForge/ui#14). It holds tokens (space, size, radius), fonts, media, motion, and `light_<theme>` / `dark_<theme>` sub-themes, generated from the tokens like the MUI adapters.
+
+### Patch Changes
+
+- 7d6fd28: Export the WCAG contrast helpers as `@gemsforge/tokens/color` (`parseHex`, `luminance`, `contrast`), used by `@gemsforge/ui` to derive AA-safe accent colours.
+
+## 0.1.0
+
+### Minor Changes
+
+- First release (#20): semantic colour contract, scales, the GemsForge brand theme (light and proposed dark) and the Espresso, Ivory and Onyx client themes; generated `dist/tokens.css`, `dist/themes/<name>.css` and `dist/tokens.json`; framework-free components; catalog; contrast report.

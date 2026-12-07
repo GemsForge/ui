@@ -1,0 +1,99 @@
+# Tokens
+
+Five layers. Products use only the semantic names (layer 4) and the scales (layer 3).
+
+1. **Brand kit** (`tokens/brand.json`): layer 1, from the GemsForge brand kit (BRAND.md): `brand-forest #365e3c`, `brand-green-black #1f2a22`, `brand-off-white #f4f4f2`. Emitted as `--brand-*` with the GemsForge theme. Read-only: the GemsForge theme references it as `{brand.forest}`; no theme repeats or redefines these values, and only the brand theme may reference them. The build fails otherwise.
+2. **Palettes** (`tokens/palettes.json`): primitive colour ramps that themes reference as `{palette.grey.50}`. Not emitted as CSS: products never use them directly.
+3. **Scales** (`tokens/scales.json`): type, space, radius, shadow, motion, focus, layout and breakpoints. The same in every theme.
+4. **Semantic colours** (`tokens/contract.json`): what a colour is *for* (`--surface`, `--ink`, `--accent`, `--focus`). Every theme defines all of them.
+5. **Themes** (`tokens/themes/*.json`): the values. `gemsforge` is the GemsForge brand theme and `wireframe` the grey theme for wireframes; both have light and dark. Client and product themes map the same semantic names and never redefine the brand.
+
+## Theme slots
+
+`tokens/slots.json` lists every theme name a product or client may add:
+
+| Kind | Family | Themes |
+|---|---|---|
+| `product` | Prism Garden (Aura Logbook) | `aurora`, `earth`, `ocean`, `sunset`, `amethyst`, `midnight` (not built yet) |
+| `client` | Tax client platform | `espresso`, `ivory`, `onyx` |
+
+Adding one is a single new file in `tokens/themes/` with `"kind": "product"` or `"client"` and a slotted name; brand, palettes, scales and the contract stay untouched. A theme outside its slots fails the build. A new family starts by adding its slot here.
+
+## Fonts
+
+Brand kit fonts for everyone: `--font-serif` (Georgia) for display, `--font-sans` (the Avenir Next stack) for interface text, `--font-mono` for code. Headings use `--font-heading` when a theme sets it and otherwise inherit the body font, so a product's own body font still reaches its headings. A product theme may override **only** its heading font:
+
+```json
+{ "name": "aurora", "kind": "product", "fonts": { "heading": "'Cormorant Garamond', Georgia, serif" }, "modes": { … } }
+```
+
+Any other key in `fonts` fails the build.
+
+## Switching theme and mode
+
+| Attribute | Effect |
+|---|---|
+| none | GemsForge brand; dark when the OS prefers dark |
+| `data-theme="espresso"` (any element) | That theme for the element and its children |
+| `data-mode="light"` / `data-mode="dark"` | Forces a mode, overriding the OS preference |
+
+A theme with no dark mode (the client themes today) stays light. Each theme block sets `color-scheme`, so native controls and scrollbars match. `--text` is kept as an alias of `--ink` for existing code.
+
+## Colour
+
+| Token | Use |
+|---|---|
+| `--bg`, `--surface`, `--surface-2` | Page, cards and inputs, alternate sections |
+| `--line`, `--line-strong` | Decorative dividers and card borders |
+| `--control-line` | Borders of inputs and secondary buttons (3:1) |
+| `--ink`, `--heading`, `--muted` | Body text, headings, secondary text (4.5:1 on every surface) |
+| `--accent`, `--accent-hover`, `--on-accent` | Primary fills and the text on them |
+| `--accent-text` | Accent as text and links |
+| `--tint`, `--tint-line` | Selected and active states |
+| `--dark`, `--dark-hover`, `--on-dark`, `--on-dark-muted` | Inverse blocks: featured cards, footers |
+| `--focus`, `--focus-on-dark` | Focus rings (3:1) |
+| `--danger`, `--ok`, `--warn`, `--info` and their `-bg` | Status text and message backgrounds |
+
+Every value and ratio is in [contrast.md](contrast.md).
+
+## Scales
+
+| Group | Tokens |
+|---|---|
+| Font | `--font-sans` (Avenir Next, Figtree fallback), `--font-serif` (Georgia, display only), `--font-mono`; `--font-heading` only when a theme overrides it |
+| Size | `--fs-meta` 12 · `--fs-caption` 13 · `--fs-small` 15 · `--fs-body` 17 · `--fs-lead` 19 · `--fs-card-title`/`--fs-h3` 20 · `--fs-h2` 28–42 · `--fs-h1` 44–76; admin: `--fs-page` 28, `--fs-section` 17 |
+| Weight, leading | `--fw-body` 400 · `--fw-title` 600 · `--fw-strong` 700; `--lh-tight` 1.08 · `--lh-title` 1.25 · `--lh-body` 1.6 |
+| Space | `--space-1` 4 · 8 · 12 · 16 · 20 · 24 · 32 · 48 · 64 · `--space-10` 104 |
+| Shape | `--r-ctl` 10 · `--r-card` 16 · `--r-panel` 22 · `--r-pill` |
+| Depth | `--sh-1` resting · `--sh-2` hover · `--sh-3` floating panels |
+| Motion | `--dur-fast` 120ms · `--dur-base` 200ms · `--ease-standard` |
+| Access | `--focus-width` 3px · `--focus-offset` 3px · `--target-min` 44px |
+| Prism (decorative) | `--prism-orchid`, `--prism-tide`, `--prism-leaf`, `--prism-sun`, `--prism-rose`. These are for the PrismMark and thin GemsForge accents only (G1); never for text, fills behind text or status |
+| Layout | `--layout-wrap` 1180px · `--layout-measure` 68ch · `--layout-side` 240px (sidebar) · `--layout-narrow` 440px (auth and first-run column) |
+| Breakpoints | `--bp-sm` 600px · `--bp-md` 900px · `--bp-lg` 1200px, for scripts and tools (CSS media and container queries can't read custom properties) |
+| Effect | Depth (`--sh-1` to `--sh-3`) and motion are the v0 effect tokens; gem effects such as shimmer arrive with their components (#8) |
+
+## Where the values come from
+
+| Source | Taken |
+|---|---|
+| GemsForge brand kit (email signature) | Forest `#365e3c`, ink `#1f2a22`, sage `#5f6b66`, paper `#f4f4f2`; Avenir Next text, Georgia display |
+| GemsForge-LLC/tax-client-platform `public/styles.css` | Espresso, Ivory and Onyx site colours, type sizes, radii, shadows, focus ring |
+| tax-client-platform `admin/styles/admin.css`, `typography.css` | `--line-strong`, `--tint`, status colours, admin type sizes |
+
+### Decisions
+
+| Area | Decision | Decided |
+|---|---|---|
+| Brand light colours, fonts | From the GemsForge brand kit (email signature) | Existing brand |
+| Client theme colours | From the shipped tax client site | Existing site |
+| GemsForge dark mode | The values in `tokens/themes/gemsforge.json` (`dark`) | Owner confirmed, 7 Dec 2026 |
+| Control borders and focus rings | `--control-line`, `--focus`, `--focus-on-dark` as set in every theme | Owner confirmed, 7 Dec 2026 |
+| Status colours | `--warn`, `--info` and their backgrounds | Owner confirmed, 7 Dec 2026 |
+| Brand neutrals | GemsForge `--surface-2`, `--line`, `--tint`, `--on-dark-muted` | Owner confirmed, 7 Dec 2026 |
+| Space | The 4px-based `--space-1` to `--space-10` scale | Owner confirmed, 7 Dec 2026 |
+| Layer 1 | The three brand kit colours in `tokens/brand.json` | Owner direction, 7 Dec 2026 (UI library milestone, PR 77) |
+| Wireframe theme, grey palette | Values in `tokens/themes/wireframe.json` and `tokens/palettes.json` | **Proposed** (#3) |
+| Breakpoints | `--bp-*` (600, 900, 1200px); layout templates (#10) must use these | **Proposed** (#3) |
+
+Change any of these only through the `design-brief` skill, and record the new decision here.

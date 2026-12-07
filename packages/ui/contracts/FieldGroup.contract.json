@@ -1,0 +1,38 @@
+{
+  "name": "FieldGroup",
+  "layer": "base",
+  "purpose": {
+    "use": "Groups related controls under one legend: an address, a set of radio buttons or checkboxes, a date in parts.",
+    "avoid": "A single control (use Field or TextField), or a page section with its own heading (use Card)."
+  },
+  "element": { "default": "fieldset" },
+  "accessibility": {
+    "role": "group, named by its legend",
+    "name": "The legend.",
+    "aria": [{ "attribute": "aria-describedby", "when": "hint or error is set; points at the hint and the error text" }],
+    "checklist": ["keyboard", "labels", "errors", "names"]
+  },
+  "variants": { "options": ["default"], "default": "default" },
+  "tones": { "options": ["neutral"], "default": "neutral" },
+  "props": [
+    { "name": "legend", "type": "ReactNode", "required": true, "description": "Names the group." },
+    { "name": "hint", "type": "ReactNode", "description": "Help text under the legend." },
+    { "name": "error", "type": "ReactNode", "description": "An error about the group as a whole, such as \"Choose at least one\"." },
+    { "name": "required", "type": "boolean", "default": false, "description": "Shows the required marker on the legend." },
+    { "name": "disabled", "type": "boolean", "default": false, "description": "Disables every control in the group (native fieldset behaviour)." },
+    { "name": "children", "type": "ReactNode", "required": true, "description": "The controls." }
+  ],
+  "states": ["default", "focus-visible", "disabled", "invalid"],
+  "slots": [
+    { "name": "legend", "description": "The group's name.", "required": true },
+    { "name": "hint", "description": "Help text." },
+    { "name": "content", "description": "The controls.", "required": true },
+    { "name": "error", "description": "Group error text." }
+  ],
+  "tokens": ["heading", "muted", "danger", "fs-small", "fs-caption", "fw-title", "space-*"],
+  "keyboard": [{ "keys": ["Tab"], "action": "Focus moves through the controls in the group; the group adds no tab stop." }],
+  "motion": { "effect": "none", "reducedMotion": "none" },
+  "do": ["Use one for every set of radio buttons or checkboxes."],
+  "dont": ["Don't nest groups more than one level deep."],
+  "sources": ["GOV.UK Design System fieldset pattern", "GemsForge/ui#9 story"]
+}
