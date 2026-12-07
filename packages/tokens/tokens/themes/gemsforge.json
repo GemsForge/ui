@@ -1,5 +1,5 @@
 {
-  "$description": "The GemsForge brand layer. Light values come from the GemsForge brand kit (email signature: forest #365e3c, ink #1f2a22, sage #5f6b66, paper #f4f4f2); dark values are proposed.",
+  "$description": "The GemsForge brand layer. Light values come from the GemsForge brand kit (email signature: forest #365e3c, ink #1f2a22, sage #5f6b66, paper #f4f4f2); dark values confirmed by the owner on 7 Dec 2026 (docs/tokens.md, Decisions).",
   "name": "gemsforge",
   "label": "GemsForge",
   "kind": "brand",
