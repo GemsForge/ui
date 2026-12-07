@@ -1,0 +1,37 @@
+{
+  "name": "ErrorSummary",
+  "layer": "base",
+  "purpose": {
+    "use": "Lists every problem with a submitted form at the top, with a link to each field. Form shows it and moves focus to it on a failed submit.",
+    "avoid": "A single inline error (use the field's error) or a status message that isn't about a form (use an alert)."
+  },
+  "element": { "default": "div", "when": [{ "condition": "no errors and no formError", "element": "nothing is rendered" }] },
+  "accessibility": {
+    "role": "The container takes focus (tabindex=-1); its content is a role=alert region so it is also announced.",
+    "name": "The title heading, tied with aria-labelledby.",
+    "aria": [{ "attribute": "aria-labelledby", "when": "always; points at the title" }],
+    "checklist": ["contrast", "keyboard", "focus-visible", "errors", "target-size", "names"]
+  },
+  "variants": { "options": ["default"], "default": "default" },
+  "tones": { "options": ["danger"], "default": "danger" },
+  "props": [
+    { "name": "errors", "type": "{ id: string; message: ReactNode }[]", "required": true, "description": "One entry per field error; id is the field's control id, and the link moves focus there." },
+    { "name": "formError", "type": "ReactNode", "description": "A problem not tied to one field, such as a server or network error." },
+    { "name": "title", "type": "ReactNode", "default": "There is a problem", "description": "The heading." },
+    { "name": "titleLevel", "type": "2 | 3 | 4", "default": 2, "description": "Heading level, so the page outline stays correct." }
+  ],
+  "states": ["default", "focus-visible", "disabled"],
+  "slots": [
+    { "name": "title", "description": "The heading." },
+    { "name": "list", "description": "Links to the fields with errors.", "required": true }
+  ],
+  "tokens": ["danger", "danger-bg", "focus", "focus-width", "r-ctl", "target-min", "fs-small", "fw-title", "fw-strong", "space-*"],
+  "keyboard": [
+    { "keys": ["Tab"], "action": "Moves from the summary to each error link in turn." },
+    { "keys": ["Enter"], "action": "On a link: moves focus to that field and scrolls it into view." }
+  ],
+  "motion": { "effect": "none", "reducedMotion": "none" },
+  "do": ["Use the same text as the field's own error, so people can match them."],
+  "dont": ["Don't show the summary before the first submit."],
+  "sources": ["GOV.UK Design System error summary pattern", "GemsForge/ui#9 story: an error summary receives focus on submit"]
+}

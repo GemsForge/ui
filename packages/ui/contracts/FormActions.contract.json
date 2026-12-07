@@ -1,0 +1,24 @@
+{
+  "name": "FormActions",
+  "layer": "base",
+  "purpose": {
+    "use": "The row of buttons that ends a form or a dialog: the main action last, secondary actions before it.",
+    "avoid": "Toolbars and page actions (use a cluster or BannerHeader actions)."
+  },
+  "element": { "default": "div" },
+  "accessibility": { "role": "none", "name": "None; each button is named by its text.", "checklist": ["keyboard", "reflow"] },
+  "variants": { "options": ["end", "start"], "default": "end" },
+  "tones": { "options": ["neutral"], "default": "neutral" },
+  "props": [
+    { "name": "align", "type": "'end' | 'start'", "default": "end", "description": "end lines the buttons up on the right (forms in cards and dialogs); start on the left (long single-column pages)." },
+    { "name": "children", "type": "ReactNode", "required": true, "description": "Buttons, main action last." }
+  ],
+  "states": ["default", "focus-visible", "disabled"],
+  "slots": [{ "name": "actions", "description": "The buttons.", "required": true }],
+  "tokens": ["space-*"],
+  "keyboard": [{ "keys": ["Tab"], "action": "Focus moves through the buttons in source order, main action last." }],
+  "motion": { "effect": "none", "reducedMotion": "none" },
+  "do": ["Put one main (solid) action last; use outline or ghost for the rest."],
+  "dont": ["Don't reverse the order visually; screen order and focus order must match."],
+  "sources": ["@gemsforge/tokens components.css .gf-dialog__actions", "GemsForge/ui#9 story"]
+}
