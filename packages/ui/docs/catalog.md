@@ -70,3 +70,7 @@ npm i --no-save playwright axe-core
 ```bash
 npm run smoke:storybook -w @gemsforge/ui
 ```
+
+## Figma
+
+The catalog is the source of truth; the Figma file is for exploring and presenting. Use the **Wireframe** theme here for wireframes. See [figma.md](figma.md) for the Figma file and Code Connect.

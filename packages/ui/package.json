@@ -49,8 +49,8 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.stories.json",
-    "check": "npm run build && tsc -p tsconfig.stories.json && node scripts/check-contracts.mjs && node scripts/check-screens.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.stories.json && tsc -p tsconfig.figma.json",
+    "check": "npm run build && tsc -p tsconfig.stories.json && tsc -p tsconfig.figma.json && node scripts/check-contracts.mjs && node scripts/check-screens.mjs",
     "prepack": "npm run build",
     "test": "node --test test/*.test.mjs",
     "smoke": "node scripts/smoke.mjs",
@@ -84,6 +84,7 @@
     }
   },
   "devDependencies": {
+    "@figma/code-connect": "^2.1.1",
     "@hookform/resolvers": "^7.0.12",
     "@storybook/react-vite": "^11.0.2",
     "@types/node": "^22.20.7",
