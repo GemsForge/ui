@@ -620,7 +620,10 @@
     border: 0;
     font-family: inherit;
   }
+  /* The visible tag is at least 24px tall (WCAG 2.5.8), so tags side by side pass on their own boxes;
+     ::after then widens the pressable area to the 44px target. */
   .gf-tag--removable {
+    min-height: 24px;
     cursor: pointer;
   }
   .gf-tag--removable::after {

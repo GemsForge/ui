@@ -51,6 +51,10 @@ test('controls meet the 44px target and have a focus ring', () => {
     const block = css.slice(css.indexOf(sel), css.indexOf('}', css.indexOf(sel)));
     assert.match(block, /min-height: var\(--target-min\)/, sel);
   }
+  // A removable tag is a small control: its own box meets WCAG 2.5.8 (24px), its ::after the 44px target.
+  const tag = css.slice(css.indexOf('.gf-tag--removable {'), css.indexOf('.gf-tag--removable:hover'));
+  assert.match(tag, /\.gf-tag--removable \{[^}]*min-height: 24px/);
+  assert.match(tag, /::after \{[^}]*min-height: var\(--target-min\)/);
   assert.match(css, /:focus-visible \{\n\s+outline: var\(--focus-width\) solid var\(--focus\);/);
   assert.match(css, /outline-color: var\(--focus-on-dark\)/);
 });
