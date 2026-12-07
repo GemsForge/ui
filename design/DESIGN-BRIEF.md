@@ -1,6 +1,6 @@
 # GemsForge UI design brief
 
-> **Pending.** The owner has not given a never-list yet (`design/picker-never.html`, round 1). Until they do, §7 has no owner-decided never items: verify-ui reports the never-list as "not verified: no owner never-list yet", never as "all pass". Signature element, mood and density are also still open (round 1 pickers below).
+> **Pending.** The owner has not given a never-list yet (`design/picker-never.html`, round 1). Until they do, §7 has no owner-decided never items: verify-ui reports the never-list as "not verified: no owner never-list yet", never as "all pass". Mood and density are also still open (round 1 pickers below); the signature element is decided (S3 + S4).
 
 Read this whole file before designing any GemsForge UI screen. It overrides default layout habits.
 
@@ -21,6 +21,7 @@ Only these are the owner's decisions. Rows carried over from earlier work cite w
 | Status colours | `--warn`, `--info` and their backgrounds | Not quoted. "Owner confirmed, 7 Dec 2026" | #24, `tokens.md` |
 | Brand neutrals | GemsForge `--surface-2`, `--line`, `--tint`, `--on-dark-muted` | Not quoted. "Owner confirmed, 7 Dec 2026" | #24, `tokens.md` |
 | Space | The 4px-based `--space-1` to `--space-10` scale | Not quoted. "Owner confirmed, 7 Dec 2026" | #24, `tokens.md` |
+| Signature elements | **S3 forest band** first, **S4 soft glow card** second: a deep green-black header band with the mark and page title, and the one leading card glowing softly in forest with the prism mark in its corner | "I'm drawn to these two. They remind me of my aura loogbook and recent email templates." (7 Dec 2026) | `design/picker-signature.html` (round 1, #29) |
 | Per-app heading fonts | Product themes may override only their heading font. devwiki: Bricolage Grotesque ("slightly irregular … editorial"); Aura Logbook may keep its own heading serif (Cormorant Garamond) | devwiki: "slightly irregular … editorial" (devwiki brief). Aura: not quoted | GemsForge/dev-wiki-api `design/DESIGN-BRIEF.md`, `design/aura-serif-picker.html`; milestone decision update ("may keep its own heading serif") |
 
 Everything else in this brief is **proposed**. Treat proposals as defaults the owner may still change; never describe them as the owner's choice.
@@ -29,7 +30,6 @@ Everything else in this brief is **proposed**. Treat proposals as defaults the o
 
 | Question | Picker | Options |
 |---|---|---|
-| Signature element (one or two) | `design/picker-signature.html` | S1 prism mark leads · S2 prism thread · S3 forest band · S4 soft glow card · S5 display title |
 | Mood, top three in order | `design/picker-mood.html` | M1 calm · M2 precise · M3 warm and human · M4 considered · M5 confident · M6 playful |
 | Default layout density | `design/picker-density.html` | L1 airy one column · L2 comfortable cards · L3 focus + side rail · L4 compact list |
 | Never-list | `design/picker-never.html` | N1–N14 (Never / Fine / Unsure) plus free text |
@@ -48,7 +48,17 @@ GemsForge UI is the shared design system ("the materials") for every GemsForge p
 
 ## 2. Signature elements
 
-**Open:** the owner picks in `design/picker-signature.html`. Until then, only the decided G1 rule applies: the **prism mark** (PrismMark) is the one gem; prism hues appear only in it and in thin accents, never as text, fills behind text, status or gem-shaped panels.
+**Decided (7 Dec 2026, `design/picker-signature.html`):** first **S3**, second **S4**. Owner's words: "I'm drawn to these two. They remind me of my aura loogbook and recent email templates."
+
+1. **S3, the forest band.** A deep green-black header band (`--dark`, text in `--on-dark` and `--on-dark-muted`) carrying the prism mark, the wordmark and the page title; content sits on the off-white page below. The colour carries the brand. No component draws it yet: the nearest, BannerHeader, is a raised light panel today (proposed: give it a forest-band form in its own story).
+2. **S4, the soft glow card.** The one leading card on a screen glows softly in forest (the GlowCard), with the small prism mark in its corner. Every other card stays flat, so one thing always leads.
+
+Both keep the decided G1 rule: the **prism mark** is the one gem; prism hues appear only in it and in thin accents, never as text, fills behind text, status or gem-shaped panels.
+
+*Proposed, not decided:*
+
+- At most one glow card per screen, and none inside the band.
+- **Dark mode:** `--dark` (`#0a0f0c`) is close to the dark page (`#111713`), so the band barely shows there. The picker flagged this. Until the owner decides a fix, keep the band's bottom edge (`--line-strong`) in dark mode; a token change, such as a lighter dark-mode `--dark`, needs its own story and the owner's approval.
 
 ## 3. Mood, in priority order
 
