@@ -12,7 +12,7 @@ The GemsForge design tokens, themes and framework-free components. Products inst
 | `dist/tokens.json` | Resolved values for tools. Generated |
 | `components/components.css` | Buttons, cards, badges, alerts, form fields, navigation, segmented control, layout helpers |
 | `catalog/index.html` | Every token and component in every theme and mode |
-| `docs/` | [Tokens](docs/tokens.md), [components](docs/components.md), [adopting in a product](docs/adopting.md), [contrast report](docs/contrast.md) |
+| `docs/` | [Tokens](docs/tokens.md), [components](docs/components.md), [fonts](docs/fonts.md), [adopting in a product](docs/adopting.md), [contrast report](docs/contrast.md) |
 
 ## Commands
 
