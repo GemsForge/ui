@@ -1,6 +1,6 @@
 # GemsForge UI design brief
 
-> **Pending.** The owner has not given a never-list yet (`design/picker-never.html`, round 1). Until they do, §7 has no owner-decided never items: verify-ui reports the never-list as "not verified: no owner never-list yet", never as "all pass". Mood and density are also still open (round 1 pickers below); the signature element is decided (S3 + S4).
+> **Pending.** The owner has not given a never-list yet (`design/picker-never.html`, round 1). Until they do, §7 has no owner-decided never items: verify-ui reports the never-list as "not verified: no owner never-list yet", never as "all pass". Density is also still open (round 1 pickers below); the signature element (S3 + S4) and mood (M2, M3, M5) are decided.
 
 Read this whole file before designing any GemsForge UI screen. It overrides default layout habits.
 
@@ -22,6 +22,7 @@ Only these are the owner's decisions. Rows carried over from earlier work cite w
 | Brand neutrals | GemsForge `--surface-2`, `--line`, `--tint`, `--on-dark-muted` | Not quoted. "Owner confirmed, 7 Dec 2026" | #24, `tokens.md` |
 | Space | The 4px-based `--space-1` to `--space-10` scale | Not quoted. "Owner confirmed, 7 Dec 2026" | #24, `tokens.md` |
 | Signature elements | **S3 forest band** first, **S4 soft glow card** second: a deep green-black header band with the mark and page title, and the one leading card glowing softly in forest with the prism mark in its corner | "I'm drawn to these two. They remind me of my aura loogbook and recent email templates." (7 Dec 2026) | `design/picker-signature.html` (round 1, #29) |
+| Mood, in order | **M2 precise**, **M3 warm and human**, **M5 confident**. The first wins conflicts | "I like the precise for the button shape and the code like text. Merging 3 and 2 could be nice." (7 Dec 2026) | `design/picker-mood.html` (round 1, #29) |
 | Per-app heading fonts | Product themes may override only their heading font. devwiki: Bricolage Grotesque ("slightly irregular … editorial"); Aura Logbook may keep its own heading serif (Cormorant Garamond) | devwiki: "slightly irregular … editorial" (devwiki brief). Aura: not quoted | GemsForge/dev-wiki-api `design/DESIGN-BRIEF.md`, `design/aura-serif-picker.html`; milestone decision update ("may keep its own heading serif") |
 
 Everything else in this brief is **proposed**. Treat proposals as defaults the owner may still change; never describe them as the owner's choice.
@@ -30,7 +31,6 @@ Everything else in this brief is **proposed**. Treat proposals as defaults the o
 
 | Question | Picker | Options |
 |---|---|---|
-| Mood, top three in order | `design/picker-mood.html` | M1 calm · M2 precise · M3 warm and human · M4 considered · M5 confident · M6 playful |
 | Default layout density | `design/picker-density.html` | L1 airy one column · L2 comfortable cards · L3 focus + side rail · L4 compact list |
 | Never-list | `design/picker-never.html` | N1–N14 (Never / Fine / Unsure) plus free text |
 
@@ -62,11 +62,16 @@ Both keep the decided G1 rule: the **prism mark** is the one gem; prism hues app
 
 ## 3. Mood, in priority order
 
-**Open:** the owner ranks three in `design/picker-mood.html`.
+**Decided (7 Dec 2026, `design/picker-mood.html`).** Owner's words: "I like the precise for the button shape and the code like text. Merging 3 and 2 could be nice."
 
-1. —
-2. —
-3. —
+1. **M2, precise.** Engineered and exact: clear labels, monospace details, nothing decorative. Wins when moods conflict.
+2. **M3, warm and human.** Friendly and plain-spoken: short, kind sentences, people first, no jargon.
+3. **M5, confident.** Professional and assured: direct statements, solid forest fills, clear calls to action.
+
+*Proposed, not decided (how to read "merging 3 and 2"):*
+
+- Precise in form, warm in words: exact layout, labels and monospace details (IDs, versions, counts) from M2, with M3's plain, kind sentences in messages, empty states and help.
+- "The button shape" points at M2's squarer corners (the sample used a 6px radius; `--r-ctl` is 10px today). Changing `--r-ctl` is a token change: it needs its own story and the owner's approval, so the current radius stays until then.
 
 ## 4. Brand
 
