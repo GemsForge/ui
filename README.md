@@ -6,7 +6,7 @@ The shared GemsForge design system: tokens, themes and components that every Gem
 
 | Package | What it is | Status |
 |---|---|---|
-| [`@gemsforge/tokens`](packages/tokens/README.md) | Design tokens, the GemsForge brand theme, client themes, framework-free components (CSS), catalog, brand exports for design tools | **0.2.0**, published |
+| [`@gemsforge/tokens`](packages/tokens/README.md) | Design tokens, the GemsForge brand theme, client themes, framework-free components (CSS), catalog, brand exports for design tools | **0.3.0**, published |
 | [`@gemsforge/ui`](packages/ui/README.md) | Shared React components built from the tokens | [Component contracts](packages/ui/contracts/README.md) (#2), [theme system](packages/ui/docs/theme.md) (#4), [base components](packages/ui/docs/components.md) (#7, #8), [form kit](packages/ui/docs/forms.md) (#9), [layout templates](packages/ui/docs/layouts.md) (#10), [accessibility checklist](packages/ui/docs/accessibility.md) (#11); **0.1.0**, published (#47) |
 | [`@gemsforge/ui-tamagui`](packages/ui-tamagui/README.md) | The GemsForgeAPI Console's Tamagui components, with the GemsForge brand from the tokens | Moved in [#14](https://github.com/GemsForge/ui/issues/14); **0.1.0**, published (#47) |
 
