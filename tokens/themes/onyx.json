@@ -1,0 +1,39 @@
+{
+  "$description": "Near-black and stone with gold. Values extracted from GemsForge-LLC/tax-client-platform (public/styles.css and admin/styles/admin.css); control-line, focus and status colours added here. A client identity: never mix with the GemsForge brand.",
+  "name": "onyx",
+  "label": "Onyx",
+  "kind": "client",
+  "modes": {
+    "light": {
+      "bg": "#f5f3ef",
+      "surface": "#ffffff",
+      "surface-2": "#f9f8f5",
+      "line": "#e2ddd3",
+      "line-strong": "#d3cdc1",
+      "control-line": "#85807a",
+      "ink": "#111111",
+      "heading": "#111111",
+      "muted": "#55524d",
+      "accent": "#d4a64a",
+      "accent-hover": "#e3bb66",
+      "accent-text": "#7d5a1c",
+      "on-accent": "#111111",
+      "tint": "#f6efe0",
+      "tint-line": "#e8d8b2",
+      "dark": "#111111",
+      "dark-hover": "#262626",
+      "on-dark": "#ffffff",
+      "on-dark-muted": "#d9d4ca",
+      "focus": "#111111",
+      "focus-on-dark": "#e6c47c",
+      "danger": "#9b2c1a",
+      "danger-bg": "#fbe9e5",
+      "ok": "#2f6b2f",
+      "ok-bg": "#e6f1e7",
+      "warn": "#7a5000",
+      "warn-bg": "#fbf0d9",
+      "info": "#1f5a8a",
+      "info-bg": "#e5eef7"
+    }
+  }
+}

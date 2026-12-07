@@ -1,0 +1,21 @@
+{
+  "name": "@gemsforge/tokens",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "GemsForge design tokens, themes and framework-free components.",
+  "exports": {
+    "./tokens.css": "./dist/tokens.css",
+    "./tokens.json": "./dist/tokens.json",
+    "./themes/*.css": "./dist/themes/*.css",
+    "./components.css": "./components/components.css"
+  },
+  "files": ["dist", "components", "docs"],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs --check",
+    "test": "node --test test/*.test.mjs",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "engines": { "node": ">=20" }
+}

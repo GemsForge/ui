@@ -1,0 +1,39 @@
+{
+  "$description": "Light ivory and black with gold. Values extracted from GemsForge-LLC/tax-client-platform (public/styles.css and admin/styles/admin.css); control-line, focus and status colours added here. A client identity: never mix with the GemsForge brand.",
+  "name": "ivory",
+  "label": "Ivory",
+  "kind": "client",
+  "modes": {
+    "light": {
+      "bg": "#fbf9f4",
+      "surface": "#ffffff",
+      "surface-2": "#f7f3ea",
+      "line": "#e6ddca",
+      "line-strong": "#d6cbb4",
+      "control-line": "#8a8172",
+      "ink": "#141414",
+      "heading": "#141414",
+      "muted": "#55504a",
+      "accent": "#c99a3e",
+      "accent-hover": "#d9ad55",
+      "accent-text": "#7d5a1c",
+      "on-accent": "#141414",
+      "tint": "#f4efe4",
+      "tint-line": "#e6d9bd",
+      "dark": "#141414",
+      "dark-hover": "#2a2a2a",
+      "on-dark": "#ffffff",
+      "on-dark-muted": "#e4ddd0",
+      "focus": "#141414",
+      "focus-on-dark": "#ffffff",
+      "danger": "#9b2c1a",
+      "danger-bg": "#fbe9e5",
+      "ok": "#2f6b2f",
+      "ok-bg": "#e6f1e7",
+      "warn": "#7a5000",
+      "warn-bg": "#fbf0d9",
+      "info": "#1f5a8a",
+      "info-bg": "#e5eef7"
+    }
+  }
+}
