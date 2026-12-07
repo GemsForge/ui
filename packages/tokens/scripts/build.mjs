@@ -6,6 +6,7 @@
 //   dist/tokens.dtcg.json    the same tokens in the W3C Design Tokens (DTCG) format, with brand and palette aliases
 //   dist/mui/material.json   MUI Material ThemeOptions per theme and mode (scripts/adapters/mui.mjs)
 //   dist/mui/joy.json        MUI Joy extendTheme input per theme (scripts/adapters/mui.mjs)
+//   dist/tamagui/tamagui.json Tamagui tokens, fonts, media and themes (scripts/adapters/tamagui.mjs)
 //   docs/contrast.md         the contrast report
 // Sources: brand.json (layer 1, the brand kit), palettes.json, scales.json, contract.json (semantic colours),
 // slots.json (theme names products and clients may add) and themes/*.json. Theme values may reference
@@ -18,6 +19,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { contrast, parseHex } from './color.mjs';
 import { muiOutputs } from './adapters/mui.mjs';
+import { tamaguiOutputs } from './adapters/tamagui.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => JSON.parse(readFileSync(join(root, p), 'utf8'));
@@ -260,6 +262,7 @@ export function outputs(tokens) {
   for (const t of themes) json.themes[t.name] = { label: t.label, kind: t.kind, default: !!t.default, ...(t.fonts ? { fonts: t.fonts } : {}), modes: t.modes };
   files['dist/tokens.json'] = JSON.stringify(json, null, 2) + '\n';
   Object.assign(files, muiOutputs(json));
+  Object.assign(files, tamaguiOutputs(json));
   files['dist/tokens.dtcg.json'] = JSON.stringify(dtcg(tokens), null, 2) + '\n';
   files['docs/contrast.md'] = contrastMd(tokens);
   return files;

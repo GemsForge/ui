@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "GemsForgeAPI Console's Tamagui components, restyled from @gemsforge/tokens. Components move here in GemsForge/ui#14.",
+  "description": "GemsForgeAPI Console's Tamagui components, moved from GemsForgeAPI Console/packages/ui (GemsForge/ui#14), with a Tamagui config built from @gemsforge/tokens.",
   "license": "UNLICENSED",
   "repository": {
     "type": "git",
@@ -15,11 +15,44 @@
     "access": "restricted"
   },
   "exports": {
-    ".": "./src/index.js"
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts"
+    }
   },
-  "files": ["src"],
+  "files": [
+    "src",
+    "README.md"
+  ],
   "scripts": {
-    "test": "node --test test/*.test.mjs"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test test/*.test.mjs && vitest run"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@gemsforge/tokens": "0.1.0"
+  },
+  "peerDependencies": {
+    "@tamagui/config": "^3.0.0",
+    "dayjs": "^1.11.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tamagui": "^3.0.0"
+  },
+  "devDependencies": {
+    "@tamagui/config": "3.0.3",
+    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "dayjs": "^1.11.23",
+    "jsdom": "^29.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tamagui": "3.0.3",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
 }
