@@ -39,7 +39,9 @@ The `accessibility` job in `.github/workflows/test.yml` runs on every pull reque
   - no sideways scrolling
   - on whole pages, the skip link as the first Tab stop.
 
-  A test fails if a component contract appears in no story. When Storybook arrives (#12), its stories join this job.
+  A test fails if a component contract appears in no story.
+
+The `catalog` job (#12) also smokes the [Storybook catalog](catalog.md): every story in light and dark mode at 1280px and 390px. It runs axe, the play functions, and a real Escape press in the dialog.
 
 Run them locally with:
 

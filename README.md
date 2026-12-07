@@ -69,6 +69,7 @@ npm run verify   # check generated files are current, build every package, run e
 | `npm run check` | Fails if a package's committed generated files are out of date |
 | `npm test` | Workspace rules (`test/`), then every package's own tests |
 | `npm run smoke -w @gemsforge/tokens` | Catalog screenshots, axe and keyboard check in every theme and mode (needs `npm i --no-save playwright axe-core`) |
+| `npm run storybook -w @gemsforge/ui` | The [Storybook catalog](packages/ui/docs/catalog.md) at http://localhost:6006 (run `npm run build` first); CI keeps a built copy as the `storybook-catalog` artifact |
 
 A new package goes in `packages/<name>/` with a `package.json` named `@gemsforge/<name>`, a `test` script, a README, and the same `repository` and `publishConfig` fields as the others. `test/workspace.test.mjs` fails until it has them.
 
