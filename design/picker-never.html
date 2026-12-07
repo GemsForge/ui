@@ -234,14 +234,24 @@ h1,h2,h3{color:var(--heading);line-height:var(--lh-title);margin:0}
 .s .tag{display:inline-block;font:600 var(--fs-meta)/1 var(--font-code);padding:5px 8px;border-radius:var(--r-pill);background:var(--tint);border:1px solid var(--tint-line);color:var(--ink)}
 .s code{font-family:var(--font-code);font-size:.9em}
 
-.opt .controls{display:none}
-.opts{grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:var(--space-4)}
+.opts{display:none}
+.answer{margin-top:var(--space-6);padding-bottom:var(--space-9)}
 .nv{border:1px solid var(--line);border-radius:var(--r-card);padding:var(--space-3) var(--space-4);margin:var(--space-3) 0 0;background:var(--bg)}
 .nv legend{font-weight:700;padding:0 var(--space-1);color:var(--heading)}
 .nv .src{display:block;font-size:var(--fs-caption)}
-.choices{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-5);margin-top:var(--space-2)}
-.choices label{display:flex;align-items:center;gap:var(--space-2);min-height:var(--target-min);margin:0;font-weight:400}
-.choices input{width:20px;height:20px;accent-color:var(--accent)}
+.nv .note{margin-top:0}
+.nv-body{display:grid;gap:var(--space-3)}
+@media (min-width:760px){.nv--ex .nv-body{grid-template-columns:1fr 300px;align-items:start}}
+.nv-ex{margin:0;font-size:var(--fs-small)}
+.nv[data-answered]{border-color:var(--tint-line);background:var(--tint)}
+.choices{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-2)}
+.choices label{display:flex;align-items:center;gap:var(--space-2);min-height:var(--target-min);margin:0;padding:0 var(--space-3);border:1px solid var(--control-line);border-radius:var(--r-pill);background:var(--surface);font-weight:600;cursor:pointer}
+.choices label:has(input:checked){background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.choices label:has(input:focus-visible){outline:var(--focus-width) solid var(--focus);outline-offset:var(--focus-offset)}
+.choices input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+@media (max-width:600px){.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-1)}.choices label{justify-content:center;padding:0 var(--space-2);gap:var(--space-1)}}
+.nv-bar{position:sticky;bottom:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-3);margin:var(--space-6) calc(-1 * var(--space-4)) 0;padding:var(--space-3) var(--space-4);background:var(--surface);border-top:1px solid var(--line-strong);box-shadow:0 -6px 18px rgba(20,14,8,.08)}
+.nv-bar b{color:var(--heading)}
 </style>
 </head>
 <body>
@@ -249,179 +259,209 @@ h1,h2,h3{color:var(--heading);line-height:var(--lh-title);margin:0}
 <header class="intro">
   <p class="eyebrow" style="font:600 var(--fs-meta)/1 var(--font-code);color:var(--muted);margin:0 0 var(--space-3)">GemsForge UI design brief · #29 · picker-never.html</p>
   <h1>What should never appear in GemsForge UI?</h1>
-  <p>The never-list is what UI checks test every screen against. Some items below come from devwiki’s brief, where you decided them for devwiki only; this page asks whether they hold for GemsForge as a whole. The four visual examples show what the less obvious items look like.</p>
-  <p class="how"><b>How to answer:</b> answer <b>Never</b>, <b>Fine</b> or <b>Unsure</b> for each item, add anything missing, then copy your answer. Only items you mark <b>Never</b> become owner decisions.</p>
+  <p>The never-list is what UI checks test every screen against. Some items below come from devwiki’s brief, where you decided them for devwiki only; this page asks whether they hold for GemsForge as a whole. The less obvious items show a small example beside their question.</p>
+  <p class="how"><b>How to answer:</b> work down the list and answer <b>Never</b>, <b>Fine</b> (fine, or fine sometimes) or <b>Unsure</b> for each item. The bar at the bottom of the screen counts your answers and has the <b>Copy answer</b> button, so you never need to scroll back. Only items you mark <b>Never</b> become owner decisions.</p>
   <div class="status"><b>Already decided (not asked again):</b> the GemsForge brand kit is the base: forest <code>#365e3c</code>, green-black <code>#1f2a22</code>, off-white <code>#f4f4f2</code>; <b>Georgia</b> for display headings, the <b>Avenir Next</b> stack for interface text, a system monospace for code (owner direction, 7 Dec 2026); gem style <b>G1 restrained spa</b> (gems only in the small prism mark and thin accents, no gem-shaped panels). Every option below uses them. On screens without Avenir Next the text falls back to Figtree, as the tokens specify.</div>
 </header>
-<div class="opts">
-<section class="opt" data-id="E1" aria-labelledby="h-E1">
-  <div class="opt-head">
-    <div><h2 id="h-E1"><span class="code">E1</span>N1 Hero + three cards</h2><p class="note">Example only, not an option to pick.</p></div>
-    <div class="controls" role="group" aria-label="Choose E1"><button class="btn" type="button" data-rank="1" aria-pressed="false">Pick E1</button></div>
-  </div>
-  <div class="pair">
-    <div class="panel" data-theme="gemsforge" data-mode="light"><span class="mode">Light</span><div class="s" style="text-align:center"><h3 style="font-size:24px">Build the future, faster</h3><p class="muted">The all-in-one platform for modern teams.</p><span class="sbtn">Get started</span><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px"><div class="card" style="margin:0;height:56px"></div><div class="card" style="margin:0;height:56px"></div><div class="card" style="margin:0;height:56px"></div></div></div></div>
-    <div class="panel" data-theme="gemsforge" data-mode="dark"><span class="mode">Dark</span><div class="s" style="text-align:center"><h3 style="font-size:24px">Build the future, faster</h3><p class="muted">The all-in-one platform for modern teams.</p><span class="sbtn">Get started</span><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px"><div class="card" style="margin:0;height:56px"></div><div class="card" style="margin:0;height:56px"></div><div class="card" style="margin:0;height:56px"></div></div></div></div>
-  </div>
-</section>
-<section class="opt" data-id="E2" aria-labelledby="h-E2">
-  <div class="opt-head">
-    <div><h2 id="h-E2"><span class="code">E2</span>N3 Dashboard chrome</h2><p class="note">Example only, not an option to pick.</p></div>
-    <div class="controls" role="group" aria-label="Choose E2"><button class="btn" type="button" data-rank="1" aria-pressed="false">Pick E2</button></div>
-  </div>
-  <div class="pair">
-    <div class="panel" data-theme="gemsforge" data-mode="light"><span class="mode">Light</span><div class="s" style="display:flex;gap:10px"><div style="width:52px;background:var(--surface-2);border-radius:8px"></div><div style="flex:1"><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><div class="card" style="margin:0"><b>128</b><p class="muted" style="font-size:12px;margin:0">metric</p></div><div class="card" style="margin:0"><b>128</b><p class="muted" style="font-size:12px;margin:0">metric</p></div><div class="card" style="margin:0"><b>128</b><p class="muted" style="font-size:12px;margin:0">metric</p></div></div><div class="card" style="height:60px"></div></div></div></div>
-    <div class="panel" data-theme="gemsforge" data-mode="dark"><span class="mode">Dark</span><div class="s" style="display:flex;gap:10px"><div style="width:52px;background:var(--surface-2);border-radius:8px"></div><div style="flex:1"><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><div class="card" style="margin:0"><b>128</b><p class="muted" style="font-size:12px;margin:0">metric</p></div><div class="card" style="margin:0"><b>128</b><p class="muted" style="font-size:12px;margin:0">metric</p></div><div class="card" style="margin:0"><b>128</b><p class="muted" style="font-size:12px;margin:0">metric</p></div></div><div class="card" style="height:60px"></div></div></div></div>
-  </div>
-</section>
-<section class="opt" data-id="E3" aria-labelledby="h-E3">
-  <div class="opt-head">
-    <div><h2 id="h-E3"><span class="code">E3</span>N8 Gem-shaped panel</h2><p class="note">Example only, not an option to pick.</p></div>
-    <div class="controls" role="group" aria-label="Choose E3"><button class="btn" type="button" data-rank="1" aria-pressed="false">Pick E3</button></div>
-  </div>
-  <div class="pair">
-    <div class="panel" data-theme="gemsforge" data-mode="light"><span class="mode">Light</span><div class="s"><div style="padding:16px;color:#fff;background:var(--prism-tide);clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px)"><b>Faceted card</b><p style="margin:4px 0 0;color:#fff">Saturated gem fill.</p></div></div></div>
-    <div class="panel" data-theme="gemsforge" data-mode="dark"><span class="mode">Dark</span><div class="s"><div style="padding:16px;color:#fff;background:var(--prism-tide);clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px)"><b>Faceted card</b><p style="margin:4px 0 0;color:#fff">Saturated gem fill.</p></div></div></div>
-  </div>
-</section>
-<section class="opt" data-id="E4" aria-labelledby="h-E4">
-  <div class="opt-head">
-    <div><h2 id="h-E4"><span class="code">E4</span>N10 Gradient and glass</h2><p class="note">Example only, not an option to pick.</p></div>
-    <div class="controls" role="group" aria-label="Choose E4"><button class="btn" type="button" data-rank="1" aria-pressed="false">Pick E4</button></div>
-  </div>
-  <div class="pair">
-    <div class="panel" data-theme="gemsforge" data-mode="light"><span class="mode">Light</span><div class="s" style="background:linear-gradient(135deg,#6d4bd8,#2f7de1);border-radius:12px"><div style="background:rgba(255,255,255,.18);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.4);border-radius:12px;padding:14px;color:#fff"><b>Glass card</b><p style="margin:4px 0 0;color:#fff">Frosted, glowing.</p></div></div></div>
-    <div class="panel" data-theme="gemsforge" data-mode="dark"><span class="mode">Dark</span><div class="s" style="background:linear-gradient(135deg,#6d4bd8,#2f7de1);border-radius:12px"><div style="background:rgba(255,255,255,.18);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.4);border-radius:12px;padding:14px;color:#fff"><b>Glass card</b><p style="margin:4px 0 0;color:#fff">Frosted, glowing.</p></div></div></div>
-  </div>
-</section></div>
+<div class="opts"></div>
 
 <section class="answer" aria-labelledby="answer-h">
   <h2 id="answer-h">Your answer</h2>
-  <p class="note">The never-list questions:</p>
-<fieldset class="nv" data-nv="N1">
+  <p class="note">The never-list questions (14):</p>
+<fieldset class="nv nv--ex" data-nv="N1">
   <legend><span class="code">N1</span>Hero + three cards</legend>
-  <p class="note">A centred headline, subtitle and button, then three equal feature cards. <span class="src">Seen before: devwiki never-list (owner).</span></p>
-  <div class="choices">
-    <label><input type="radio" name="N1" value="Never"> Never for GemsForge</label>
-    <label><input type="radio" name="N1" value="Fine"> Fine / sometimes</label>
-    <label><input type="radio" name="N1" value="Unsure"> Unsure</label>
+  <div class="nv-body">
+    <div>
+      <p class="note">A centred headline, subtitle and button, then three equal feature cards. <span class="src">Seen before: devwiki never-list (owner).</span></p>
+      <div class="choices">
+        <label><input type="radio" name="N1" value="Never"> Never</label>
+        <label><input type="radio" name="N1" value="Fine"> Fine</label>
+        <label><input type="radio" name="N1" value="Unsure"> Unsure</label>
+      </div>
+    </div>
+    <figure class="nv-ex panel" data-theme="gemsforge" data-mode="light"><figcaption class="mode">Example of N1</figcaption><div class="s" style="text-align:center"><h3 style="font-size:24px">Build the future, faster</h3><p class="muted">The all-in-one platform for modern teams.</p><span class="sbtn">Get started</span><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px"><div class="card" style="margin:0;height:56px"></div><div class="card" style="margin:0;height:56px"></div><div class="card" style="margin:0;height:56px"></div></div></div></figure>
   </div>
 </fieldset>
 <fieldset class="nv" data-nv="N2">
   <legend><span class="code">N2</span>Same-size grids where nothing leads</legend>
-  <p class="note">Every block the same size and weight. <span class="src">Seen before: devwiki never-list (owner).</span></p>
-  <div class="choices">
-    <label><input type="radio" name="N2" value="Never"> Never for GemsForge</label>
-    <label><input type="radio" name="N2" value="Fine"> Fine / sometimes</label>
-    <label><input type="radio" name="N2" value="Unsure"> Unsure</label>
+  <div class="nv-body">
+    <div>
+      <p class="note">Every block the same size and weight. <span class="src">Seen before: devwiki never-list (owner).</span></p>
+      <div class="choices">
+        <label><input type="radio" name="N2" value="Never"> Never</label>
+        <label><input type="radio" name="N2" value="Fine"> Fine</label>
+        <label><input type="radio" name="N2" value="Unsure"> Unsure</label>
+      </div>
+    </div>
+    
   </div>
 </fieldset>
-<fieldset class="nv" data-nv="N3">
+<fieldset class="nv nv--ex" data-nv="N3">
   <legend><span class="code">N3</span>Dashboard chrome</legend>
-  <p class="note">Admin sidebar with stat tiles and charts as the default screen. <span class="src">Seen before: devwiki never-list (owner).</span></p>
-  <div class="choices">
-    <label><input type="radio" name="N3" value="Never"> Never for GemsForge</label>
-    <label><input type="radio" name="N3" value="Fine"> Fine / sometimes</label>
-    <label><input type="radio" name="N3" value="Unsure"> Unsure</label>
+  <div class="nv-body">
+    <div>
+      <p class="note">Admin sidebar with stat tiles and charts as the default screen. <span class="src">Seen before: devwiki never-list (owner).</span></p>
+      <div class="choices">
+        <label><input type="radio" name="N3" value="Never"> Never</label>
+        <label><input type="radio" name="N3" value="Fine"> Fine</label>
+        <label><input type="radio" name="N3" value="Unsure"> Unsure</label>
+      </div>
+    </div>
+    <figure class="nv-ex panel" data-theme="gemsforge" data-mode="light"><figcaption class="mode">Example of N3</figcaption><div class="s" style="display:flex;gap:10px"><div style="width:52px;background:var(--surface-2);border-radius:8px"></div><div style="flex:1"><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><div class="card" style="margin:0"><b>128</b><p class="muted" style="font-size:12px;margin:0">metric</p></div><div class="card" style="margin:0"><b>128</b><p class="muted" style="font-size:12px;margin:0">metric</p></div><div class="card" style="margin:0"><b>128</b><p class="muted" style="font-size:12px;margin:0">metric</p></div></div><div class="card" style="height:60px"></div></div></div></figure>
   </div>
 </fieldset>
 <fieldset class="nv" data-nv="N4">
   <legend><span class="code">N4</span>Marketing landing page inside an app</legend>
-  <p class="note">Pitch copy on a screen people use to work. <span class="src">Seen before: devwiki never-list (owner).</span></p>
-  <div class="choices">
-    <label><input type="radio" name="N4" value="Never"> Never for GemsForge</label>
-    <label><input type="radio" name="N4" value="Fine"> Fine / sometimes</label>
-    <label><input type="radio" name="N4" value="Unsure"> Unsure</label>
+  <div class="nv-body">
+    <div>
+      <p class="note">Pitch copy on a screen people use to work. <span class="src">Seen before: devwiki never-list (owner).</span></p>
+      <div class="choices">
+        <label><input type="radio" name="N4" value="Never"> Never</label>
+        <label><input type="radio" name="N4" value="Fine"> Fine</label>
+        <label><input type="radio" name="N4" value="Unsure"> Unsure</label>
+      </div>
+    </div>
+    
   </div>
 </fieldset>
 <fieldset class="nv" data-nv="N5">
   <legend><span class="code">N5</span>Emoji or stock icon sets</legend>
-  <p class="note">Emoji or generic icon packs standing in for meaning or diagrams. <span class="src">Seen before: devwiki never-list (owner).</span></p>
-  <div class="choices">
-    <label><input type="radio" name="N5" value="Never"> Never for GemsForge</label>
-    <label><input type="radio" name="N5" value="Fine"> Fine / sometimes</label>
-    <label><input type="radio" name="N5" value="Unsure"> Unsure</label>
+  <div class="nv-body">
+    <div>
+      <p class="note">Emoji or generic icon packs standing in for meaning or diagrams. <span class="src">Seen before: devwiki never-list (owner).</span></p>
+      <div class="choices">
+        <label><input type="radio" name="N5" value="Never"> Never</label>
+        <label><input type="radio" name="N5" value="Fine"> Fine</label>
+        <label><input type="radio" name="N5" value="Unsure"> Unsure</label>
+      </div>
+    </div>
+    
   </div>
 </fieldset>
 <fieldset class="nv" data-nv="N6">
   <legend><span class="code">N6</span>Fake metrics</legend>
-  <p class="note">Streak flames, XP, leaderboards, vanity numbers. <span class="src">Seen before: devwiki never-list (owner).</span></p>
-  <div class="choices">
-    <label><input type="radio" name="N6" value="Never"> Never for GemsForge</label>
-    <label><input type="radio" name="N6" value="Fine"> Fine / sometimes</label>
-    <label><input type="radio" name="N6" value="Unsure"> Unsure</label>
+  <div class="nv-body">
+    <div>
+      <p class="note">Streak flames, XP, leaderboards, vanity numbers. <span class="src">Seen before: devwiki never-list (owner).</span></p>
+      <div class="choices">
+        <label><input type="radio" name="N6" value="Never"> Never</label>
+        <label><input type="radio" name="N6" value="Fine"> Fine</label>
+        <label><input type="radio" name="N6" value="Unsure"> Unsure</label>
+      </div>
+    </div>
+    
   </div>
 </fieldset>
 <fieldset class="nv" data-nv="N7">
   <legend><span class="code">N7</span>Changing the logo or wordmark</legend>
-  <p class="note">Recolouring, gradients, uppercase, tagline lockups. <span class="src">Seen before: devwiki never-list (owner, for the devwiki logo).</span></p>
-  <div class="choices">
-    <label><input type="radio" name="N7" value="Never"> Never for GemsForge</label>
-    <label><input type="radio" name="N7" value="Fine"> Fine / sometimes</label>
-    <label><input type="radio" name="N7" value="Unsure"> Unsure</label>
+  <div class="nv-body">
+    <div>
+      <p class="note">Recolouring, gradients, uppercase, tagline lockups. <span class="src">Seen before: devwiki never-list (owner, for the devwiki logo).</span></p>
+      <div class="choices">
+        <label><input type="radio" name="N7" value="Never"> Never</label>
+        <label><input type="radio" name="N7" value="Fine"> Fine</label>
+        <label><input type="radio" name="N7" value="Unsure"> Unsure</label>
+      </div>
+    </div>
+    
   </div>
 </fieldset>
-<fieldset class="nv" data-nv="N8">
+<fieldset class="nv nv--ex" data-nv="N8">
   <legend><span class="code">N8</span>Gem-shaped panels</legend>
-  <p class="note">Faceted or chamfered cards and buttons, saturated gem fills (G2). <span class="src">Seen before: Implied by G1, not yet said as a never.</span></p>
-  <div class="choices">
-    <label><input type="radio" name="N8" value="Never"> Never for GemsForge</label>
-    <label><input type="radio" name="N8" value="Fine"> Fine / sometimes</label>
-    <label><input type="radio" name="N8" value="Unsure"> Unsure</label>
+  <div class="nv-body">
+    <div>
+      <p class="note">Faceted or chamfered cards and buttons, saturated gem fills (G2). <span class="src">Seen before: Implied by G1, not yet said as a never.</span></p>
+      <div class="choices">
+        <label><input type="radio" name="N8" value="Never"> Never</label>
+        <label><input type="radio" name="N8" value="Fine"> Fine</label>
+        <label><input type="radio" name="N8" value="Unsure"> Unsure</label>
+      </div>
+    </div>
+    <figure class="nv-ex panel" data-theme="gemsforge" data-mode="light"><figcaption class="mode">Example of N8</figcaption><div class="s"><div style="padding:16px;color:#fff;background:var(--prism-tide);clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px)"><b>Faceted card</b><p style="margin:4px 0 0;color:#fff">Saturated gem fill.</p></div></div></figure>
   </div>
 </fieldset>
 <fieldset class="nv" data-nv="N9">
   <legend><span class="code">N9</span>Prism colours as text or fills</legend>
-  <p class="note">Gem hues behind text, as status, or as large areas. <span class="src">Seen before: Token rule today (proposed).</span></p>
-  <div class="choices">
-    <label><input type="radio" name="N9" value="Never"> Never for GemsForge</label>
-    <label><input type="radio" name="N9" value="Fine"> Fine / sometimes</label>
-    <label><input type="radio" name="N9" value="Unsure"> Unsure</label>
+  <div class="nv-body">
+    <div>
+      <p class="note">Gem hues behind text, as status, or as large areas. <span class="src">Seen before: Token rule today (proposed).</span></p>
+      <div class="choices">
+        <label><input type="radio" name="N9" value="Never"> Never</label>
+        <label><input type="radio" name="N9" value="Fine"> Fine</label>
+        <label><input type="radio" name="N9" value="Unsure"> Unsure</label>
+      </div>
+    </div>
+    
   </div>
 </fieldset>
-<fieldset class="nv" data-nv="N10">
+<fieldset class="nv nv--ex" data-nv="N10">
   <legend><span class="code">N10</span>Purple/blue gradients and glassmorphism</legend>
-  <p class="note">Gradient backgrounds, frosted glass, blurred glows, neon. <span class="src">Seen before: devwiki proposed never.</span></p>
-  <div class="choices">
-    <label><input type="radio" name="N10" value="Never"> Never for GemsForge</label>
-    <label><input type="radio" name="N10" value="Fine"> Fine / sometimes</label>
-    <label><input type="radio" name="N10" value="Unsure"> Unsure</label>
+  <div class="nv-body">
+    <div>
+      <p class="note">Gradient backgrounds, frosted glass, blurred glows, neon. <span class="src">Seen before: devwiki proposed never.</span></p>
+      <div class="choices">
+        <label><input type="radio" name="N10" value="Never"> Never</label>
+        <label><input type="radio" name="N10" value="Fine"> Fine</label>
+        <label><input type="radio" name="N10" value="Unsure"> Unsure</label>
+      </div>
+    </div>
+    <figure class="nv-ex panel" data-theme="gemsforge" data-mode="light"><figcaption class="mode">Example of N10</figcaption><div class="s" style="background:linear-gradient(135deg,#6d4bd8,#2f7de1);border-radius:12px"><div style="background:rgba(255,255,255,.18);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.4);border-radius:12px;padding:14px;color:#fff"><b>Glass card</b><p style="margin:4px 0 0;color:#fff">Frosted, glowing.</p></div></div></figure>
   </div>
 </fieldset>
 <fieldset class="nv" data-nv="N11">
   <legend><span class="code">N11</span>Warm beige or linen pages</legend>
-  <p class="note">Kraft, parchment or linen page colours. <span class="src">Seen before: devwiki owner never (for devwiki).</span></p>
-  <div class="choices">
-    <label><input type="radio" name="N11" value="Never"> Never for GemsForge</label>
-    <label><input type="radio" name="N11" value="Fine"> Fine / sometimes</label>
-    <label><input type="radio" name="N11" value="Unsure"> Unsure</label>
+  <div class="nv-body">
+    <div>
+      <p class="note">Kraft, parchment or linen page colours. <span class="src">Seen before: devwiki owner never (for devwiki).</span></p>
+      <div class="choices">
+        <label><input type="radio" name="N11" value="Never"> Never</label>
+        <label><input type="radio" name="N11" value="Fine"> Fine</label>
+        <label><input type="radio" name="N11" value="Unsure"> Unsure</label>
+      </div>
+    </div>
+    
   </div>
 </fieldset>
 <fieldset class="nv" data-nv="N12">
   <legend><span class="code">N12</span>Title Case Headings and exclamation marks</legend>
-  <p class="note">Shouty or hype copy: "Unlock Your Potential!" <span class="src">Seen before: devwiki proposed never.</span></p>
-  <div class="choices">
-    <label><input type="radio" name="N12" value="Never"> Never for GemsForge</label>
-    <label><input type="radio" name="N12" value="Fine"> Fine / sometimes</label>
-    <label><input type="radio" name="N12" value="Unsure"> Unsure</label>
+  <div class="nv-body">
+    <div>
+      <p class="note">Shouty or hype copy: "Unlock Your Potential!" <span class="src">Seen before: devwiki proposed never.</span></p>
+      <div class="choices">
+        <label><input type="radio" name="N12" value="Never"> Never</label>
+        <label><input type="radio" name="N12" value="Fine"> Fine</label>
+        <label><input type="radio" name="N12" value="Unsure"> Unsure</label>
+      </div>
+    </div>
+    
   </div>
 </fieldset>
 <fieldset class="nv" data-nv="N13">
   <legend><span class="code">N13</span>Bubbly or rounded display fonts</legend>
-  <p class="note">Unbounded, Comfortaa, soft Fraunces-style blobs. <span class="src">Seen before: devwiki owner never (T6, T8).</span></p>
-  <div class="choices">
-    <label><input type="radio" name="N13" value="Never"> Never for GemsForge</label>
-    <label><input type="radio" name="N13" value="Fine"> Fine / sometimes</label>
-    <label><input type="radio" name="N13" value="Unsure"> Unsure</label>
+  <div class="nv-body">
+    <div>
+      <p class="note">Unbounded, Comfortaa, soft Fraunces-style blobs. <span class="src">Seen before: devwiki owner never (T6, T8).</span></p>
+      <div class="choices">
+        <label><input type="radio" name="N13" value="Never"> Never</label>
+        <label><input type="radio" name="N13" value="Fine"> Fine</label>
+        <label><input type="radio" name="N13" value="Unsure"> Unsure</label>
+      </div>
+    </div>
+    
   </div>
 </fieldset>
 <fieldset class="nv" data-nv="N14">
   <legend><span class="code">N14</span>Colour as the only signal</legend>
-  <p class="note">Status or meaning shown by colour without text or an icon. <span class="src">Seen before: Accessibility checklist (proposed).</span></p>
-  <div class="choices">
-    <label><input type="radio" name="N14" value="Never"> Never for GemsForge</label>
-    <label><input type="radio" name="N14" value="Fine"> Fine / sometimes</label>
-    <label><input type="radio" name="N14" value="Unsure"> Unsure</label>
+  <div class="nv-body">
+    <div>
+      <p class="note">Status or meaning shown by colour without text or an icon. <span class="src">Seen before: Accessibility checklist (proposed).</span></p>
+      <div class="choices">
+        <label><input type="radio" name="N14" value="Never"> Never</label>
+        <label><input type="radio" name="N14" value="Fine"> Fine</label>
+        <label><input type="radio" name="N14" value="Unsure"> Unsure</label>
+      </div>
+    </div>
+    
   </div>
 </fieldset>
   <label for="more">Anything else you never want to see?</label>
@@ -432,6 +472,7 @@ h1,h2,h3{color:var(--heading);line-height:var(--lh-title);margin:0}
   <button class="btn" type="button" id="copy">Copy answer</button><span id="copied" class="copied" role="status"></span>
   <p class="note">Paste the copied answer into the PR or issue #29. Your picks are kept in this browser only.</p>
 </section>
+<div class="nv-bar"><span id="progress" role="status"><b>0 of 14</b> answered</span><span><button class="btn" type="button" id="copy-bar">Copy answer</button> <span id="copied-bar" class="copied" role="status"></span></span></div>
 </main>
 <script>
 (function(){
@@ -439,8 +480,11 @@ h1,h2,h3{color:var(--heading);line-height:var(--lh-title);margin:0}
   var state={}; try{state=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){}
   function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
   var sets=[].slice.call(document.querySelectorAll('.nv'));
+  var prog=document.getElementById('progress');
   function render(){
-    var g={Never:[],Fine:[],Unsure:[],'Not answered':[]};
+    var g={Never:[],Fine:[],Unsure:[],'Not answered':[]}, n=0;
+    sets.forEach(function(f){if(state[f.dataset.nv]){n++;f.setAttribute('data-answered','');}else f.removeAttribute('data-answered');});
+    if(prog) prog.innerHTML='<b>'+n+' of '+sets.length+'</b> answered'+(n===sets.length?': ready to copy':'');
     sets.forEach(function(f){var id=f.dataset.nv, name=f.querySelector('legend').textContent.replace(id,'');g[state[id]||'Not answered'].push(id+' '+name);});
     var lines=['picker-never'];
     Object.keys(g).forEach(function(k){if(g[k].length) lines.push(k+': '+g[k].join('; '));});
@@ -452,7 +496,9 @@ h1,h2,h3{color:var(--heading);line-height:var(--lh-title);margin:0}
   words.value=state.words||''; more.value=state.more||'';
   words.addEventListener('input',function(){state.words=words.value;save();render();});
   more.addEventListener('input',function(){state.more=more.value;save();render();});
-  document.getElementById('copy').addEventListener('click',function(){var m=document.getElementById('copied');function fallback(){var r=document.createRange();r.selectNodeContents(out);var s=getSelection();s.removeAllRanges();s.addRange(r);m.textContent='Select the text above and copy it';}if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(out.textContent).then(function(){m.textContent='Copied';setTimeout(function(){m.textContent='';},2000);},fallback);else fallback();});
+  function copy(msgId){var m=document.getElementById(msgId);function fallback(){var r=document.createRange();r.selectNodeContents(out);var s=getSelection();s.removeAllRanges();s.addRange(r);out.scrollIntoView({block:'center'});m.textContent='Select the text above and copy it';}if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(out.textContent).then(function(){m.textContent='Copied';setTimeout(function(){m.textContent='';},2000);},fallback);else fallback();}
+  document.getElementById('copy').addEventListener('click',function(){copy('copied');});
+  var bar=document.getElementById('copy-bar'); if(bar) bar.addEventListener('click',function(){copy('copied-bar');});
   render();
 })();
 </script>
