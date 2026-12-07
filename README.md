@@ -82,7 +82,7 @@ Versions follow [semantic versioning](https://semver.org) and each package keeps
 
 1. **In each PR** that changes a published package, run `npm run changeset`, choose the packages and the bump (patch for fixes, minor for additions, major for breaking changes), write one line for the changelog, and commit the file it creates in `.changeset/`.
 2. **To prepare a release**, run `npm run version-packages` on a branch. It applies the pending changesets: bumps versions, writes the changelogs, and deletes the used changeset files. Open a PR with the result.
-3. **To publish**, after that PR merges into `staging`, cut `chore/<issue>-release-<date>` from `staging` and open a release PR into `master`. Once it merges, run the *Release packages* workflow on `master` (Actions → Release packages → Run workflow; it refuses other branches). It runs every check and test, then publishes any version that is not on GitHub Packages yet.
+3. **To publish**, after that PR merges into `staging`, cut `chore/<issue>-release-<date>` from `staging` and open a release PR into `master`. Once it merges, run the *Release packages* workflow on `master` (Actions → Release packages → Run workflow; it refuses other branches). It runs every check and test, publishes any version that is not on GitHub Packages yet, then a separate job, the only one that can write to the repository, tags each published version (`@gemsforge/<package>@<version>`) on the released commit. If tagging fails, the packages are still published; tag the release commit by hand from a local clone: `git tag @gemsforge/<package>@<version> <commit>` for each published version, then `git push origin --tags`.
 
 ## Conventions
 

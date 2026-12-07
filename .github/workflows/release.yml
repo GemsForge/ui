@@ -6,10 +6,20 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  packages: write
+# One release at a time: a second run waits instead of racing on publish and on the tags.
+concurrency:
+  group: release
+  cancel-in-progress: false
 jobs:
   publish:
     runs-on: ubuntu-latest
+    # Read-only repository access: install scripts, checks and publish never hold a token that can
+    # push. The tags are created by the separate `tag` job below.
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tags: ${{ steps.tags.outputs.tags }}
     steps:
       # Production releases come only from master (story → staging → release PR → master).
       - if: github.ref != 'refs/heads/master'
@@ -17,6 +27,8 @@ jobs:
           echo "::error::Release packages runs from master only (got ${{ github.ref }})."
           exit 1
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -25,6 +37,35 @@ jobs:
           scope: '@gemsforge'
       - run: npm ci
       - run: npm run verify
-      - run: npm run release
+      - id: publish
+        run: npm run release
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # changeset publish tags each version it publishes (@gemsforge/<package>@<version>) on the
+      # runner only. The checkout holds no other tags, so these are exactly the new versions. Runs
+      # even when publish failed part-way, so the versions that did publish still get their tags.
+      - id: tags
+        if: ${{ !cancelled() && (steps.publish.outcome == 'success' || steps.publish.outcome == 'failure') }}
+        run: echo "tags=$(git tag --points-at HEAD | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+
+  tag:
+    needs: publish
+    if: ${{ !cancelled() && needs.publish.outputs.tags != '' }}
+    runs-on: ubuntu-latest
+    # The only job that can write to the repository. It checks out and runs no repository code:
+    # it creates each tag on the released commit through the GitHub API.
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAGS: ${{ needs.publish.outputs.tags }}
+        run: |
+          for tag in $TAGS; do
+            if ! [[ "$tag" =~ ^@gemsforge/[a-z0-9-]+@[0-9A-Za-z.+-]+$ ]]; then
+              echo "::error::Unexpected tag name: $tag"
+              exit 1
+            fi
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+            echo "Tagged $tag at $GITHUB_SHA"
+          done
