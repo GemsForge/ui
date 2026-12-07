@@ -165,6 +165,13 @@
           <button class="gf-btn" type="button" disabled>Disabled</button>
           <a class="gf-btn gf-btn--secondary" href="#h-buttons">Link as button</a>
         </div>
+        <div class="gf-cluster">
+          <button class="gf-btn gf-btn--outline" type="button">Outline primary</button>
+          <button class="gf-btn gf-btn--danger" type="button">Delete</button>
+          <button class="gf-btn gf-btn--outline-danger" type="button">Remove</button>
+          <button class="gf-btn" type="button" aria-busy="true"><span class="gf-spinner" aria-hidden="true"></span>Saving</button>
+          <button class="gf-btn gf-btn--secondary" type="button" aria-pressed="true">Pressed</button>
+        </div>
       </section>
 
       <section aria-labelledby="h-cards">
@@ -199,6 +206,29 @@
           <span class="gf-badge gf-badge--danger">Overdue</span>
           <span class="gf-badge gf-badge--info">Draft</span>
         </div>
+        <div class="gf-tag-list" style="margin-top: var(--space-4)">
+          <button class="gf-badge gf-tag gf-badge--accent gf-tag--removable" type="button" aria-label="Remove filter Open">Open <span aria-hidden="true">×</span></button>
+          <button class="gf-badge gf-tag gf-badge--accent gf-tag--removable" type="button" aria-label="Remove filter Paid">Paid <span aria-hidden="true">×</span></button>
+          <button class="gf-badge gf-tag gf-tag--removable" type="button" aria-label="Remove filter Archived" disabled>Archived <span aria-hidden="true">×</span></button>
+        </div>
+      </section>
+
+      <section aria-labelledby="h-dialog">
+        <h2 id="h-dialog">Dialog</h2>
+        <p class="gf-fine">Shown in place here; in an app it opens with <code>showModal()</code> over a backdrop.</p>
+        <dialog class="gf-dialog gf-dialog--danger" open aria-labelledby="dlg-title" aria-describedby="dlg-desc" style="position: static; margin: 0">
+          <div class="gf-dialog__inner">
+            <div class="gf-dialog__header">
+              <h3 id="dlg-title" class="gf-dialog__title">Delete this client?</h3>
+              <button class="gf-dialog__close" type="button" aria-label="Close"><span aria-hidden="true">×</span></button>
+            </div>
+            <p id="dlg-desc" class="gf-dialog__description">This can't be undone.</p>
+            <div class="gf-dialog__actions">
+              <button class="gf-btn gf-btn--secondary" type="button">Cancel</button>
+              <button class="gf-btn gf-btn--danger" type="button">Delete client</button>
+            </div>
+          </div>
+        </dialog>
       </section>
 
       <section aria-labelledby="h-alerts">

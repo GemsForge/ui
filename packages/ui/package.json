@@ -27,7 +27,8 @@
   },
   "engines": { "node": ">=20" },
   "dependencies": {
-    "@gemsforge/tokens": "0.1.0"
+    "@gemsforge/tokens": "0.1.0",
+    "react-aria-components": "^1.23.0"
   },
   "peerDependencies": {
     "react": "^18.2.0 || ^19.0.0",

@@ -12,11 +12,12 @@
     ]
   },
   "accessibility": {
-    "role": "textbox (native)",
-    "name": "The visible <label>, tied with for/id. When showLabel is false the label is kept for screen readers.",
+    "role": "textbox (native input or textarea, wired by React Aria TextField)",
+    "name": "The visible <label> (React Aria Label), tied with for/id and aria-labelledby. When showLabel is false the label is kept for screen readers.",
     "aria": [
-      { "attribute": "aria-invalid", "when": "error is set" },
-      { "attribute": "aria-describedby", "when": "hint or error is set; points at the hint and the error text" },
+      { "attribute": "aria-invalid", "when": "error is set (React Aria isInvalid)" },
+      { "attribute": "aria-describedby", "when": "hint or error is set; React Aria points it at the hint (Text slot=\"description\") and the error (FieldError)" },
+      { "attribute": "aria-labelledby", "when": "always; React Aria points it at the label" },
       { "attribute": "aria-required", "when": "never on its own: the native required attribute is set instead" }
     ]
   },
@@ -33,12 +34,12 @@
     { "name": "showLabel", "type": "boolean", "default": true, "description": "Hides the label visually only; it stays the accessible name." },
     { "name": "value", "type": "string", "description": "Controlled value." },
     { "name": "defaultValue", "type": "string", "description": "Uncontrolled starting value." },
-    { "name": "onChange", "type": "(value: string) => void", "description": "Called with the new text on every change." },
+    { "name": "onChange", "type": "(value: string) => void", "description": "Called with the new text on every change (React Aria TextField onChange)." },
     { "name": "kind", "type": "'text' | 'number' | 'email' | 'phone' | 'url'", "default": "text", "description": "Sets the input type, keyboard (inputmode) and autocomplete hints. Phone renders type=\"tel\"." },
     { "name": "multiline", "type": "boolean", "default": false, "description": "Renders a textarea that grows vertically." },
     { "name": "width", "type": "'xs' | 'short' | 'medium' | 'long'", "default": "long", "description": "Width that hints at the expected length." },
-    { "name": "hint", "type": "string", "description": "Help text under the field, tied with aria-describedby." },
-    { "name": "error", "type": "string", "description": "Error text. Sets aria-invalid and is announced." },
+    { "name": "hint", "type": "string", "description": "Help text between the label and the control (React Aria Text slot=\"description\"), so it is read before typing; tied with aria-describedby." },
+    { "name": "error", "type": "string", "description": "Error text, shown in React Aria FieldError. Sets aria-invalid and is announced (role=\"alert\"). With React Aria's native validation the browser also treats the field as invalid while error is set, so a form will not submit: clear error when the value changes." },
     { "name": "required", "type": "boolean", "default": false, "description": "Marks the field required (native attribute and a visible marker)." },
     { "name": "disabled", "type": "boolean", "default": false, "description": "Not editable and skipped by Tab." },
     { "name": "readOnly", "type": "boolean", "default": false, "description": "Not editable but focusable and copyable." },
@@ -48,7 +49,7 @@
   "slots": [
     { "name": "label", "description": "The field's label.", "required": true },
     { "name": "control", "description": "The input or textarea.", "required": true },
-    { "name": "hint", "description": "Help text under the control." },
+    { "name": "hint", "description": "Help text between the label and the control." },
     { "name": "error", "description": "Error text under the control." }
   ],
   "tokens": [
@@ -76,6 +77,7 @@
   ],
   "sources": [
     "GemsForge/GemsForgeAPI Console/packages/ui/src/components/ui/GemField.tsx (label, showLabel, error with role=alert, required, multiline, width, primitive kinds)",
-    "@gemsforge/tokens components.css .gf-field and .gf-input (visible label, aria-describedby hints and errors, aria-invalid with a thicker border)"
+    "@gemsforge/tokens components.css .gf-field and .gf-input (visible label, aria-describedby hints and errors, aria-invalid with a thicker border)",
+    "React Aria Components TextField, Label, Input, TextArea, Text slot=\"description\" and FieldError (owner decision, 7 Dec 2026)"
   ]
 }

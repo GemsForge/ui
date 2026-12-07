@@ -157,7 +157,8 @@ function checkBase(errors, c) {
   }
   checkOptionSet(errors, 'variants', c.variants);
   checkOptionSet(errors, 'tones', c.tones);
-  checkOptionSet(errors, 'sizes', c.sizes, { sizes: true });
+  // Optional: a container (Card, Dialog) has no touch target of its own; its controls carry their own.
+  if (c.sizes !== undefined) checkOptionSet(errors, 'sizes', c.sizes, { sizes: true });
   for (const key of ['props', 'states', 'slots', 'tokens', 'keyboard', 'motion', 'do', 'dont']) {
     if (c[key] === undefined) errors.push(`${key} is required`);
   }
@@ -225,7 +226,7 @@ export function resolveContract(contract, bases = new Map()) {
   out.purpose = structuredClone(contract.purpose);
   for (const key of OPTION_SETS) {
     const keep = contract.narrow?.[key];
-    if (!keep) continue;
+    if (!keep || !out[key]) continue;
     const named = (o) => (key === 'sizes' ? o.name : o);
     out[key].options = out[key].options.filter((o) => keep.includes(named(o)));
     if (!keep.includes(out[key].default)) out[key].default = named(out[key].options[0]);

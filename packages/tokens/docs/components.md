@@ -21,6 +21,8 @@ First element in `<body>`; appears on focus.
 <button class="gf-btn gf-btn--dark">Book a call</button>
 <button class="gf-btn gf-btn--lg">Get started</button>
 ```
+Also `gf-btn--outline` (outline primary), `gf-btn--danger` and `gf-btn--outline-danger` (destructive), `gf-btn--ghost-danger` (with `gf-btn--ghost`), `gf-btn--block` (full width), `aria-pressed="true"` (toggle) and `aria-busy="true"` with a `<span class="gf-spinner" aria-hidden="true">` (loading; the spinner stops under reduced motion). `@gemsforge/ui` `Button` maps its `variant` and `tone` onto these; it is a React Aria Button, so the styles also follow `data-pressed` (pressed, keyboard included) and `data-pending` (loading: `aria-disabled` but not dimmed).
+
 One primary per view. Use `<a>` for navigation and `<button>` for actions. Disabled: `disabled` or `aria-disabled="true"`; say why nearby, since disabled text is exempt from contrast and harder to read.
 
 ## Card
@@ -31,13 +33,29 @@ One primary per view. Use `<a>` for navigation and `<button>` for actions. Disab
   <p class="gf-card__body">…</p>
 </article>
 ```
-`gf-card--interactive` lifts on hover (for a card that is itself a link). `gf-card--featured` is the inverse card for the one item that should stand out.
+`gf-card--quiet` is a muted card for secondary options. `gf-card--interactive` lifts on hover (for a card that is itself a link). `gf-card--featured` is the inverse card for the one item that should stand out.
 
 ## Inverse band
 `<div class="gf-inverse">` gives a `--dark` block with `--on-dark` text, muted paragraphs and the on-dark focus ring. Buttons inside keep their own colours; use `gf-btn--ghost` for a secondary action.
 
-## Badge
-`gf-badge` plus `--accent`, `--ok`, `--warn`, `--danger` or `--info`. A badge is text, not a control: never the only way to show a state that needs action.
+## Badge and tag
+`gf-badge` plus `--accent`, `--ok`, `--warn`, `--danger` or `--info`. A badge is text, not a control: never the only way to show a state that needs action. A removable filter is a button: `<button class="gf-badge gf-tag gf-tag--removable" type="button" aria-label="Remove filter Open">Open <span aria-hidden="true">×</span></button>`. The tag looks 24px tall; its hit area is at least 44px each way and reaches 10px past the tag, so put removable tags in `<div class="gf-tag-list">` (20px row and column gaps) or space them at least 20px apart, or a press can land on the neighbouring tag. A disabled removable tag (`disabled`) dims and shows a not-allowed cursor.
+
+`@gemsforge/ui` `TagGroup` (React Aria) uses `<div class="gf-tag-group">` with a `gf-label` and a `gf-tag-list` grid of tags (`gf-badge gf-tag`, rows with `data-hovered`, `data-selected`, `data-disabled`). A removable tag holds `<button class="gf-tag__remove">`, whose hit area covers the tag at 44px or more each way, as above; `gf-tag--selectable` tags are their own 44px target and the × gets a 44px area centred on it. Selected tags take the accent fill with a ring.
+
+## Dialog
+```html
+<dialog class="gf-dialog" aria-labelledby="t" aria-describedby="d">
+  <div class="gf-dialog__inner">
+    <div class="gf-dialog__header"><h2 id="t" class="gf-dialog__title">Delete this client?</h2>
+      <button class="gf-dialog__close" type="button" aria-label="Close"><span aria-hidden="true">×</span></button></div>
+    <p id="d" class="gf-dialog__description">This can't be undone.</p>
+    <div class="gf-dialog__body">…</div>
+    <div class="gf-dialog__actions">…buttons, main action last…</div>
+  </div>
+</dialog>
+```
+Open it with `showModal()`. `@gemsforge/ui` `Dialog` renders the same classes on React Aria elements instead: `div.gf-dialog-overlay` (the backdrop, fixed over the viewport) > `div.gf-dialog` > `section.gf-dialog__inner[role=dialog]`, animated on `data-entering` and `data-exiting`. `gf-dialog--sm` and `--lg` change the width; `gf-dialog--danger` marks a destructive confirmation. It fades in over `--dur-base`, and not at all under reduced motion.
 
 ## Alert
 ```html
@@ -54,7 +72,7 @@ One primary per view. Use `<a>` for navigation and `<button>` for actions. Disab
   <p class="gf-error" id="email-err">Enter an email address like name@example.com.</p>
 </div>
 ```
-`gf-input` styles `input`, `select` and `textarea`. Always a visible `<label>`; tie hints and errors with `aria-describedby`; mark errors with `aria-invalid="true"` (the border thickens as well as turning red, so colour isn't the only cue). Checkbox or radio: `<label class="gf-check"><input type="checkbox"> Email me a copy</label>`.
+`gf-input` styles `input`, `select` and `textarea`; `gf-input--xs`, `--short` and `--medium` limit the width, and `<span class="gf-required" aria-hidden="true">*</span>` in the label marks a required field (with the native `required` attribute). Always a visible `<label>`; tie hints and errors with `aria-describedby`; mark errors with `aria-invalid="true"` (the border thickens as well as turning red, so colour isn't the only cue). Checkbox or radio: `<label class="gf-check"><input type="checkbox"> Email me a copy</label>`.
 
 ## Navigation
 ```html
@@ -74,7 +92,7 @@ The current page is marked with `aria-current="page"`, which also styles it.
 For two to four mutually exclusive options that apply at once. Keep `aria-pressed` in step from script.
 
 ## Text and layout helpers
-`gf-kicker` (small uppercase label), `gf-lead`, `gf-fine`, `gf-display` (serif), `gf-wrap` (centred page width), `gf-stack` (vertical gap), `gf-cluster` (wrapping row), `gf-grid` (responsive columns, min 240px), `gf-visually-hidden`.
+`gf-kicker` (small uppercase label), `gf-lead`, `gf-fine`, `gf-display` (serif), `gf-wrap` (centred page width), `gf-stack` (vertical gap), `gf-cluster` (wrapping row), `gf-tag-list` (wrapping row of tags, 20px gaps for removable tags), `gf-grid` (responsive columns, min 240px), `gf-visually-hidden`.
 
 ## Rules for new components
 - Colours, sizes and timings only through tokens; tests reject raw hex, `rgb()` and unknown `var(--…)` names.
