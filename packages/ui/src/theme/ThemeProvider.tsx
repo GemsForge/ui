@@ -1,6 +1,6 @@
 // React theme system (GemsForge/ui#4): ThemeProvider, useTheme, ThemeScript, ModeSwitch and ThemeSelect.
 // Markup and styles come from @gemsforge/tokens components.css (gf-segmented, gf-field, gf-label, gf-input).
-import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   BRAND_THEMES,
   DEFAULT_STORAGE_KEY,
@@ -64,7 +64,7 @@ export interface ThemeProviderProps {
 }
 
 /**
- * Holds the theme and colour mode for the page, saves the choice, and sets data-theme and data-mode
+ * Holds the theme and colour mode for the page, saves the user's choice, and sets data-theme and data-mode
  * on <html>. Mode is "light", "dark" or "system" (follow the OS). Pair it with <ThemeScript> in the
  * document head so the first paint already shows the saved choice.
  */
@@ -76,8 +76,13 @@ export function ThemeProvider({ children, themes = BRAND_THEMES, defaultTheme = 
   const [prefersDark, setPrefersDark] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
+  // The latest state, so a user's choice can be saved straight away (outside a state updater).
+  const stateRef = useRef(state);
+
   useEffect(() => {
-    setState(normalizeState(readStored(storage(), storageKey), options));
+    const saved = normalizeState(readStored(storage(), storageKey), options);
+    stateRef.current = saved;
+    setState(saved);
     setLoaded(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storageKey]);
@@ -94,13 +99,22 @@ export function ThemeProvider({ children, themes = BRAND_THEMES, defaultTheme = 
   useEffect(() => {
     if (!loaded || !browser()) return;
     applyTheme(document.documentElement, state);
-    writeStored(storage(), storageKey, state);
-  }, [loaded, state, storageKey]);
+  }, [loaded, state]);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const setTheme = useCallback((theme: string) => setState((s) => normalizeState({ ...s, theme }, options)), [themes, defaultTheme, defaultMode]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const setMode = useCallback((mode: Mode) => setState((s) => normalizeState({ ...s, mode }, options)), [themes, defaultTheme, defaultMode]);
+  // Only a user's choice is saved. Defaults are never written, so a user who has not chosen keeps
+  // following the app's defaults if they change later.
+  const choose = useCallback(
+    (patch: Partial<ThemeState>) => {
+      const next = normalizeState({ ...stateRef.current, ...patch }, options);
+      stateRef.current = next;
+      setState(next);
+      writeStored(storage(), storageKey, next);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [themes, defaultTheme, defaultMode, storageKey],
+  );
+  const setTheme = useCallback((theme: string) => choose({ theme }), [choose]);
+  const setMode = useCallback((mode: Mode) => choose({ mode }), [choose]);
 
   const value = useMemo<ThemeContextValue>(
     () => ({

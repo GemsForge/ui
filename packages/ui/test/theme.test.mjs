@@ -116,6 +116,20 @@ test('ThemeProvider applies and saves the choice; mode switch and selector drive
   await p.act(async () => p.root.unmount());
 });
 
+test('only a user choice is saved; defaults and fallbacks are never written', async () => {
+  const fresh = await page();
+  assert.equal(fresh.dom.window.localStorage.getItem('gf-theme'), null, 'nothing saved before the user chooses');
+  assert.equal(fresh.html.getAttribute('data-theme'), 'gemsforge', 'the default is still applied');
+  await fresh.act(async () => fresh.$$('.gf-segmented button')[2].click());
+  assert.deepEqual(JSON.parse(fresh.dom.window.localStorage.getItem('gf-theme')), { theme: 'gemsforge', mode: 'system' }, 'picking the default still counts as a choice');
+  await fresh.act(async () => fresh.root.unmount());
+
+  const stale = await page({ stored: { theme: 'retired', mode: 'dark' } });
+  assert.equal(stale.html.getAttribute('data-theme'), 'gemsforge', 'an unknown saved theme falls back');
+  assert.deepEqual(JSON.parse(stale.dom.window.localStorage.getItem('gf-theme')), { theme: 'retired', mode: 'dark' }, 'the fallback is not written over the saved value');
+  await stale.act(async () => stale.root.unmount());
+});
+
 test('the first render matches the server, so hydration never mismatches', () => {
   const html = renderToString(h(ThemeProvider, { themes }, h(ModeSwitch)));
   assert.match(html, /aria-pressed="true"[^>]*>System</, 'server renders the default mode');
@@ -155,6 +169,8 @@ test('an accent that already passes is kept as picked', () => {
   assert.equal(a['on-accent'], '#ffffff');
   assert.throws(() => deriveAccentTokens('#365e3c'), /needs the theme surfaces/);
   assert.throws(() => deriveAccentTokens('green', { surfaces: ['#ffffff'] }), /Not a hex colour/);
+  assert.throws(() => deriveAccentTokens('#1a73e880', { surfaces: ['#ffffff'] }), /must be opaque/, 'translucent colours would pass on paper only');
+  assert.equal(deriveAccentTokens('#365e3cff', { surfaces: [modes('gemsforge').light.bg] }).accent, '#365e3c', 'an opaque alpha is dropped');
 });
 
 test('applyAccent writes and clears the accent properties', () => {
