@@ -22,6 +22,7 @@
     { "name": "skipLabel", "type": "string", "default": "Skip to main content", "description": "The skip link's text." },
     { "name": "mainId", "type": "string", "default": "main", "description": "The main element's id, which the skip link targets." },
     { "name": "renderLink", "type": "(props: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => ReactNode", "description": "Renders a navigation link with a client router (for example Next.js Link); spread the props." },
+    { "name": "banner", "type": "ReactNode", "description": "A full-width band at the top of main, edge to edge beside the navigation: a BannerHeader with variant featured holding the page's h1." },
     { "name": "children", "type": "ReactNode", "required": true, "description": "The page, starting with its h1." }
   ],
   "states": ["default", "focus-visible", "disabled", "current"],
@@ -29,6 +30,7 @@
     { "name": "brand", "description": "Header start.", "required": true },
     { "name": "actions", "description": "Header end." },
     { "name": "nav", "description": "Main navigation links.", "required": true },
+    { "name": "banner", "description": "The full-width forest band at the top of main." },
     { "name": "main", "description": "The page content.", "required": true }
   ],
   "tokens": ["surface", "line", "heading", "tint", "tint-line", "accent-text", "layout-side", "target-min", "fs-caption", "fs-small", "fw-title", "space-*", "r-ctl"],
@@ -37,7 +39,7 @@
     { "keys": ["Enter"], "action": "On the skip link: moves focus to main." }
   ],
   "motion": { "effect": "none", "reducedMotion": "none" },
-  "do": ["Mark the current page with current: true.", "Give every page one h1 inside main."],
+  "do": ["Mark the current page with current: true.", "Give every page one h1 inside main.", "When the screen uses the forest band, put the page title in the banner (BannerHeader, variant featured, titleLevel 1); the layout below then has no title of its own."],
   "dont": ["Don't put more than five destinations in the navigation.", "Don't hide the navigation behind a menu button on desktop."],
   "sources": ["GemsForge/ui#10 story (sidebar on desktop, bottom tab bar on mobile, skip link, landmarks, focus order)", "@gemsforge/tokens .gf-skip, .gf-nav, .gf-nav-link, --layout-side, --bp-md"]
 }

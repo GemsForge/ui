@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import banner from '../contracts/BannerHeader.contract.json';
 import card from '../contracts/Card.contract.json';
 import glow from '../contracts/GlowCard.contract.json';
-import { BannerHeader, Button, GlowCard } from '../src/index.js';
+import { AppShell, BannerHeader, Button, Card, GlowCard } from '../src/index.js';
 import { Matrix, ThemeGrid, variantOf } from './Matrix.js';
 
 const meta = { title: 'GemsForge/GlowCard and BannerHeader', component: GlowCard, args: { title: 'This month', accent: true, children: <p>12 entries</p> } } satisfies Meta<typeof GlowCard>;
@@ -25,3 +25,26 @@ const matrix = (
 export const Playground: Story = {};
 export const AllOptions: Story = { render: () => matrix };
 export const AllThemes: Story = { render: () => <ThemeGrid>{matrix}</ThemeGrid> };
+
+/** The forest band (signature S3, #66): BannerHeader featured in AppShell's banner, edge to edge beside the
+ * navigation, with the page title; one glow card leads the content below (S4). Synthetic content. */
+export const ForestBand: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => (
+    <AppShell
+      brand={<a href="#home" style={{ color: 'inherit', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>Journal</a>}
+      actions={<Button variant="ghost">Account</Button>}
+      nav={[
+        { href: '#home', label: 'Home', current: true },
+        { href: '#entries', label: 'Entries' },
+        { href: '#settings', label: 'Settings' },
+      ]}
+      banner={<BannerHeader variant="featured" kicker="Journal" title="This week" titleLevel={1} lead="Your entries, in one calm place." actions={<Button variant="outline">New entry</Button>} />}
+    >
+      <div className="gf-stack">
+        <GlowCard title="Today" accent><p>Two entries so far.</p></GlowCard>
+        <Card title="Earlier" variant="quiet"><p>Five entries this week.</p></Card>
+      </div>
+    </AppShell>
+  ),
+};

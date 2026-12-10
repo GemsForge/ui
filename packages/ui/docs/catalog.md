@@ -30,6 +30,7 @@ The catalog shows every `@gemsforge/ui` component in every option its [contract]
 | GemsForge | GlowCard and BannerHeader |
 | Forms | Building blocks (Field, FieldGroup, FormActions, ErrorSummary); templates (sign-in, sign-up, settings, search) with the error and server-error flows |
 | Layouts | Dashboard, list and detail (and the detail view on a phone), settings, auth, first-run, all inside AppShell |
+| Wireframes | Screens in the Wireframe theme, starting with `WireframeStarter`; see [wireframes.md](wireframes.md) |
 
 Each component has three stories:
 
@@ -70,3 +71,7 @@ npm i --no-save playwright axe-core
 ```bash
 npm run smoke:storybook -w @gemsforge/ui
 ```
+
+## Figma
+
+The catalog is the source of truth; the Figma file is for exploring and presenting. Use the **Wireframe** theme here for wireframes. See [figma.md](figma.md) for the Figma file and Code Connect.

@@ -1,0 +1,41 @@
+{
+  "name": "WireframeStarter",
+  "purpose": "The starting point for a new wireframe (GemsForge/ui#62): copy this contract and its story, rename them, then replace the placeholder content. A list of items beside the chosen item, in the app frame. Synthetic content.",
+  "frame": {
+    "template": "AppShell",
+    "regions": {
+      "brand": { "content": "Product name, linking home" },
+      "actions": { "components": [{ "component": "Button", "variant": "ghost", "content": "Account" }] },
+      "nav": { "content": "Home, Items (current), Settings" },
+      "banner": { "components": [{ "component": "BannerHeader", "variant": "featured", "props": { "kicker": "Workspace", "title": "Items", "titleLevel": 1, "lead": "Everything in one list." } }, { "component": "Button", "variant": "outline", "content": "New item" }], "content": "The forest band (signature S3, B4): a kicker with the gem, the page title in Georgia, one line, and New item" }
+    }
+  },
+  "template": "ListDetailLayout",
+  "regions": {
+    "list": { "components": [{ "component": "Card", "variant": "quiet", "props": { "title": "All items" }, "content": "Item names, each linking to its detail; the chosen one is marked" }] },
+    "detail": { "components": [{ "component": "Card", "props": { "title": "Item name" }, "content": "What the item is, its status and its main action" }, { "component": "Tag", "content": "Status" }, { "component": "Button", "variant": "outline", "content": "Edit" }] },
+    "back": { "components": [{ "component": "Button", "variant": "ghost", "content": "Back to items" }] }
+  },
+  "states": {
+    "loading": {
+      "description": "The items are fetching: the list card says \"Loading items…\"; New item stays usable.",
+      "regions": { "list": { "components": [{ "component": "Card", "variant": "quiet", "props": { "title": "All items" }, "content": "Loading items…" }] } }
+    },
+    "empty": {
+      "description": "No items yet: the list invites the first one, and the detail says nothing is chosen.",
+      "regions": {
+        "list": { "components": [{ "component": "Card", "variant": "quiet", "props": { "title": "No items yet" }, "content": "Add your first item" }, { "component": "Button", "content": "New item" }] },
+        "detail": { "components": [{ "component": "Card", "props": { "title": "Nothing chosen" }, "content": "Choose an item to see it here." }] }
+      }
+    },
+    "error": {
+      "description": "The items could not load: the list card says so in text and offers Try again.",
+      "regions": { "list": { "components": [{ "component": "Card", "variant": "quiet", "props": { "title": "Couldn't load items" }, "content": "Check your connection, then try again." }, { "component": "Button", "variant": "outline", "content": "Try again" }] } }
+    },
+    "success": { "description": "The list shows the items and the detail shows the chosen one." }
+  },
+  "breakpoints": [
+    { "at": "base", "description": "Navigation is a bottom tab bar; the band runs the full width; one pane shows at a time, the detail with Back to items above it." },
+    { "at": "md", "description": "Navigation becomes a sidebar; the band runs edge to edge beside it; the list sits beside the detail." }
+  ]
+}

@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { JSDOM } from 'jsdom';
 import { createElement as h } from 'react';
 import { renderToString } from 'react-dom/server';
-import { AppShell, AuthLayout, DashboardLayout, FirstRunLayout, ListDetailLayout, SettingsLayout } from '@gemsforge/ui';
+import { AppShell, AuthLayout, BannerHeader, DashboardLayout, FirstRunLayout, ListDetailLayout, SettingsLayout } from '@gemsforge/ui';
 import { loadContracts } from '@gemsforge/ui/contracts';
 
 const require = createRequire(import.meta.url);
@@ -29,6 +29,7 @@ test('AppShell has a contract, and every class the layouts render exists in comp
   assert.ok(contracts.has('AppShell'));
   const samples = [
     shell(),
+    shell({ banner: h(BannerHeader, { variant: 'featured', title: 'Home', titleLevel: 1 }) }),
     h(ListDetailLayout, { title: 't', actions: 'a', list: 'l', detail: 'd', back: 'b' }),
     h(DashboardLayout, { title: 't', lead: 'l', actions: 'a', metrics: 'm' }, 'c'),
     h(SettingsLayout, { title: 't', sections: [{ href: '#a', label: 'A', current: true }] }, 'c'),
@@ -137,4 +138,22 @@ test('FocusLayout: the h1, then the one main object, then the rail as a named as
   assert.equal(render(h(FocusLayout, { title: 'Map' }, h('p', null, 'x'))).querySelector('aside'), null, 'no rail, no empty landmark');
   const block = css.slice(css.indexOf('.gf-focus {'));
   assert.match(block, /@media \(min-width: 900px\)[\s\S]*?\.gf-focus \{[\s\S]*?minmax\(0, 2fr\) minmax\(var\(--layout-side\), 1fr\)/);
+});
+
+// #66: the banner slot holds the forest band at the top of main, edge to edge beside the navigation.
+test('AppShell banner: the band comes first in main, inside the slot, and nothing renders without it', () => {
+  const el = render(h(AppShell, { brand: h('a', { href: '/' }, 'Logbook'), nav, banner: h(BannerHeader, { variant: 'featured', title: 'This week', titleLevel: 1 }) }, h('p', null, 'Content')));
+  const main = el.querySelector('main');
+  const slot = main.firstElementChild;
+  assert.equal(slot.className, 'gf-shell__banner');
+  assert.match(slot.firstElementChild.className, /gf-banner--band/);
+  assert.equal(main.querySelectorAll('h1').length, 1, 'the band holds the page h1');
+  assert.equal(render(shell()).querySelector('.gf-shell__banner'), null);
+  // The slot cancels main's padding (space-5, then space-6 from 900px) and lines the band up with the page.
+  const mainPad = [...css.matchAll(/\.gf-shell__main \{[^}]*padding: var\(--space-(\d)\) var\(--space-(\d)\)/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(mainPad, [['5', '5'], ['5', '6']], 'main padding the slot cancels');
+  assert.match(css, /\.gf-shell__banner \{\s*margin: calc\(-1 \* var\(--space-5\)\) calc\(-1 \* var\(--space-5\)\) var\(--space-6\);/);
+  assert.match(css, /\.gf-shell__banner \{\s*margin-inline: calc\(-1 \* var\(--space-6\)\);/);
+  const registry = JSON.parse(readFileSync(new URL('../screens/templates.json', import.meta.url), 'utf8'));
+  assert.ok(registry.templates.find((t) => t.name === 'AppShell').regions.some((r) => r.name === 'banner' && !r.required));
 });

@@ -1,11 +1,11 @@
 // Brand exports (GemsForge/ui#13): every tool export is generated from the tokens, carries the brand kit
-// and each brand and client skin, and the brand sheet shows skins, gem hues and type; the logo and the
-// GemHues reconciliation are marked as to do.
+// and each brand and client skin, and the brand sheet shows the vector logo, skins, gem hues, the GemHues
+// reconciliation and type.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadTokens, outputs } from '../scripts/build.mjs';
-import { colorRows, skins, themeSlots } from '../scripts/brand.mjs';
+import { NEAR, colorRows, gemHues, logoSvg, reconcile, skins, themeSlots } from '../scripts/brand.mjs';
 
 const files = outputs(loadTokens());
 const json = JSON.parse(files['dist/tokens.json']);
@@ -62,17 +62,48 @@ test('the Keynote and Pages script writes one colour list per palette with 0–1
   assert.match(js, /writeToURLError/);
 });
 
-test('the brand sheet shows the skins, gem hues and type, and marks the logo and GemHues as to do', () => {
+test('the brand sheet shows the logo, skins, gem hues, GemHues and type, with nothing left to do', () => {
   const html = files['dist/brand/brand-sheet.html'];
   assert.match(html, /<html lang="en"/);
   assert.ok(!/<link rel="stylesheet"/.test(html), 'self-contained: the token CSS is inlined');
   assert.ok(html.includes(files['dist/tokens.css']));
   for (const s of all) assert.ok(html.includes(`data-theme="${s.theme}" data-mode="${s.mode}"`), s.name);
   for (const hex of Object.values(json.scales.prism).filter((v) => v.startsWith('#'))) assert.ok(html.includes(hex.toUpperCase()), hex);
-  for (const id of ['logo', 'brand', 'skins', 'gems', 'type']) assert.ok(html.includes(`<h2 id="${id}">`), id);
-  assert.match(html, /To do:<\/strong> a vector GemsForge logo/);
-  assert.match(html, /Olive Grove <code>#5C5E0D<\/code> \(not <code>#5CED0D<\/code>\)/);
-  assert.ok(files['dist/brand/README.md'].includes('#5C5E0D'));
+  for (const id of ['logo', 'brand', 'skins', 'gems', 'gemhues', 'type']) assert.ok(html.includes(`<h2 id="${id}">`), id);
+  assert.ok(!/To do:/.test(html), 'no to-do notes left');
+  assert.equal((html.match(/<symbol id="gf-logo"/g) ?? []).length, 1, 'the logo is inlined once');
+  assert.equal((html.match(/<use href="#gf-logo"\/>/g) ?? []).length, 3, 'shown on off-white, white and green-black');
+  for (const rule of ['Clear space', 'Minimum size', 'Backgrounds', 'Never']) assert.ok(html.includes(`<b>${rule}:</b>`), rule);
+  assert.match(html, /pending the brand owner's approval/);
+  assert.ok(!files['dist/brand/README.md'].includes('To do'));
+});
+
+test('a vector logo exists: an SVG with a viewBox and an accessible name, and it ships with the exports', () => {
+  const svg = logoSvg();
+  assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" role="img" aria-labelledby="gemsforge-logo-title" viewBox="0 0 \d+ \d+">/);
+  assert.match(svg, /<title id="gemsforge-logo-title">GemsForge<\/title>/);
+  assert.ok(!/<image|data:image/.test(svg), 'vector paths, not an embedded bitmap');
+  assert.ok((svg.match(/<path /g) ?? []).length > 20);
+  assert.ok(files['dist/brand/gemsforge-logo.svg'].includes(svg));
+});
+
+test('GemHues is reconciled with the tokens, with Olive Grove at #5C5E0D', () => {
+  const hues = gemHues();
+  assert.equal(hues.find((c) => c.name === 'Olive Grove').hex, '#5C5E0D');
+  assert.ok(!JSON.stringify(hues).includes('5CED0D'));
+  const rows = reconcile(json);
+  assert.equal(rows.length, hues.length);
+  const by = Object.fromEntries(rows.map((r) => [r.name, r]));
+  // The GemsForge palette's three core colours are the brand kit; the brand kit value wins.
+  assert.deepEqual([by['Verdant Alloy'].token, by['Obsidian Shade'].token, by['Frosted Quartz'].token], ['brand.forest', 'brand.green-black', 'brand.off-white']);
+  for (const r of rows) {
+    assert.ok(['same', 'near', 'none'].includes(r.status), r.name);
+    if (r.status === 'none') assert.equal(r.token, null);
+    else assert.ok(Math.hypot(...[1, 3, 5].map((i) => parseInt(r.hex.slice(i, i + 2), 16) - parseInt(r.tokenHex.slice(i, i + 2), 16))) <= NEAR, r.name);
+  }
+  const html = files['dist/brand/brand-sheet.html'];
+  for (const c of hues) assert.ok(html.includes(c.hex.toUpperCase()), c.name);
+  assert.match(html, /Olive Grove is <code>#5C5E0D<\/code> \(not <code>#5CED0D<\/code>\)/);
 });
 
 test('the brand exports are committed and current', () => {

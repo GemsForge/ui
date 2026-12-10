@@ -15,9 +15,9 @@ Skins: GemsForge, GemsForge Dark, devwiki, devwiki Dark, Espresso, Ivory, Onyx. 
 
 Type: Avenir Next for everything. Fallbacks in order: 'Avenir Next', Avenir, Figtree, 'Segoe UI', system-ui, sans-serif. Weights: 400 body, 600 titles, 700 strong.
 
-**To do (brand owner):**
-- A vector GemsForge logo, and the logo-usage rules on the brand sheet.
-- Reconciling the GemHues palette with these tokens, including Olive Grove `#5C5E0D` (not `#5CED0D`). GemHues isn't in the tokens yet.
+Logo: [gemsforge-logo.svg](gemsforge-logo.svg), the vector GemsForge logo. Usage rules are on the [brand sheet](brand-sheet.html#logo). It is traced from the 1024px PNG, and is pending the brand owner's approval as the official mark.
+
+GemHues: the [brand sheet](brand-sheet.html#gemhues) maps each GemHues colour to its token. Olive Grove is `#5C5E0D` (not `#5CED0D`). Where a GemHues colour is near a token, use the token value.
 
 ## Google Slides and Office theme slots
 
