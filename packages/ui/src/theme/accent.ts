@@ -58,7 +58,9 @@ export interface AccentTokens {
  * Colours move only in lightness, so the hue the user picked is kept.
  */
 export function deriveAccentTokens(color: string, { surfaces, mode = 'light' }: { surfaces?: readonly string[]; mode?: 'light' | 'dark' } = {}): AccentTokens {
-  parseHex(color);
+  // Contrast is measured on opaque colours, so a translucent pick would pass here and fail on screen.
+  if (parseHex(color)[3] < 1) throw new Error(`Accent colours must be opaque: ${color}.`);
+  if (color.length === 9) color = color.slice(0, 7); // #rrggbbff: drop the opaque alpha
   if (!Array.isArray(surfaces) || surfaces.length === 0) throw new Error('deriveAccentTokens needs the theme surfaces for this mode.');
   const dark = mode === 'dark';
   const away = dark ? 1 : -1; // light mode: darker passes more easily; dark mode: lighter does
