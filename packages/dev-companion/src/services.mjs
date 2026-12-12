@@ -147,9 +147,12 @@ export class ServiceManager {
     return Promise.all([...this.entries.values()].map(async (entry) => {
       const { config } = entry;
       let state = entry.state;
-      if (entry.child && (state === 'starting' || state === 'ready')) {
-        state = (await this.#isHealthy(config)) ? 'ready' : 'starting';
-        entry.state = state;
+      const child = entry.child;
+      if (child && (state === 'starting' || state === 'ready')) {
+        const healthy = await this.#isHealthy(config);
+        // The child may have exited or been replaced while the health check ran; never overwrite that newer state.
+        if (entry.child === child && (entry.state === 'starting' || entry.state === 'ready')) entry.state = healthy ? 'ready' : 'starting';
+        state = entry.state;
       }
       return {
         id: config.id,
