@@ -18,6 +18,8 @@ export declare class GfDevConsole extends HTMLElement {
 export declare const TAG_NAME: 'gf-dev-console';
 export declare function defineDevConsole(registry?: CustomElementRegistry): void;
 export declare function formatUptime(seconds: number | null | undefined): string;
+export declare function driftTone(entry: { ahead: number | null; behind: number | null; known: boolean }): 'warn' | 'ok' | 'neutral';
+export declare function describeFetched(fetchedAt: string | null, now?: number): { text: string; tone: 'warn' | 'neutral' };
 export declare function describeDrift(entry: { ref: string; ahead: number | null; behind: number | null; known: boolean }): string;
 
 declare global {

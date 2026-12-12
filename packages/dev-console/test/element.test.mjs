@@ -7,7 +7,7 @@ const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http:
 for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CustomEvent', 'Option', 'sessionStorage', 'Node']) {
   globalThis[key] = key === 'window' ? dom.window : dom.window[key];
 }
-const { defineDevConsole, formatUptime, describeDrift } = await import('../src/index.js');
+const { defineDevConsole, formatUptime, describeDrift, driftTone, describeFetched } = await import('../src/index.js');
 defineDevConsole();
 
 const localStatus = {
@@ -67,6 +67,12 @@ test('local mode shows services with PID, port and uptime, labelled controls, an
   assert.equal(rows[0].querySelectorAll('button').length, 2, 'one start/stop toggle plus restart');
   assert.deepEqual($$('.drift li').map((li) => li.textContent), ['3 ahead origin/staging', '3 ahead, 2 behind origin/master']);
   assert.equal($('[data-ref="gitDirty"]').textContent, '2 uncommitted');
+  assert.equal($('[data-ref="gitDirty"]').dataset.tone, 'warn', 'uncommitted work stands out');
+  assert.deepEqual($$('.drift li').map((li) => li.dataset.tone), ['neutral', 'warn'], 'behind master stands out; only ahead is normal');
+  assert.equal($('[data-ref="gitFetched"]').textContent, 'Never fetched');
+  assert.equal($('[data-ref="gitFetched"]').dataset.tone, 'warn');
+  assert.equal($('[data-ref="gitAlert"]').textContent, '3 git warnings', 'the header counts them, even when collapsed');
+  assert.equal($('[data-ref="gitAlert"]').hidden, false);
   assert.equal($('[data-ref="message"]').textContent, 'All services are ready.');
   node.remove();
 });
@@ -154,6 +160,16 @@ test('collapse is a labelled toggle', async () => {
   assert.equal($('[data-ref="body"]').hidden, true);
   toggle.click();
   node.remove();
+});
+
+test('git attention rules', () => {
+  assert.equal(driftTone({ ahead: null, behind: null, known: false }), 'warn');
+  assert.equal(driftTone({ ahead: 0, behind: 1, known: true }), 'warn');
+  assert.equal(driftTone({ ahead: 2, behind: 0, known: true }), 'neutral');
+  assert.equal(driftTone({ ahead: 0, behind: 0, known: true }), 'ok');
+  const now = Date.parse('2026-12-12T12:00:00Z');
+  assert.deepEqual(describeFetched('2026-12-12T11:30:00Z', now), { text: 'Fetched 30m ago', tone: 'neutral' });
+  assert.deepEqual(describeFetched('2026-12-10T12:00:00Z', now), { text: 'Fetched 2d ago', tone: 'warn' });
 });
 
 test('formatting helpers', () => {

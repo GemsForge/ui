@@ -2,7 +2,7 @@
 // development or an explicitly enabled FIT/staging build, then place <gf-dev-console> in the page.
 import { GfDevConsole } from './element.js';
 
-export { GfDevConsole, formatUptime, describeDrift } from './element.js';
+export { GfDevConsole, formatUptime, describeDrift, driftTone, describeFetched } from './element.js';
 
 /** The element's tag name. */
 export const TAG_NAME = 'gf-dev-console';

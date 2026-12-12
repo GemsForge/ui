@@ -3,7 +3,7 @@
 The GemsForge dev console (#80): one `<gf-dev-console>` element for any app (React, Tamagui web, plain HTML). It shows the app and environment, overall health, and, when the server offers them:
 
 - **Services** (local only): state, PID, port, uptime and restarts, with Start, Stop and Restart.
-- **Git** (local only): branch, last commit, uncommitted files, ahead/behind `origin/staging` and `origin/master`, and a Fetch button.
+- **Git** (local only): branch, last commit, uncommitted files, ahead/behind `origin/staging` and `origin/master`, and a Fetch button. Anything that needs a look (uncommitted files, behind or not fetched, last fetch over a day ago) is an amber chip with a "!", and the header counts them ("3 git warnings") so a collapsed console still shows it. Only being ahead of a release branch is normal and stays neutral.
 - **Test data**: a synthetic test-client switcher.
 
 It renders only the capabilities the server reports, so a hosted FIT/staging site shows health and test clients and never process controls. It is framework-free and uses Shadow DOM, so app styles can't leak in or out. Colours come from `@gemsforge/tokens` (GemsForge dark, generated into `src/palette.js`), so the console looks the same on top of any app theme.

@@ -25,6 +25,27 @@ export function describeDrift({ ref, ahead, behind, known }) {
   return [ahead ? `${ahead} ahead` : '', behind ? `${behind} behind` : ''].filter(Boolean).join(', ') + ` ${ref}`;
 }
 
+const STALE_FETCH_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * How a release-branch comparison should look: `warn` when it can't be compared or the branch is behind
+ * (you're missing work from staging or master), `ok` when level, `neutral` when only ahead (normal on a story branch).
+ */
+export function driftTone({ ahead, behind, known }) {
+  if (!known || behind) return 'warn';
+  return ahead ? 'neutral' : 'ok';
+}
+
+/** Describes the last fetch; never fetched, or more than a day ago, is a warning. */
+export function describeFetched(fetchedAt, now = Date.now()) {
+  if (!fetchedAt) return { text: 'Never fetched', tone: 'warn' };
+  const age = Math.max(0, now - new Date(fetchedAt).getTime());
+  const minutes = Math.floor(age / 60000);
+  const text = minutes < 1 ? 'Fetched just now' : minutes < 60 ? `Fetched ${minutes}m ago`
+    : minutes < 1440 ? `Fetched ${Math.floor(minutes / 60)}h ago` : `Fetched ${Math.floor(minutes / 1440)}d ago`;
+  return { text, tone: age > STALE_FETCH_MS ? 'warn' : 'neutral' };
+}
+
 const STYLES = `
 :host { ${palette} display: block; font-family: var(--gfd-font-sans); font-size: 13px; line-height: 1.35; color: var(--gfd-ink); }
 :host([hidden]) { display: none; }
@@ -65,10 +86,13 @@ button.primary { background: var(--gfd-accent); color: var(--gfd-on-accent); bor
 button.primary:hover:not(:disabled) { background: var(--gfd-accent-hover); }
 button.danger { border-color: var(--gfd-danger); color: var(--gfd-danger); }
 :focus-visible { outline: 2px solid var(--gfd-focus); outline-offset: 2px; }
-.commit { min-width: 0; max-width: 46ch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--gfd-muted); }
+.commit { min-width: 0; max-width: 30ch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--gfd-muted); }
 .drift { display: contents; list-style: none; margin: 0; padding: 0; }
-.drift li { padding: 0 8px; min-height: 22px; display: inline-flex; align-items: center; border-radius: var(--gfd-r-pill); background: var(--gfd-surface-2); border: 1px solid var(--gfd-line-strong); white-space: nowrap; }
-.drift li[data-behind="true"] { border-color: var(--gfd-warn); }
+.chip { padding: 0 8px; min-height: 22px; display: inline-flex; align-items: center; gap: 5px; border-radius: var(--gfd-r-pill); background: var(--gfd-surface-2); border: 1px solid var(--gfd-line-strong); white-space: nowrap; }
+/* Git items that need attention look like the red Stop button: coloured text, border and fill, plus a "!" so it isn't colour alone. */
+.chip[data-tone="warn"] { background: var(--gfd-warn-bg); border-color: var(--gfd-warn); color: var(--gfd-warn); font-weight: 600; }
+.chip[data-tone="warn"]::before { content: "!" / ""; display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: var(--gfd-warn); color: var(--gfd-warn-bg); font-size: 10px; font-weight: 800; }
+.chip[data-tone="ok"] { color: var(--gfd-ok); border-color: var(--gfd-ok-bg); background: var(--gfd-ok-bg); }
 select { font: inherit; font-size: 12px; color: var(--gfd-ink); background: var(--gfd-surface-2); border: 1px solid var(--gfd-control-line); border-radius: var(--gfd-r-ctl); min-height: 28px; padding: 0 6px; max-width: 100%; }
 select:disabled { opacity: .6; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -94,6 +118,7 @@ const TEMPLATE = `
     <span class="where" data-ref="where">Connecting…</span>
     <span class="pill" data-ref="pill" data-state="starting">Starting</span>
     <p class="message" data-ref="message" role="status" aria-live="polite"></p>
+    <span class="chip" data-ref="gitAlert" data-tone="warn" hidden></span>
     <span class="branch" data-ref="branch" hidden></span>
   </div>
   <div class="body" id="gfd-body" data-ref="body">
@@ -105,9 +130,9 @@ const TEMPLATE = `
       <span class="tag" id="gfd-git-title">Git</span>
       <span class="mono" data-ref="gitBranch"></span>
       <span class="commit" data-ref="gitCommit"></span>
-      <span data-ref="gitDirty"></span>
+      <span class="chip" data-ref="gitDirty"></span>
       <ul class="drift" data-ref="drift" aria-label="Compared with release branches"></ul>
-      <span class="meta" data-ref="gitFetched"></span>
+      <span class="chip" data-ref="gitFetched"></span>
       <button class="btn" type="button" data-ref="fetch">Fetch</button>
     </div>
     <div class="line" data-ref="clients" role="group" aria-labelledby="gfd-clients-title" hidden>
@@ -339,6 +364,12 @@ export class GfDevConsole extends HTMLElement {
   #renderGit(git) {
     this.refs.git.hidden = !git;
     this.refs.branch.hidden = !git?.available;
+    // A git warning count in the header, so a collapsed console still shows that something needs a look.
+    const warnings = git?.available
+      ? (git.dirtyFiles ? 1 : 0) + git.compare.filter((entry) => driftTone(entry) === 'warn').length + (describeFetched(git.fetchedAt).tone === 'warn' ? 1 : 0)
+      : 0;
+    this.refs.gitAlert.hidden = warnings === 0;
+    this.refs.gitAlert.textContent = `${warnings} git ${warnings === 1 ? 'warning' : 'warnings'}`;
     if (!git) return;
     this.refs.fetch.disabled = this.busy;
     if (!git.available) {
@@ -352,11 +383,15 @@ export class GfDevConsole extends HTMLElement {
     this.refs.gitCommit.textContent = git.commit ? `${git.commit.sha} ${git.commit.subject}` : '';
     this.refs.gitCommit.title = git.commit ? `${git.commit.sha} ${git.commit.subject}` : '';
     this.refs.gitDirty.textContent = git.dirtyFiles === 0 ? 'Clean' : `${git.dirtyFiles} uncommitted`;
-    this.refs.gitFetched.textContent = git.fetchedAt ? `fetched ${new Date(git.fetchedAt).toLocaleString()}` : 'never fetched';
+    this.refs.gitDirty.dataset.tone = git.dirtyFiles === 0 ? 'ok' : 'warn';
+    const fetched = describeFetched(git.fetchedAt);
+    this.refs.gitFetched.textContent = fetched.text;
+    this.refs.gitFetched.dataset.tone = fetched.tone;
     this.refs.drift.replaceChildren(...git.compare.map((entry) => {
       const li = document.createElement('li');
+      li.className = 'chip';
       li.textContent = describeDrift(entry);
-      li.dataset.behind = String(Boolean(entry.behind));
+      li.dataset.tone = driftTone(entry);
       return li;
     }));
   }
