@@ -89,8 +89,8 @@ button.danger { border-color: var(--gfd-danger); color: var(--gfd-danger); }
 .commit { min-width: 0; max-width: 30ch; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--gfd-muted); }
 .drift { display: contents; list-style: none; margin: 0; padding: 0; }
 .chip { padding: 0 8px; min-height: 22px; display: inline-flex; align-items: center; gap: 5px; border-radius: var(--gfd-r-pill); background: var(--gfd-surface-2); border: 1px solid var(--gfd-line-strong); white-space: nowrap; }
-/* Git items that need attention look like the red Stop button: coloured text, border and fill, plus a "!" so it isn't colour alone. */
-.chip[data-tone="warn"] { background: var(--gfd-warn-bg); border-color: var(--gfd-warn); color: var(--gfd-warn); font-weight: 600; }
+/* Git items that need attention: amber text on an amber fill, no border, plus a "!" so it isn't colour alone. */
+.chip[data-tone="warn"] { background: var(--gfd-warn-bg); border-color: transparent; color: var(--gfd-warn); font-weight: 600; }
 .chip[data-tone="warn"]::before { content: "!" / ""; display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: var(--gfd-warn); color: var(--gfd-warn-bg); font-size: 10px; font-weight: 800; }
 .chip[hidden] { display: none; }
 .chip[data-tone="ok"] { color: var(--gfd-ok); border-color: var(--gfd-ok-bg); background: var(--gfd-ok-bg); }
