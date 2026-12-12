@@ -63,11 +63,11 @@ aside { background: var(--gfd-bg); border-bottom: 1px solid var(--gfd-line-stron
 .pill[data-state="failed"], .pill[data-state="offline"] { background: var(--gfd-danger-bg); }
 .pill[data-state="failed"]::before, .pill[data-state="offline"]::before, .dot[data-state="failed"] { background: var(--gfd-danger); }
 .pill[data-state="starting"], .pill[data-state="stopping"], .pill[data-state="partial"] { background: var(--gfd-warn-bg); }
-.pill[data-state="starting"]::before, .pill[data-state="stopping"]::before, .pill[data-state="partial"]::before, .dot[data-state="starting"], .dot[data-state="stopping"] { background: var(--gfd-warn); }
+.pill[data-state="starting"]::before, .pill[data-state="stopping"]::before, .pill[data-state="partial"]::before, .dot[data-state="starting"], .dot[data-state="stopping"], .dot[data-state="held"] { background: var(--gfd-warn); }
 .message { flex: 1 1 160px; min-width: 0; margin: 0; color: var(--gfd-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .message.error { color: var(--gfd-danger); }
 .branch { font-family: var(--gfd-font-mono); color: var(--gfd-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40ch; }
-.body { display: grid; gap: 2px; padding: 2px 0 6px; max-height: 40vh; overflow-y: auto; border-top: 1px solid var(--gfd-line); }
+.body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 2px 0 6px; max-height: 40vh; overflow-y: auto; border-top: 1px solid var(--gfd-line); }
 .body[hidden] { display: none; }
 .line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: 32px; padding: 2px 0; }
 .line[hidden] { display: none; }
@@ -78,6 +78,7 @@ aside { background: var(--gfd-bg); border-bottom: 1px solid var(--gfd-line-stron
 .svc-name { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--gfd-heading); white-space: nowrap; }
 .meta { color: var(--gfd-muted); font-family: var(--gfd-font-mono); font-size: 12px; white-space: nowrap; }
 .mono { font-family: var(--gfd-font-mono); }
+.meta.held { color: var(--gfd-warn); font-weight: 600; }
 .actions { display: inline-flex; gap: 4px; }
 .actions[hidden] { display: none; }
 button.btn { font: inherit; font-size: 12px; color: var(--gfd-ink); background: transparent; border: 1px solid var(--gfd-control-line); border-radius: var(--gfd-r-ctl); min-height: 28px; min-width: 28px; padding: 0 8px; cursor: pointer; white-space: nowrap; }
@@ -281,22 +282,34 @@ export class GfDevConsole extends HTMLElement {
     for (const service of services) {
       const row = this.rowsById.get(service.id);
       const stateText = STATE_TEXT[service.state] ?? service.state;
-      row.dot.dataset.state = service.state;
-      row.dot.title = stateText;
-      row.pid.textContent = service.pid ? `pid ${service.pid}` : '—';
+      // A stray process (not started by the console) holds this service's port: name it, offer to end it.
+      const holder = service.pid === null && service.portHolder ? service.portHolder : null;
+      row.holder = holder;
+      row.dot.dataset.state = holder ? 'held' : service.state;
+      row.dot.title = holder ? 'Port in use' : stateText;
+      const shownPid = service.pid ?? holder?.pid ?? null;
+      row.pid.textContent = shownPid ? `pid ${shownPid}` : '—';
       row.port.textContent = service.port ? `:${service.port}` : '—';
-      row.uptime.textContent = service.uptimeSeconds !== null ? `up ${formatUptime(service.uptimeSeconds)}${service.restarts ? ` · ↻${service.restarts}` : ''}` : stateText.toLowerCase();
-      row.spoken.textContent = `${stateText}. ${[service.pid ? `PID ${service.pid}` : null, service.port ? `port ${service.port}` : null,
-        service.uptimeSeconds !== null ? `uptime ${formatUptime(service.uptimeSeconds)}` : null, `${service.restarts ?? 0} restarts`].filter(Boolean).join(', ')}.`;
+      row.uptime.classList.toggle('held', Boolean(holder));
+      row.uptime.textContent = holder ? `held by ${holder.name || 'another app'}`
+        : service.uptimeSeconds !== null ? `up ${formatUptime(service.uptimeSeconds)}${service.restarts ? ` · ↻${service.restarts}` : ''}` : stateText.toLowerCase();
+      row.spoken.textContent = holder
+        ? `Stopped. Port ${service.port} is in use by ${holder.name || 'another process'}${holder.pid ? `, PID ${holder.pid}` : ''}, which the console did not start.`
+        : `${stateText}. ${[service.pid ? `PID ${service.pid}` : null, service.port ? `port ${service.port}` : null,
+          service.uptimeSeconds !== null ? `uptime ${formatUptime(service.uptimeSeconds)}` : null, `${service.restarts ?? 0} restarts`].filter(Boolean).join(', ')}.`;
       row.actions.hidden = !controls;
-      // One button starts or stops, so the row only offers what makes sense now.
+      // One button starts, stops or ends the stray holder, so the row only offers what makes sense now.
       row.running = service.pid !== null;
-      const power = row.running ? 'Stop' : 'Start';
-      row.buttons.power.textContent = power;
-      row.buttons.power.setAttribute('aria-label', `${power} ${service.label}`);
-      row.buttons.power.className = row.running ? 'btn danger' : 'btn';
-      row.buttons.power.disabled = this.busy || service.state === 'stopping';
+      const power = holder ? 'End' : row.running ? 'Stop' : 'Start';
+      row.buttons.power.textContent = holder ? 'End process' : power;
+      row.buttons.power.setAttribute('aria-label', holder
+        ? `End ${holder.name || 'process'}${holder.pid ? ` PID ${holder.pid}` : ''}, which holds port ${service.port}`
+        : `${power} ${service.label}`);
+      row.buttons.power.className = row.running || holder ? 'btn danger' : 'btn';
+      row.buttons.power.disabled = this.busy || service.state === 'stopping' || Boolean(holder && !holder.pid);
       row.buttons.restart.disabled = this.busy || !row.running;
+      // Nothing to restart while a stray process holds the port; hiding it keeps the phone row in its columns.
+      row.buttons.restart.hidden = Boolean(holder);
     }
   }
 
@@ -321,13 +334,16 @@ export class GfDevConsole extends HTMLElement {
     const uptime = column();
     const actions = document.createElement('span');
     actions.className = 'actions';
-    const row = { dot, spoken, pid, port, uptime, actions, buttons: {}, running: service.pid !== null };
+    const row = { dot, spoken, pid, port, uptime, actions, buttons: {}, running: service.pid !== null, holder: null };
     for (const kind of ['power', 'restart']) {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'btn';
       if (kind === 'restart') { button.textContent = 'Restart'; button.setAttribute('aria-label', `Restart ${service.label}`); }
-      button.addEventListener('click', () => void this.#serviceAction(service, kind === 'restart' ? 'restart' : row.running ? 'stop' : 'start'));
+      button.addEventListener('click', () => {
+        if (kind === 'power' && row.holder) void this.#endPortHolder(service, row.holder);
+        else void this.#serviceAction(service, kind === 'restart' ? 'restart' : row.running ? 'stop' : 'start');
+      });
       row.buttons[kind] = button;
       actions.append(button);
     }
@@ -347,10 +363,20 @@ export class GfDevConsole extends HTMLElement {
     await this.#run({ action, service: service.id }, `${service.label} ${action === 'stop' ? 'stopped' : action === 'start' ? 'started' : 'restarted'}.`);
   }
 
-  async #run(body, doneText) {
+  async #endPortHolder(service, holder) {
+    const who = `${holder.name || 'process'} (PID ${holder.pid})`;
+    const confirmed = await this.#confirm(`End ${who}?`,
+      `It holds port ${service.port}, which ${service.label} needs, and the console did not start it. Anything unsaved in that process is lost.`,
+      `End PID ${holder.pid}`, true);
+    if (!confirmed) return;
+    await this.#run({ action: 'end-port-holder', service: service.id, pid: holder.pid },
+      `Ended ${who}. Port ${service.port} is free; start ${service.label} when you're ready.`, `Ending PID ${holder.pid}…`);
+  }
+
+  async #run(body, doneText, pendingText) {
     this.busy = true;
     this.#setButtonsDisabled(true);
-    this.#say(body.action === 'fetch' ? 'Fetching…' : `${body.action[0].toUpperCase()}${body.action.slice(1)} requested…`);
+    this.#say(pendingText ?? (body.action === 'fetch' ? 'Fetching…' : `${body.action[0].toUpperCase()}${body.action.slice(1)} requested…`));
     try {
       const { ok, result } = await this.#request('/action', body);
       if (!ok) throw new Error(result.error ?? 'The action failed.');
@@ -450,10 +476,11 @@ export class GfDevConsole extends HTMLElement {
     }
   }
 
-  #confirm(title, text, confirmLabel) {
+  #confirm(title, text, confirmLabel, danger = false) {
     this.refs.dialogTitle.textContent = title;
     this.refs.dialogText.textContent = text;
     this.refs.dialogConfirm.textContent = confirmLabel;
+    this.refs.dialogConfirm.className = danger ? 'btn danger' : 'btn primary';
     this.returnFocus = this.root.activeElement;
     const dialog = this.refs.dialog;
     if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');

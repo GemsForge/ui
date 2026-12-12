@@ -36,6 +36,11 @@ function sameToken(given, expected) {
 /** Combines service states into one readiness line for the console header. */
 export function overallHealth(services) {
   const states = services.map((s) => s.state);
+  const blocked = services.find((s) => (s.state === 'stopped' || s.state === 'failed') && s.portHolder);
+  if (blocked) {
+    const who = blocked.portHolder.pid ? `${blocked.portHolder.name || 'another process'} (pid ${blocked.portHolder.pid})` : 'another process';
+    return { state: 'partial', detail: `Port ${blocked.port} for ${blocked.label} is held by ${who}. End it from the console to start ${blocked.label}.` };
+  }
   if (states.includes('failed')) return { state: 'failed', detail: `${services.find((s) => s.state === 'failed').label} stopped unexpectedly. Restart it from the console.` };
   if (states.every((s) => s === 'ready')) return { state: 'ready', detail: 'All services are ready.' };
   if (states.every((s) => s === 'stopped')) return { state: 'stopped', detail: 'All services are stopped.' };
@@ -95,6 +100,14 @@ export function createControlServer({ config, token, services, git, clients = []
         if (!git) return sendJson(response, 404, { error: 'Git status is turned off for this app.' });
         try { await git.fetch(); } catch { return sendJson(response, 502, { error: 'git fetch failed. Check your network and the remote branches.' }); }
         return sendJson(response, 200, { ok: true });
+      }
+      if (body?.action === 'end-port-holder') {
+        if (typeof body.service !== 'string' || !services.ids().includes(body.service) || !Number.isInteger(body.pid) || body.pid < 1
+          || keys.some((key) => !['action', 'service', 'pid'].includes(key))) {
+          return sendJson(response, 400, { error: 'Name a configured service and the PID shown for its port.' });
+        }
+        const result = await services.endPortHolder(body.service, body.pid);
+        return result.ok ? sendJson(response, 200, { ok: true }) : sendJson(response, result.status, { error: result.error });
       }
       if (!['start', 'stop', 'restart'].includes(body?.action) || typeof body.service !== 'string'
         || keys.some((key) => key !== 'action' && key !== 'service') || !services.ids().includes(body.service)) {

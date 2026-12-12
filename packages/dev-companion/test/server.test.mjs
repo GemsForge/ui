@@ -81,10 +81,16 @@ test('only fixed actions on configured services are accepted', async () => {
     { action: 'stop', service: 'postgres' },
     { action: 'stop', service: 'api', command: ['rm', '-rf', '/'] },
     { action: 'stop', pid: 1 },
+    { action: 'end-port-holder', service: 'api' },
+    { action: 'end-port-holder', service: 'api', pid: '1' },
+    { action: 'end-port-holder', service: 'postgres', pid: 1 },
+    { action: 'end-port-holder', service: 'api', pid: 1, signal: 'SIGKILL' },
   ]) {
     assert.equal((await call('/action', { method: 'POST', body })).status, 400, JSON.stringify(body));
   }
   assert.equal((await call('/action', { method: 'POST', body: { action: 'fetch' } })).status, 404, 'git is off in this config');
+  // A running service's own port is not a stray holder, and a PID that does not hold the port is refused.
+  assert.equal((await call('/action', { method: 'POST', body: { action: 'end-port-holder', service: 'api', pid: 1 } })).status, 409);
 });
 
 test('stop, start and restart act on the owned process and report it', async () => {

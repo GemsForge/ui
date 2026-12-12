@@ -3,6 +3,7 @@
 import { spawn as nodeSpawn, execFile } from 'node:child_process';
 import { connect } from 'node:net';
 import { resolve } from 'node:path';
+import { findPortHolder, endPortHolder } from './ports.mjs';
 
 const STOP_GRACE_MS = 5000;
 
@@ -32,8 +33,15 @@ export class ServiceManager {
    * @param {typeof nodeSpawn} [options.spawn] Test seam.
    * @param {typeof fetch} [options.fetch] Test seam for health checks.
    * @param {string} [options.platform] Test seam; defaults to `process.platform`.
+   * @param {typeof findPortHolder} [options.findHolder] Test seam for the port-listener lookup.
+   * @param {typeof endPortHolder} [options.endHolder] Test seam for ending a stray listener.
+   * @param {typeof isListening} [options.listening] Test seam for the port check.
    */
-  constructor({ services, root, env = {}, onOutput = () => {}, onEvent = () => {}, spawn = nodeSpawn, fetch: fetchImpl = fetch, platform = process.platform }) {
+  constructor({ services, root, env = {}, onOutput = () => {}, onEvent = () => {}, spawn = nodeSpawn, fetch: fetchImpl = fetch, platform = process.platform,
+    findHolder = findPortHolder, endHolder = endPortHolder, listening = isListening }) {
+    this.findHolder = findHolder;
+    this.endHolder = endHolder;
+    this.listening = listening;
     this.root = root;
     this.env = env;
     this.onOutput = onOutput;
@@ -125,6 +133,30 @@ export class ServiceManager {
   /** Stops every running service, in reverse start order. */
   async stopAll() { for (const id of this.ids().reverse()) await this.stop(id); }
 
+  /**
+   * Ends a process the console did not start that holds this service's configured port, such as a dev server
+   * left over from an earlier run. The caller passes the PID it showed the user; it must still be the port's
+   * listener, and it can never be the companion, its parent or a process the companion started.
+   * @returns {Promise<{ ok: true } | { ok: false, status: number, error: string }>}
+   */
+  async endPortHolder(id, pid) {
+    const entry = this.#entry(id);
+    const { port } = entry.config;
+    if (!port) return { ok: false, status: 400, error: `${entry.config.label} has no configured port.` };
+    if (entry.child) return { ok: false, status: 409, error: `${entry.config.label} is running from the console. Use Stop instead.` };
+    const holder = await this.findHolder(port, { platform: this.platform });
+    if (!holder) return { ok: false, status: 409, error: `Nothing is listening on port ${port} now.` };
+    if (holder.pid !== pid) return { ok: false, status: 409, error: `Port ${port} changed hands. Check the console and try again.` };
+    const ours = new Set([...this.entries.values()].map((item) => item.child?.pid).filter(Boolean));
+    if (pid === process.pid || pid === process.ppid || ours.has(pid) || (holder.pgid && ours.has(holder.pgid))) {
+      return { ok: false, status: 409, error: 'That process belongs to this dev session. Use Stop or Restart instead.' };
+    }
+    this.onEvent(id, `ending ${holder.name || 'process'} (pid ${pid}) on port ${port}`);
+    const freed = await this.endHolder(pid, port, { platform: this.platform });
+    this.onEvent(id, freed ? `port ${port} is free` : `port ${port} is still in use`);
+    return freed ? { ok: true } : { ok: false, status: 500, error: `Port ${port} is still in use. End pid ${pid} from a terminal.` };
+  }
+
   #signal(child, signal) {
     if (child.pid === undefined || child.exitCode !== null) return;
     try {
@@ -154,6 +186,12 @@ export class ServiceManager {
         if (entry.child === child && (entry.state === 'starting' || entry.state === 'ready')) entry.state = healthy ? 'ready' : 'starting';
         state = entry.state;
       }
+      // A port held by something the console did not start blocks Start; name it so the user can end it.
+      let portHolder = null;
+      if (!entry.child && config.port && await this.listening(config.port)) {
+        const holder = await this.findHolder(config.port, { platform: this.platform });
+        portHolder = { pid: holder?.pid ?? null, name: holder?.name || null };
+      }
       return {
         id: config.id,
         label: config.label,
@@ -164,6 +202,7 @@ export class ServiceManager {
         uptimeSeconds: entry.child && entry.startedAt ? Math.max(0, Math.floor((now - entry.startedAt) / 1000)) : null,
         restarts: entry.restarts,
         exitCode: entry.exitCode,
+        portHolder,
       };
     }));
   }

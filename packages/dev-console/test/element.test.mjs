@@ -120,6 +120,29 @@ test('stopping the service that serves the page asks first', async () => {
   node.remove();
 });
 
+test('a stray process on a service port is named and ended only after a confirm, by its PID', async () => {
+  status = { ...localStatus, services: [
+    { id: 'api', label: 'API', state: 'stopped', pid: null, port: 5100, origin: false, uptimeSeconds: null, restarts: 0, exitCode: null, portHolder: { pid: 9911, name: 'node' } },
+    localStatus.services[1],
+  ] };
+  const { node, $, $$ } = await mount();
+  const cells = [...$$('.svc')[0].children].map((cell) => cell.textContent);
+  assert.match(cells[0], /Port 5100 is in use by node, PID 9911, which the console did not start/);
+  assert.deepEqual(cells.slice(1, 4), ['pid 9911', ':5100', 'held by node']);
+  const end = $('button[aria-label="End node PID 9911, which holds port 5100"]');
+  assert.equal(end.textContent, 'End process');
+  assert.ok(end.classList.contains('danger'));
+  assert.equal($('button[aria-label="Restart API"]').hidden, true);
+  end.click();
+  await settle();
+  assert.equal($('[data-ref="dialogTitle"]').textContent, 'End node (PID 9911)?');
+  assert.equal(calls.filter((c) => c.method === 'POST').length, 0, 'nothing is ended before the confirm');
+  $('[data-ref="dialogConfirm"]').click();
+  await settle(); await settle();
+  assert.deepEqual(calls.filter((c) => c.method === 'POST').map((c) => c.body), [{ action: 'end-port-holder', service: 'api', pid: 9911 }]);
+  node.remove();
+});
+
 test('choosing a test client fires gf-dev-session with the token only, confirming when signed in', async () => {
   const { node, $ } = await mount();
   node.isSignedIn = () => true;

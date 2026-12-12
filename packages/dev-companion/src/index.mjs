@@ -10,6 +10,7 @@ import { createControlServer } from './server.mjs';
 
 export { DevConfigError, validateDevConfig, validateTestClients, publicClient, DEFAULTS } from './config.mjs';
 export { ServiceManager, isListening } from './services.mjs';
+export { findPortHolder, endPortHolder } from './ports.mjs';
 export { GitStatus } from './git.mjs';
 export { createControlServer, overallHealth } from './server.mjs';
 

@@ -49,6 +49,8 @@ export interface ServiceStatus {
   uptimeSeconds: number | null;
   restarts: number;
   exitCode: number | null;
+  /** Set when the service is not running from the console but its port has a listener (a stray process). */
+  portHolder: { pid: number | null; name: string | null } | null;
 }
 
 export interface GitSummary {
