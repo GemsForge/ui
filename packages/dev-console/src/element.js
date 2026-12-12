@@ -72,9 +72,12 @@ aside { background: var(--gfd-bg); border-bottom: 1px solid var(--gfd-line-stron
 .line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: 32px; padding: 2px 0; }
 .line[hidden] { display: none; }
 .tag { flex: none; width: 64px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--gfd-muted); }
-.svc-list { display: contents; list-style: none; margin: 0; padding: 0; }
-.svc { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-variant-numeric: tabular-nums; }
-.svc-name { font-weight: 600; color: var(--gfd-heading); }
+.line.services { align-items: flex-start; }
+.line.services .tag { padding-top: 7px; }
+/* One grid for every service, so name, PID, port, uptime and buttons line up in columns. */
+.svc-list { display: grid; grid-template-columns: repeat(5, max-content); align-items: center; gap: 4px 16px; list-style: none; margin: 0; padding: 0; font-variant-numeric: tabular-nums; }
+.svc { display: contents; }
+.svc-name { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--gfd-heading); white-space: nowrap; }
 .meta { color: var(--gfd-muted); font-family: var(--gfd-font-mono); font-size: 12px; white-space: nowrap; }
 .mono { font-family: var(--gfd-font-mono); }
 .actions { display: inline-flex; gap: 4px; }
@@ -103,7 +106,7 @@ dialog h2 { all: unset; display: block; font-weight: 700; font-size: 15px; color
 dialog p { margin: 0 0 14px; }
 dialog .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 @media (max-width: 599px) {
-  aside { padding: 2px 8px; } .tag { width: auto; } .svc { width: 100%; }
+  aside { padding: 2px 8px; } .tag { width: auto; } .line.services .tag { width: 100%; padding-top: 0; } .svc-list { grid-template-columns: repeat(4, max-content); column-gap: 12px; } .svc .actions { grid-column: 2 / -1; margin-bottom: 4px; }
   .message { flex-basis: 100%; order: 5; } .branch { max-width: 100%; flex: 1 1 0; }
   /* Collapsed on a phone: one bar. A routine status line stays available to screen readers; errors still show. */
   :host([data-collapsed]) .message:not(.error) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -123,7 +126,7 @@ const TEMPLATE = `
     <span class="branch" data-ref="branch" hidden></span>
   </div>
   <div class="body" id="gfd-body" data-ref="body">
-    <div class="line" data-ref="services" role="group" aria-labelledby="gfd-services-title" hidden>
+    <div class="line services" data-ref="services" role="group" aria-labelledby="gfd-services-title" hidden>
       <span class="tag" id="gfd-services-title">Services</span>
       <ul class="svc-list" data-ref="rows"></ul>
     </div>
@@ -280,12 +283,11 @@ export class GfDevConsole extends HTMLElement {
       const stateText = STATE_TEXT[service.state] ?? service.state;
       row.dot.dataset.state = service.state;
       row.dot.title = stateText;
-      row.state.textContent = stateText;
-      row.meta.textContent = [service.pid ? `pid ${service.pid}` : null, service.port ? `:${service.port}` : null,
-        service.uptimeSeconds !== null ? `up ${formatUptime(service.uptimeSeconds)}` : null,
-        service.restarts ? `↻${service.restarts}` : null].filter(Boolean).join(' · ') || stateText.toLowerCase();
-      row.meta.setAttribute('aria-label', [service.pid ? `PID ${service.pid}` : null, service.port ? `port ${service.port}` : null,
-        service.uptimeSeconds !== null ? `uptime ${formatUptime(service.uptimeSeconds)}` : null, `${service.restarts ?? 0} restarts`].filter(Boolean).join(', '));
+      row.pid.textContent = service.pid ? `pid ${service.pid}` : '—';
+      row.port.textContent = service.port ? `:${service.port}` : '—';
+      row.uptime.textContent = service.uptimeSeconds !== null ? `up ${formatUptime(service.uptimeSeconds)}${service.restarts ? ` · ↻${service.restarts}` : ''}` : stateText.toLowerCase();
+      row.spoken.textContent = `${stateText}. ${[service.pid ? `PID ${service.pid}` : null, service.port ? `port ${service.port}` : null,
+        service.uptimeSeconds !== null ? `uptime ${formatUptime(service.uptimeSeconds)}` : null, `${service.restarts ?? 0} restarts`].filter(Boolean).join(', ')}.`;
       row.actions.hidden = !controls;
       // One button starts or stops, so the row only offers what makes sense now.
       row.running = service.pid !== null;
@@ -308,13 +310,18 @@ export class GfDevConsole extends HTMLElement {
     name.className = 'svc-name';
     name.textContent = service.label;
     if (service.origin) name.title = 'Serves this page';
-    const state = document.createElement('span');
-    state.className = 'sr';
-    const meta = document.createElement('span');
-    meta.className = 'meta';
+    // Screen readers get one sentence; the short visible columns are hidden from them.
+    const spoken = document.createElement('span');
+    spoken.className = 'sr';
+    name.append(spoken);
+    name.prepend(dot);
+    const column = () => { const span = document.createElement('span'); span.className = 'meta'; span.setAttribute('aria-hidden', 'true'); return span; };
+    const pid = column();
+    const port = column();
+    const uptime = column();
     const actions = document.createElement('span');
     actions.className = 'actions';
-    const row = { dot, state, meta, actions, buttons: {}, running: service.pid !== null };
+    const row = { dot, spoken, pid, port, uptime, actions, buttons: {}, running: service.pid !== null };
     for (const kind of ['power', 'restart']) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -324,7 +331,7 @@ export class GfDevConsole extends HTMLElement {
       row.buttons[kind] = button;
       actions.append(button);
     }
-    li.append(dot, name, state, meta, actions);
+    li.append(name, pid, port, uptime, actions);
     this.refs.rows.append(li);
     return row;
   }

@@ -57,10 +57,11 @@ test('local mode shows services with PID, port and uptime, labelled controls, an
   assert.equal($('[data-ref="pill"]').textContent, 'Ready');
   const rows = $$('.svc');
   assert.equal(rows.length, 2);
-  assert.equal(rows[0].querySelector('.svc-name').textContent, 'API');
-  assert.equal(rows[0].querySelector('.meta').textContent, 'pid 4242 · :5100 · up 12m 34s · ↻1');
-  assert.equal(rows[0].querySelector('.meta').getAttribute('aria-label'), 'PID 4242, port 5100, uptime 12m 34s, 1 restarts');
-  assert.equal(rows[0].querySelector('.sr').textContent, 'Ready');
+  const cells = [...rows[0].children].map((cell) => cell.textContent);
+  assert.deepEqual(cells.slice(1, 4), ['pid 4242', ':5100', 'up 12m 34s · ↻1'], 'pid, port and uptime are separate grid columns');
+  assert.ok(cells[0].startsWith('API'));
+  assert.equal(rows[0].querySelector('.sr').textContent, 'Ready. PID 4242, port 5100, uptime 12m 34s, 1 restarts.');
+  assert.ok([...rows[0].querySelectorAll('.meta')].every((cell) => cell.getAttribute('aria-hidden') === 'true'));
   assert.equal(rows[1].querySelector('.svc-name').title, 'Serves this page');
   assert.ok($('button[aria-label="Restart API"]'));
   assert.equal($('button[aria-label="Start API"]'), null, 'a running service offers Stop, not Start');
