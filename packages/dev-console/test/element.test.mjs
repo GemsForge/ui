@@ -55,14 +55,18 @@ test('local mode shows services with PID, port and uptime, labelled controls, an
   assert.equal($('aside').getAttribute('aria-label'), 'Developer console');
   assert.equal($('[data-ref="where"]').textContent, 'Synthetic App · DEV');
   assert.equal($('[data-ref="pill"]').textContent, 'Ready');
-  const rows = $$('tbody tr');
+  const rows = $$('.svc');
   assert.equal(rows.length, 2);
-  assert.deepEqual([...rows[0].children].slice(0, 6).map((c) => c.textContent), ['API', 'Ready', '4242', '5100', '12m 34s', '1']);
-  assert.match(rows[1].children[0].textContent, /this page/);
+  assert.equal(rows[0].querySelector('.svc-name').textContent, 'API');
+  assert.equal(rows[0].querySelector('.meta').textContent, 'pid 4242 · :5100 · up 12m 34s · ↻1');
+  assert.equal(rows[0].querySelector('.meta').getAttribute('aria-label'), 'PID 4242, port 5100, uptime 12m 34s, 1 restarts');
+  assert.equal(rows[0].querySelector('.sr').textContent, 'Ready');
+  assert.equal(rows[1].querySelector('.svc-name').title, 'Serves this page');
   assert.ok($('button[aria-label="Restart API"]'));
-  assert.equal($('button[aria-label="Start API"]').disabled, true, 'a running service cannot be started again');
+  assert.equal($('button[aria-label="Start API"]'), null, 'a running service offers Stop, not Start');
+  assert.equal(rows[0].querySelectorAll('button').length, 2, 'one start/stop toggle plus restart');
   assert.deepEqual($$('.drift li').map((li) => li.textContent), ['3 ahead origin/staging', '3 ahead, 2 behind origin/master']);
-  assert.equal($('[data-ref="gitDirty"]').textContent, '2 files');
+  assert.equal($('[data-ref="gitDirty"]').textContent, '2 uncommitted');
   assert.equal($('[data-ref="message"]').textContent, 'All services are ready.');
   node.remove();
 });
@@ -72,7 +76,7 @@ test('hosted mode renders no process controls or git', async () => {
   const { node, $, $$ } = await mount();
   assert.equal($('[data-ref="services"]').hidden, true);
   assert.equal($('[data-ref="git"]').hidden, true);
-  assert.equal($$('tbody tr').length, 0);
+  assert.equal($$('.svc').length, 0);
   assert.equal($('[data-ref="clients"]').hidden, false);
   node.remove();
 });
@@ -82,6 +86,18 @@ test('a service action posts only the action and service id', async () => {
   $('button[aria-label="Restart API"]').click();
   await settle();
   assert.deepEqual(calls.find((c) => c.method === 'POST').body, { action: 'restart', service: 'api' });
+  node.remove();
+});
+
+test('the start/stop toggle follows the service state', async () => {
+  status = { ...localStatus, services: [{ ...localStatus.services[0], state: 'stopped', pid: null, uptimeSeconds: null }, localStatus.services[1]] };
+  const { node, $ } = await mount();
+  const power = $('button[aria-label="Start API"]');
+  assert.ok(power, 'a stopped service offers Start');
+  assert.equal($('button[aria-label="Restart API"]').disabled, true);
+  power.click();
+  await settle();
+  assert.deepEqual(calls.find((c) => c.method === 'POST').body, { action: 'start', service: 'api' });
   node.remove();
 });
 

@@ -38,9 +38,11 @@ React (optional peer): `import { DevConsole } from '@gemsforge/dev-console/react
 
 The element never handles credentials: the server returns only the app's session token for the chosen synthetic client.
 
-## Accessibility
+## Layout and accessibility
 
-A labelled `aside` landmark; a collapse toggle with `aria-expanded` (remembered for the tab session); a services table with row headers, each button named for its service ("Restart API"); a polite status line that becomes an alert for errors; and a native modal `dialog` before switching a signed-in session or stopping the service that serves the page. Controls are at least 32 px. On narrow widths each service becomes a small card so every control stays visible. Verified with axe (no violations) at 1280 px and 390 px and a keyboard pass, using the synthetic example in `../dev-companion/example`.
+Collapsed, the console is one 37 px bar: toggle, app and environment, health, the latest status line and the branch (on phones: toggle, health and branch). Expanded, it adds one compact line per area: services (each with one Start/Stop toggle that follows its state, plus Restart), git, and the test-client switcher. On a 1280 px screen the expanded console is about 150 px tall, and it never takes more than 40% of the viewport (it scrolls inside beyond that). The collapse choice is remembered for the tab session.
+
+A labelled `aside` landmark; a collapse toggle with `aria-expanded`; each area is a labelled group; each button is named for its service ("Stop API", "Restart API"); PID, port, uptime and restarts have a spoken label; a polite status line that becomes an alert for errors (kept for screen readers when the collapsed phone bar hides it); and a native modal `dialog` before switching a signed-in session or stopping the service that serves the page. Controls are at least 28 px. Verified with axe (no violations) at 1280 px and 390 px, expanded and collapsed, and a keyboard pass, using the synthetic example in `../dev-companion/example`.
 
 ## Develop
 
