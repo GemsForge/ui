@@ -58,7 +58,7 @@ test('local mode shows services with PID, port and uptime, labelled controls, an
   const rows = $$('.svc');
   assert.equal(rows.length, 2);
   const cells = [...rows[0].children].map((cell) => cell.textContent);
-  assert.deepEqual(cells.slice(1, 4), ['pid 4242', ':5100', 'up 12m 34s · ↻1'], 'pid, port and uptime are separate grid columns');
+  assert.deepEqual(cells.slice(1, 4), ['pid 4242', ':5100', 'up 12m 34s · ↻1'], 'pid, port and uptime are separate cells, so phones can line them up');
   assert.ok(cells[0].startsWith('API'));
   assert.equal(rows[0].querySelector('.sr').textContent, 'Ready. PID 4242, port 5100, uptime 12m 34s, 1 restarts.');
   assert.ok([...rows[0].querySelectorAll('.meta')].every((cell) => cell.getAttribute('aria-hidden') === 'true'));

@@ -72,11 +72,9 @@ aside { background: var(--gfd-bg); border-bottom: 1px solid var(--gfd-line-stron
 .line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: 32px; padding: 2px 0; }
 .line[hidden] { display: none; }
 .tag { flex: none; width: 64px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--gfd-muted); }
-.line.services { align-items: flex-start; }
-.line.services .tag { padding-top: 7px; }
-/* One grid for every service, so name, PID, port, uptime and buttons line up in columns. */
-.svc-list { display: grid; grid-template-columns: repeat(5, max-content); align-items: center; gap: 4px 16px; list-style: none; margin: 0; padding: 0; font-variant-numeric: tabular-nums; }
-.svc { display: contents; }
+/* Desktop: services sit side by side on one line. Phones: one shared grid, so the columns line up (below). */
+.svc-list { display: contents; list-style: none; margin: 0; padding: 0; }
+.svc { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; font-variant-numeric: tabular-nums; }
 .svc-name { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--gfd-heading); white-space: nowrap; }
 .meta { color: var(--gfd-muted); font-family: var(--gfd-font-mono); font-size: 12px; white-space: nowrap; }
 .mono { font-family: var(--gfd-font-mono); }
@@ -106,7 +104,9 @@ dialog h2 { all: unset; display: block; font-weight: 700; font-size: 15px; color
 dialog p { margin: 0 0 14px; }
 dialog .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 @media (max-width: 599px) {
-  aside { padding: 2px 8px; } .tag { width: auto; } .line.services .tag { width: 100%; padding-top: 0; } .svc-list { grid-template-columns: repeat(4, max-content); column-gap: 12px; } .svc .actions { grid-column: 2 / -1; margin-bottom: 4px; }
+  aside { padding: 2px 8px; } .tag { width: auto; } .line.services .tag { width: 100%; }
+  .svc-list { display: grid; grid-template-columns: repeat(5, max-content); align-items: center; gap: 4px 10px; font-variant-numeric: tabular-nums; }
+  .svc { display: contents; }
   .message { flex-basis: 100%; order: 5; } .branch { max-width: 100%; flex: 1 1 0; }
   /* Collapsed on a phone: one bar. A routine status line stays available to screen readers; errors still show. */
   :host([data-collapsed]) .message:not(.error) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
