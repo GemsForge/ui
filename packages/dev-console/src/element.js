@@ -92,6 +92,7 @@ button.danger { border-color: var(--gfd-danger); color: var(--gfd-danger); }
 /* Git items that need attention look like the red Stop button: coloured text, border and fill, plus a "!" so it isn't colour alone. */
 .chip[data-tone="warn"] { background: var(--gfd-warn-bg); border-color: var(--gfd-warn); color: var(--gfd-warn); font-weight: 600; }
 .chip[data-tone="warn"]::before { content: "!" / ""; display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: var(--gfd-warn); color: var(--gfd-warn-bg); font-size: 10px; font-weight: 800; }
+.chip[hidden] { display: none; }
 .chip[data-tone="ok"] { color: var(--gfd-ok); border-color: var(--gfd-ok-bg); background: var(--gfd-ok-bg); }
 select { font: inherit; font-size: 12px; color: var(--gfd-ink); background: var(--gfd-surface-2); border: 1px solid var(--gfd-control-line); border-radius: var(--gfd-r-ctl); min-height: 28px; padding: 0 6px; max-width: 100%; }
 select:disabled { opacity: .6; }

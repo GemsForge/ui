@@ -162,6 +162,12 @@ test('collapse is a labelled toggle', async () => {
   node.remove();
 });
 
+test('a hidden chip stays hidden (chips set their own display)', async () => {
+  const { node, $ } = await mount();
+  assert.match($('style').textContent, /\.chip\[hidden\] \{ display: none; \}/);
+  node.remove();
+});
+
 test('git attention rules', () => {
   assert.equal(driftTone({ ahead: null, behind: null, known: false }), 'warn');
   assert.equal(driftTone({ ahead: 0, behind: 1, known: true }), 'warn');
