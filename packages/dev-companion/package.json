@@ -1,0 +1,51 @@
+{
+  "name": "@gemsforge/dev-companion",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Local dev launcher for any GemsForge app: starts its services, reports PID, port, uptime and git status, and serves the dev console's control API on loopback only. Includes a process-free handler for hosted FIT/staging sites (GemsForge/ui#80).",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/GemsForge/ui.git",
+    "directory": "packages/dev-companion"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
+  "bin": {
+    "gf-dev": "./bin/gf-dev.mjs"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.mjs"
+    },
+    "./hosted": {
+      "types": "./src/hosted.d.ts",
+      "default": "./src/hosted.mjs"
+    },
+    "./vite": {
+      "types": "./src/vite.d.ts",
+      "default": "./src/vite.mjs"
+    },
+    "./config": {
+      "types": "./src/config.d.ts",
+      "default": "./src/config.mjs"
+    },
+    "./schema.json": "./schema.json"
+  },
+  "files": [
+    "bin",
+    "src",
+    "schema.json",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

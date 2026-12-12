@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/GemsForge/ui/packages/dev-companion/schema.json",
+  "title": "gemsforge.dev.json",
+  "description": "GemsForge dev console config (GemsForge/ui#80). Editor help only: the companion's own validation is authoritative.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["app", "services"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "app": { "type": "string", "minLength": 1, "maxLength": 60, "description": "Name shown in the console." },
+    "environment": { "type": "string", "default": "DEV", "description": "Local environment label." },
+    "controlPort": { "type": "integer", "minimum": 1, "maximum": 65535, "default": 58408 },
+    "routePrefix": { "type": "string", "pattern": "^/__[a-z0-9_-]{1,40}$", "default": "/__gf_dev" },
+    "services": {
+      "type": "array", "minItems": 1, "maxItems": 8,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "label", "command"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,23}$" },
+          "label": { "type": "string", "maxLength": 40 },
+          "command": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "Program and arguments, for example [\"npm\", \"run\", \"dev\"]." },
+          "cwd": { "type": "string", "description": "Relative to the repository root." },
+          "env": { "type": "object", "additionalProperties": { "type": "string" } },
+          "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+          "health": { "type": "string", "pattern": "^/", "description": "Ready when http://127.0.0.1:<port><health> answers 2xx." },
+          "origin": { "type": "boolean", "description": "The dev server that serves the page." }
+        }
+      }
+    },
+    "git": {
+      "oneOf": [
+        { "const": false },
+        { "type": "object", "additionalProperties": false, "properties": {
+          "remote": { "type": "string", "default": "origin" },
+          "compare": { "type": "array", "items": { "type": "string" }, "default": ["staging", "master"] }
+        } }
+      ]
+    },
+    "testClients": {
+      "type": "object", "additionalProperties": false, "required": ["loginPath"],
+      "properties": {
+        "service": { "type": "string", "description": "Service that answers loginPath; defaults to the first non-origin service with a port." },
+        "loginPath": { "type": "string", "pattern": "^/" },
+        "tokenField": { "type": "string", "default": "token" },
+        "localFile": { "type": "string", "default": ".gemsforge/dev-clients.local.json" },
+        "hostedSecret": { "type": "string", "default": "GF_DEV_TEST_CLIENTS_JSON" },
+        "count": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "emailDomains": { "type": "array", "items": { "type": "string" }, "default": ["example.test", "example.com"] }
+      }
+    },
+    "hosted": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "envVar": { "type": "string", "default": "GF_DEV_ENV" },
+        "allow": { "type": "array", "items": { "type": "string", "not": { "pattern": "^[Pp][Rr][Oo][Dd]" } }, "default": ["FIT", "STAGING"] },
+        "flagVar": { "type": "string", "default": "GF_DEV_TOOLBAR_ENABLED" },
+        "healthPath": { "type": "string", "default": "/health" }
+      }
+    }
+  }
+}
