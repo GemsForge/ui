@@ -9,8 +9,10 @@ The shared GemsForge design system: tokens, themes and components that every Gem
 | [`@gemsforge/tokens`](packages/tokens/README.md) | Design tokens, the GemsForge brand theme, client themes, framework-free components (CSS), catalog, brand exports for design tools | **0.3.0**, published |
 | [`@gemsforge/ui`](packages/ui/README.md) | Shared React components built from the tokens | [Component contracts](packages/ui/contracts/README.md) (#2), [theme system](packages/ui/docs/theme.md) (#4), [base components](packages/ui/docs/components.md) (#7, #8), [form kit](packages/ui/docs/forms.md) (#9), [layout templates](packages/ui/docs/layouts.md) (#10), [accessibility checklist](packages/ui/docs/accessibility.md) (#11); **0.2.0**, published |
 | [`@gemsforge/ui-tamagui`](packages/ui-tamagui/README.md) | The GemsForgeAPI Console's Tamagui components, with the GemsForge brand from the tokens | Moved in [#14](https://github.com/GemsForge/ui/issues/14); **0.1.1**, published |
+| [`@gemsforge/dev-console`](packages/dev-console/README.md) | The dev console: a framework-free `<gf-dev-console>` element showing health, services (PID, port, uptime, start/stop/restart), git branch and staging/master drift, and a synthetic test-client switcher | **0.1.0**, first release in #80 (not yet published) |
+| [`@gemsforge/dev-companion`](packages/dev-companion/README.md) | `gf-dev`: starts an app's services from `gemsforge.dev.json` and answers the console on loopback only; `./hosted` serves FIT/staging with health and test sign-in, never process controls | **0.1.0**, first release in #80 (not yet published) |
 
-A package marked `private` is never published; all three are published since [#47](https://github.com/GemsForge/ui/issues/47).
+A package marked `private` is never published; the first three are published since [#47](https://github.com/GemsForge/ui/issues/47), and the dev console pair publishes from #80.
 
 ## Install
 
@@ -31,6 +33,7 @@ The packages are published privately to **GitHub Packages** (`https://npm.pkg.gi
    npm install @gemsforge/tokens
    npm install @gemsforge/ui react-aria-components   # React components (React 18 or 19)
    npm install @gemsforge/ui-tamagui                # Tamagui components (Tamagui 3, React 19, Day.js)
+   npm install -D @gemsforge/dev-console @gemsforge/dev-companion   # dev console for local and FIT builds
    ```
 
 4. **In CI** (GitHub Actions), use `actions/setup-node` with `registry-url: https://npm.pkg.github.com` and `scope: '@gemsforge'`, and set `NODE_AUTH_TOKEN` to a secret holding a `read:packages` token. A repository outside the GemsForge organization (for example under GemsForge-LLC) needs a token from an account that can read GemsForge/ui.

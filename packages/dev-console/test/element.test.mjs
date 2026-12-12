@@ -1,0 +1,149 @@
+// <gf-dev-console> in jsdom with a scripted server (GemsForge/ui#80).
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+
+const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost:5173/' });
+for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CustomEvent', 'Option', 'sessionStorage', 'Node']) {
+  globalThis[key] = key === 'window' ? dom.window : dom.window[key];
+}
+const { defineDevConsole, formatUptime, describeDrift } = await import('../src/index.js');
+defineDevConsole();
+
+const localStatus = {
+  app: 'Synthetic App', environment: 'DEV',
+  capabilities: ['health', 'services', 'processControl', 'git', 'testClients'],
+  health: { state: 'ready', detail: 'All services are ready.' },
+  services: [
+    { id: 'api', label: 'API', state: 'ready', pid: 4242, port: 5100, origin: false, uptimeSeconds: 754, restarts: 1, exitCode: null },
+    { id: 'web', label: 'Web', state: 'ready', pid: 4243, port: 5173, origin: true, uptimeSeconds: 760, restarts: 0, exitCode: null },
+  ],
+  git: { available: true, branch: 'feat/80-dev-console', dirtyFiles: 2, commit: { sha: 'abc1234', subject: 'feat: synthetic', committedAt: '2026-12-12T00:00:00Z' },
+    compare: [{ ref: 'origin/staging', ahead: 3, behind: 0, known: true }, { ref: 'origin/master', ahead: 3, behind: 2, known: true }], fetchedAt: null },
+};
+const hostedStatus = { app: 'Synthetic App', environment: 'FIT', capabilities: ['health', 'testClients'], health: { state: 'ready', detail: 'FIT API is ready.' }, services: null, git: null };
+
+let calls;
+let status;
+beforeEach(() => {
+  calls = [];
+  status = localStatus;
+  document.body.replaceChildren();
+  globalThis.fetch = async (url, init = {}) => {
+    calls.push({ url, method: init.method ?? 'GET', body: init.body ? JSON.parse(init.body) : undefined });
+    const path = String(url).replace(/^\/__[a-z_]+/, '');
+    const reply = (body, code = 200) => new Response(JSON.stringify(body), { status: code, headers: { 'Content-Type': 'application/json' } });
+    if (path === '/status') return reply(status);
+    if (path === '/test-clients') return reply({ clients: [{ id: 'synthetic-a', label: 'Synthetic Test Client A' }] });
+    if (path === '/action') return reply({ ok: true });
+    if (path === '/test-login') return reply({ token: 'session-for-a' });
+    return reply({ error: 'nope' }, 404);
+  };
+});
+
+const settle = () => new Promise((r) => setTimeout(r, 20));
+async function mount(attrs = {}) {
+  const node = document.createElement('gf-dev-console');
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  document.body.append(node);
+  await settle(); await settle();
+  return { node, $: (sel) => node.shadowRoot.querySelector(sel), $$: (sel) => [...node.shadowRoot.querySelectorAll(sel)] };
+}
+
+test('local mode shows services with PID, port and uptime, labelled controls, and git drift', async () => {
+  const { node, $, $$ } = await mount();
+  assert.equal($('aside').getAttribute('aria-label'), 'Developer console');
+  assert.equal($('[data-ref="where"]').textContent, 'Synthetic App · DEV');
+  assert.equal($('[data-ref="pill"]').textContent, 'Ready');
+  const rows = $$('tbody tr');
+  assert.equal(rows.length, 2);
+  assert.deepEqual([...rows[0].children].slice(0, 6).map((c) => c.textContent), ['API', 'Ready', '4242', '5100', '12m 34s', '1']);
+  assert.match(rows[1].children[0].textContent, /this page/);
+  assert.ok($('button[aria-label="Restart API"]'));
+  assert.equal($('button[aria-label="Start API"]').disabled, true, 'a running service cannot be started again');
+  assert.deepEqual($$('.drift li').map((li) => li.textContent), ['3 ahead origin/staging', '3 ahead, 2 behind origin/master']);
+  assert.equal($('[data-ref="gitDirty"]').textContent, '2 files');
+  assert.equal($('[data-ref="message"]').textContent, 'All services are ready.');
+  node.remove();
+});
+
+test('hosted mode renders no process controls or git', async () => {
+  status = hostedStatus;
+  const { node, $, $$ } = await mount();
+  assert.equal($('[data-ref="services"]').hidden, true);
+  assert.equal($('[data-ref="git"]').hidden, true);
+  assert.equal($$('tbody tr').length, 0);
+  assert.equal($('[data-ref="clients"]').hidden, false);
+  node.remove();
+});
+
+test('a service action posts only the action and service id', async () => {
+  const { node, $ } = await mount();
+  $('button[aria-label="Restart API"]').click();
+  await settle();
+  assert.deepEqual(calls.find((c) => c.method === 'POST').body, { action: 'restart', service: 'api' });
+  node.remove();
+});
+
+test('stopping the service that serves the page asks first', async () => {
+  const { node, $ } = await mount();
+  $('button[aria-label="Stop Web"]').click();
+  await settle();
+  assert.ok($('dialog').open || $('dialog').hasAttribute('open'));
+  assert.equal(calls.filter((c) => c.method === 'POST').length, 0);
+  $('[data-ref="dialogCancel"]').click();
+  await settle();
+  assert.equal(calls.filter((c) => c.method === 'POST').length, 0);
+  node.remove();
+});
+
+test('choosing a test client fires gf-dev-session with the token only, confirming when signed in', async () => {
+  const { node, $ } = await mount();
+  node.isSignedIn = () => true;
+  const sessions = [];
+  document.addEventListener('gf-dev-session', (event) => sessions.push(event.detail));
+  const select = $('select');
+  assert.deepEqual([...select.options].map((o) => o.textContent), ['Choose a test client', 'Synthetic Test Client A']);
+  select.value = 'synthetic-a';
+  select.dispatchEvent(new dom.window.Event('change'));
+  await settle();
+  assert.equal(sessions.length, 0, 'waits for confirmation');
+  $('[data-ref="dialogConfirm"]').click();
+  await settle(); await settle();
+  assert.deepEqual(calls.find((c) => c.url.endsWith('/test-login')).body, { clientId: 'synthetic-a' });
+  assert.deepEqual(sessions, [{ token: 'session-for-a', client: { id: 'synthetic-a', label: 'Synthetic Test Client A' } }]);
+  assert.equal(select.value, '');
+  node.remove();
+});
+
+test('an unreachable companion is announced as an alert', async () => {
+  globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
+  const { node, $ } = await mount({ prefix: '/__aura_dev' });
+  assert.equal($('[data-ref="pill"]').textContent, 'Offline');
+  assert.equal($('[data-ref="message"]').getAttribute('role'), 'alert');
+  node.remove();
+});
+
+test('the prefix attribute selects the app route', async () => {
+  const { node } = await mount({ prefix: '/__aura_dev' });
+  assert.ok(calls.length > 0 && calls.every((c) => c.url.startsWith('/__aura_dev/')));
+  node.remove();
+});
+
+test('collapse is a labelled toggle', async () => {
+  const { node, $ } = await mount();
+  const toggle = $('.toggle');
+  toggle.click();
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+  assert.equal($('[data-ref="body"]').hidden, true);
+  toggle.click();
+  node.remove();
+});
+
+test('formatting helpers', () => {
+  assert.equal(formatUptime(null), '—');
+  assert.equal(formatUptime(45), '45s');
+  assert.equal(formatUptime(3725), '1h 02m');
+  assert.equal(describeDrift({ ref: 'origin/staging', ahead: 0, behind: 0, known: true }), 'Up to date with origin/staging');
+  assert.equal(describeDrift({ ref: 'origin/master', ahead: null, behind: null, known: false }), 'origin/master: not fetched');
+});

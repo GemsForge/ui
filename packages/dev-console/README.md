@@ -1,0 +1,47 @@
+# @gemsforge/dev-console
+
+The GemsForge dev console (#80): one `<gf-dev-console>` element for any app (React, Tamagui web, plain HTML). It shows the app and environment, overall health, and, when the server offers them:
+
+- **Services** (local only): state, PID, port, uptime and restarts, with Start, Stop and Restart.
+- **Git** (local only): branch, last commit, uncommitted files, ahead/behind `origin/staging` and `origin/master`, and a Fetch button.
+- **Test data**: a synthetic test-client switcher.
+
+It renders only the capabilities the server reports, so a hosted FIT/staging site shows health and test clients and never process controls. It is framework-free and uses Shadow DOM, so app styles can't leak in or out. Colours come from `@gemsforge/tokens` (GemsForge dark, generated into `src/palette.js`), so the console looks the same on top of any app theme.
+
+Status: **0.1.0, first release** (not yet published). Pairs with [`@gemsforge/dev-companion`](../dev-companion/README.md).
+
+## Use
+
+Load it only in development or an explicitly enabled FIT build, so production bundles never include it:
+
+```js
+if (import.meta.env.DEV || import.meta.env.VITE_GF_DEV_CONSOLE === 'true') {
+  await import('@gemsforge/dev-console/define');
+  const devConsole = document.createElement('gf-dev-console');
+  devConsole.setAttribute('prefix', '/__gf_dev');
+  devConsole.isSignedIn = () => store.getState().auth.isAuthenticated;
+  devConsole.addEventListener('gf-dev-session', ({ detail }) => {
+    // detail = { token, client: { id, label } }. Clear user-scoped caches, store the token, load the user.
+  });
+  document.body.prepend(devConsole);
+}
+```
+
+React (optional peer): `import { DevConsole } from '@gemsforge/dev-console/react'` and render `<DevConsole prefix="/__gf_dev" isSignedIn={…} onSession={…} />`, still behind a dev-only lazy import.
+
+| Attribute or property | Default | Meaning |
+|---|---|---|
+| `prefix` | `/__gf_dev` | Route prefix the page's own origin answers |
+| `poll-interval` | `2000` | Status poll in ms (minimum 1000); paused while the tab is hidden |
+| `isSignedIn` (property) | `() => false` | When true, switching test client asks first |
+| `gf-dev-session` (event) | | Fired after a synthetic sign-in; bubbles and crosses the shadow root |
+
+The element never handles credentials: the server returns only the app's session token for the chosen synthetic client.
+
+## Accessibility
+
+A labelled `aside` landmark; a collapse toggle with `aria-expanded` (remembered for the tab session); a services table with row headers, each button named for its service ("Restart API"); a polite status line that becomes an alert for errors; and a native modal `dialog` before switching a signed-in session or stopping the service that serves the page. Controls are at least 32 px. On narrow widths each service becomes a small card so every control stays visible. Verified with axe (no violations) at 1280 px and 390 px and a keyboard pass, using the synthetic example in `../dev-companion/example`.
+
+## Develop
+
+`npm run build -w @gemsforge/dev-console` regenerates `src/palette.js` from the tokens; `npm run check` fails when it is stale. Tests run the element in jsdom against a scripted server.
