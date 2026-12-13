@@ -1,0 +1,10 @@
+{
+  "$schema": "../schema.json",
+  "app": "Example App",
+  "controlPort": 58499,
+  "services": [
+    { "id": "api", "label": "API", "command": ["node", "api.mjs"], "port": 5198, "health": "/health", "env": { "EXAMPLE_API_PORT": "5198" } },
+    { "id": "web", "label": "Web", "command": ["node", "../../../node_modules/vite/bin/vite.js", "--port", "5199", "--strictPort"], "port": 5199, "origin": true }
+  ],
+  "testClients": { "loginPath": "/api/login", "localFile": "dev-clients.example.json" }
+}

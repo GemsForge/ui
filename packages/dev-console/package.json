@@ -1,0 +1,57 @@
+{
+  "name": "@gemsforge/dev-console",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "The GemsForge dev console: a framework-free <gf-dev-console> element for any app, showing health, services (PID, port, uptime, start/stop/restart), git branch and release drift, and a synthetic test-client switcher. Pairs with @gemsforge/dev-companion (GemsForge/ui#80).",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/GemsForge/ui.git",
+    "directory": "packages/dev-console"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./define": {
+      "types": "./src/define.d.ts",
+      "default": "./src/define.js"
+    },
+    "./react": {
+      "types": "./src/react.d.ts",
+      "default": "./src/react.js"
+    }
+  },
+  "sideEffects": [
+    "./src/define.js"
+  ],
+  "files": [
+    "src",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build-palette.mjs",
+    "check": "node scripts/build-palette.mjs --check",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "peerDependencies": {
+    "react": "^18.0.0 || ^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@gemsforge/tokens": "0.3.0"
+  }
+}

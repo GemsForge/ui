@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Example App with the GemsForge dev console</title>
+    <style>body { margin: 0; font-family: system-ui, sans-serif; background: #f6f7f5; color: #1c2420; } main { padding: 24px; max-width: 720px; }</style>
+  </head>
+  <body>
+    <gf-dev-console></gf-dev-console>
+    <main>
+      <h1>Example App</h1>
+      <p id="session">Not signed in.</p>
+    </main>
+    <script type="module">
+      import '../../dev-console/src/define.js';
+      const consoleElement = document.querySelector('gf-dev-console');
+      let signedIn = false;
+      consoleElement.isSignedIn = () => signedIn;
+      consoleElement.addEventListener('gf-dev-session', (event) => {
+        signedIn = true;
+        document.getElementById('session').textContent = `Signed in as ${event.detail.client.label}.`;
+      });
+    </script>
+  </body>
+</html>

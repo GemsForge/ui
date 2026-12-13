@@ -1,0 +1,6 @@
+{
+  "clients": [
+    { "id": "synthetic-a", "label": "Synthetic Test Client A", "email": "a@example.test", "password": "example-pass-a" },
+    { "id": "synthetic-b", "label": "Synthetic Test Client B", "email": "b@example.test", "password": "example-pass-b" }
+  ]
+}
