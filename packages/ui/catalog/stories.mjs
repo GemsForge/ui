@@ -5,7 +5,7 @@
 import { createElement as h, Fragment } from 'react';
 import {
   AppShell, AuthLayout, BannerHeader, Button, Card, DashboardLayout, Dialog, ErrorSummary, Field, FieldGroup,
-  FirstRunLayout, FormActions, GlowCard, Icon, ListDetailLayout, PrismMark, SettingsLayout, Tag, TagGroup, TextField,
+  FirstRunLayout, FormActions, GlowCard, Icon, ListDetailLayout, PrismMark, ProcessMap, RenewalCountdown, SettingsLayout, Tag, TagGroup, TextField,
 } from '@gemsforge/ui';
 import { SearchForm, SettingsForm, SignInForm, SignUpForm } from '@gemsforge/ui/forms';
 
@@ -110,5 +110,28 @@ export const stories = [
     name: 'first-run',
     components: [],
     render: () => h(FirstRunLayout, { brand, title: 'Name your workspace', steps: ['Account', 'Workspace', 'Invite', 'Done'], current: 1, actions: h(Fragment, null, h(Button, { variant: 'ghost' }, 'Back'), h(Button, null, 'Continue')) }, h('p', null, 'Most people use their team name.')),
+  },
+  {
+    name: 'dashboard',
+    components: ['ProcessMap', 'RenewalCountdown'],
+    render: () => page(
+      h(ProcessMap, {
+        label: 'How the handbook reaches each helper',
+        defaultSelected: 'handbook',
+        statusLabels: { ok: { label: 'Always current', meaning: 'Gets the newest version every time.' }, watch: { label: 'Snapshot copy', meaning: 'Keeps its own copy, so it can fall behind.' }, broken: { label: "Doesn't reach", meaning: 'This helper never sees it.' } },
+        columns: [{ id: 'live', title: 'Where rules live', icon: 'file' }, { id: 'travel', title: 'How they travel', icon: 'send' }, { id: 'read', title: 'Who reads them', icon: 'users' }],
+        nodes: [
+          { id: 'handbook', column: 'live', title: 'Studio handbook', subtitle: 'v2.4', status: 'ok', icon: 'book', details: [{ label: 'When', text: 'Every session.', icon: 'clock' }] },
+          { id: 'notes', column: 'live', title: 'Saved notes', status: 'broken', icon: 'save' },
+          { id: 'sync', column: 'travel', title: 'Nightly copy', status: 'watch', icon: 'copy', times: ['2:00 AM'] },
+          { id: 'writer', column: 'read', title: 'Writing helper', status: 'ok', icon: 'code' },
+          { id: 'digest', column: 'read', title: 'Weekly digest', status: 'broken', icon: 'cal' },
+        ],
+        links: [{ from: 'handbook', to: 'sync', status: 'watch' }, { from: 'sync', to: 'writer', status: 'watch' }, { from: 'notes', to: 'digest', status: 'broken' }],
+      }),
+      h('div', { className: 'gf-grid' },
+        h(RenewalCountdown, { name: 'Sample Pro plan', date: '2026-03-05', today: '2026-03-02', goal: 'cancel', plan: 'Pro, monthly', estimated: true, onDateChange: noop }),
+        h(RenewalCountdown, { name: 'Sample Team plan', date: '2026-04-15', today: '2026-03-02', plan: 'Team, yearly', manageHref: '#billing' }),
+        h(RenewalCountdown, { name: 'Next plan', plan: 'Date not recorded yet' }))),
   },
 ];

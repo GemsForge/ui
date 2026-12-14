@@ -163,3 +163,19 @@ h(PrismMark, { size: 24 });
 `Icon` is the base for decorative graphics. It is hidden from assistive technology unless `label` names it, in which case it becomes `role="img"`.
 
 The prism hues are the `--prism-*` tokens (orchid, tide, leaf, sun, rose), taken from the approved G1 sample in GemsForge/dev-wiki-api `design/gem-style-picker.html`. They are decoration only: never text, never a fill behind text, and never status. `test/variants.test.mjs` fails if any other rule in `components.css` uses them.
+
+## Dashboard parts (#98)
+
+**Where they came from:** the "AI Workspace Jobs and Roles" dashboard, where the map's boxes and links and the renewal dates were set by hand in the page. Here they are data-driven: the page passes plain data and the component draws it. Both use the dashboard kit's status trio (`gemsforge-visuals` skill): **ok** green, check, solid line; **watch** amber, eye, dashed line; **broken** coral, unlink, dotted line. Colour is never the only signal.
+
+| Component | Use |
+|---|---|
+| `ProcessMap` | A column map of boxes (`nodes`) joined by status lines (`links`). Choosing a box lights its whole path upstream and downstream (`processMapReach`) and fills the detail panel: status, `times`, `details`, "Connected to" chips and an optional `href`. Each box is a toggle button (`aria-pressed`); Escape clears the choice; the panel is `aria-live="polite"`. `statusLabels` renames the three statuses for the page (for example "Always current"). `highlight` lights a path without opening the panel; `selected`/`onSelectedChange` make it controlled. Under 760px wide the columns stack and the lines hide; the panel and chips still show the connections |
+| `RenewalCountdown` | A card counting down to a renewal `date` (`YYYY-MM-DD`, read in `timeZone`, default America/New_York). Status: more than `thresholds.watch` days (21) is ok, more than `thresholds.broken` (7) is watch, then broken; no date is "Date needed" and a past date is "Check the date". `goal: 'cancel'` adds "Cancel by" the day before. `onDateChange` shows a labelled date field with a Save button; `dateError` shows the page's own error there |
+
+```js
+h(ProcessMap, { label: 'Where the rules go', columns, nodes, links, statusLabels: { ok: 'Always current' } });
+h(RenewalCountdown, { name: 'Claude Max', date: '2027-01-06', estimated: true, manageHref: billingUrl });
+```
+
+**Helpers:** `processMapReach(links, id)`, `renewalStatus(date, today, thresholds)`, `todayIn(timeZone)` and `formatRenewalDate(date)` are exported for pages that need the same answers outside the components. **Data:** the stories use synthetic data from `stories/dashboardSample.ts`; real dashboards pass their own.

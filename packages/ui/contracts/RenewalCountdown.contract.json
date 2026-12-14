@@ -1,0 +1,225 @@
+{
+  "name": "RenewalCountdown",
+  "layer": "base",
+  "purpose": {
+    "use": "Counts down to one subscription or contract renewal: days left, how close it is, and the last day to cancel.",
+    "avoid": "A general deadline or due date inside a list (use Tag with a date) or a calendar of many dates (use a table or schedule)."
+  },
+  "element": {
+    "default": "section",
+    "when": [
+      {
+        "condition": "onDateChange is set",
+        "element": "adds a form with a labelled date input and a Save date button"
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "region named by the renewal's name",
+    "name": "The name heading, tied with aria-labelledby; the progress bar is an image named \"N days left\".",
+    "aria": [
+      {
+        "attribute": "aria-labelledby",
+        "when": "always; points at the name heading"
+      },
+      {
+        "attribute": "aria-invalid",
+        "when": "the date field has an error: no date picked when Save date is pressed, or dateError is set"
+      },
+      {
+        "attribute": "aria-describedby",
+        "when": "the date field has an error; points at the error message"
+      }
+    ],
+    "checklist": [
+      "contrast",
+      "keyboard",
+      "focus-visible",
+      "labels",
+      "errors",
+      "names",
+      "reflow"
+    ]
+  },
+  "variants": {
+    "options": [
+      "default"
+    ],
+    "default": "default"
+  },
+  "tones": {
+    "options": [
+      "ok",
+      "watch",
+      "broken",
+      "unknown",
+      "past"
+    ],
+    "default": "ok"
+  },
+  "props": [
+    {
+      "name": "name",
+      "type": "string",
+      "required": true,
+      "description": "What renews, for example \"Sample Pro plan\"."
+    },
+    {
+      "name": "date",
+      "type": "string | null",
+      "description": "Renewal date, YYYY-MM-DD. Empty shows \"Date needed\"."
+    },
+    {
+      "name": "plan",
+      "type": "string",
+      "description": "Plan or price line."
+    },
+    {
+      "name": "estimated",
+      "type": "boolean",
+      "default": false,
+      "description": "The date is a guess; shows an Estimated date tag."
+    },
+    {
+      "name": "goal",
+      "type": "'cancel' | 'keep'",
+      "default": "keep",
+      "description": "cancel shows the last day to cancel (the day before the renewal)."
+    },
+    {
+      "name": "manageHref",
+      "type": "string",
+      "description": "Where to manage billing."
+    },
+    {
+      "name": "manageLabel",
+      "type": "string",
+      "default": "Open billing",
+      "description": "Text of the billing link."
+    },
+    {
+      "name": "note",
+      "type": "ReactNode",
+      "description": "One short note."
+    },
+    {
+      "name": "today",
+      "type": "string",
+      "description": "Today, YYYY-MM-DD. Defaults to today in timeZone, updated every hour."
+    },
+    {
+      "name": "timeZone",
+      "type": "string",
+      "default": "America/New_York",
+      "description": "Time zone that decides when the day changes."
+    },
+    {
+      "name": "thresholds",
+      "type": "{ watch: number; broken: number }",
+      "default": "{ watch: 21, broken: 7 }",
+      "description": "Days left at or below which the card needs a look (watch) or is urgent (broken)."
+    },
+    {
+      "name": "onDateChange",
+      "type": "(date: string) => void",
+      "description": "Shows a date field and Save date button; called with the new date. The page saves it."
+    },
+    {
+      "name": "dateError",
+      "type": "string",
+      "description": "An error from the page about the date, for example \"Could not save. Try again.\"; shown under the field and announced."
+    },
+    {
+      "name": "headingLevel",
+      "type": "2 | 3 | 4",
+      "default": 3,
+      "description": "Heading level of the name."
+    }
+  ],
+  "states": [
+    "default",
+    "focus-visible",
+    "disabled",
+    "error"
+  ],
+  "slots": [
+    {
+      "name": "name",
+      "description": "The heading.",
+      "required": true
+    },
+    {
+      "name": "countdown",
+      "description": "Status pill, big number and progress bar.",
+      "required": true
+    },
+    {
+      "name": "tags",
+      "description": "Renewal date, Estimated, plan and Cancel by."
+    },
+    {
+      "name": "note",
+      "description": "Note and billing link."
+    },
+    {
+      "name": "form",
+      "description": "Date field and Save date, when onDateChange is set."
+    }
+  ],
+  "tokens": [
+    "surface",
+    "bg",
+    "line",
+    "ink",
+    "heading",
+    "muted",
+    "accent",
+    "ok",
+    "ok-bg",
+    "warn",
+    "warn-bg",
+    "danger",
+    "danger-bg",
+    "r-card",
+    "r-pill",
+    "space-*",
+    "fs-caption",
+    "fs-small",
+    "fs-card-title",
+    "fw-title",
+    "font-heading"
+  ],
+  "keyboard": [
+    {
+      "keys": [
+        "Tab",
+        "Shift+Tab"
+      ],
+      "action": "Moves to the billing link, the date field and Save date; the card itself is not a tab stop."
+    },
+    {
+      "keys": [
+        "Enter"
+      ],
+      "action": "In the date field, saves the date."
+    }
+  ],
+  "motion": {
+    "effect": "none",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Mark a guessed date as estimated and say where to check it in the note.",
+    "Use goal cancel for a plan the owner means to stop, so the last day to cancel is shown.",
+    "Save the date where the page keeps its data; the card only reports the change."
+  ],
+  "dont": [
+    "Don't show a renewal without its status word: colour alone doesn't say how close it is.",
+    "Don't pass a date with a time; the count is in whole days in the given time zone."
+  ],
+  "sources": [
+    "Subscription renewals on the owner's AI Workspace Jobs and Roles dashboard (13 Dec 2026)",
+    "GemsForge/platform#105 dashboard kit (gemsforge-visuals), approved by the owner 13 Dec 2026",
+    "GemsForge/ui#98"
+  ]
+}

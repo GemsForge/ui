@@ -77,6 +77,8 @@ import button from '@gemsforge/ui/contracts/Button.contract.json' with { type: '
 | [`BannerHeader`](BannerHeader.contract.json) | gemsforge (extends `Card`) | aura-logbook `ThemeBanner`; gem style picker G1; `.gf-banner` |
 | [`GlowCard`](GlowCard.contract.json) | gemsforge (extends `Card`) | Gem style picker G1; aura-logbook `MoodStatCard`; `.gf-card--glow` and `.gf-card--accent` |
 | [`PrismMark`](PrismMark.contract.json) | gemsforge (extends `Icon`) | Gem style picker G1; aura-logbook `PrismMark`; `.gf-prism-mark` |
+| [`ProcessMap`](ProcessMap.contract.json) | base | "AI Workspace Jobs and Roles" dashboard map; dashboard kit status trio (`gemsforge-visuals`); `.gf-pmap` |
+| [`RenewalCountdown`](RenewalCountdown.contract.json) | base | "AI Workspace Jobs and Roles" renewal cards; dashboard kit; `.gf-renewal` |
 
 Button, TextField, Dialog and TagGroup are built on React Aria Components (owner decision, 7 Dec 2026); their contracts name the React Aria parts in `accessibility` and `sources`.
 
