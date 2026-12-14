@@ -21,7 +21,8 @@ export { Icon } from './Icon/index.js';
 export type { IconProps } from './Icon/index.js';
 export { ProcessMap, processMapReach } from './ProcessMap/index.js';
 export type { ProcessMapColumn, ProcessMapDetail, ProcessMapIcon, ProcessMapLink, ProcessMapNode, ProcessMapProps, ProcessMapStatus, ProcessMapStatusLabel } from './ProcessMap/index.js';
-export { DEFAULT_RENEWAL_THRESHOLDS, RenewalCountdown, formatRenewalDate, renewalStatus, todayIn } from './RenewalCountdown/index.js';
+export { DEFAULT_RENEWAL_THRESHOLDS, RenewalCountdown, formatRenewalDate, renewalStatus,
+  isCalendarDate, todayIn } from './RenewalCountdown/index.js';
 export type { RenewalCountdownProps, RenewalLevel, RenewalState, RenewalThresholds } from './RenewalCountdown/index.js';
 export { Tag } from './Tag/index.js';
 export type { TagProps, TagTone } from './Tag/index.js';

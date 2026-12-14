@@ -7,7 +7,7 @@ import { createElement as h, act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { JSDOM } from 'jsdom';
-import { ProcessMap, RenewalCountdown, processMapReach, renewalStatus, formatRenewalDate, todayIn } from '@gemsforge/ui';
+import { ProcessMap, RenewalCountdown, processMapReach, renewalStatus, formatRenewalDate, todayIn, isCalendarDate } from '@gemsforge/ui';
 
 const parse = (html) => new JSDOM(`<body>${html}</body>`).window.document.body.firstElementChild;
 const render = (el) => parse(renderToString(el));
@@ -137,6 +137,12 @@ test('renewalStatus counts whole days and moves through the thresholds', () => {
   assert.deepEqual(at('2026-02-27'), { days: -3, level: 'past', cancelBy: null });
   assert.deepEqual(at(''), { days: null, level: 'unknown', cancelBy: null });
   assert.deepEqual(at('2026-3-9'), { days: null, level: 'unknown', cancelBy: null });
+  // Impossible calendar dates are unknown, not rolled over into the next month (#103 review).
+  for (const bad of ['2027-02-30', '2027-02-29', '2026-04-31', '2026-13-01', '2026-00-10', '2026-01-00', '2026-01-32']) {
+    assert.deepEqual(at(bad), { days: null, level: 'unknown', cancelBy: null }, bad);
+  }
+  assert.equal(at('2028-02-29').level, 'ok'); // leap day exists in 2028
+  assert.equal(renewalStatus('2026-04-01', '2026-02-30').level, 'unknown'); // a bad "today" too
   assert.equal(renewalStatus('2026-04-01', t, { watch: 40, broken: 10 }).level, 'watch');
   // Daylight saving and month ends don't shift the count.
   assert.equal(renewalStatus('2026-03-09', '2026-03-07').days, 2);
@@ -200,5 +206,26 @@ test('the date field reports a saved date, refuses an empty one with a tied erro
   assert.equal(input.getAttribute('aria-invalid'), null);
   await m.rerender(h(RenewalCountdown, { name: 'Sample plan', date: '2026-04-01', today: '2026-03-02', onDateChange: () => {}, dateError: 'Could not save. Try again.' }));
   assert.match(m.host.querySelector('[role="alert"]').textContent, /Could not save/);
+  await m.unmount();
+});
+
+test('isCalendarDate accepts only real YYYY-MM-DD dates', () => {
+  for (const ok of ['2026-01-31', '2028-02-29', '2026-12-31']) assert.equal(isCalendarDate(ok), true, ok);
+  for (const bad of ['', null, undefined, '2027-02-30', '2027-02-29', '2026-04-31', '2026-13-01', '2026-1-01', '2026-01-01T00:00']) {
+    assert.equal(isCalendarDate(bad), false, String(bad));
+  }
+});
+
+test('the date field refuses an impossible date and never reports it', async () => {
+  const saved = [];
+  const m = await mount(h(RenewalCountdown, { name: 'Sample plan', date: '2027-02-30', today: '2026-03-02', onDateChange: (d) => saved.push(d) }));
+  assert.match(m.host.textContent, /Date needed/);
+  assert.doesNotMatch(m.host.textContent, /Cancel by/);
+  const input = m.host.querySelector('input[type="date"]');
+  await act(async () => m.host.querySelector('form').requestSubmit());
+  assert.deepEqual(saved, []);
+  assert.equal(input.getAttribute('aria-invalid'), 'true');
+  const err = m.host.querySelector(`#${CSS.escape(input.getAttribute('aria-describedby'))}`);
+  assert.equal(err.textContent, 'That date does not exist. Pick a real date.');
   await m.unmount();
 });
