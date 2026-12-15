@@ -1,0 +1,127 @@
+{
+  "name": "DayTimeline",
+  "layer": "base",
+  "purpose": {
+    "use": "Shows when scheduled things run across one day: a lane each on a 24-hour axis, with a \"now\" marker.",
+    "avoid": "A schedule over several days or weeks (use a table or calendar)."
+  },
+  "element": {
+    "default": "section"
+  },
+  "accessibility": {
+    "role": "region named by label",
+    "name": "label. Each lane lists its name, note and every time as text; the axis, markers and now line are decorative, and the current time is also given as hidden text.",
+    "aria": [
+      {
+        "attribute": "aria-label",
+        "when": "always"
+      }
+    ],
+    "checklist": [
+      "contrast",
+      "keyboard",
+      "names",
+      "reflow"
+    ]
+  },
+  "variants": {
+    "options": [
+      "default"
+    ],
+    "default": "default"
+  },
+  "tones": {
+    "options": [
+      "ok",
+      "watch",
+      "broken"
+    ],
+    "default": "ok"
+  },
+  "props": [
+    {
+      "name": "lanes",
+      "type": "{ name: string; icon?: string; status: 'ok' | 'watch' | 'broken'; note?: string; times: [hour, minute][]; days?: number[] }[]",
+      "description": "One lane per scheduled thing. days lists the weekdays it runs (0 = Sunday); leave out for every day.",
+      "required": true
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "description": "Accessible name, for example \"When each scheduled task runs\".",
+      "required": true
+    },
+    {
+      "name": "now",
+      "type": "{ day: number; hour: number } | null",
+      "description": "Where \"now\" is. Default: the current time in timeZone, updated every minute. null hides the marker."
+    },
+    {
+      "name": "timeZone",
+      "type": "string",
+      "description": "Time zone for the default \"now\".",
+      "default": "America/New_York"
+    }
+  ],
+  "states": [
+    "default",
+    "focus-visible",
+    "disabled"
+  ],
+  "slots": [
+    {
+      "name": "lanes",
+      "description": "Name, note, times and track.",
+      "required": true
+    },
+    {
+      "name": "now",
+      "description": "The now marker."
+    }
+  ],
+  "tokens": [
+    "surface",
+    "ink",
+    "muted",
+    "ok",
+    "ok-bg",
+    "warn",
+    "warn-bg",
+    "danger",
+    "danger-bg",
+    "r-card",
+    "r-pill",
+    "space-*",
+    "fs-caption",
+    "fs-small",
+    "fw-title",
+    "line",
+    "surface-2",
+    "accent",
+    "on-accent"
+  ],
+  "keyboard": [
+    {
+      "keys": [
+        "Tab"
+      ],
+      "action": "Never a tab stop."
+    }
+  ],
+  "motion": {
+    "effect": "none",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Pair it with TimeBadge countdowns from nextRuns(lanes, nowIn()).",
+    "Use a lane's note to say its status in words."
+  ],
+  "dont": [
+    "Don't rely on marker position alone: the times are always in the lane as text."
+  ],
+  "sources": [
+    "GemsForge/platform#105 dashboard kit (gemsforge-visuals), approved by the owner 13 Dec 2026",
+    "GemsForge/platform#156 dashboard component catalog (components.json)",
+    "GemsForge/ui#120"
+  ]
+}

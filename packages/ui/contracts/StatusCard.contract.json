@@ -1,0 +1,178 @@
+{
+  "name": "StatusCard",
+  "layer": "base",
+  "purpose": {
+    "use": "A card for one thing and its status: the border carries the status, with an optional pill, sentence, fact boxes, note and who acts next.",
+    "avoid": "Free content with no status (use Card) or a renewal date (use RenewalCountdown)."
+  },
+  "element": {
+    "default": "article"
+  },
+  "accessibility": {
+    "role": "article named by its title",
+    "name": "title, tied with aria-labelledby.",
+    "aria": [
+      {
+        "attribute": "aria-labelledby",
+        "when": "always; points at the title"
+      }
+    ],
+    "checklist": [
+      "contrast",
+      "keyboard",
+      "names",
+      "reflow"
+    ]
+  },
+  "variants": {
+    "options": [
+      "default"
+    ],
+    "default": "default"
+  },
+  "tones": {
+    "options": [
+      "neutral",
+      "ok",
+      "watch",
+      "broken"
+    ],
+    "default": "neutral"
+  },
+  "props": [
+    {
+      "name": "title",
+      "type": "ReactNode",
+      "description": "What the card is about.",
+      "required": true
+    },
+    {
+      "name": "icon",
+      "type": "string",
+      "description": "Icon name from the dashboard set.",
+      "default": "folder"
+    },
+    {
+      "name": "tone",
+      "type": "'neutral' | 'ok' | 'watch' | 'broken'",
+      "description": "The status; sets the border colour and line style (solid, dashed, dotted).",
+      "default": "neutral"
+    },
+    {
+      "name": "pill",
+      "type": "boolean | string",
+      "description": "Shows the status pill: true for the kit's word, or the page's own word. Needs a status tone.",
+      "default": false
+    },
+    {
+      "name": "children",
+      "type": "ReactNode",
+      "description": "One or two sentences."
+    },
+    {
+      "name": "facts",
+      "type": "{ value: ReactNode; label: ReactNode; status?: status }[]",
+      "description": "Up to three small number boxes."
+    },
+    {
+      "name": "note",
+      "type": "ReactNode",
+      "description": "A short muted line."
+    },
+    {
+      "name": "time",
+      "type": "ReactNode",
+      "description": "A time shown as a badge after the note."
+    },
+    {
+      "name": "who",
+      "type": "{ tone: 'you' | 'agent'; text: ReactNode }",
+      "description": "Who takes the next step."
+    },
+    {
+      "name": "headingLevel",
+      "type": "2 | 3 | 4",
+      "description": "Heading level of the title.",
+      "default": 3
+    }
+  ],
+  "states": [
+    "default",
+    "focus-visible",
+    "disabled"
+  ],
+  "slots": [
+    {
+      "name": "title",
+      "description": "Icon and heading.",
+      "required": true
+    },
+    {
+      "name": "pill",
+      "description": "The status pill."
+    },
+    {
+      "name": "text",
+      "description": "The sentence."
+    },
+    {
+      "name": "facts",
+      "description": "Number boxes."
+    },
+    {
+      "name": "note",
+      "description": "Note and time badge."
+    },
+    {
+      "name": "who",
+      "description": "Who acts next."
+    }
+  ],
+  "tokens": [
+    "surface",
+    "ink",
+    "muted",
+    "ok",
+    "ok-bg",
+    "warn",
+    "warn-bg",
+    "danger",
+    "danger-bg",
+    "r-card",
+    "r-pill",
+    "space-*",
+    "fs-caption",
+    "fs-small",
+    "fw-title",
+    "line",
+    "surface-2",
+    "fs-card-title",
+    "fw-strong",
+    "font-heading",
+    "font-serif"
+  ],
+  "keyboard": [
+    {
+      "keys": [
+        "Tab"
+      ],
+      "action": "Never a tab stop."
+    }
+  ],
+  "motion": {
+    "effect": "none",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Show the pill whenever the card has a status, so the border is never the only signal.",
+    "Wrap several in .gf-grid."
+  ],
+  "dont": [
+    "Don't put more than three facts in one card."
+  ],
+  "sources": [
+    "GemsForge/platform#105 dashboard kit (gemsforge-visuals), approved by the owner 13 Dec 2026",
+    "GemsForge/platform#156 dashboard component catalog (components.json)",
+    "GemsForge/ui#120"
+  ]
+}

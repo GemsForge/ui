@@ -5,6 +5,7 @@
 // .gf-pmap.
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { cx } from '../../internal/cx.js';
+import { StatusKey } from '../StatusKey/index.js';
 import {
   DASH_STATUSES,
   DashIcon,
@@ -233,18 +234,7 @@ export function ProcessMap({
   return (
     <div className={cx('gf-pmap', className)}>
       {showKey && (
-        <ul className="gf-status-key" aria-label="Status key">
-          {DASH_STATUSES.map((s) => (
-            <li key={s} className={`gf-status-key__item gf-st-${s}`}>
-              <span className="gf-status-key__name">
-                <DashIcon name={STATUS_ICON[s]} />
-                {labels[s].label}
-              </span>
-              {labels[s].meaning && <span className="gf-status-key__meaning">{labels[s].meaning}</span>}
-              <span className="gf-status-key__line" aria-hidden="true" />
-            </li>
-          ))}
-        </ul>
+        <StatusKey labels={custom} />
       )}
       {instruction && (
         <p className="gf-pmap__howto">

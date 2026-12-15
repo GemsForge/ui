@@ -1,0 +1,113 @@
+{
+  "name": "BarList",
+  "layer": "base",
+  "purpose": {
+    "use": "Compares a few values on one scale as bars, with each value written at the end.",
+    "avoid": "A trend over time or more than about eight rows (use a chart or a table)."
+  },
+  "element": {
+    "default": "ul"
+  },
+  "accessibility": {
+    "role": "list named by label",
+    "name": "label; each row reads its label then its value. The bar is decorative.",
+    "aria": [
+      {
+        "attribute": "aria-label",
+        "when": "always"
+      }
+    ],
+    "checklist": [
+      "contrast",
+      "keyboard",
+      "names",
+      "reflow"
+    ]
+  },
+  "variants": {
+    "options": [
+      "default"
+    ],
+    "default": "default"
+  },
+  "tones": {
+    "options": [
+      "neutral",
+      "ok",
+      "watch",
+      "broken"
+    ],
+    "default": "neutral"
+  },
+  "props": [
+    {
+      "name": "rows",
+      "type": "{ label: ReactNode; value: number; status?: 'ok' | 'watch' | 'broken' }[]",
+      "description": "The rows. A value that is not a number of zero or more counts as 0.",
+      "required": true
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "description": "Accessible name, for example \"Open stories by repository\".",
+      "required": true
+    },
+    {
+      "name": "max",
+      "type": "number",
+      "description": "The value a full bar stands for. Default: the largest value in rows."
+    }
+  ],
+  "states": [
+    "default",
+    "focus-visible",
+    "disabled"
+  ],
+  "slots": [
+    {
+      "name": "rows",
+      "description": "Label, bar and value.",
+      "required": true
+    }
+  ],
+  "tokens": [
+    "surface",
+    "surface-2",
+    "ink",
+    "accent",
+    "ok",
+    "warn",
+    "danger",
+    "r-card",
+    "r-pill",
+    "space-*",
+    "fs-small",
+    "fs-card-title",
+    "fw-title",
+    "font-heading",
+    "font-serif"
+  ],
+  "keyboard": [
+    {
+      "keys": [
+        "Tab"
+      ],
+      "action": "Never a tab stop."
+    }
+  ],
+  "motion": {
+    "effect": "none",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Sort rows by value unless they have a natural order."
+  ],
+  "dont": [
+    "Don't give a row a status colour without saying why in its label or nearby text."
+  ],
+  "sources": [
+    "GemsForge/platform#105 dashboard kit (gemsforge-visuals), approved by the owner 13 Dec 2026",
+    "GemsForge/platform#156 dashboard component catalog (components.json)",
+    "GemsForge/ui#120"
+  ]
+}

@@ -78,6 +78,17 @@ import button from '@gemsforge/ui/contracts/Button.contract.json' with { type: '
 | [`GlowCard`](GlowCard.contract.json) | gemsforge (extends `Card`) | Gem style picker G1; aura-logbook `MoodStatCard`; `.gf-card--glow` and `.gf-card--accent` |
 | [`PrismMark`](PrismMark.contract.json) | gemsforge (extends `Icon`) | Gem style picker G1; aura-logbook `PrismMark`; `.gf-prism-mark` |
 | [`ProcessMap`](ProcessMap.contract.json) | base | "AI Workspace Jobs and Roles" dashboard map; dashboard kit status trio (`gemsforge-visuals`); `.gf-pmap` |
+| [`BarList`](BarList.contract.json) | base | Dashboard kit (`gemsforge-visuals`, GemsForge/platform#105 and catalog #156); #120 |
+| [`DayTimeline`](DayTimeline.contract.json) | base | Dashboard kit (`gemsforge-visuals`, GemsForge/platform#105 and catalog #156); #120 |
+| [`SectionHeading`](SectionHeading.contract.json) | base | Dashboard kit (`gemsforge-visuals`, GemsForge/platform#105 and catalog #156); #120 |
+| [`SectionNav`](SectionNav.contract.json) | base | Dashboard kit (`gemsforge-visuals`, GemsForge/platform#105 and catalog #156); #120 |
+| [`StatTile`](StatTile.contract.json) | base | Dashboard kit (`gemsforge-visuals`, GemsForge/platform#105 and catalog #156); #120 |
+| [`StatusCard`](StatusCard.contract.json) | base | Dashboard kit (`gemsforge-visuals`, GemsForge/platform#105 and catalog #156); #120 |
+| [`StatusKey`](StatusKey.contract.json) | base | Dashboard kit (`gemsforge-visuals`, GemsForge/platform#105 and catalog #156); #120 |
+| [`StatusPill`](StatusPill.contract.json) | base | Dashboard kit (`gemsforge-visuals`, GemsForge/platform#105 and catalog #156); #120 |
+| [`StepList`](StepList.contract.json) | base | Dashboard kit (`gemsforge-visuals`, GemsForge/platform#105 and catalog #156); #120 |
+| [`TimeBadge`](TimeBadge.contract.json) | base | Dashboard kit (`gemsforge-visuals`, GemsForge/platform#105 and catalog #156); #120 |
+| [`WhoTag`](WhoTag.contract.json) | base | Dashboard kit (`gemsforge-visuals`, GemsForge/platform#105 and catalog #156); #120 |
 | [`RenewalCountdown`](RenewalCountdown.contract.json) | base | "AI Workspace Jobs and Roles" renewal cards; dashboard kit; `.gf-renewal` |
 
 Button, TextField, Dialog and TagGroup are built on React Aria Components (owner decision, 7 Dec 2026); their contracts name the React Aria parts in `accessibility` and `sources`.

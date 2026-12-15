@@ -1,0 +1,141 @@
+{
+  "name": "StatTile",
+  "layer": "base",
+  "purpose": {
+    "use": "Shows one number and what it counts: compact tiles at the top of a page, or large plain numbers in a section.",
+    "avoid": "A comparison of several values (use BarList) or a number that needs a sentence of context (use StatusCard)."
+  },
+  "element": {
+    "default": "div"
+  },
+  "accessibility": {
+    "role": "none; value then label read in order",
+    "name": "The value followed by the label; the icon is decorative.",
+    "checklist": [
+      "contrast",
+      "keyboard",
+      "names",
+      "reflow"
+    ]
+  },
+  "variants": {
+    "options": [
+      "tile",
+      "plain"
+    ],
+    "default": "tile"
+  },
+  "tones": {
+    "options": [
+      "neutral",
+      "ok",
+      "watch",
+      "broken"
+    ],
+    "default": "neutral"
+  },
+  "props": [
+    {
+      "name": "value",
+      "type": "ReactNode",
+      "description": "The number or short value, for example 12 or \"3 of 5\".",
+      "required": true
+    },
+    {
+      "name": "label",
+      "type": "ReactNode",
+      "description": "What the number counts.",
+      "required": true
+    },
+    {
+      "name": "variant",
+      "type": "'tile' | 'plain'",
+      "description": "tile: compact with an icon square. plain: a large number with room for a note.",
+      "default": "tile"
+    },
+    {
+      "name": "tone",
+      "type": "'neutral' | 'ok' | 'watch' | 'broken'",
+      "description": "Colours the number and icon. neutral uses the accent.",
+      "default": "neutral"
+    },
+    {
+      "name": "icon",
+      "type": "string",
+      "description": "tile: icon name from the dashboard set.",
+      "default": "chart"
+    },
+    {
+      "name": "note",
+      "type": "ReactNode",
+      "description": "plain: one short line under the label."
+    }
+  ],
+  "states": [
+    "default",
+    "focus-visible",
+    "disabled"
+  ],
+  "slots": [
+    {
+      "name": "value",
+      "description": "The number.",
+      "required": true
+    },
+    {
+      "name": "label",
+      "description": "What it counts.",
+      "required": true
+    },
+    {
+      "name": "note",
+      "description": "plain only: a short line."
+    }
+  ],
+  "tokens": [
+    "surface",
+    "ink",
+    "muted",
+    "tint",
+    "accent-text",
+    "ok",
+    "ok-bg",
+    "warn",
+    "warn-bg",
+    "danger",
+    "danger-bg",
+    "r-card",
+    "space-*",
+    "fs-h1",
+    "fs-h2",
+    "fs-small",
+    "fs-caption",
+    "fw-strong",
+    "font-heading",
+    "font-serif"
+  ],
+  "keyboard": [
+    {
+      "keys": [
+        "Tab"
+      ],
+      "action": "Never a tab stop."
+    }
+  ],
+  "motion": {
+    "effect": "none",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Wrap several in .gf-stat-grid.",
+    "Give a status tone only when the number itself is good or bad; the label must say why in words."
+  ],
+  "dont": [
+    "Don't use a tone as decoration: a coloured number with no status meaning misleads."
+  ],
+  "sources": [
+    "GemsForge/platform#105 dashboard kit (gemsforge-visuals), approved by the owner 13 Dec 2026",
+    "GemsForge/platform#156 dashboard component catalog (components.json)",
+    "GemsForge/ui#120"
+  ]
+}

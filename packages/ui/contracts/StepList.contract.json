@@ -1,0 +1,113 @@
+{
+  "name": "StepList",
+  "layer": "base",
+  "purpose": {
+    "use": "A numbered sequence: what happens, when, and who does each step, with the reader's own step marked.",
+    "avoid": "A map of things that connect (use ProcessMap) or a checklist the reader ticks off."
+  },
+  "element": {
+    "default": "ol"
+  },
+  "accessibility": {
+    "role": "list",
+    "name": "label, when set; each step title starts with \"Step N:\" for assistive technology and says \"(your step)\" when it is the reader's.",
+    "aria": [
+      {
+        "attribute": "aria-label",
+        "when": "label is set"
+      }
+    ],
+    "checklist": [
+      "contrast",
+      "keyboard",
+      "names",
+      "reflow"
+    ]
+  },
+  "variants": {
+    "options": [
+      "default"
+    ],
+    "default": "default"
+  },
+  "tones": {
+    "options": [
+      "neutral"
+    ],
+    "default": "neutral"
+  },
+  "props": [
+    {
+      "name": "steps",
+      "type": "{ title: ReactNode; when?: ReactNode; actor?: ReactNode; you?: boolean; tags?: { icon: string; label: ReactNode }[] }[]",
+      "description": "The steps in order.",
+      "required": true
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "description": "Accessible name of the list."
+    },
+    {
+      "name": "headingLevel",
+      "type": "2 | 3 | 4",
+      "description": "Heading level of each step's title.",
+      "default": 3
+    }
+  ],
+  "states": [
+    "default",
+    "focus-visible",
+    "disabled"
+  ],
+  "slots": [
+    {
+      "name": "steps",
+      "description": "One box per step.",
+      "required": true
+    }
+  ],
+  "tokens": [
+    "surface",
+    "surface-2",
+    "ink",
+    "line",
+    "accent",
+    "on-accent",
+    "warn",
+    "r-card",
+    "r-ctl",
+    "r-pill",
+    "space-*",
+    "fs-card-title",
+    "fs-caption",
+    "fw-title",
+    "fw-strong",
+    "font-heading",
+    "font-serif"
+  ],
+  "keyboard": [
+    {
+      "keys": [
+        "Tab"
+      ],
+      "action": "Never a tab stop."
+    }
+  ],
+  "motion": {
+    "effect": "none",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Mark the step the reader must do with you: true.",
+    "Keep titles to a few words; put detail in tags."
+  ],
+  "dont": [
+    "Don't use it for steps that can happen in any order."
+  ],
+  "sources": [
+    "GemsForge/platform#105 dashboard kit (gemsforge-visuals), approved by the owner 13 Dec 2026",
+    "GemsForge/platform#156 dashboard component catalog (components.json)",
+    "GemsForge/ui#120"
+  ]
+}
