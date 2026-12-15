@@ -72,10 +72,13 @@ export function DashIcon({ name }: { name: DashIconName | string }) {
   return <svg className="gf-dash-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" dangerouslySetInnerHTML={{ __html: body }} />;
 }
 
+/** A status the page passed in; anything outside the trio reads as "needs a look", never as healthy. */
+export const dashStatus = (status: unknown): DashStatus => (DASH_STATUSES.includes(status as DashStatus) ? (status as DashStatus) : 'watch');
+
 /** The status pill: icon, word and colour. */
-export function StatusPill({ status, label }: { status: DashStatus; label: string }) {
+export function StatusPill({ status, label, className }: { status: DashStatus; label: string; className?: string }) {
   return (
-    <span className={`gf-status-pill gf-st-${status}`}>
+    <span className={`gf-status-pill gf-st-${status}${className ? ` ${className}` : ''}`}>
       <DashIcon name={STATUS_ICON[status]} />
       {label}
     </span>

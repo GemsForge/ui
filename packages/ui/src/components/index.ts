@@ -1,4 +1,4 @@
-// Dashboard components (ProcessMap, RenewalCountdown): GemsForge/ui#98.
+// Dashboard components (ProcessMap, RenewalCountdown): GemsForge/ui#98. The rest of the dashboard kit: GemsForge/ui#120.
 // Base components (GemsForge/ui#7), form building blocks without a form library (GemsForge/ui#9) and GemsForge variants (GemsForge/ui#8). Each folder has a contract of
 // the same name in ../../contracts; variants extend a base contract.
 export { AppShell } from './AppShell/index.js';
@@ -30,6 +30,32 @@ export { TagGroup } from './TagGroup/index.js';
 export type { TagGroupItem, TagGroupProps } from './TagGroup/index.js';
 export { TextField } from './TextField/index.js';
 export type { TextFieldKind, TextFieldProps } from './TextField/index.js';
+// Dashboard kit parts (GemsForge/ui#120)
+export { BarList } from './BarList/index.js';
+export type { BarListProps, BarListRow } from './BarList/index.js';
+export { DayTimeline } from './DayTimeline/index.js';
+export type { DayTimelineProps } from './DayTimeline/index.js';
+export { SectionHeading } from './SectionHeading/index.js';
+export type { SectionHeadingProps } from './SectionHeading/index.js';
+export { SectionNav } from './SectionNav/index.js';
+export type { SectionNavItem, SectionNavProps } from './SectionNav/index.js';
+export { StatTile } from './StatTile/index.js';
+export type { StatTileProps } from './StatTile/index.js';
+export { StatusCard } from './StatusCard/index.js';
+export type { StatusCardFact, StatusCardProps } from './StatusCard/index.js';
+export { StatusKey } from './StatusKey/index.js';
+export type { StatusKeyProps } from './StatusKey/index.js';
+export { StatusPill } from './StatusPill/index.js';
+export type { StatusPillProps } from './StatusPill/index.js';
+export { StepList } from './StepList/index.js';
+export type { StepListProps, StepListStep } from './StepList/index.js';
+export { TimeBadge } from './TimeBadge/index.js';
+export type { TimeBadgeProps } from './TimeBadge/index.js';
+export { WhoTag } from './WhoTag/index.js';
+export type { WhoTagProps } from './WhoTag/index.js';
+export { formatClock, formatDuration, nextRuns, nowIn } from '../internal/time.js';
+export type { ClockTime, NextRun, TimelineLane, WeekTime } from '../internal/time.js';
+export type { DashIconName, DashStatus, DashStatusLabel } from '../internal/dashboard.js';
 // GemsForge variants (opt-in signature style, G1 restrained spa)
 export { BannerHeader } from './BannerHeader/index.js';
 export type { BannerHeaderProps } from './BannerHeader/index.js';

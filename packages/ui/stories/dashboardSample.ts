@@ -1,5 +1,6 @@
 // Synthetic data for the dashboard component stories (GemsForge/ui#98): a made-up studio's handbook
 // flowing to its helpers. No real names, accounts or dates.
+import type { BarListRow, StepListStep, TimelineLane, WeekTime } from '../src/index.js';
 import type { ProcessMapColumn, ProcessMapLink, ProcessMapNode, ProcessMapProps } from '../src/index.js';
 
 export const columns: ProcessMapColumn[] = [
@@ -45,3 +46,34 @@ export const mapProps: ProcessMapProps = { label: 'How the handbook reaches each
 export const TODAY = '2026-03-02';
 /** A renewal date for each status, counted from TODAY. */
 export const RENEWAL_DATES: Record<string, string | null> = { ok: '2026-04-15', watch: '2026-03-16', broken: '2026-03-05', unknown: null, past: '2026-02-20' };
+
+// Dashboard kit parts (GemsForge/ui#120): the same made-up studio's schedule, steps and counts.
+
+/** A fixed "now" (Monday 1:30 PM) so stories and screenshots don't change with the clock. */
+export const NOW: WeekTime = { day: 1, hour: 13.5 };
+
+export const lanes: TimelineLane[] = [
+  { name: 'Morning check', icon: 'eye', status: 'ok', note: 'Runs fine', times: [[7, 22], [12, 22], [16, 22], [21, 22]] },
+  { name: 'Nightly copy', icon: 'copy', status: 'watch', note: 'Can fall behind', times: [[2, 0]] },
+  { name: 'Weekly digest', icon: 'cal', status: 'broken', note: 'Has not run', times: [[9, 0]], days: [5] },
+];
+
+export const steps: StepListStep[] = [
+  { title: 'Write the story', when: 'When you ask', actor: 'Writing helper', tags: [{ icon: 'file', label: 'Handbook' }] },
+  { title: 'Build and check', when: 'Same day', actor: 'Builder', tags: [{ icon: 'code', label: 'Tests' }, { icon: 'shield', label: 'Review' }] },
+  { title: 'Approve the release', when: 'Fridays', actor: 'You', you: true },
+];
+
+export const bars: BarListRow[] = [
+  { label: 'Studio site', value: 12 },
+  { label: 'Handbook', value: 7, status: 'watch' },
+  { label: 'Weekly digest', value: 3, status: 'broken' },
+  { label: 'Archive', value: 0 },
+];
+
+export const sections = [
+  { id: 'kit-numbers', label: 'Numbers' },
+  { id: 'kit-status', label: 'Status' },
+  { id: 'kit-schedule', label: 'Schedule' },
+  { id: 'kit-steps', label: 'Steps' },
+];

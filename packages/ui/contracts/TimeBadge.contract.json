@@ -1,0 +1,117 @@
+{
+  "name": "TimeBadge",
+  "layer": "base",
+  "purpose": {
+    "use": "Marks a time of day with a clock badge, or counts down to the next run of something scheduled.",
+    "avoid": "A date far ahead with a deadline (use RenewalCountdown) or a plain label (use Tag)."
+  },
+  "element": {
+    "default": "span"
+  },
+  "accessibility": {
+    "role": "none; it is text",
+    "name": "The time or the name and duration are the text; the icon is decorative.",
+    "checklist": [
+      "contrast",
+      "keyboard",
+      "names"
+    ]
+  },
+  "variants": {
+    "options": [
+      "time",
+      "countdown"
+    ],
+    "default": "time"
+  },
+  "tones": {
+    "options": [
+      "ok",
+      "watch",
+      "broken"
+    ],
+    "default": "ok"
+  },
+  "props": [
+    {
+      "name": "children",
+      "type": "ReactNode",
+      "description": "time: the text, for example \"8:39 AM\". countdown: what happens, for example \"Morning check\".",
+      "required": true
+    },
+    {
+      "name": "hours",
+      "type": "number",
+      "description": "countdown: hours from now. Anything that is not a time ahead shows \"Not scheduled\" and is never shown as ok."
+    },
+    {
+      "name": "tone",
+      "type": "'ok' | 'watch' | 'broken'",
+      "description": "countdown: the item's status; sets the outline colour and line style.",
+      "default": "ok"
+    },
+    {
+      "name": "icon",
+      "type": "string",
+      "description": "Icon name from the dashboard set.",
+      "default": "clock"
+    }
+  ],
+  "states": [
+    "default",
+    "focus-visible",
+    "disabled"
+  ],
+  "slots": [
+    {
+      "name": "text",
+      "description": "The time, or the name before the duration.",
+      "required": true
+    }
+  ],
+  "tokens": [
+    "surface",
+    "surface-2",
+    "ink",
+    "line",
+    "line-strong",
+    "ok",
+    "ok-bg",
+    "warn",
+    "warn-bg",
+    "danger",
+    "danger-bg",
+    "r-pill",
+    "space-*",
+    "fs-caption",
+    "fs-small",
+    "fs-card-title",
+    "fw-title",
+    "font-heading",
+    "font-serif"
+  ],
+  "keyboard": [
+    {
+      "keys": [
+        "Tab"
+      ],
+      "action": "Never a tab stop."
+    }
+  ],
+  "motion": {
+    "effect": "none",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Give every time of day on a dashboard a badge, so times look different from statuses and numbers.",
+    "Compute hours with nextRuns so a lane that does not run today counts to its real next day."
+  ],
+  "dont": [
+    "Don't write a time zone into the text unless the page mixes zones."
+  ],
+  "sources": [
+    "GemsForge/platform#105 dashboard kit (gemsforge-visuals), approved by the owner 13 Dec 2026",
+    "GemsForge/platform#156 dashboard component catalog (components.json)",
+    "GemsForge/ui#120"
+  ]
+}

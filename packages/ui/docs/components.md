@@ -179,3 +179,33 @@ h(RenewalCountdown, { name: 'Claude Max', date: '2027-01-06', estimated: true, m
 ```
 
 **Helpers:** `processMapReach(links, id)`, `isCalendarDate(value)`, `renewalStatus(date, today, thresholds)`, `todayIn(timeZone)` and `formatRenewalDate(date)` are exported for pages that need the same answers outside the components. **Data:** the stories use synthetic data from `stories/dashboardSample.ts`; real dashboards pass their own.
+
+## Dashboard kit parts (#120)
+
+**Where they came from:** the dashboard kit in GemsForge/platform (`skills/gemsforge-visuals/dashboard/`, catalog `components.json`). Each kit helper now has a component with the same job, so a React page and a single-file dashboard look alike. All of them use the status trio above.
+
+| Kit helper | Component | Use |
+|---|---|---|
+| `GF.header` | `BannerHeader` (`variant: 'featured'`) | The forest band with the page title; put tiles and the key inside it |
+| `GF.tile`, `GF.big` | `StatTile` | One number and its label. `variant: 'tile'` (icon square) or `'plain'` (large number, optional `note`); `tone` colours it. Wrap several in `.gf-stat-grid` |
+| `GF.key` | `StatusKey` | Each status's icon, word, meaning and line style; `labels` renames them for the page |
+| `GF.pill` | `StatusPill` | One status as icon and word. An unknown status shows as watch |
+| `GF.time`, `GF.next` | `TimeBadge` | `variant: 'time'` wraps a time of day; `'countdown'` shows a name and `hours` until it runs ("Not scheduled" without a time ahead) |
+| `GF.who` | `WhoTag` | Who takes the next step: `tone: 'you'` or `'agent'` |
+| `GF.heading` | `SectionHeading` | Icon badge, heading (`level`, `id`) and one line under it |
+| `GF.nav` | `SectionNav` | Plain anchors to section ids; sticky above 900px, sideways scroll on phones, 44px targets. Unsafe ids are left out |
+| `GF.card` | `StatusCard` | A card whose border carries the status, with optional `pill`, text, up to three `facts`, `note`, `time` and `who` |
+| `GF.steps` | `StepList` | A numbered list; `you: true` marks the reader's step |
+| `GF.bars` | `BarList` | Bars on one scale with each value written out; needs a `label` |
+| `GF.day` | `DayTimeline` | Lanes on a 24-hour axis with a "now" marker; times are always present as text |
+| `GF.clock`, `GF.dur`, `GF.nowET`, `day().next` | `formatClock`, `formatDuration`, `nowIn`, `nextRuns` | Pure helpers |
+
+**Example:** countdowns for the next run of each lane, then the timeline.
+
+```js
+const now = nowIn('America/New_York');
+nextRuns(lanes, now).map((run) => h(TimeBadge, { variant: 'countdown', hours: run.hours, tone: run.status }, run.name));
+h(DayTimeline, { lanes, label: 'When each task runs' });
+```
+
+**Not included:** a footer component (use `.gf-inverse` on a `footer`). The whole page is the Storybook story **Dashboard / Kit parts / Whole Page**.

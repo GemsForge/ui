@@ -1,0 +1,96 @@
+{
+  "name": "StatusPill",
+  "layer": "base",
+  "purpose": {
+    "use": "Shows one status as an icon and a word on a tinted pill, on a card, row or map box.",
+    "avoid": "A category or plain label with no status (use Tag), or the explanation of what each status means (use StatusKey)."
+  },
+  "element": {
+    "default": "span"
+  },
+  "accessibility": {
+    "role": "none; it is text",
+    "name": "The status word is the text; the icon is decorative.",
+    "checklist": [
+      "contrast",
+      "keyboard",
+      "names"
+    ]
+  },
+  "variants": {
+    "options": [
+      "default"
+    ],
+    "default": "default"
+  },
+  "tones": {
+    "options": [
+      "ok",
+      "watch",
+      "broken"
+    ],
+    "default": "ok"
+  },
+  "props": [
+    {
+      "name": "status",
+      "type": "'ok' | 'watch' | 'broken'",
+      "description": "The status. Anything else shows as watch, never as healthy.",
+      "required": true
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "description": "The page's word for the status, for example \"Always current\". Defaults to the kit's word."
+    }
+  ],
+  "states": [
+    "default",
+    "focus-visible",
+    "disabled"
+  ],
+  "slots": [
+    {
+      "name": "label",
+      "description": "The status word.",
+      "required": true
+    }
+  ],
+  "tokens": [
+    "ink",
+    "ok",
+    "ok-bg",
+    "warn",
+    "warn-bg",
+    "danger",
+    "danger-bg",
+    "r-pill",
+    "space-*",
+    "fs-caption",
+    "fw-title",
+    "surface-2"
+  ],
+  "keyboard": [
+    {
+      "keys": [
+        "Tab"
+      ],
+      "action": "Never a tab stop."
+    }
+  ],
+  "motion": {
+    "effect": "none",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Use the same word for a status everywhere on one page, and explain it once with StatusKey."
+  ],
+  "dont": [
+    "Don't show status with a coloured dot or border alone; the word and icon must be there."
+  ],
+  "sources": [
+    "GemsForge/platform#105 dashboard kit (gemsforge-visuals), approved by the owner 13 Dec 2026",
+    "GemsForge/platform#156 dashboard component catalog (components.json)",
+    "GemsForge/ui#120"
+  ]
+}
