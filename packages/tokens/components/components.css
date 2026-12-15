@@ -1312,3 +1312,488 @@
     white-space: nowrap;
   }
 }
+
+/* ---------- Dashboard components (GemsForge/ui#98) ----------
+ * ProcessMap (.gf-pmap) and RenewalCountdown (.gf-renewal), adopted from the owner's "AI Workspace Jobs
+ * and Roles" dashboard in the dashboard kit look (GemsForge/platform#105). The status trio maps to the
+ * ok, warn and danger tokens; each status also has its own icon, word and line style (solid, dashed,
+ * dotted), so it is never shown by colour alone.
+ */
+@layer gf.components {
+  .gf-st-ok {
+    --gf-st: var(--ok);
+    --gf-st-bg: var(--ok-bg);
+    --gf-st-line: solid;
+  }
+  .gf-st-watch {
+    --gf-st: var(--warn);
+    --gf-st-bg: var(--warn-bg);
+    --gf-st-line: dashed;
+  }
+  .gf-st-broken {
+    --gf-st: var(--danger);
+    --gf-st-bg: var(--danger-bg);
+    --gf-st-line: dotted;
+  }
+  .gf-dash-icon {
+    width: 1.15em;
+    height: 1.15em;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: -0.2em;
+  }
+
+  /* Status pill and time badge: icon + word */
+  .gf-status-pill,
+  .gf-time-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    border-radius: var(--r-pill);
+    padding: 2px var(--space-2) 2px 7px;
+    font-size: var(--fs-caption);
+    font-weight: var(--fw-title);
+    line-height: 1.5;
+  }
+  .gf-status-pill {
+    background: var(--gf-st-bg, var(--surface-2));
+    color: var(--gf-st, var(--muted));
+  }
+  .gf-time-badge {
+    background: var(--surface-2);
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  /* Status key: every status's word, meaning and line style, shown before the data */
+  .gf-status-key {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: var(--space-3);
+    margin: 0 0 var(--space-5);
+    padding: 0;
+    list-style: none;
+  }
+  .gf-status-key__item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-3) var(--space-4);
+    border: 2px var(--gf-st-line) var(--gf-st);
+    border-radius: var(--r-card);
+    background: var(--surface);
+  }
+  .gf-status-key__name {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--gf-st);
+    font-weight: var(--fw-title);
+  }
+  .gf-status-key__meaning {
+    color: var(--ink);
+    font-size: var(--fs-small);
+  }
+  .gf-status-key__line {
+    display: block;
+    width: 70px;
+    margin-top: var(--space-2);
+    border-top: 3px var(--gf-st-line) var(--gf-st);
+  }
+
+  /* ProcessMap: sized by its own width (container queries), so it works in a full page or a narrow panel */
+  .gf-pmap {
+    container-type: inline-size;
+  }
+  .gf-pmap__howto {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-4);
+    font-weight: var(--fw-title);
+  }
+  .gf-pmap__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+    gap: var(--space-5);
+    align-items: start;
+  }
+  .gf-pmap__map {
+    --gf-pmap-cols: 3;
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--gf-pmap-cols), minmax(0, 1fr));
+    gap: var(--space-4) 52px;
+  }
+  .gf-pmap__wires {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  .gf-pmap__wire {
+    fill: none;
+    stroke: var(--gf-st);
+    stroke-width: 2;
+    opacity: 0.6;
+    transition: opacity var(--dur-fast) var(--ease-standard);
+  }
+  .gf-st-watch.gf-pmap__wire {
+    stroke-dasharray: 7 6;
+  }
+  .gf-st-broken.gf-pmap__wire {
+    stroke-dasharray: 2 5;
+  }
+  .gf-pmap__map--lit .gf-pmap__wire {
+    opacity: 0.12;
+  }
+  .gf-pmap__map--lit .gf-pmap__wire.is-on {
+    opacity: 1;
+    stroke-width: 3.5;
+  }
+  .gf-pmap__col {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .gf-pmap__colh {
+    align-self: flex-start;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 6px var(--space-4);
+    border-radius: var(--r-pill);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-family: inherit;
+    font-size: var(--fs-small);
+    font-weight: var(--fw-title);
+  }
+  .gf-pmap__nodes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .gf-pmap__node {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    gap: 2px var(--space-3);
+    width: 100%;
+    min-height: 64px;
+    padding: var(--space-3);
+    border: 2px var(--gf-st-line) var(--gf-st);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      border-color var(--dur-fast) var(--ease-standard),
+      background-color var(--dur-fast) var(--ease-standard);
+  }
+  .gf-pmap__node > * {
+    justify-self: start;
+  }
+  .gf-pmap__node:hover {
+    background: var(--surface-2);
+  }
+  .gf-pmap__av {
+    grid-row: span 3;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 19px;
+  }
+  .gf-pmap__title {
+    font-weight: var(--fw-title);
+    line-height: 1.25;
+  }
+  .gf-pmap__sub {
+    color: var(--muted);
+    font-size: var(--fs-small);
+    line-height: 1.3;
+  }
+  .gf-pmap__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin-top: var(--space-1);
+  }
+  /* Lit: the chosen box's whole path. Dimmed boxes keep readable text (contrast); only their border,
+     avatar and pill quieten. */
+  .gf-pmap__map--lit .gf-pmap__node.is-off {
+    border-color: var(--line);
+    background: var(--bg);
+  }
+  .gf-pmap__map--lit .gf-pmap__node.is-off .gf-pmap__av {
+    background: var(--surface-2);
+    color: var(--muted);
+  }
+  .gf-pmap__map--lit .gf-pmap__node.is-off .gf-status-pill {
+    background: var(--surface-2);
+    color: var(--muted);
+  }
+  .gf-pmap__map--lit .gf-pmap__node.is-on {
+    box-shadow: 0 0 0 3px var(--tint-line);
+  }
+  .gf-pmap__node.is-current {
+    background: var(--tint);
+    box-shadow: 0 0 0 3px var(--accent);
+  }
+
+  /* Detail panel */
+  .gf-pmap__panel {
+    position: sticky;
+    top: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-5);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    box-shadow: var(--sh-1), inset 0 0 0 1px var(--line);
+  }
+  .gf-pmap__ptitle {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0;
+    font-size: var(--fs-card-title);
+  }
+  .gf-pmap__ptitle .gf-pmap__av {
+    grid-row: auto;
+    flex: none;
+  }
+  .gf-pmap__hint {
+    margin: 0;
+    color: var(--muted);
+  }
+  .gf-pmap__facts {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+  }
+  .gf-pmap__fact {
+    position: relative;
+    min-height: 30px;
+    padding-inline-start: calc(30px + var(--space-2));
+  }
+  .gf-pmap__ficon {
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: 0;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    background: var(--tint);
+    color: var(--accent-text);
+  }
+  .gf-pmap__fact dt {
+    color: var(--muted);
+    font-size: var(--fs-caption);
+    font-weight: var(--fw-title);
+  }
+  .gf-pmap__fact dd {
+    margin: 0;
+  }
+  .gf-pmap__chipsh {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--fs-caption);
+    font-weight: var(--fw-title);
+  }
+  .gf-pmap__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .gf-pmap__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--target-min);
+    padding: 4px var(--space-3);
+    border: 0;
+    border-radius: var(--r-pill);
+    background: var(--surface-2);
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--line);
+    font: inherit;
+    font-size: var(--fs-small);
+    font-weight: var(--fw-title);
+    cursor: pointer;
+  }
+  .gf-pmap__chip:hover {
+    background: var(--tint);
+  }
+  .gf-pmap__link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+  }
+  .gf-pmap__panel > .gf-btn {
+    align-self: flex-start;
+  }
+
+  /* RenewalCountdown */
+  .gf-renewal {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-5);
+    border: 2px dashed var(--line-strong);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .gf-renewal.gf-st-ok,
+  .gf-renewal.gf-st-watch,
+  .gf-renewal.gf-st-broken {
+    border: 2px var(--gf-st-line) var(--gf-st);
+  }
+  .gf-renewal__name {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+    font-family: inherit;
+    font-size: var(--fs-card-title);
+  }
+  .gf-renewal > .gf-status-pill {
+    align-self: flex-start;
+  }
+  .gf-renewal__pill--unknown,
+  .gf-renewal__pill--past {
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  .gf-renewal__big {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    margin: 0;
+  }
+  .gf-renewal__big b {
+    color: var(--gf-st, var(--muted));
+    font-family: var(--font-heading, var(--font-serif));
+    font-size: 54px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .gf-renewal__big span {
+    color: var(--muted);
+    font-weight: var(--fw-title);
+  }
+  .gf-renewal__bar {
+    height: 10px;
+    overflow: hidden;
+    border-radius: var(--r-pill);
+    background: var(--bg);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .gf-renewal__bar i {
+    display: block;
+    height: 100%;
+    border-radius: var(--r-pill);
+    background: var(--gf-st, var(--muted));
+  }
+  .gf-renewal__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .gf-renewal__tags li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 3px 10px;
+    border-radius: var(--r-pill);
+    background: var(--bg);
+    font-size: var(--fs-caption);
+    font-weight: var(--fw-title);
+  }
+  .gf-renewal__tags .gf-renewal__est {
+    background: var(--warn-bg);
+    color: var(--warn);
+  }
+  .gf-renewal__tags .gf-renewal__cancel {
+    background: var(--danger-bg);
+    color: var(--danger);
+  }
+  .gf-renewal__note {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--fs-small);
+  }
+  .gf-renewal__form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .gf-renewal__label {
+    font-size: var(--fs-small);
+    font-weight: var(--fw-title);
+  }
+  .gf-renewal__form .gf-input {
+    width: auto;
+  }
+  .gf-renewal__error {
+    flex-basis: 100%;
+    margin: 0;
+    color: var(--danger);
+    font-size: var(--fs-small);
+    font-weight: var(--fw-title);
+  }
+
+  /* Narrow maps (phones, side panels): the panel moves under the map, then the columns stack and the
+     lines hide (the panel's Connected to list carries them). */
+  @container (max-width: 1060px) {
+    .gf-pmap__layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .gf-pmap__panel {
+      position: static;
+    }
+  }
+  @container (max-width: 760px) {
+    .gf-pmap__map {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .gf-pmap__wires {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .gf-pmap__wire,
+    .gf-pmap__node {
+      transition: none;
+    }
+  }
+}
