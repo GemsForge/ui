@@ -6,13 +6,13 @@ The shared GemsForge design system: tokens, themes and components that every Gem
 
 | Package | What it is | Status |
 |---|---|---|
-| [`@gemsforge/tokens`](packages/tokens/README.md) | Design tokens, the GemsForge brand theme, client themes, framework-free components (CSS), catalog, brand exports for design tools | **0.3.0**, published |
-| [`@gemsforge/ui`](packages/ui/README.md) | Shared React components built from the tokens | [Component contracts](packages/ui/contracts/README.md) (#2), [theme system](packages/ui/docs/theme.md) (#4), [base components](packages/ui/docs/components.md) (#7, #8), [form kit](packages/ui/docs/forms.md) (#9), [layout templates](packages/ui/docs/layouts.md) (#10), [accessibility checklist](packages/ui/docs/accessibility.md) (#11); **0.2.0**, published |
-| [`@gemsforge/ui-tamagui`](packages/ui-tamagui/README.md) | The GemsForgeAPI Console's Tamagui components, with the GemsForge brand from the tokens | Moved in [#14](https://github.com/GemsForge/ui/issues/14); **0.1.1**, published |
-| [`@gemsforge/dev-console`](packages/dev-console/README.md) | The dev console: a framework-free `<gf-dev-console>` element showing health, services (PID, port, uptime, start/stop/restart), git branch and staging/master drift, and a synthetic test-client switcher | **0.1.0**, first release in #80 (not yet published) |
-| [`@gemsforge/dev-companion`](packages/dev-companion/README.md) | `gf-dev`: starts an app's services from `gemsforge.dev.json` and answers the console on loopback only; `./hosted` serves FIT/staging with health and test sign-in, never process controls | **0.1.0**, first release in #80 (not yet published) |
+| [`@gemsforge/tokens`](packages/tokens/README.md) | Design tokens, the GemsForge brand theme, client themes, framework-free components (CSS), catalog, brand exports for design tools | **0.4.0**, published |
+| [`@gemsforge/ui`](packages/ui/README.md) | Shared React components built from the tokens | [Component contracts](packages/ui/contracts/README.md) (#2), [theme system](packages/ui/docs/theme.md) (#4), [base components](packages/ui/docs/components.md) (#7, #8), [form kit](packages/ui/docs/forms.md) (#9), [layout templates](packages/ui/docs/layouts.md) (#10), [accessibility checklist](packages/ui/docs/accessibility.md) (#11); **0.3.0**, published |
+| [`@gemsforge/ui-tamagui`](packages/ui-tamagui/README.md) | The GemsForgeAPI Console's Tamagui components, with the GemsForge brand from the tokens | Moved in [#14](https://github.com/GemsForge/ui/issues/14); **0.1.2**, published |
+| [`@gemsforge/dev-console`](packages/dev-console/README.md) | The dev console: a framework-free `<gf-dev-console>` element showing health, services (PID, port, uptime, start/stop/restart), git branch and staging/master drift, and a synthetic test-client switcher | **0.1.0**, published (first release in #80, published in #122) |
+| [`@gemsforge/dev-companion`](packages/dev-companion/README.md) | `gf-dev`: starts an app's services from `gemsforge.dev.json` and answers the console on loopback only; `./hosted` serves FIT/staging with health and test sign-in, never process controls | **0.1.0**, published (first release in #80, published in #122) |
 
-A package marked `private` is never published; the first three are published since [#47](https://github.com/GemsForge/ui/issues/47), and the dev console pair publishes from #80.
+A package marked `private` is never published; the first three are published since [#47](https://github.com/GemsForge/ui/issues/47), and the dev console pair since [#122](https://github.com/GemsForge/ui/issues/122).
 
 ## Install
 
@@ -36,7 +36,20 @@ The packages are published privately to **GitHub Packages** (`https://npm.pkg.gi
    npm install -D @gemsforge/dev-console @gemsforge/dev-companion   # dev console for local and FIT builds
    ```
 
-4. **In CI** (GitHub Actions), use `actions/setup-node` with `registry-url: https://npm.pkg.github.com` and `scope: '@gemsforge'`, and set `NODE_AUTH_TOKEN` to a secret holding a `read:packages` token. A repository outside the GemsForge organization (for example under GemsForge-LLC) needs a token from an account that can read GemsForge/ui.
+4. **In CI** (GitHub Actions), use `actions/setup-node` with `registry-url: https://npm.pkg.github.com` and `scope: '@gemsforge'`. Two ways to authenticate:
+   - **Built-in token (preferred):** give the consuming repository read access to each package it installs (below), add `permissions: packages: read` to the job, and pass `NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}` to `npm ci`. No secret to create or renew.
+   - **Personal token:** set `NODE_AUTH_TOKEN` to an Actions secret holding a classic `read:packages` token. A repository outside the GemsForge account (for example under GemsForge-LLC) needs this, from an account that can read GemsForge/ui.
+5. **On Cloudflare Pages** (any project whose build runs `npm ci` on a package from here), add `NODE_AUTH_TOKEN` as a **Secret** under the project's Settings → Variables and Secrets, in **both** Production and Preview: they are separate lists. The name must be exactly `NODE_AUTH_TOKEN`. `npm ci` installs dev dependencies too, so a dev-only package still needs it.
+
+### Give a repository read access to a package
+
+The packages belong to the GemsForge account (not an organization), so they are listed at [github.com/GemsForge?tab=packages](https://github.com/GemsForge?tab=packages).
+
+1. **Open the package** there, then **Package settings** in the right sidebar.
+2. **Manage Actions access** → **Add Repository** → pick the consuming repository → role **Read**.
+3. **Repeat** for each `@gemsforge` package that repository installs.
+
+**Example:** Aura (GemsForge/aura-logbook-api#521) installs `@gemsforge/dev-console` and `@gemsforge/dev-companion`, so both packages list `aura-logbook-api` with Read, Aura's `ui-checks.yml` uses `GITHUB_TOKEN`, and both Aura Pages projects (`aura-logbook-fit`, `aura-logbook`) hold `NODE_AUTH_TOKEN` in Production and Preview.
 
 ## Use
 
@@ -81,11 +94,35 @@ A new package goes in `packages/<name>/` with a `package.json` named `@gemsforge
 
 ## Releasing
 
-Versions follow [semantic versioning](https://semver.org) and each package keeps a `CHANGELOG.md`, both managed by [Changesets](https://github.com/changesets/changesets).
+**Versions:** semantic versioning, with a `CHANGELOG.md` per package, both managed by [Changesets](https://github.com/changesets/changesets). Publishing is manual and needs the owner's approval, because it ships to every consuming app.
 
-1. **In each PR** that changes a published package, run `npm run changeset`, choose the packages and the bump (patch for fixes, minor for additions, major for breaking changes), write one line for the changelog, and commit the file it creates in `.changeset/`.
-2. **To prepare a release**, run `npm run version-packages` on a branch. It applies the pending changesets: bumps versions, writes the changelogs, and deletes the used changeset files. Open a PR with the result.
-3. **To publish**, after that PR merges into `staging`, cut `chore/<issue>-release-<date>` from `staging` and open a release PR into `master`. Once it merges, run the *Release packages* workflow on `master` (Actions → Release packages → Run workflow; it refuses other branches). It runs every check and test, publishes any version that is not on GitHub Packages yet, then a separate job, the only one that can write to the repository, tags each published version (`@gemsforge/<package>@<version>`) on the released commit. If tagging fails, the packages are still published; tag the release commit by hand from a local clone: `git tag @gemsforge/<package>@<version> <commit>` for each published version, then `git push origin --tags`.
+**How a change gets published**
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"fontFamily":"Comfortaa, Verdana, sans-serif","fontSize":"15px","background":"#ffffff","textColor":"#1f2a22","primaryColor":"#f4f4f2","primaryTextColor":"#1f2a22","primaryBorderColor":"#365e3c","secondaryColor":"#ffffff","secondaryTextColor":"#1f2a22","secondaryBorderColor":"#5f6b66","tertiaryColor":"#ffffff","tertiaryTextColor":"#1f2a22","tertiaryBorderColor":"#5f6b66","lineColor":"#365e3c","clusterBkg":"#ffffff","clusterBorder":"#5f6b66","titleColor":"#1f2a22","edgeLabelBackground":"#ffffff","nodeTextColor":"#1f2a22","cScale0":"#365e3c","cScaleLabel0":"#ffffff","cScale1":"#e3ede4","cScaleLabel1":"#1f2a22","cScale2":"#f4f4f2","cScaleLabel2":"#1f2a22","cScale3":"#e3ede4","cScaleLabel3":"#1f2a22","cScale4":"#f4f4f2","cScaleLabel4":"#1f2a22","cScale5":"#e3ede4","cScaleLabel5":"#1f2a22","cScale6":"#f4f4f2","cScaleLabel6":"#1f2a22","cScale7":"#e3ede4","cScaleLabel7":"#1f2a22","cScale8":"#f4f4f2","cScaleLabel8":"#1f2a22","cScale9":"#e3ede4","cScaleLabel9":"#1f2a22","cScale10":"#f4f4f2","cScaleLabel10":"#1f2a22","cScale11":"#e3ede4","cScaleLabel11":"#1f2a22","cScalePeer0":"#365e3c","cScalePeer1":"#365e3c","cScalePeer2":"#365e3c","cScalePeer3":"#365e3c","cScalePeer4":"#365e3c","cScalePeer5":"#365e3c","cScalePeer6":"#365e3c","cScalePeer7":"#365e3c","cScalePeer8":"#365e3c","cScalePeer9":"#365e3c","cScalePeer10":"#365e3c","cScalePeer11":"#365e3c","cScaleInv0":"#365e3c","cScaleInv1":"#365e3c","cScaleInv2":"#365e3c","cScaleInv3":"#365e3c","cScaleInv4":"#365e3c","cScaleInv5":"#365e3c","cScaleInv6":"#365e3c","cScaleInv7":"#365e3c","cScaleInv8":"#365e3c","cScaleInv9":"#365e3c","cScaleInv10":"#365e3c","cScaleInv11":"#365e3c"},"flowchart":{"curve":"linear","padding":14,"nodeSpacing":36,"rankSpacing":44,"htmlLabels":true,"wrappingWidth":300,"useMaxWidth":false},"themeCSS":".cluster-label, .cluster-label span, .titleText, .section text, b, strong { font-family: Georgia, 'Times New Roman', serif; } .cluster-label span { font-weight: 700; } .edgeLabel { color: #5f6b66; } .eventWrapper { filter: none; }","timeline":{"useMaxWidth":false,"padding":8}}}%%
+%% title: How a change gets published
+%% caption: Changesets pile up on staging until a version PR applies them; only a run on master publishes.
+flowchart TB
+  A[<b>Changeset in each PR</b><br/>.changeset/*.md]:::key --> B[<b>Version PR into staging</b><br/>npm run version-packages]
+  B --> C[<b>Release PR into master</b><br/>chore/N-release-date]
+  C --> D{Owner approves?}
+  D -- no --> C
+  D -- yes --> E[<b>Run Release packages</b><br/>Actions, on master]
+  E --> F[<b>Check the packages page</b><br/>versions and tags]:::done
+  classDef key fill:#365e3c,stroke:#365e3c,color:#ffffff,font-weight:bold
+  classDef done fill:#e3ede4,stroke:#365e3c,color:#1f2a22
+```
+
+**Caption:** changesets pile up on `staging` until a version PR applies them; only a run on `master` publishes.
+
+1. **Add a changeset in each PR** that changes a published package: run `npm run changeset`, choose the packages and the bump (patch for fixes, minor for additions, major for breaking changes), write one line for the changelog, and commit the file it creates in `.changeset/`.
+2. **Open a version PR into `staging`.** From a story branch, run `npm run version-packages`, then `npm install --package-lock-only` (the lock file records each workspace's version) and `npm run verify`. It applies every pending changeset: bumps versions, writes the changelogs, deletes the used changeset files. Update the Packages table above. Review and merge as usual.
+3. **Open the release PR into `master`** from `chore/<issue>-release-<date>`, cut from `staging`. The owner approves the merge.
+4. **Run the workflow.** Actions → *Release packages* → Run workflow on `master` (it refuses other branches), or `gh api -X POST repos/GemsForge/ui/actions/workflows/release.yml/dispatches -f ref=master`. It runs every check and test, publishes any version not yet on GitHub Packages, then a separate job, the only one that can write to the repository, tags each published version (`@gemsforge/<package>@<version>`) on the released commit.
+5. **Check it.** Each new version shows on [the packages page](https://github.com/GemsForge?tab=packages) and has a tag. If tagging failed, the packages are still published: tag the release commit by hand with `git tag @gemsforge/<package>@<version> <commit>` for each version, then `git push origin --tags`.
+6. **First release of a new package:** give each consuming repository read access ([above](#give-a-repository-read-access-to-a-package)) before its CI needs it.
+
+**Example:** #122 published `@gemsforge/dev-console` and `@gemsforge/dev-companion` 0.1.0 (with `tokens` 0.4.0, `ui` 0.3.0 and `ui-tamagui` 0.1.2 from the other pending changesets): version PR into `staging`, release PR `chore/124-release-2026-12-16` (#124) into `master`, then one *Release packages* run.
 
 ## Conventions
 

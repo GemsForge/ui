@@ -5,7 +5,8 @@
 import { createElement as h, Fragment } from 'react';
 import {
   AppShell, AuthLayout, BannerHeader, Button, Card, DashboardLayout, Dialog, ErrorSummary, Field, FieldGroup,
-  FirstRunLayout, FormActions, GlowCard, Icon, ListDetailLayout, PrismMark, SettingsLayout, Tag, TagGroup, TextField,
+  FirstRunLayout, FormActions, GlowCard, Icon, ListDetailLayout, PrismMark, ProcessMap, RenewalCountdown, SettingsLayout, Tag, TagGroup, TextField,
+  BarList, DayTimeline, SectionHeading, SectionNav, StatTile, StatusCard, StatusKey, StatusPill, StepList, TimeBadge, WhoTag,
 } from '@gemsforge/ui';
 import { SearchForm, SettingsForm, SignInForm, SignUpForm } from '@gemsforge/ui/forms';
 
@@ -110,5 +111,57 @@ export const stories = [
     name: 'first-run',
     components: [],
     render: () => h(FirstRunLayout, { brand, title: 'Name your workspace', steps: ['Account', 'Workspace', 'Invite', 'Done'], current: 1, actions: h(Fragment, null, h(Button, { variant: 'ghost' }, 'Back'), h(Button, null, 'Continue')) }, h('p', null, 'Most people use their team name.')),
+  },
+  {
+    name: 'dashboard',
+    components: ['ProcessMap', 'RenewalCountdown'],
+    render: () => page(
+      h(ProcessMap, {
+        label: 'How the handbook reaches each helper',
+        defaultSelected: 'handbook',
+        statusLabels: { ok: { label: 'Always current', meaning: 'Gets the newest version every time.' }, watch: { label: 'Snapshot copy', meaning: 'Keeps its own copy, so it can fall behind.' }, broken: { label: "Doesn't reach", meaning: 'This helper never sees it.' } },
+        columns: [{ id: 'live', title: 'Where rules live', icon: 'file' }, { id: 'travel', title: 'How they travel', icon: 'send' }, { id: 'read', title: 'Who reads them', icon: 'users' }],
+        nodes: [
+          { id: 'handbook', column: 'live', title: 'Studio handbook', subtitle: 'v2.4', status: 'ok', icon: 'book', details: [{ label: 'When', text: 'Every session.', icon: 'clock' }] },
+          { id: 'notes', column: 'live', title: 'Saved notes', status: 'broken', icon: 'save' },
+          { id: 'sync', column: 'travel', title: 'Nightly copy', status: 'watch', icon: 'copy', times: ['2:00 AM'] },
+          { id: 'writer', column: 'read', title: 'Writing helper', status: 'ok', icon: 'code' },
+          { id: 'digest', column: 'read', title: 'Weekly digest', status: 'broken', icon: 'cal' },
+        ],
+        links: [{ from: 'handbook', to: 'sync', status: 'watch' }, { from: 'sync', to: 'writer', status: 'watch' }, { from: 'notes', to: 'digest', status: 'broken' }],
+      }),
+      h('div', { className: 'gf-grid' },
+        h(RenewalCountdown, { name: 'Sample Pro plan', date: '2026-03-05', today: '2026-03-02', goal: 'cancel', plan: 'Pro, monthly', estimated: true, onDateChange: noop }),
+        h(RenewalCountdown, { name: 'Sample Team plan', date: '2026-04-15', today: '2026-03-02', plan: 'Team, yearly', manageHref: '#billing' }),
+        h(RenewalCountdown, { name: 'Next plan', plan: 'Date not recorded yet' }))),
+  },
+  {
+    // The dashboard kit parts (#120) as one page, on synthetic data and a fixed "now".
+    name: 'dashboard-kit',
+    components: ['BarList', 'DayTimeline', 'SectionHeading', 'SectionNav', 'StatTile', 'StatusCard', 'StatusKey', 'StatusPill', 'StepList', 'TimeBadge', 'WhoTag'],
+    render: () => h(Fragment, null,
+      h(SectionNav, { items: [{ id: 'numbers', label: 'Numbers' }, { id: 'status', label: 'Status' }, { id: 'schedule', label: 'Schedule' }] }),
+      page(
+        h(StatusKey, { labels: { ok: { label: 'Always current' }, watch: { label: 'Snapshot copy' }, broken: { label: "Doesn't reach" } } }),
+        h(SectionHeading, { id: 'numbers', icon: 'chart', title: 'How much is moving?', sub: 'Open stories in each project.' }),
+        h('div', { className: 'gf-stat-grid' },
+          h(StatTile, { value: 4, label: 'Helpers', icon: 'bot' }), h(StatTile, { value: 2, label: 'Always current', tone: 'ok', icon: 'check' }),
+          h(StatTile, { value: 1, label: 'Snapshot copy', tone: 'watch', icon: 'eye' }), h(StatTile, { value: 1, label: "Doesn't reach", tone: 'broken', icon: 'unlink' }),
+          h(StatTile, { variant: 'plain', value: 22, label: 'Open stories', note: 'Across four projects' })),
+        h(BarList, { label: 'Open stories by project', rows: [{ label: 'Studio site', value: 12 }, { label: 'Handbook', value: 7, status: 'watch' }, { label: 'Weekly digest', value: 3, status: 'broken' }] }),
+        h(SectionHeading, { id: 'status', icon: 'shield', title: 'Who has the current rules?', tone: 'broken' }),
+        h('div', { className: 'gf-grid' },
+          h(StatusCard, { title: 'Writing helper', icon: 'code', tone: 'ok', pill: 'Always current', note: 'Read at', time: '8:39 AM' }, 'Reads the handbook every session.'),
+          h(StatusCard, { title: 'Nightly copy', icon: 'copy', tone: 'watch', pill: true, facts: [{ value: 1, label: 'Day behind', status: 'watch' }, { value: 4, label: 'Projects' }], who: { tone: 'agent', text: 'copies again tonight' } }),
+          h(StatusCard, { title: 'Weekly digest', icon: 'cal', tone: 'broken', pill: "Doesn't reach", who: { tone: 'you', text: 'reconnect the digest' } }),
+          h(StatusCard, { title: 'Archive' }, 'No status yet.')),
+        h('p', { className: 'gf-cluster' }, h(StatusPill, { status: 'ok' }), h(StatusPill, { status: 'watch' }), h(StatusPill, { status: 'broken' }), h(WhoTag, { tone: 'you' }, 'approve the release'), h(WhoTag, null, 'opens the pull request')),
+        h(SectionHeading, { id: 'schedule', icon: 'clock', title: 'What runs today?' }),
+        h('p', { className: 'gf-cluster' }, h(TimeBadge, null, '8:39 AM'), h(TimeBadge, { variant: 'countdown', hours: 1.5 }, 'Morning check'), h(TimeBadge, { variant: 'countdown', hours: 30, tone: 'watch' }, 'Nightly copy'), h(TimeBadge, { variant: 'countdown', tone: 'broken' }, 'Weekly digest')),
+        h(DayTimeline, { label: 'When each task runs', now: { day: 1, hour: 13.5 }, lanes: [
+          { name: 'Morning check', icon: 'eye', status: 'ok', note: 'Runs fine', times: [[7, 22], [16, 22]] },
+          { name: 'Nightly copy', icon: 'copy', status: 'watch', note: 'Can fall behind', times: [[2, 0]] },
+          { name: 'Weekly digest', icon: 'cal', status: 'broken', note: 'Has not run', times: [[9, 0]], days: [5] }] }),
+        h(StepList, { label: 'How a story ships', steps: [{ title: 'Write the story', when: 'When you ask', actor: 'Writing helper' }, { title: 'Approve the release', when: 'Fridays', you: true, tags: [{ icon: 'shield', label: 'Review' }] }] }))),
   },
 ];

@@ -1,0 +1,113 @@
+{
+  "name": "StatusKey",
+  "layer": "base",
+  "purpose": {
+    "use": "Explains each status in plain words before the data: its icon, word, meaning and line style.",
+    "avoid": "Showing the status of one item (use StatusPill). ProcessMap already shows its own key."
+  },
+  "element": {
+    "default": "ul"
+  },
+  "accessibility": {
+    "role": "list named \"Status key\"",
+    "name": "label, default \"Status key\".",
+    "aria": [
+      {
+        "attribute": "aria-label",
+        "when": "always"
+      }
+    ],
+    "checklist": [
+      "contrast",
+      "keyboard",
+      "names",
+      "reflow"
+    ]
+  },
+  "variants": {
+    "options": [
+      "default"
+    ],
+    "default": "default"
+  },
+  "tones": {
+    "options": [
+      "ok",
+      "watch",
+      "broken"
+    ],
+    "default": "ok"
+  },
+  "props": [
+    {
+      "name": "labels",
+      "type": "Partial<Record<'ok' | 'watch' | 'broken', { label: string; meaning?: ReactNode }>>",
+      "description": "The page's word and one-sentence meaning for each status; missing ones use the kit's."
+    },
+    {
+      "name": "statuses",
+      "type": "('ok' | 'watch' | 'broken')[]",
+      "description": "Which statuses to explain, in order.",
+      "default": "['ok', 'watch', 'broken']"
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "description": "Accessible name of the list.",
+      "default": "Status key"
+    }
+  ],
+  "states": [
+    "default",
+    "focus-visible",
+    "disabled"
+  ],
+  "slots": [
+    {
+      "name": "items",
+      "description": "One box per status.",
+      "required": true
+    }
+  ],
+  "tokens": [
+    "surface",
+    "ink",
+    "muted",
+    "ok",
+    "ok-bg",
+    "warn",
+    "warn-bg",
+    "danger",
+    "danger-bg",
+    "r-card",
+    "r-pill",
+    "space-*",
+    "fs-caption",
+    "fs-small",
+    "fw-title"
+  ],
+  "keyboard": [
+    {
+      "keys": [
+        "Tab"
+      ],
+      "action": "Never a tab stop."
+    }
+  ],
+  "motion": {
+    "effect": "none",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Place it above the first thing that uses a status.",
+    "Rename the words for the page's subject, for example \"Always current\", \"Snapshot copy\", \"Doesn't reach\"."
+  ],
+  "dont": [
+    "Don't leave a jargon status word unexplained."
+  ],
+  "sources": [
+    "GemsForge/platform#105 dashboard kit (gemsforge-visuals), approved by the owner 13 Dec 2026",
+    "GemsForge/platform#156 dashboard component catalog (components.json)",
+    "GemsForge/ui#120"
+  ]
+}

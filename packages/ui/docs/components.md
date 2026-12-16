@@ -163,3 +163,49 @@ h(PrismMark, { size: 24 });
 `Icon` is the base for decorative graphics. It is hidden from assistive technology unless `label` names it, in which case it becomes `role="img"`.
 
 The prism hues are the `--prism-*` tokens (orchid, tide, leaf, sun, rose), taken from the approved G1 sample in GemsForge/dev-wiki-api `design/gem-style-picker.html`. They are decoration only: never text, never a fill behind text, and never status. `test/variants.test.mjs` fails if any other rule in `components.css` uses them.
+
+## Dashboard parts (#98)
+
+**Where they came from:** the "AI Workspace Jobs and Roles" dashboard, where the map's boxes and links and the renewal dates were set by hand in the page. Here they are data-driven: the page passes plain data and the component draws it. Both use the dashboard kit's status trio (`gemsforge-visuals` skill): **ok** green, check, solid line; **watch** amber, eye, dashed line; **broken** coral, unlink, dotted line. Colour is never the only signal.
+
+| Component | Use |
+|---|---|
+| `ProcessMap` | A column map of boxes (`nodes`) joined by status lines (`links`). Choosing a box lights its whole path upstream and downstream (`processMapReach`) and fills the detail panel: status, `times`, `details`, "Connected to" chips and an optional `href`. Each box is a toggle button (`aria-pressed`); Escape clears the choice; the panel is `aria-live="polite"`. `statusLabels` renames the three statuses for the page (for example "Always current"). `highlight` lights a path without opening the panel; `selected`/`onSelectedChange` make it controlled. Under 760px wide the columns stack and the lines hide; the panel and chips still show the connections |
+| `RenewalCountdown` | A card counting down to a renewal `date` (`YYYY-MM-DD`, read in `timeZone`, default America/New_York). Status: more than `thresholds.watch` days (21) is ok, more than `thresholds.broken` (7) is watch, then broken; no date, or a date that doesn't exist on the calendar (such as 2027-02-30), is "Date needed", and a past date is "Check the date". The Save button refuses an empty or impossible date with an error tied to the field. `goal: 'cancel'` adds "Cancel by" the day before. `onDateChange` shows a labelled date field with a Save button; `dateError` shows the page's own error there |
+
+```js
+h(ProcessMap, { label: 'Where the rules go', columns, nodes, links, statusLabels: { ok: 'Always current' } });
+h(RenewalCountdown, { name: 'Claude Max', date: '2027-01-06', estimated: true, manageHref: billingUrl });
+```
+
+**Helpers:** `processMapReach(links, id)`, `isCalendarDate(value)`, `renewalStatus(date, today, thresholds)`, `todayIn(timeZone)` and `formatRenewalDate(date)` are exported for pages that need the same answers outside the components. **Data:** the stories use synthetic data from `stories/dashboardSample.ts`; real dashboards pass their own.
+
+## Dashboard kit parts (#120)
+
+**Where they came from:** the dashboard kit in GemsForge/platform (`skills/gemsforge-visuals/dashboard/`, catalog `components.json`). Each kit helper now has a component with the same job, so a React page and a single-file dashboard look alike. All of them use the status trio above.
+
+| Kit helper | Component | Use |
+|---|---|---|
+| `GF.header` | `BannerHeader` (`variant: 'featured'`) | The forest band with the page title; put tiles and the key inside it |
+| `GF.tile`, `GF.big` | `StatTile` | One number and its label. `variant: 'tile'` (icon square) or `'plain'` (large number, optional `note`); `tone` colours it. Wrap several in `.gf-stat-grid` |
+| `GF.key` | `StatusKey` | Each status's icon, word, meaning and line style; `labels` renames them for the page |
+| `GF.pill` | `StatusPill` | One status as icon and word. An unknown status shows as watch |
+| `GF.time`, `GF.next` | `TimeBadge` | `variant: 'time'` wraps a time of day; `'countdown'` shows a name and `hours` until it runs ("Not scheduled" without a time ahead) |
+| `GF.who` | `WhoTag` | Who takes the next step: `tone: 'you'` or `'agent'` |
+| `GF.heading` | `SectionHeading` | Icon badge, heading (`level`, `id`) and one line under it |
+| `GF.nav` | `SectionNav` | Plain anchors to section ids; sticky above 900px, sideways scroll on phones, 44px targets. Unsafe ids are left out |
+| `GF.card` | `StatusCard` | A card whose border carries the status, with optional `pill`, text, up to three `facts`, `note`, `time` and `who` |
+| `GF.steps` | `StepList` | A numbered list; `you: true` marks the reader's step |
+| `GF.bars` | `BarList` | Bars on one scale with each value written out; needs a `label` |
+| `GF.day` | `DayTimeline` | Lanes on a 24-hour axis with a "now" marker; times are always present as text |
+| `GF.clock`, `GF.dur`, `GF.nowET`, `day().next` | `formatClock`, `formatDuration`, `nowIn`, `nextRuns` | Pure helpers |
+
+**Example:** countdowns for the next run of each lane, then the timeline.
+
+```js
+const now = nowIn('America/New_York');
+nextRuns(lanes, now).map((run) => h(TimeBadge, { variant: 'countdown', hours: run.hours, tone: run.status }, run.name));
+h(DayTimeline, { lanes, label: 'When each task runs' });
+```
+
+**Not included:** a footer component (use `.gf-inverse` on a `footer`). The whole page is the Storybook story **Dashboard / Kit parts / Whole Page**.

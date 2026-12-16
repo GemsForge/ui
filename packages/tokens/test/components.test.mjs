@@ -18,8 +18,10 @@ test('components only reference tokens that exist', () => {
   const defined = new Set([...tokensCss.matchAll(/--([a-z0-9-]+):/g)].map((m) => m[1]));
   // --font-heading is optional: only a theme that overrides its heading font sets it, so it is used with a fallback.
   const optional = new Set(['font-heading']);
+  // Component-local properties start with --gf- and must be set in this file (the dashboard status trio, #98).
+  const local = new Set([...css.matchAll(/(?<![\w-])--(gf-[a-z0-9-]+):/g)].map((m) => m[1]));
   const used = new Set([...css.matchAll(/var\(--([a-z0-9-]+)/g)].map((m) => m[1]));
-  const missing = [...used].filter((n) => !defined.has(n) && !optional.has(n));
+  const missing = [...used].filter((n) => !defined.has(n) && !optional.has(n) && !local.has(n));
   for (const n of optional) assert.match(css, new RegExp(`var\\(--${n}, `), `--${n} must always have a fallback`);
   assert.deepEqual(missing, []);
 });

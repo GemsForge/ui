@@ -1,0 +1,78 @@
+{
+  "name": "ProcessMap",
+  "layer": "base",
+  "purpose": {
+    "use": "Shows how things flow through a system in columns (for example where rules live, how they travel and who reads them), where choosing a box lights its whole path and explains it in a panel.",
+    "avoid": "A fixed diagram in a document or PR (use a Mermaid diagram with the gemsforge-visuals theme) or a list of statuses with no links between them (use Tag in a list or Card)."
+  },
+  "element": {
+    "default": "div",
+    "when": [
+      { "condition": "each box", "element": "button with aria-pressed, inside a list per column" },
+      { "condition": "the lines", "element": "an svg that is hidden from assistive technology" }
+    ]
+  },
+  "accessibility": {
+    "role": "group, named by label; each box is a toggle button",
+    "name": "The label prop names the group; a box is named by its title, subtitle, status word and times.",
+    "aria": [
+      { "attribute": "aria-pressed", "when": "on every box; true on the selected box" },
+      { "attribute": "aria-live", "when": "polite, on the detail panel, so the chosen box's details are announced" },
+      { "attribute": "aria-hidden", "when": "on the svg lines and every icon; the words carry the meaning" }
+    ],
+    "checklist": ["contrast", "keyboard", "focus-visible", "target-size", "reduced-motion", "names", "reflow"]
+  },
+  "variants": { "options": ["default"], "default": "default" },
+  "tones": { "options": ["ok", "watch", "broken"], "default": "ok" },
+  "sizes": { "options": [{ "name": "md", "height": 64, "target": 64 }], "default": "md" },
+  "props": [
+    { "name": "label", "type": "string", "required": true, "description": "Accessible name of the map, for example \"How rules reach each agent\"." },
+    { "name": "columns", "type": "ProcessMapColumn[]", "required": true, "description": "Columns left to right: { id, title, icon? }." },
+    { "name": "nodes", "type": "ProcessMapNode[]", "required": true, "description": "Boxes: { id, column, title, subtitle?, status, icon?, times?, details?, href?, hrefLabel? }. status is ok, watch or broken." },
+    { "name": "links", "type": "ProcessMapLink[]", "required": true, "description": "Lines: { from, to, status }. The status sets the line's colour and style." },
+    { "name": "statusLabels", "type": "Partial<Record<'ok' | 'watch' | 'broken', { label: string; meaning?: ReactNode }>>", "description": "The page's plain words for each status, for example ok = \"Always current\". The kit's words fill any gap." },
+    { "name": "showKey", "type": "boolean", "default": true, "description": "Show the status key above the map." },
+    { "name": "selected", "type": "string | null", "description": "Selected box (controlled)." },
+    { "name": "defaultSelected", "type": "string | null", "default": null, "description": "Box selected at first (uncontrolled)." },
+    { "name": "onSelectedChange", "type": "(id: string | null) => void", "description": "Called when a box is chosen or the selection clears." },
+    { "name": "highlight", "type": "string[]", "description": "Boxes to light up when none is selected, for example one stage of a lifecycle." },
+    { "name": "suggestions", "type": "string[]", "description": "Boxes offered as shortcuts in the empty panel." },
+    { "name": "headingLevel", "type": "2 | 3 | 4", "default": 3, "description": "Heading level of the column titles and the panel title." },
+    { "name": "instruction", "type": "ReactNode", "default": "Choose any box to light up its whole path. Line style and colour match the key.", "description": "Short instruction above the map; null hides it." }
+  ],
+  "states": ["default", "hover", "focus-visible", "disabled", "selected", "highlighted"],
+  "slots": [
+    { "name": "key", "description": "The status key: icon, word, meaning and line style for each status." },
+    { "name": "map", "description": "Columns of boxes with the lines between them.", "required": true },
+    { "name": "panel", "description": "Details of the chosen box: status, times, facts, connected boxes, link and Clear." }
+  ],
+  "tokens": [
+    "surface", "surface-2", "bg", "line", "line-strong", "ink", "heading", "muted", "accent", "accent-text", "on-accent", "tint", "tint-line",
+    "ok", "ok-bg", "warn", "warn-bg", "danger", "danger-bg", "focus", "focus-width", "focus-offset",
+    "r-card", "r-ctl", "r-pill", "sh-1", "space-*", "fs-caption", "fs-small", "fs-card-title", "fw-title", "font-heading", "dur-fast", "ease-standard", "target-min"
+  ],
+  "keyboard": [
+    { "keys": ["Tab", "Shift+Tab"], "action": "Moves between boxes, then into the panel's shortcuts, link and Clear." },
+    { "keys": ["Enter", "Space"], "action": "Selects the focused box, or clears it if it is already selected." },
+    { "keys": ["Escape"], "action": "Clears the selection while focus is in the map." }
+  ],
+  "motion": {
+    "effect": "Boxes and lines fade between lit and dimmed over the fast duration.",
+    "reducedMotion": "none: the change is instant."
+  },
+  "do": [
+    "Rename the status words for the page's subject (for example Always current, Snapshot copy, Doesn't reach) and keep the key visible.",
+    "Keep a box's title to a few words and its subtitle to one line; put the rest in details.",
+    "Give every box a details entry that says what it is, when it runs and why it matters."
+  ],
+  "dont": [
+    "Don't use colour as the only difference: the status word, icon and line style must stay.",
+    "Don't put more than about 10 boxes in one column; split the flow into two maps.",
+    "Don't link a box to itself or rely on the lines on a phone: they are hidden at narrow widths, so the panel's Connected to list carries the links there."
+  ],
+  "sources": [
+    "Process map on the owner's AI Workspace Jobs and Roles dashboard (13 Dec 2026)",
+    "GemsForge/platform#105 dashboard kit (gemsforge-visuals), approved by the owner 13 Dec 2026",
+    "GemsForge/ui#98"
+  ]
+}
