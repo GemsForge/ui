@@ -1,6 +1,6 @@
 {
   "name": "@gemsforge/dev-console",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "The GemsForge dev console: a framework-free <gf-dev-console> element for any app, showing health, services (PID, port, uptime, start/stop/restart), git branch and release drift, and a synthetic test-client switcher. Pairs with @gemsforge/dev-companion (GemsForge/ui#80).",
   "license": "UNLICENSED",
@@ -52,6 +52,6 @@
     }
   },
   "devDependencies": {
-    "@gemsforge/tokens": "0.3.0"
+    "@gemsforge/tokens": "0.4.0"
   }
 }

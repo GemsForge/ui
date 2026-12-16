@@ -1,5 +1,24 @@
 # @gemsforge/ui
 
+## 0.3.0
+
+### Minor Changes
+
+- 0cf8af1: Dashboard kit parts (#120): the rest of the dashboard kit as components, so a page builds a whole dashboard from data. `StatTile` (number tile or large plain number), `StatusPill`, `StatusKey` (also used inside `ProcessMap`), `TimeBadge` (a time, or a countdown to the next run), `WhoTag`, `SectionHeading`, `SectionNav` (sticky jump links with 44px targets), `StatusCard`, `StepList`, `BarList` and `DayTimeline`, plus the helpers `formatClock`, `formatDuration`, `nowIn` and `nextRuns`. `components.css` adds `.gf-stat*`, `.gf-countdown`, `.gf-who`, `.gf-section-heading*`, `.gf-section-nav*`, `.gf-status-card*`, `.gf-steps*`, `.gf-bars*` and `.gf-day*`.
+- 5556bfa: Dashboard parts (#98): `ProcessMap` (a data-driven column map of boxes and status lines, with linked path highlighting and a detail panel) and `RenewalCountdown` (a renewal card with status thresholds, "Cancel by" and an optional date field), taken from the "AI Workspace Jobs and Roles" dashboard. Both use the dashboard kit's ok, watch and broken trio. `components.css` adds `.gf-pmap*`, `.gf-renewal*`, `.gf-status-key*`, `.gf-status-pill`, `.gf-time-badge` and the `.gf-st-*` status classes.
+
+### Patch Changes
+
+- 449b485: Figma Code Connect for Button (#19): `figma/Button.figma.ts` links the GemsForge UI library's Figma Button to the React Button, with a test that every mapped prop is in the contract. Not published; see `docs/figma.md`. Storybook stays the source of truth.
+- 2e82c0e: The forest band (#66): `BannerHeader` takes `variant: 'featured'`, a full-width green-black band for the page title (signature S3; owner-picked layout B4: a new `kicker` with the gem above a large Georgia title, no prism rule, a light button for primary and neutral actions), and `AppShell` takes an optional `banner` that runs it edge to edge beside the navigation. `components.css` adds `.gf-banner--band` and `.gf-shell__banner`. The wireframe starter uses the band as its page header.
+- 2933117: Wireframes in Storybook (#62): a Wireframes section that opens in the Wireframe theme, a starter wireframe with its screen contract, and `docs/wireframes.md` on making one.
+- 012fd2c: Theme fixes from the #34 review: `ThemeProvider` saves only a user's own choice (from `setTheme`, `setMode`, `ModeSwitch` or `ThemeSelect`) and never writes the defaults or a fallback on mount, so users who have not chosen keep following the app's defaults. `deriveAccentTokens` throws for a translucent colour (`#rrggbbaa` with alpha below 1), whose contrast would pass on paper but not on screen, and drops an opaque `ff` alpha.
+- Updated dependencies [0cf8af1]
+- Updated dependencies [5556bfa]
+- Updated dependencies [2e82c0e]
+- Updated dependencies [991835b]
+  - @gemsforge/tokens@0.4.0
+
 ## 0.2.0
 
 ### Minor Changes
