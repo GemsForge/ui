@@ -122,7 +122,7 @@ flowchart TB
 5. **Check it.** Each new version shows on [the packages page](https://github.com/GemsForge?tab=packages) and has a tag. If tagging failed, the packages are still published: tag the release commit by hand with `git tag @gemsforge/<package>@<version> <commit>` for each version, then `git push origin --tags`.
 6. **First release of a new package:** give each consuming repository read access ([above](#give-a-repository-read-access-to-a-package)) before its CI needs it.
 
-**Example:** #122 published `@gemsforge/dev-console` and `@gemsforge/dev-companion` 0.1.0 (with `tokens` 0.4.0, `ui` 0.3.0 and `ui-tamagui` 0.1.2 from the other pending changesets): version PR into `staging`, release PR `chore/122-release-2026-12-16` into `master`, then one *Release packages* run.
+**Example:** #122 published `@gemsforge/dev-console` and `@gemsforge/dev-companion` 0.1.0 (with `tokens` 0.4.0, `ui` 0.3.0 and `ui-tamagui` 0.1.2 from the other pending changesets): version PR into `staging`, release PR `chore/124-release-2026-12-16` (#124) into `master`, then one *Release packages* run.
 
 ## Conventions
 
