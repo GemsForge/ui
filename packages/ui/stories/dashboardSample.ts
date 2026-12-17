@@ -77,3 +77,27 @@ export const sections = [
   { id: 'kit-schedule', label: 'Schedule' },
   { id: 'kit-steps', label: 'Steps' },
 ];
+
+/** Day rail events (#131): synthetic. */
+export const railEvents = [
+  { title: 'PR finisher runs', start: 9, end: 9.5, tone: 'agent' as const },
+  { title: 'Client call', start: 10, end: 11, icon: 'users' },
+  { title: 'Focus: Studio review', start: 13.5, end: 14.5, icon: 'bolt' },
+  { title: 'Recap runs', start: 15, end: 15.5, tone: 'agent' as const },
+  { title: 'Client review due', start: 17, end: 17.5, icon: 'flag', tone: 'watch' as const },
+];
+
+const stages = (ready: number, progress: number, review: number, staging: number, waiting = false) => [
+  { stage: 'Ready', count: ready },
+  { stage: 'In progress', count: progress },
+  { stage: 'In review', count: review },
+  { stage: 'On staging', count: staging, tone: waiting && staging ? ('watch' as const) : ('plain' as const) },
+];
+
+/** Stage board rows (#131): synthetic projects. */
+export const boardRows = [
+  { name: 'Sample site', sub: 'site + studio', stages: stages(4, 2, 2, 9, true), step: { text: 'Release', tone: 'watch' as const } },
+  { name: 'Sample library', sub: 'components', stages: stages(2, 3, 1, 0) },
+  { name: 'Sample app', sub: 'journaling app', stages: stages(5, 1, 0, 2) },
+  { name: 'Sample wiki', sub: 'developer wiki', stages: stages(3, 0, 1, 0), step: { text: 'CI failing', tone: 'broken' as const } },
+];

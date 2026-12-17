@@ -52,6 +52,6 @@
     }
   },
   "devDependencies": {
-    "@gemsforge/tokens": "0.4.0"
+    "@gemsforge/tokens": "0.5.0"
   }
 }
