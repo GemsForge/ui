@@ -38,15 +38,30 @@ jobs:
       - run: npm ci
       - run: npm run verify
       - id: publish
-        run: npm run release
+        # tee keeps the changesets log so the tags step can check it against the tags git holds.
+        run: npm run release 2>&1 | tee "$RUNNER_TEMP/release.log"
+        shell: bash -o pipefail {0}
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # changeset publish tags each version with `git tag <name> -m <name>` (annotated), which needs a
+          # committer identity. The runner has none, the tag command fails and changesets ignores it, so
+          # no tags exist and the tag job is skipped (#133). These tags stay on the runner; the tag job
+          # below writes them to the repository.
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
       # changeset publish tags each version it publishes (@gemsforge/<package>@<version>) on the
       # runner only. The checkout holds no other tags, so these are exactly the new versions. Runs
       # even when publish failed part-way, so the versions that did publish still get their tags.
       - id: tags
         if: ${{ !cancelled() && (steps.publish.outcome == 'success' || steps.publish.outcome == 'failure') }}
-        run: echo "tags=$(git tag --points-at HEAD | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+        run: |
+          tags=$(git tag --points-at HEAD | tr '\n' ' ')
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+          # Guard (#133): changesets prints "New tag:" for each version it means to tag, even when git fails.
+          if grep -q 'New tag:' "$RUNNER_TEMP/release.log" && [[ -z "${tags// /}" ]]; then
+            echo "::error::changeset publish announced new tags but git holds none; tag the release commit by hand (README, Releasing step 5)."
+            exit 1
+          fi
 
   tag:
     needs: publish
