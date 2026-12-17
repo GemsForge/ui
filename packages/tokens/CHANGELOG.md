@@ -1,5 +1,11 @@
 # @gemsforge/tokens
 
+## 0.5.0
+
+### Minor Changes
+
+- 81bc0a4: Add `DayRail` (one day as a planner column) and `StageBoard` (projects by stage with waiting-on-you and stuck tones), with their styles (#131).
+
 ## 0.4.0
 
 ### Minor Changes
