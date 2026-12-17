@@ -6,7 +6,7 @@ import { createElement as h, Fragment } from 'react';
 import {
   AppShell, AuthLayout, BannerHeader, Button, Card, DashboardLayout, Dialog, ErrorSummary, Field, FieldGroup,
   FirstRunLayout, FormActions, GlowCard, Icon, ListDetailLayout, PrismMark, ProcessMap, RenewalCountdown, SettingsLayout, Tag, TagGroup, TextField,
-  BarList, DayTimeline, SectionHeading, SectionNav, StatTile, StatusCard, StatusKey, StatusPill, StepList, TimeBadge, WhoTag,
+  BarList, DayRail, DayTimeline, SectionHeading, StageBoard, SectionNav, StatTile, StatusCard, StatusKey, StatusPill, StepList, TimeBadge, WhoTag,
 } from '@gemsforge/ui';
 import { SearchForm, SettingsForm, SignInForm, SignUpForm } from '@gemsforge/ui/forms';
 
@@ -163,5 +163,20 @@ export const stories = [
           { name: 'Nightly copy', icon: 'copy', status: 'watch', note: 'Can fall behind', times: [[2, 0]] },
           { name: 'Weekly digest', icon: 'cal', status: 'broken', note: 'Has not run', times: [[9, 0]], days: [5] }] }),
         h(StepList, { label: 'How a story ships', steps: [{ title: 'Write the story', when: 'When you ask', actor: 'Writing helper' }, { title: 'Approve the release', when: 'Fridays', you: true, tags: [{ icon: 'shield', label: 'Review' }] }] }))),
+  },
+  {
+    // The Studio Today parts (#131): the stage board and the day rail, on synthetic data and a fixed "now".
+    name: 'studio-today',
+    components: ['DayRail', 'StageBoard'],
+    render: () => page(
+      h(SectionHeading, { id: 'projects', icon: 'map', title: 'Projects', sub: 'Stories at each stage. Amber waits on you; red is stuck.' }),
+      h(StageBoard, { label: 'Projects by stage', rows: [
+        { name: 'Sample site', sub: 'site + studio', stages: [{ stage: 'Ready', count: 4 }, { stage: 'In progress', count: 2 }, { stage: 'In review', count: 2 }, { stage: 'On staging', count: 9, tone: 'watch' }], step: { text: 'Release', tone: 'watch' } },
+        { name: 'Sample library', sub: 'components', stages: [{ stage: 'Ready', count: 2 }, { stage: 'In progress', count: 3 }, { stage: 'In review', count: 1 }, { stage: 'On staging', count: 0 }] },
+        { name: 'Sample wiki', sub: 'developer wiki', stages: [{ stage: 'Ready', count: 3 }, { stage: 'In progress', count: 0 }, { stage: 'In review', count: 1 }, { stage: 'On staging', count: 0 }], step: { text: 'CI failing', tone: 'broken' } }] }),
+      h(SectionHeading, { id: 'day', icon: 'cal', title: 'Your day' }),
+      h('div', { style: { maxWidth: 360 } }, h(DayRail, { label: "Today's calendar", now: { day: 1, hour: 13.5 }, events: [
+        { title: 'PR finisher runs', start: 9, tone: 'agent' }, { title: 'Client call', start: 10, end: 11, icon: 'users' },
+        { title: 'Focus: Studio review', start: 13.5, end: 14.5, icon: 'bolt' }, { title: 'Client review due', start: 17, icon: 'flag', tone: 'watch' }] }))),
   },
 ];

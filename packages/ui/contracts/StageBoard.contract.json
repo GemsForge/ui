@@ -1,0 +1,132 @@
+{
+  "name": "StageBoard",
+  "layer": "base",
+  "purpose": {
+    "use": "Shows each project as a row with how many stories sit at each stage, marking where the owner is the blocker or something is stuck.",
+    "avoid": "One project's detail (use StatusCard) or comparing sizes (use BarList)."
+  },
+  "element": {
+    "default": "ul"
+  },
+  "accessibility": {
+    "role": "list named by label; each row's stages are a nested list",
+    "name": "label. Each cell reads its count and stage, plus \"waiting on you\" or \"stuck\" as hidden text when it has that tone.",
+    "aria": [
+      {
+        "attribute": "aria-label",
+        "when": "always, on the board and on each row's stage list"
+      }
+    ],
+    "checklist": [
+      "contrast",
+      "keyboard",
+      "names",
+      "reflow"
+    ]
+  },
+  "variants": {
+    "options": [
+      "default"
+    ],
+    "default": "default"
+  },
+  "tones": {
+    "options": [
+      "plain",
+      "watch",
+      "broken"
+    ],
+    "default": "plain"
+  },
+  "props": [
+    {
+      "name": "rows",
+      "type": "{ name: string; sub?: string; href?: string; mark?: ReactNode; stages: { stage: string; count: number | null; tone?: 'plain' | 'watch' | 'broken' }[]; step?: { text: string; tone?: 'plain' | 'watch' | 'broken'; href?: string } }[]",
+      "description": "One row per project. Stages are shown in the order given.",
+      "required": true
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "description": "Accessible name, for example \"Projects by stage\".",
+      "required": true
+    },
+    {
+      "name": "toneWords",
+      "type": "{ watch?: string; broken?: string }",
+      "description": "Words read for each tone.",
+      "default": "{ watch: 'waiting on you', broken: 'stuck' }"
+    },
+    {
+      "name": "stepTitle",
+      "type": "string",
+      "description": "Name of the step cell, read before its text.",
+      "default": "Your step"
+    },
+    {
+      "name": "empty",
+      "type": "string",
+      "description": "Shown when there are no rows.",
+      "default": "No active projects."
+    }
+  ],
+  "states": [
+    "default",
+    "focus-visible",
+    "disabled"
+  ],
+  "slots": [
+    {
+      "name": "rows",
+      "description": "Project name, stage cells and step.",
+      "required": true
+    }
+  ],
+  "tokens": [
+    "accent",
+    "danger",
+    "danger-bg",
+    "font-heading",
+    "font-serif",
+    "fs-caption",
+    "fs-card-title",
+    "fs-small",
+    "fw-title",
+    "ink",
+    "line",
+    "muted",
+    "ok",
+    "ok-bg",
+    "on-accent",
+    "r-card",
+    "r-pill",
+    "space-*",
+    "surface",
+    "surface-2",
+    "warn",
+    "warn-bg"
+  ],
+  "keyboard": [
+    {
+      "keys": [
+        "Tab"
+      ],
+      "action": "Moves to each project or step link; cells are not tab stops."
+    }
+  ],
+  "motion": {
+    "effect": "none",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Mark a stage watch only when the owner is the one who moves it on, such as a release waiting for her yes.",
+    "Keep the same stages, in the same order, on every row."
+  ],
+  "dont": [
+    "Don't draw the counts as bars; the owner rejected stage bars on 16 Dec 2026."
+  ],
+  "sources": [
+    "GemsForge/ui#131",
+    "Owner's picks, 16 Dec 2026, Studio home layout picker round 2 (project thread \"Make Studio a useful, on-brand dashboard\")"
+  ]
+}

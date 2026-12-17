@@ -33,6 +33,8 @@ export type { TextFieldKind, TextFieldProps } from './TextField/index.js';
 // Dashboard kit parts (GemsForge/ui#120)
 export { BarList } from './BarList/index.js';
 export type { BarListProps, BarListRow } from './BarList/index.js';
+export { DayRail } from './DayRail/index.js';
+export type { DayRailEvent, DayRailProps, DayRailTone } from './DayRail/index.js';
 export { DayTimeline } from './DayTimeline/index.js';
 export type { DayTimelineProps } from './DayTimeline/index.js';
 export { SectionHeading } from './SectionHeading/index.js';
@@ -63,3 +65,5 @@ export { GlowCard } from './GlowCard/index.js';
 export type { GlowCardProps } from './GlowCard/index.js';
 export { PrismMark } from './PrismMark/index.js';
 export type { PrismMarkProps } from './PrismMark/index.js';
+export { StageBoard } from './StageBoard/index.js';
+export type { StageBoardProps, StageCell, StageRow, StageTone } from './StageBoard/index.js';
