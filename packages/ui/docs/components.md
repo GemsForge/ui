@@ -198,6 +198,8 @@ h(RenewalCountdown, { name: 'Claude Max', date: '2027-01-06', estimated: true, m
 | `GF.steps` | `StepList` | A numbered list; `you: true` marks the reader's step |
 | `GF.bars` | `BarList` | Bars on one scale with each value written out; needs a `label` |
 | `GF.day` | `DayTimeline` | Lanes on a 24-hour axis with a "now" marker; times are always present as text |
+| (new, #131) | `DayRail` | One day as a planner column: hours down the side, each event a block from start to end (`tone` ok, watch, broken or agent) and a "now" line |
+| (new, #131) | `StageBoard` | One row per project with story counts at each stage; `tone` watch (waiting on you, dashed) or broken (stuck, dotted), read as words too |
 | `GF.clock`, `GF.dur`, `GF.nowET`, `day().next` | `formatClock`, `formatDuration`, `nowIn`, `nextRuns` | Pure helpers |
 
 **Example:** countdowns for the next run of each lane, then the timeline.

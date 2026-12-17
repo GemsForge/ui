@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { createElement as h } from 'react';
 import { renderToString } from 'react-dom/server';
 import { JSDOM } from 'jsdom';
-import { BarList, DayTimeline, ProcessMap, SectionHeading, SectionNav, StatTile, StatusCard, StatusKey, StatusPill, StepList, TimeBadge, WhoTag, formatClock, formatDuration, nextRuns, nowIn } from '@gemsforge/ui';
+import { BarList, DayRail, DayTimeline, StageBoard, ProcessMap, SectionHeading, SectionNav, StatTile, StatusCard, StatusKey, StatusPill, StepList, TimeBadge, WhoTag, formatClock, formatDuration, nextRuns, nowIn } from '@gemsforge/ui';
 
 const render = (el) => new JSDOM(`<body>${renderToString(el)}</body>`).window.document.body;
 const text = (el) => el.textContent.replace(/\s+/g, ' ').trim();
@@ -166,4 +166,51 @@ test('DayTimeline gives every time as text and places markers and now on the axi
   // Without a fixed now the server render has no marker (the clock starts after mount).
   assert.equal(render(h(DayTimeline, { label: 'L', lanes: [] })).querySelector('.gf-day__now'), null);
   assert.equal(render(h(DayTimeline, { label: 'L', lanes: [], now: null })).querySelector('.gf-day__now'), null);
+});
+
+test('DayRail lists every event with its time as text, places blocks by hour and marks now', () => {
+  const rail = render(h(DayRail, { label: "Today's calendar", now: { day: 1, hour: 13.5 }, events: [
+    { title: 'Recap', start: 15, tone: 'agent' },
+    { title: 'Client call', start: 10, end: 11, href: 'https://example.com/e' },
+    { title: 'Due', start: 17, tone: 'nope' },
+  ] })).firstElementChild;
+  assert.equal(rail.tagName, 'SECTION');
+  assert.equal(rail.getAttribute('aria-label'), "Today's calendar");
+  const items = [...rail.querySelectorAll('.gf-rail__event')];
+  assert.deepEqual(items.map(text), ['10:00 AM Client call', '3:00 PM Recap', '5:00 PM Due'], 'sorted by start, time and title as text');
+  assert.equal(items[0].style.top, '18.181818181818183%', '10 AM on an 8 AM to 7 PM rail');
+  assert.equal(items[0].querySelector('a').getAttribute('href'), 'https://example.com/e');
+  assert.match(items[1].className, /gf-rail--agent/);
+  assert.match(items[2].className, /gf-rail--ok/, 'unknown tones fall back to ok');
+  assert.equal(rail.querySelector('.gf-rail__grid').getAttribute('aria-hidden'), 'true');
+  assert.equal(text(rail.querySelector('.gf-rail__now')), 'now 1:30 PM');
+  assert.equal(text(rail.querySelector('p.gf-visually-hidden')), 'It is now 1:30 PM.');
+  // The range widens to fit early and late events; now outside the range draws no line.
+  const wide = render(h(DayRail, { label: 'L', now: { day: 1, hour: 23 }, events: [{ title: 'Early', start: 6.5 }, { title: 'Late', start: 20, end: 21 }] }));
+  assert.equal(text(wide.querySelector('.gf-rail__grid span')), '6 AM');
+  assert.equal(text([...wide.querySelectorAll('.gf-rail__grid span')].at(-1)), '9 PM');
+  assert.equal(wide.querySelector('.gf-rail__now'), null);
+  assert.equal(text(render(h(DayRail, { label: 'L', events: [], now: null })).querySelector('.gf-rail__empty')), 'Nothing scheduled today.');
+  // Minutes round as a whole, so a time just before the hour never reads :60.
+  assert.equal(text(render(h(DayRail, { label: 'L', now: null, events: [{ title: 'Edge', start: 9.9999 }] })).querySelector('time')), '10:00 AM');
+});
+
+test('StageBoard reads each count with its stage and tone words, and shows the step', () => {
+  const rows = [
+    { name: 'Site', sub: 'repo', href: 'https://example.com/p', stages: [{ stage: 'Ready', count: 4 }, { stage: 'On staging', count: 9, tone: 'watch' }], step: { text: 'Release' } },
+    { name: 'Wiki', stages: [{ stage: 'Ready', count: null }, { stage: 'On staging', count: 0, tone: 'bogus' }] },
+  ];
+  const board = render(h(StageBoard, { rows, label: 'Projects by stage' })).firstElementChild;
+  assert.equal(board.tagName, 'UL');
+  assert.equal(board.getAttribute('aria-label'), 'Projects by stage');
+  const [site, wiki] = board.querySelectorAll(':scope > li');
+  assert.equal(site.querySelector('.gf-board__cells').getAttribute('aria-label'), 'Site stages');
+  assert.deepEqual([...site.querySelectorAll('.gf-board__cell')].map(text), ['4Ready', '9On staging, waiting on you', '!Your step: Release, waiting on you']);
+  assert.match(site.querySelectorAll('.gf-board__cell')[1].className, /gf-board--watch/);
+  assert.equal(site.querySelector('.gf-board__name a').getAttribute('href'), 'https://example.com/p');
+  assert.deepEqual([...wiki.querySelectorAll('.gf-board__cell')].map(text), ['–Ready', '0On staging', '–Your step: None'], 'null count, unknown tone and no step');
+  const stuck = render(h(StageBoard, { label: 'B', rows: [{ name: 'X', stages: [], step: { text: 'CI failing', tone: 'broken' } }], toneWords: { broken: 'blocked' } }));
+  assert.equal(text(stuck.querySelector('.gf-board__step')), '!Your step: CI failing, blocked');
+  assert.equal(render(h(StageBoard, { label: 'B', rows: [{ name: 'X', stages: [] }] })).querySelector('.gf-board__step'), null, 'no step cell when no row has a step');
+  assert.equal(text(render(h(StageBoard, { label: 'B', rows: [] }))), 'No active projects.');
 });

@@ -4,7 +4,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ReactNode } from 'react';
 import barList from '../contracts/BarList.contract.json';
+import dayRail from '../contracts/DayRail.contract.json';
 import dayTimeline from '../contracts/DayTimeline.contract.json';
+import stageBoard from '../contracts/StageBoard.contract.json';
 import sectionHeading from '../contracts/SectionHeading.contract.json';
 import sectionNav from '../contracts/SectionNav.contract.json';
 import statTile from '../contracts/StatTile.contract.json';
@@ -14,9 +16,9 @@ import statusPill from '../contracts/StatusPill.contract.json';
 import stepList from '../contracts/StepList.contract.json';
 import timeBadge from '../contracts/TimeBadge.contract.json';
 import whoTag from '../contracts/WhoTag.contract.json';
-import { BannerHeader, BarList, DayTimeline, SectionHeading, SectionNav, StatTile, StatusCard, StatusKey, StatusPill, StepList, TimeBadge, WhoTag, nextRuns } from '../src/index.js';
+import { BannerHeader, BarList, DayRail, DayTimeline, StageBoard, SectionHeading, SectionNav, StatTile, StatusCard, StatusKey, StatusPill, StepList, TimeBadge, WhoTag, nextRuns } from '../src/index.js';
 import type { DashStatus } from '../src/index.js';
-import { NOW, bars, lanes, sections, statusLabels, steps } from './dashboardSample.js';
+import { NOW, bars, boardRows, lanes, railEvents, sections, statusLabels, steps } from './dashboardSample.js';
 import { Matrix, ThemeGrid } from './Matrix.js';
 
 const meta = { title: 'Dashboard/Kit parts', parameters: { layout: 'fullscreen' } } satisfies Meta;
@@ -59,6 +61,8 @@ const matrices: Record<string, ReactNode> = {
   ),
   StepList: <Matrix contract={stepList} propNames={{ variants: null, tones: null }} render={(p) => <StepList steps={steps} label="How a story ships" {...p} />} notApplicable={{ disabled: text }} />,
   BarList: <Matrix contract={barList} propNames={{ variants: null, tones: null }} render={(p) => <BarList rows={bars} label="Open stories by project" {...p} />} states={{ 'fixed scale': { max: 24 } }} notApplicable={{ disabled: text }} />,
+  DayRail: <Matrix contract={dayRail} propNames={{ variants: null, tones: null }} render={(p) => <DayRail events={railEvents} now={NOW} label="Today's calendar" {...p} />} states={{ 'no now line': { now: null }, 'nothing scheduled': { events: [] } }} notApplicable={{ disabled: text }} />,
+  StageBoard: <Matrix contract={stageBoard} propNames={{ variants: null, tones: null }} render={(p) => <StageBoard rows={boardRows} label="Projects by stage" {...p} />} states={{ 'no step column': { rows: boardRows.map(({ step: _s, ...r }) => r) }, empty: { rows: [] } }} notApplicable={{ disabled: text }} />,
   DayTimeline: <Matrix contract={dayTimeline} propNames={{ variants: null, tones: null }} render={(p) => <DayTimeline lanes={lanes} now={NOW} label="When each task runs" {...p} />} states={{ 'no now marker': { now: null } }} notApplicable={{ disabled: text }} />,
 };
 
@@ -74,6 +78,8 @@ export const StatusCards = one('StatusCard');
 export const StepLists = one('StepList');
 export const BarLists = one('BarList');
 export const DayTimelines = one('DayTimeline');
+export const DayRails = one('DayRail');
+export const StageBoards = one('StageBoard');
 
 const all = (
   <div className="gf-stack">
@@ -132,6 +138,36 @@ export const WholePage: Story = {
         <section className="gf-stack" aria-labelledby="kit-steps">
           <SectionHeading id="kit-steps" icon="map" title="How does a story ship?" sub="Three steps; the last one is yours." />
           <StepList steps={steps} label="How a story ships" />
+        </section>
+      </main>
+    </div>
+  ),
+};
+
+/** The Studio Today page the owner picked on 16 Dec 2026 (#131): tiles, the day strip, then the stage board. */
+export const StudioToday: Story = {
+  render: () => (
+    <div>
+      <BannerHeader variant="featured" titleLevel={1} title="Today" lead="2 projects wait on you. 1 is stuck. 3 events left today." kicker="Sample dashboard">
+        <div className="gf-stat-grid">
+          <StatTile value={2} label="Waiting on you" icon="user" tone="watch" />
+          <StatTile value={1} label="Stuck" icon="alert" tone="broken" />
+          <StatTile value={6} label="In review" icon="eye" />
+          <StatTile value={3} label="Events left today" icon="cal" />
+        </div>
+      </BannerHeader>
+      <main className="gf-wrap gf-stack" style={{ paddingBlock: 32, gap: 40 }}>
+        <section className="gf-stack" aria-labelledby="today-day">
+          <SectionHeading id="today-day" icon="cal" title="Your day" sub="Eastern time." />
+          <DayTimeline lanes={lanes} now={NOW} label="Today" />
+        </section>
+        <section className="gf-stack" aria-labelledby="today-projects">
+          <SectionHeading id="today-projects" icon="map" title="Projects" sub="Stories at each stage. Amber waits on you; red is stuck." />
+          <StageBoard rows={boardRows} label="Projects by stage" />
+        </section>
+        <section className="gf-stack" aria-labelledby="today-rail" style={{ maxWidth: 360 }}>
+          <SectionHeading id="today-rail" icon="clock" title="Day rail" sub="The same day as a planner column." />
+          <DayRail events={railEvents} now={NOW} label="Today's calendar" />
         </section>
       </main>
     </div>

@@ -1,0 +1,145 @@
+{
+  "name": "DayRail",
+  "layer": "base",
+  "purpose": {
+    "use": "Shows one day as a planner column: hours down the side, each event a block from its start to its end, with a \"now\" line.",
+    "avoid": "Things that repeat across the day at set times (use DayTimeline) or several days (use a calendar)."
+  },
+  "element": {
+    "default": "section"
+  },
+  "accessibility": {
+    "role": "region named by label",
+    "name": "label. Events are an ordered list; each gives its start time and title as text. The hour grid and now line are decorative, and the current time is also given as hidden text.",
+    "aria": [
+      {
+        "attribute": "aria-label",
+        "when": "always"
+      }
+    ],
+    "checklist": [
+      "contrast",
+      "keyboard",
+      "names",
+      "reflow"
+    ]
+  },
+  "variants": {
+    "options": [
+      "default"
+    ],
+    "default": "default"
+  },
+  "tones": {
+    "options": [
+      "ok",
+      "watch",
+      "broken",
+      "agent"
+    ],
+    "default": "ok"
+  },
+  "props": [
+    {
+      "name": "events",
+      "type": "{ title: string; start: number; end?: number; icon?: string; tone?: 'ok' | 'watch' | 'broken' | 'agent'; href?: string }[]",
+      "description": "Today's events. start and end are hours with minutes as a fraction (13.5 = 1:30 PM); end defaults to half an hour after start.",
+      "required": true
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "description": "Accessible name, for example \"Today's calendar\".",
+      "required": true
+    },
+    {
+      "name": "startHour",
+      "type": "number",
+      "description": "First hour shown, widened to fit the earliest event.",
+      "default": 8
+    },
+    {
+      "name": "endHour",
+      "type": "number",
+      "description": "Last hour shown, widened to fit the latest event.",
+      "default": 19
+    },
+    {
+      "name": "now",
+      "type": "{ day: number; hour: number } | null",
+      "description": "Where \"now\" is. Default: the current time in timeZone, updated every minute. null hides the line."
+    },
+    {
+      "name": "timeZone",
+      "type": "string",
+      "description": "Time zone for the default \"now\".",
+      "default": "America/New_York"
+    },
+    {
+      "name": "empty",
+      "type": "string",
+      "description": "Shown when there are no events.",
+      "default": "Nothing scheduled today."
+    }
+  ],
+  "states": [
+    "default",
+    "focus-visible",
+    "disabled"
+  ],
+  "slots": [
+    {
+      "name": "events",
+      "description": "Event blocks with time and title.",
+      "required": true
+    },
+    {
+      "name": "now",
+      "description": "The now line."
+    }
+  ],
+  "tokens": [
+    "accent",
+    "danger",
+    "danger-bg",
+    "fs-caption",
+    "fs-small",
+    "fw-title",
+    "ink",
+    "line",
+    "muted",
+    "ok",
+    "ok-bg",
+    "on-accent",
+    "r-card",
+    "r-pill",
+    "space-*",
+    "surface",
+    "surface-2",
+    "warn",
+    "warn-bg"
+  ],
+  "keyboard": [
+    {
+      "keys": [
+        "Tab"
+      ],
+      "action": "Moves to each event that has a link; plain events are not tab stops."
+    }
+  ],
+  "motion": {
+    "effect": "none",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Use the agent tone for things that run by themselves, so the owner's own events stand out.",
+    "Use watch for an event that needs the owner, such as a client deadline."
+  ],
+  "dont": [
+    "Don't use it for a whole week; keep it to one day."
+  ],
+  "sources": [
+    "GemsForge/ui#131",
+    "Owner's picks, 16 Dec 2026, Studio home layout picker round 2 (project thread \"Make Studio a useful, on-brand dashboard\")"
+  ]
+}
