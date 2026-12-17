@@ -191,6 +191,8 @@ test('DayRail lists every event with its time as text, places blocks by hour and
   assert.equal(text([...wide.querySelectorAll('.gf-rail__grid span')].at(-1)), '9 PM');
   assert.equal(wide.querySelector('.gf-rail__now'), null);
   assert.equal(text(render(h(DayRail, { label: 'L', events: [], now: null })).querySelector('.gf-rail__empty')), 'Nothing scheduled today.');
+  // Minutes round as a whole, so a time just before the hour never reads :60.
+  assert.equal(text(render(h(DayRail, { label: 'L', now: null, events: [{ title: 'Edge', start: 9.9999 }] })).querySelector('time')), '10:00 AM');
 });
 
 test('StageBoard reads each count with its stage and tone words, and shows the step', () => {

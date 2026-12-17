@@ -44,7 +44,11 @@ export interface DayRailProps {
 
 const TONES: readonly DayRailTone[] = ['ok', 'watch', 'broken', 'agent'];
 const toneOf = (t: unknown): DayRailTone => (TONES.includes(t as DayRailTone) ? (t as DayRailTone) : 'ok');
-const clockOf = (hour: number) => formatClock(Math.floor(hour) % 24, Math.round((hour % 1) * 60));
+// Round to whole minutes first, so 9.999 reads 10:00, not 9:60.
+const clockOf = (hour: number) => {
+  const mins = Math.round(hour * 60);
+  return formatClock(Math.floor(mins / 60) % 24, mins % 60);
+};
 const hourLabel = (h: number) => `${h % 12 || 12} ${h % 24 < 12 ? 'AM' : 'PM'}`;
 
 /** A planner-style column for one day. */
