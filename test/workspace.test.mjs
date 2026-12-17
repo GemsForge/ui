@@ -58,3 +58,14 @@ test('the root README explains installing and using each package', () => {
   for (const heading of ['## Install', '## Develop', '## Releasing']) assert.ok(readme.includes(heading), `README needs "${heading}"`);
   assert.ok(readme.includes('npm.pkg.github.com'), 'README must explain the registry');
 });
+
+// #133: changeset publish tags versions with annotated `git tag -m`, which fails without a committer
+// identity, and changesets ignores the failure. The release workflow must set one and must fail loudly
+// when changesets announced tags that git does not hold.
+test('the release workflow gives git an identity for tags and checks they exist', () => {
+  const wf = read('.github/workflows/release.yml');
+  assert.match(wf, /GIT_COMMITTER_NAME:/);
+  assert.match(wf, /GIT_COMMITTER_EMAIL:/);
+  assert.match(wf, /New tag:/);
+  assert.match(wf, /git tag --points-at HEAD/);
+});
