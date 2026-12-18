@@ -7,7 +7,11 @@ export interface DevSessionDetail {
 
 /** The `<gf-dev-console>` element. */
 export declare class GfDevConsole extends HTMLElement {
-  /** Set by the app; when it returns true, switching test client asks for confirmation first. */
+  /**
+   * Set by the app; when it returns true, switching test client asks for confirmation first. Once set, a
+   * check that returns false also clears the remembered active client ("Signed in as …", #141), so it should
+   * return true by the time the app's `gf-dev-session` handler returns.
+   */
   isSignedIn: () => boolean;
   readonly prefix: string;
   readonly pollInterval: number;

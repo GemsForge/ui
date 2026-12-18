@@ -6,6 +6,8 @@ import { palette } from './palette.js';
 
 const STATE_TEXT = { ready: 'Ready', starting: 'Starting', stopping: 'Stopping', stopped: 'Stopped', failed: 'Failed', partial: 'Partly running', offline: 'Offline' };
 const COLLAPSE_KEY = 'gf-dev-console:collapsed';
+/** localStorage key prefix for the active synthetic test client (GemsForge/ui#141); one entry per route prefix. */
+const ACTIVE_CLIENT_KEY = 'gf-dev-console:active-client:';
 
 /** Formats seconds as a short uptime such as `45s`, `12m 03s` or `3h 07m`. */
 export function formatUptime(seconds) {
@@ -98,6 +100,8 @@ button.danger { border-color: var(--gfd-danger); color: var(--gfd-danger); }
 .chip[data-tone="ok"] { color: var(--gfd-ok); border-color: var(--gfd-ok-bg); background: var(--gfd-ok-bg); }
 select { font: inherit; font-size: 12px; color: var(--gfd-ink); background: var(--gfd-surface-2); border: 1px solid var(--gfd-control-line); border-radius: var(--gfd-r-ctl); min-height: 28px; padding: 0 6px; max-width: 100%; }
 select:disabled { opacity: .6; }
+.active { color: var(--gfd-heading); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.active[hidden] { display: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 dialog { background: var(--gfd-surface); color: var(--gfd-ink); border: 1px solid var(--gfd-warn); border-radius: var(--gfd-r-ctl); padding: 16px; max-width: min(420px, 92vw); font-family: var(--gfd-font-sans); }
 dialog::backdrop { background: rgb(0 0 0 / .55); }
@@ -143,6 +147,7 @@ const TEMPLATE = `
     <div class="line" data-ref="clients" role="group" aria-labelledby="gfd-clients-title" hidden>
       <span class="tag" id="gfd-clients-title">Test data</span>
       <select data-ref="select" aria-label="Synthetic test client"><option value="">Choose a test client</option></select>
+      <span class="active" data-ref="active" hidden></span>
     </div>
   </div>
   <dialog data-ref="dialog" aria-labelledby="gfd-dialog-title" aria-describedby="gfd-dialog-text">
@@ -162,14 +167,18 @@ const TEMPLATE = `
  * Property: `isSignedIn` — a function the app sets; when it returns true, switching test client asks first.
  * Event: `gf-dev-session` (bubbles, composed) with `detail: { token, client: { id, label } }` after a
  * synthetic sign-in. The app stores the token, clears user-scoped caches and loads the user.
+ *
+ * Active client (#141): after a sign-in the console remembers the client's synthetic id and label (never the
+ * token) in `localStorage`, keeps the select on it and shows "Signed in as <label>", across reloads. Once the app
+ * has set `isSignedIn`, a check that returns false (the app signed out) clears it.
  */
 export class GfDevConsole extends HTMLElement {
   static get observedAttributes() { return ['prefix', 'poll-interval']; }
 
   constructor() {
     super();
-    /** @type {() => boolean} */
-    this.isSignedIn = () => false;
+    this.signedInCheck = () => false;
+    this.signedInCheckSet = false;
     this.root = this.attachShadow({ mode: 'open' });
     this.root.innerHTML = `<style>${STYLES}</style>${TEMPLATE}`;
     this.refs = Object.fromEntries([...this.root.querySelectorAll('[data-ref]')].map((node) => [node.dataset.ref, node]));
@@ -187,6 +196,14 @@ export class GfDevConsole extends HTMLElement {
     this.refs.dialog.addEventListener('cancel', (event) => { event.preventDefault(); this.#closeDialog(false); });
     this.refs.dialogConfirm.addEventListener('click', () => this.#closeDialog(true));
     this.onVisibility = () => { if (!document.hidden) void this.refresh(); };
+  }
+
+  /** The app's signed-in check. Setting it also lets the console clear the active client on sign-out. */
+  get isSignedIn() { return this.signedInCheck; }
+  set isSignedIn(check) {
+    this.signedInCheck = typeof check === 'function' ? check : () => false;
+    this.signedInCheckSet = typeof check === 'function';
+    this.#syncActiveClient();
   }
 
   get prefix() { return (this.getAttribute('prefix') || '/__gf_dev').replace(/\/$/, ''); }
@@ -260,6 +277,7 @@ export class GfDevConsole extends HTMLElement {
     this.#renderServices(capabilities.has('services') ? status.services ?? [] : null, capabilities.has('processControl'));
     this.#renderGit(capabilities.has('git') ? status.git : null);
     this.refs.clients.hidden = !capabilities.has('testClients');
+    if (!this.refs.clients.hidden) this.#syncActiveClient();
     this.#updateClientAvailability();
   }
 
@@ -438,10 +456,55 @@ export class GfDevConsole extends HTMLElement {
       const placeholder = new Option(this.clientList.length ? 'Choose a test client' : 'No test clients configured', '');
       this.refs.select.replaceChildren(placeholder, ...this.clientList.map((client) => new Option(client.label, client.id)));
       if (result.error) this.#say(result.error, true);
+      // A remembered client the server no longer lists is stale.
+      const active = this.#readActiveClient();
+      if (active && !this.clientList.some((client) => client.id === active.id)) this.#writeActiveClient(null);
     } catch {
       this.#say('Could not load the synthetic test clients.', true);
     }
+    this.#syncActiveClient();
     this.#updateClientAvailability();
+  }
+
+  get #activeClientKey() { return `${ACTIVE_CLIENT_KEY}${this.prefix}`; }
+
+  /** The remembered active client, `{ id, label }`, or null. Storage that is blocked or malformed reads as none. */
+  #readActiveClient() {
+    try {
+      const value = JSON.parse(localStorage.getItem(this.#activeClientKey) ?? 'null');
+      return typeof value?.id === 'string' && typeof value?.label === 'string' ? { id: value.id, label: value.label } : null;
+    } catch { return null; }
+  }
+
+  /** Remembers (or with null, forgets) the active client: synthetic id and label only, never a token. */
+  #writeActiveClient(client) {
+    try {
+      if (client) localStorage.setItem(this.#activeClientKey, JSON.stringify({ id: client.id, label: client.label }));
+      else localStorage.removeItem(this.#activeClientKey);
+    } catch { /* storage blocked: the line still shows until the page reloads */ }
+    // No signed-in check here: the app signs in only when it handles the event that follows.
+    this.#syncActiveClient(client, false);
+  }
+
+  /**
+   * Shows the active client in the select and the "Signed in as" line. Forgets it when the app reports that it
+   * is signed out (only once the app has set `isSignedIn`, so an app that never sets it keeps the line).
+   */
+  #syncActiveClient(known, checkSignedIn = true) {
+    let active = known === undefined ? this.#readActiveClient() : known;
+    if (active && checkSignedIn && this.signedInCheckSet) {
+      let signedIn = true;
+      try { signedIn = Boolean(this.signedInCheck()); } catch { signedIn = true; }
+      if (!signedIn) {
+        try { localStorage.removeItem(this.#activeClientKey); } catch { /* storage blocked */ }
+        active = null;
+      }
+    }
+    const listed = active && this.clientList.some((client) => client.id === active.id);
+    if (!this.busy) this.refs.select.value = listed ? active.id : '';
+    const text = active ? `Signed in as ${active.label}` : '';
+    if (this.refs.active.textContent !== text) this.refs.active.textContent = text;
+    this.refs.active.hidden = !active;
   }
 
   #updateClientAvailability() {
@@ -453,9 +516,9 @@ export class GfDevConsole extends HTMLElement {
     const client = this.clientList.find((item) => item.id === clientId);
     if (!client) return;
     let signedIn = false;
-    try { signedIn = Boolean(this.isSignedIn()); } catch { signedIn = false; }
+    try { signedIn = Boolean(this.signedInCheck()); } catch { signedIn = false; }
     if (signedIn && !(await this.#confirm('Switch test client?', `You will be signed out and signed in as ${client.label}. Unsaved changes on this page will be lost.`, `Switch to ${client.label}`))) {
-      this.refs.select.value = '';
+      this.#syncActiveClient();
       return;
     }
     this.busy = true;
@@ -464,14 +527,17 @@ export class GfDevConsole extends HTMLElement {
     try {
       const { ok, result } = await this.#request('/test-login', { clientId: client.id });
       if (!ok || typeof result.token !== 'string' || !result.token) throw new Error(result.error ?? 'Synthetic sign-in failed.');
+      // Remember first: the app usually reloads the page in its handler.
+      this.#writeActiveClient(client);
       this.dispatchEvent(new CustomEvent('gf-dev-session', { bubbles: true, composed: true, detail: { token: result.token, client: { id: client.id, label: client.label } } }));
       this.#say(`Signed in as ${client.label}.`, false, true);
     } catch (error) {
       this.#say(error instanceof Error ? error.message : 'Synthetic sign-in failed.', true);
     } finally {
       this.busy = false;
-      this.refs.select.value = '';
       this.#setButtonsDisabled(false);
+      // The app may still be loading the new session; the next status poll checks `isSignedIn` again.
+      this.#syncActiveClient(undefined, false);
       await this.refresh();
     }
   }

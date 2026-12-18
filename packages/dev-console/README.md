@@ -33,10 +33,14 @@ React (optional peer): `import { DevConsole } from '@gemsforge/dev-console/react
 |---|---|---|
 | `prefix` | `/__gf_dev` | Route prefix the page's own origin answers |
 | `poll-interval` | `2000` | Status poll in ms (minimum 1000); paused while the tab is hidden |
-| `isSignedIn` (property) | `() => false` | When true, switching test client asks first |
+| `isSignedIn` (property) | `() => false` | When true, switching test client asks first; once set, false clears the active client |
 | `gf-dev-session` (event) | | Fired after a synthetic sign-in; bubbles and crosses the shadow root |
 
 The element never handles credentials: the server returns only the app's session token for the chosen synthetic client.
+
+**Active test client (#141):** after a sign-in the console keeps the chosen client in the select and shows **Signed in as** *label* beside it, across page reloads. It remembers only the client's synthetic id and label in `localStorage` (one entry per `prefix`), never the token. It forgets the client when the app's `isSignedIn` returns false (the app signed out) or the server no longer lists that client. So `isSignedIn` must return true by the time your `gf-dev-session` handler returns.
+
+**Example:** you pick *Test client A*; the app reloads to its dashboard and the console shows "Signed in as Test client A". You sign out in the app, and within one status poll (2 s) the line clears and the select reads "Choose a test client".
 
 ## Layout and accessibility
 

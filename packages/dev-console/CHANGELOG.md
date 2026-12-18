@@ -1,5 +1,11 @@
 # @gemsforge/dev-console
 
+## 0.2.0
+
+### Minor Changes
+
+- 20a9163: Keep the active synthetic test client: after a sign-in the console shows "Signed in as <label>" and keeps the select on that client across reloads, and clears it when the app's `isSignedIn` returns false (#141). Only the client's id and label are stored, never the token.
+
 ## 0.1.0
 
 ### Minor Changes
