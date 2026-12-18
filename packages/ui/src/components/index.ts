@@ -55,9 +55,16 @@ export { TimeBadge } from './TimeBadge/index.js';
 export type { TimeBadgeProps } from './TimeBadge/index.js';
 export { WhoTag } from './WhoTag/index.js';
 export type { WhoTagProps } from './WhoTag/index.js';
+// Project notebook parts (GemsForge/ui#149)
+export { DEFAULT_SLOT_WORDS, SlotTree } from './SlotTree/index.js';
+export type { Slot, SlotBranch, SlotTreeProps } from './SlotTree/index.js';
+export { DEFAULT_TONE_WORDS, StatusTable } from './StatusTable/index.js';
+export type { StatusTableCell, StatusTableCellObject, StatusTableColumn, StatusTableGroup, StatusTableProps, StatusTableRow } from './StatusTable/index.js';
+export { Term } from './Term/index.js';
+export type { TermProps } from './Term/index.js';
 export { formatClock, formatDuration, nextRuns, nowIn } from '../internal/time.js';
 export type { ClockTime, NextRun, TimelineLane, WeekTime } from '../internal/time.js';
-export type { DashIconName, DashStatus, DashStatusLabel } from '../internal/dashboard.js';
+export type { DashIconName, DashStatus, DashStatusLabel, StatusTone } from '../internal/dashboard.js';
 // GemsForge variants (opt-in signature style, G1 restrained spa)
 export { BannerHeader } from './BannerHeader/index.js';
 export type { BannerHeaderProps } from './BannerHeader/index.js';

@@ -7,6 +7,7 @@ import {
   AppShell, AuthLayout, BannerHeader, Button, Card, DashboardLayout, Dialog, ErrorSummary, Field, FieldGroup,
   FirstRunLayout, FormActions, GlowCard, Icon, ListDetailLayout, PrismMark, ProcessMap, RenewalCountdown, SettingsLayout, Tag, TagGroup, TextField,
   BarList, DayRail, DayTimeline, SectionHeading, StageBoard, SectionNav, StatTile, StatusCard, StatusKey, StatusPill, StepList, TimeBadge, WhoTag,
+  SlotTree, StatusTable, Term,
 } from '@gemsforge/ui';
 import { SearchForm, SettingsForm, SignInForm, SignUpForm } from '@gemsforge/ui/forms';
 
@@ -178,5 +179,20 @@ export const stories = [
       h('div', { style: { maxWidth: 360 } }, h(DayRail, { label: "Today's calendar", now: { day: 1, hour: 13.5 }, events: [
         { title: 'PR finisher runs', start: 9, tone: 'agent' }, { title: 'Client call', start: 10, end: 11, icon: 'users' },
         { title: 'Focus: Studio review', start: 13.5, end: 14.5, icon: 'bolt' }, { title: 'Client review due', start: 17, icon: 'flag', tone: 'watch' }] }))),
+  },
+  {
+    // The project notebook parts (#149): slot tree, a grouped slot table with pills, toned numbers and terms.
+    name: 'project-notebook',
+    components: ['SlotTree', 'StatusTable', 'Term'],
+    render: () => page(
+      h('p', null, 'Every project has a ', h(Term, { definition: 'A part of the project that needs one choice.', example: 'Search' }, 'slot'), ' for each decision.'),
+      h(SlotTree, { root: 'Recipe site', label: 'Recipe site slots', branches: [
+        { name: 'Build', slots: [{ name: 'Hosting', tone: 'ok', chosen: 'Static hosting.' }, { name: 'Search', tone: 'watch' }, { name: 'Sign-in', tone: 'neutral', chosen: 'Email links.' }] },
+        { name: 'Look', slots: [{ name: 'Theme', tone: 'ok', chosen: 'Forest.' }, { name: 'Fonts', tone: 'broken', chosen: 'Needs a licence.' }] }] }),
+      h(StatusTable, { caption: 'Slots by branch', rowHeader: 'Slot', showKey: true, countWord: 'slots', toneWords: { ok: 'Chosen', watch: 'Open', broken: 'Blocked', neutral: 'Proposed' },
+        columns: [{ label: 'Chosen', definition: 'What the project uses today.' }, { label: 'Status' }, { label: 'Open items', num: true }],
+        groups: [
+          { name: 'Build', rows: [{ header: 'Hosting', tone: 'ok', cells: ['Static hosting', { value: 'Chosen', pill: 'ok' }, 0] }, { header: 'Search', tone: 'watch', cells: [{ value: 'Undecided', definition: 'Two options left.' }, { value: 'Open', pill: 'watch' }, { value: 2, tone: 'watch' }] }, { header: 'Sign-in', tone: 'neutral', cells: ['Email links', 'Proposed', 1] }] },
+          { name: 'Look', rows: [{ header: 'Fonts', tone: 'broken', cells: ['No licence', { value: 'Blocked', pill: 'broken' }, { value: 1, tone: 'broken' }] }] }] })),
   },
 ];
