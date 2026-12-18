@@ -1,0 +1,194 @@
+{
+  "name": "QACard",
+  "layer": "base",
+  "purpose": {
+    "use": "One question and its answer as a card that is one link: an icon plus \"Q<n>\", the question, the answer, a tone word (Answered, To do, Flagged) and a source. QAGrid lays several out in a list.",
+    "avoid": "A thing's status (use StatusCard) or a definition (use Term)."
+  },
+  "element": {
+    "default": "a",
+    "when": [
+      {
+        "condition": "href is not http or https",
+        "element": "article"
+      },
+      {
+        "condition": "QAGrid",
+        "element": "ul"
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "link (or article without a safe href)",
+    "name": "The link is named by its whole text: \"Q<n>\", the tone word, the question, the answer and the source, so the name matches what shows. Without a safe href the article is named by \"Q<n>\" and the question (aria-labelledby).",
+    "aria": [
+      {
+        "attribute": "aria-labelledby",
+        "when": "on the article (no safe href), pointing at Q<n> and the question"
+      },
+      {
+        "attribute": "aria-label",
+        "when": "always, on QAGrid's list"
+      }
+    ],
+    "checklist": [
+      "contrast",
+      "keyboard",
+      "focus-visible",
+      "names",
+      "target-size",
+      "reflow"
+    ]
+  },
+  "variants": {
+    "options": [
+      "default"
+    ],
+    "default": "default"
+  },
+  "tones": {
+    "options": [
+      "ok",
+      "todo",
+      "flag"
+    ],
+    "default": "todo"
+  },
+  "sizes": {
+    "options": [
+      {
+        "name": "default",
+        "height": 44,
+        "target": 44
+      },
+      {
+        "name": "compact",
+        "height": 24,
+        "target": 24
+      }
+    ],
+    "default": "default"
+  },
+  "props": [
+    {
+      "name": "n",
+      "type": "number | string",
+      "description": "The question's number, shown as Q<n>.",
+      "required": true
+    },
+    {
+      "name": "question",
+      "type": "ReactNode",
+      "description": "The question.",
+      "required": true
+    },
+    {
+      "name": "answer",
+      "type": "ReactNode",
+      "description": "The answer, or what is still open.",
+      "required": true
+    },
+    {
+      "name": "tone",
+      "type": "'ok' | 'todo' | 'flag'",
+      "description": "ok (check icon), todo (question icon, dashed) or flag (flag icon, dotted). Anything else reads as todo.",
+      "default": "'todo'"
+    },
+    {
+      "name": "source",
+      "type": "ReactNode",
+      "description": "Where the answer comes from, shown as Source: …."
+    },
+    {
+      "name": "href",
+      "type": "string",
+      "description": "Makes the whole card a link; only http and https URLs."
+    },
+    {
+      "name": "toneWords",
+      "type": "{ ok?: string; todo?: string; flag?: string }",
+      "description": "The word for each tone.",
+      "default": "{ ok: 'Answered', todo: 'To do', flag: 'Flagged' }"
+    },
+    {
+      "name": "density",
+      "type": "'default' | 'compact'",
+      "description": "compact: the dense notebook size. Same as .gf-compact on a container.",
+      "default": "'default'"
+    },
+    {
+      "name": "className",
+      "type": "string",
+      "description": "Extra classes on the root element."
+    }
+  ],
+  "states": [
+    "default",
+    "hover",
+    "focus-visible",
+    "disabled",
+    "no-link"
+  ],
+  "slots": [
+    {
+      "name": "answer",
+      "description": "The answer text.",
+      "required": true
+    }
+  ],
+  "tokens": [
+    "surface",
+    "surface-2",
+    "ink",
+    "muted",
+    "line",
+    "line-strong",
+    "ok",
+    "ok-bg",
+    "warn",
+    "warn-bg",
+    "danger",
+    "danger-bg",
+    "r-card",
+    "r-pill",
+    "space-*",
+    "fs-small",
+    "fs-caption",
+    "fw-title",
+    "fw-strong",
+    "fw-body",
+    "focus",
+    "focus-width",
+    "focus-offset",
+    "target-min",
+    "accent"
+  ],
+  "keyboard": [
+    {
+      "keys": [
+        "Tab"
+      ],
+      "action": "Moves to each card."
+    },
+    {
+      "keys": [
+        "Enter"
+      ],
+      "action": "Opens the card's link."
+    }
+  ],
+  "motion": {
+    "effect": "none",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Number questions so people can refer to them (Q3)."
+  ],
+  "dont": [
+    "Don't put another link or button inside the card; the whole card is the link."
+  ],
+  "sources": [
+    "GemsForge/ui#151",
+    "Owner's request, 18 Dec 2026: library parts for the dashboard formula's meter, recap, question and lane cards"
+  ]
+}

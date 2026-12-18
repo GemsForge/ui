@@ -1,0 +1,157 @@
+{
+  "name": "Recap",
+  "layer": "base",
+  "purpose": {
+    "use": "Sums up a period in three columns, Done, Blocked and Follow-ups, each with a count in its heading; items are a lead line, an optional http(s) link and an optional day-first date.",
+    "avoid": "Steps in order (use StepList) or statuses to compare (use StatusTable)."
+  },
+  "element": {
+    "default": "section"
+  },
+  "accessibility": {
+    "role": "region named by label; each column is a heading (icon, word and count) and a list",
+    "name": "label. Column headings read their word and count; dates are <time> elements with a machine-readable dateTime.",
+    "aria": [
+      {
+        "attribute": "aria-label",
+        "when": "always, on the section"
+      }
+    ],
+    "checklist": [
+      "contrast",
+      "keyboard",
+      "focus-visible",
+      "names",
+      "reflow"
+    ]
+  },
+  "variants": {
+    "options": [
+      "default"
+    ],
+    "default": "default"
+  },
+  "tones": {
+    "options": [
+      "ok",
+      "broken",
+      "watch"
+    ],
+    "default": "ok"
+  },
+  "props": [
+    {
+      "name": "done",
+      "type": "{ lead: ReactNode; link?: string; date?: string | Date }[]",
+      "description": "Done items.",
+      "default": "[]"
+    },
+    {
+      "name": "blocked",
+      "type": "RecapItem[]",
+      "description": "Blocked items.",
+      "default": "[]"
+    },
+    {
+      "name": "followUps",
+      "type": "RecapItem[]",
+      "description": "Follow-up items.",
+      "default": "[]"
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "description": "Accessible name of the recap.",
+      "default": "'Recap'"
+    },
+    {
+      "name": "titles",
+      "type": "{ done?: string; blocked?: string; followUps?: string }",
+      "description": "Column headings.",
+      "default": "{ done: 'Done', blocked: 'Blocked', followUps: 'Follow-ups' }"
+    },
+    {
+      "name": "empty",
+      "type": "ReactNode",
+      "description": "Shown in an empty column.",
+      "default": "'None.'"
+    },
+    {
+      "name": "headingLevel",
+      "type": "2 | 3 | 4",
+      "description": "Heading level.",
+      "default": "3"
+    },
+    {
+      "name": "density",
+      "type": "'default' | 'compact'",
+      "description": "compact: the dense notebook size. Same as .gf-compact on a container.",
+      "default": "'default'"
+    },
+    {
+      "name": "className",
+      "type": "string",
+      "description": "Extra classes on the root element."
+    }
+  ],
+  "states": [
+    "default",
+    "focus-visible",
+    "disabled",
+    "empty"
+  ],
+  "slots": [
+    {
+      "name": "items",
+      "description": "Lead lines, links and dates.",
+      "required": true
+    }
+  ],
+  "tokens": [
+    "surface",
+    "surface-2",
+    "ink",
+    "muted",
+    "line",
+    "line-strong",
+    "ok",
+    "ok-bg",
+    "warn",
+    "warn-bg",
+    "danger",
+    "danger-bg",
+    "r-card",
+    "r-pill",
+    "space-*",
+    "fs-small",
+    "fs-caption",
+    "fw-title",
+    "fw-strong",
+    "fw-body",
+    "focus",
+    "focus-width",
+    "focus-offset"
+  ],
+  "keyboard": [
+    {
+      "keys": [
+        "Tab"
+      ],
+      "action": "Moves to each item link."
+    }
+  ],
+  "motion": {
+    "effect": "none",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Give dates as YYYY-MM-DD; they show day first (18 Dec 2026)."
+  ],
+  "dont": [
+    "Don't pass links other than http or https; they show as plain text."
+  ],
+  "sources": [
+    "GemsForge/ui#151",
+    "Owner's request, 18 Dec 2026: library parts for the dashboard formula's meter, recap, question and lane cards"
+  ]
+}

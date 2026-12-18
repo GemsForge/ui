@@ -62,6 +62,16 @@ export { DEFAULT_TONE_WORDS, StatusTable } from './StatusTable/index.js';
 export type { StatusTableCell, StatusTableCellObject, StatusTableColumn, StatusTableGroup, StatusTableProps, StatusTableRow } from './StatusTable/index.js';
 export { Term } from './Term/index.js';
 export type { TermProps } from './Term/index.js';
+// Dashboard cards (GemsForge/ui#151)
+export { Lanes } from './Lanes/index.js';
+export type { Lane, LaneStep, LanesProps } from './Lanes/index.js';
+export { MeterCard, meterWords } from './MeterCard/index.js';
+export type { MeterCardProps, MeterState } from './MeterCard/index.js';
+export { DEFAULT_QA_WORDS, QACard, QAGrid } from './QACard/index.js';
+export type { QACardProps, QAGridProps, QATone } from './QACard/index.js';
+export { DEFAULT_RECAP_TITLES, Recap } from './Recap/index.js';
+export type { RecapColumn, RecapItem, RecapProps } from './Recap/index.js';
+export { formatDayFirst, safeHref } from '../internal/cards.js';
 export { formatClock, formatDuration, nextRuns, nowIn } from '../internal/time.js';
 export type { ClockTime, NextRun, TimelineLane, WeekTime } from '../internal/time.js';
 export type { DashIconName, DashStatus, DashStatusLabel, StatusTone } from '../internal/dashboard.js';
