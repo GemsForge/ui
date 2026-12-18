@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost:5173/' });
-for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CustomEvent', 'Option', 'sessionStorage', 'Node']) {
+for (const key of ['window', 'document', 'HTMLElement', 'customElements', 'CustomEvent', 'Option', 'sessionStorage', 'localStorage', 'Node']) {
   globalThis[key] = key === 'window' ? dom.window : dom.window[key];
 }
 const { defineDevConsole, formatUptime, describeDrift, driftTone, describeFetched } = await import('../src/index.js');
@@ -29,6 +29,7 @@ beforeEach(() => {
   calls = [];
   status = localStatus;
   document.body.replaceChildren();
+  localStorage.clear();
   globalThis.fetch = async (url, init = {}) => {
     calls.push({ url, method: init.method ?? 'GET', body: init.body ? JSON.parse(init.body) : undefined });
     const path = String(url).replace(/^\/__[a-z_]+/, '');
@@ -158,7 +159,82 @@ test('choosing a test client fires gf-dev-session with the token only, confirmin
   await settle(); await settle();
   assert.deepEqual(calls.find((c) => c.url.endsWith('/test-login')).body, { clientId: 'synthetic-a' });
   assert.deepEqual(sessions, [{ token: 'session-for-a', client: { id: 'synthetic-a', label: 'Synthetic Test Client A' } }]);
-  assert.equal(select.value, '');
+  assert.equal(select.value, 'synthetic-a', 'the select keeps the active client');
+  node.remove();
+});
+
+/** Signs in as the synthetic client through the select, as a person would, with the app signed out first. */
+async function signInAsA(node, $) {
+  const select = $('select');
+  select.value = 'synthetic-a';
+  select.dispatchEvent(new dom.window.Event('change'));
+  await settle(); await settle();
+}
+
+test('the active client shows after sign-in and survives a reload, without storing the token (#141)', async () => {
+  let signedIn = false;
+  const first = await mount();
+  first.node.isSignedIn = () => signedIn;
+  first.node.addEventListener('gf-dev-session', () => { signedIn = true; });
+  assert.equal(first.$('[data-ref="active"]').hidden, true, 'nothing shows before a sign-in');
+  await signInAsA(first.node, first.$);
+  assert.equal(first.$('[data-ref="active"]').textContent, 'Signed in as Synthetic Test Client A');
+  assert.equal(first.$('[data-ref="active"]').hidden, false);
+  assert.equal(first.$('select').value, 'synthetic-a');
+  const stored = Object.keys(localStorage).map((key) => localStorage.getItem(key)).join(' ');
+  assert.ok(!stored.includes('session-for-a'), 'the token is never stored');
+  first.node.remove();
+
+  const second = await mount();
+  second.node.isSignedIn = () => signedIn;
+  await settle();
+  assert.equal(second.$('[data-ref="active"]').textContent, 'Signed in as Synthetic Test Client A', 'a reload keeps it');
+  assert.equal(second.$('select').value, 'synthetic-a');
+  second.node.remove();
+});
+
+test('signing out clears the active client (#141)', async () => {
+  let signedIn = false;
+  const { node, $ } = await mount();
+  node.isSignedIn = () => signedIn;
+  node.addEventListener('gf-dev-session', () => { signedIn = true; });
+  await signInAsA(node, $);
+  assert.equal($('[data-ref="active"]').hidden, false);
+  signedIn = false;
+  await node.refresh();
+  assert.equal($('[data-ref="active"]').hidden, true);
+  assert.equal($('[data-ref="active"]').textContent, '');
+  assert.equal($('select').value, '');
+  assert.equal(localStorage.length, 0, 'forgotten, so a reload shows nothing');
+  node.remove();
+});
+
+test('a failed or cancelled switch keeps the previous active client (#141)', async () => {
+  let signedIn = false;
+  const { node, $ } = await mount();
+  node.isSignedIn = () => signedIn;
+  node.addEventListener('gf-dev-session', () => { signedIn = true; });
+  await signInAsA(node, $);
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, init) => String(url).endsWith('/test-login')
+    ? new Response(JSON.stringify({ error: 'Synthetic sign-in failed.' }), { status: 500 }) : original(url, init);
+  await signInAsA(node, $);
+  $('[data-ref="dialogConfirm"]').click();
+  await settle(); await settle();
+  assert.equal($('[data-ref="active"]').textContent, 'Signed in as Synthetic Test Client A', 'kept after a failure');
+  await signInAsA(node, $);
+  $('[data-ref="dialogCancel"]').click();
+  await settle();
+  assert.equal($('select').value, 'synthetic-a', 'kept after a cancel');
+  assert.equal($('[data-ref="active"]').hidden, false);
+  node.remove();
+});
+
+test('a remembered client the server no longer lists is dropped (#141)', async () => {
+  localStorage.setItem('gf-dev-console:active-client:/__gf_dev', JSON.stringify({ id: 'retired', label: 'Retired Client' }));
+  const { node, $ } = await mount();
+  assert.equal($('[data-ref="active"]').hidden, true);
+  assert.equal(localStorage.length, 0);
   node.remove();
 });
 
