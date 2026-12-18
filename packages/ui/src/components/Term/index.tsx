@@ -17,6 +17,8 @@ export interface TermProps {
   exampleLabel?: string;
   /** Extra class on the word button, for example a chip. */
   wordClassName?: string;
+  /** compact: the dense notebook size (14px text, one-line chips, 24px targets). Same as .gf-compact on a container. Default default. */
+  density?: 'default' | 'compact';
   className?: string;
 }
 
@@ -25,7 +27,7 @@ const EDGE = 8;
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 /** A word whose definition shows in a tooltip. */
-export function Term({ children, definition, example, exampleLabel = 'Example:', wordClassName, className }: TermProps) {
+export function Term({ children, definition, example, exampleLabel = 'Example:', wordClassName, density = 'default', className }: TermProps) {
   const id = `${useId()}-tip`;
   const word = useRef<HTMLButtonElement>(null);
   const tip = useRef<HTMLSpanElement>(null);
@@ -78,7 +80,7 @@ export function Term({ children, definition, example, exampleLabel = 'Example:',
   return (
     <span
       ref={root}
-      className={cx('gf-term', className)}
+      className={cx('gf-term', density === 'compact' && 'gf-compact', className)}
       data-ready={ready ? '' : undefined}
       data-open={open ? '' : undefined}
       data-place={pos?.place}

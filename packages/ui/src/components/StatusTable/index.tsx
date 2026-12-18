@@ -74,6 +74,8 @@ export interface StatusTableProps {
   hint?: string;
   /** Shown instead of the table when there are no rows. Default "Nothing to compare yet." */
   empty?: ReactNode;
+  /** compact: the dense notebook size (14px text, one-line chips, 24px targets). Same as .gf-compact on a container. Default default. */
+  density?: 'default' | 'compact';
   className?: string;
 }
 
@@ -91,7 +93,7 @@ const isCellObject = (c: StatusTableCell): c is StatusTableCellObject =>
 /** Rows to compare, each tinted and bordered by its tone. */
 export function StatusTable({
   caption, captionHidden = false, rowHeader, columns, rows = [], groups, toneWords, rowWords = 'visible', showKey = false,
-  countWord = 'rows', hint = 'Swipe sideways to see all', empty = 'Nothing to compare yet.', className,
+  countWord = 'rows', hint = 'Swipe sideways to see all', empty = 'Nothing to compare yet.', density = 'default', className,
 }: StatusTableProps) {
   const uid = useId();
   const wrap = useRef<HTMLDivElement>(null);
@@ -107,7 +109,7 @@ export function StatusTable({
   const words = { ...DEFAULT_TONE_WORDS, ...toneWords };
   const sets: { name?: ReactNode; rows: readonly StatusTableRow[] }[] = groups ? groups.filter((g) => g.rows.length) : [{ rows }];
   const all = sets.flatMap((s) => s.rows);
-  if (!all.length) return <p className={cx('gf-status-table__empty', className)}>{empty}</p>;
+  if (!all.length) return <p className={cx('gf-status-table__empty', density === 'compact' && 'gf-compact', className)}>{empty}</p>;
   const used = (['ok', 'watch', 'broken', 'neutral'] as const).filter((t) => all.some((r) => statusTone(r.tone) === t));
   const span = columns.length + 1;
 
@@ -141,7 +143,7 @@ export function StatusTable({
   };
 
   return (
-    <div className={cx('gf-status-table-set', className)} data-ready={ready ? '' : undefined} data-overflow={overflow ? '' : undefined}>
+    <div className={cx('gf-status-table-set', density === 'compact' && 'gf-compact', className)} data-ready={ready ? '' : undefined} data-overflow={overflow ? '' : undefined}>
       {showKey && (
         <ul className="gf-status-table__key" aria-label="Row key">
           {used.map((t) => (

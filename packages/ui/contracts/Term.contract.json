@@ -71,6 +71,12 @@
       "name": "wordClassName",
       "type": "string",
       "description": "Extra class on the word button, for example a SlotTree chip."
+    },
+    {
+      "name": "density",
+      "type": "'default' | 'compact'",
+      "description": "compact: the dense notebook size (14px text, one-line chips, 24px targets). Same as .gf-compact on a container.",
+      "default": "'default'"
     }
   ],
   "states": [
@@ -136,6 +142,7 @@
   ],
   "sources": [
     "GemsForge/ui#149",
-    "Owner's request, 18 Dec 2026: library parts for the project notebook"
+    "Owner's request, 18 Dec 2026: library parts for the project notebook",
+    "Owner's request, 18 Dec 2026: a compact size so notebook parts match the first notebook"
   ]
 }

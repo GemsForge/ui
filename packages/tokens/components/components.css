@@ -2914,3 +2914,112 @@
     }
   }
 }
+
+/*
+ * Compact density (GemsForge/ui#149): add .gf-compact to a part, or to any container to make a whole page
+ * dense, such as a project notebook. Type, spacing and radii step down to the notebook scale (14px body,
+ * 12px captions), chips stay on one line, and targets keep the WCAG 2.2 AA minimum of 24px instead of 44px.
+ * Use it for pages read on a desktop; keep the default size for touch-first screens.
+ */
+@layer gf.components {
+  .gf-compact {
+    --fs-meta: 11px;
+    --fs-caption: 12px;
+    --fs-small: 13px;
+    --fs-body: 14px;
+    --fs-lead: 15px;
+    --fs-card-title: 15px;
+    --fs-h3: 16px;
+    --fs-h2: 21px;
+    --fs-h1: 28px;
+    --fs-page: 24px;
+    --fs-section: 14px;
+    --lh-body: 1.45;
+    --space-5: 16px;
+    --space-6: 16px;
+    --space-7: 24px;
+    --space-8: 32px;
+    --r-ctl: 6px;
+    --r-card: 8px;
+    --r-panel: 12px;
+    --target-min: 24px;
+  }
+  /* SlotTree: small one-line chips, 12px bold, as on the first notebook */
+  :where(.gf-compact) .gf-slot-tree__root,
+  .gf-slot-tree.gf-compact .gf-slot-tree__root {
+    padding: 6px 14px;
+    font-size: var(--fs-small);
+  }
+  :where(.gf-compact) .gf-slot-tree__chip {
+    /* One line when it fits. A chip wider than its branch breaks only inside its " · word", never cuts text. */
+    display: inline-block;
+    min-height: var(--target-min);
+    padding: 4px 12px;
+    border-width: 1.5px;
+    font-size: var(--fs-caption);
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+  :where(.gf-compact) .gf-slot-tree__word {
+    white-space: normal;
+  }
+  :where(.gf-compact) .gf-slot-tree__slots {
+    gap: 6px;
+  }
+  :where(.gf-compact) .gf-slot-tree__label {
+    margin-bottom: var(--space-2);
+  }
+  /* StatusTable: tighter cells, as on the first notebook */
+  :where(.gf-compact) .gf-status-table th,
+  :where(.gf-compact) .gf-status-table td {
+    padding: 6px var(--space-2);
+  }
+  :where(.gf-compact) .gf-status-table__row > th {
+    min-width: 8rem;
+  }
+  :where(.gf-compact) .gf-status-table .gf-term__word {
+    margin-block: -4px;
+  }
+  /* StatusPill and TimeBadge */
+  :where(.gf-compact) :is(.gf-status-pill, .gf-time-badge),
+  :is(.gf-status-pill, .gf-time-badge).gf-compact {
+    padding: 0 6px 0 5px;
+    line-height: 1.6;
+  }
+  /* StatTile: smaller icon and number */
+  :where(.gf-compact) .gf-stat--tile,
+  .gf-stat--tile.gf-compact {
+    padding: var(--space-2) var(--space-3);
+  }
+  :where(.gf-compact) .gf-stat__icon,
+  .gf-compact > .gf-stat__icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    font-size: 16px;
+  }
+  :where(.gf-compact) .gf-stat__value,
+  .gf-compact > .gf-stat__value {
+    font-size: 28px;
+  }
+  /* StatusCard */
+  :where(.gf-compact) .gf-status-card,
+  .gf-status-card.gf-compact {
+    gap: 6px;
+    padding: var(--space-3);
+  }
+  /* StepList number */
+  :where(.gf-compact) .gf-steps__num {
+    width: 24px;
+    height: 24px;
+    font-size: var(--fs-caption);
+  }
+  /* SectionHeading badge */
+  :where(.gf-compact) .gf-section-heading__badge {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    font-size: 16px;
+  }
+}

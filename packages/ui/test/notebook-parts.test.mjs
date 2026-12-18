@@ -10,7 +10,7 @@ import { createElement as h, act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { JSDOM } from 'jsdom';
-import { SlotTree, StatusTable, Term } from '@gemsforge/ui';
+import { SlotTree, StatusTable, Term, StatusPill, StatTile, StatusCard } from '@gemsforge/ui';
 
 const require = createRequire(import.meta.url);
 const css = readFileSync(require.resolve('@gemsforge/tokens/components.css'), 'utf8');
@@ -165,4 +165,20 @@ test('the styles give chips a 44px target, rows a 4px status border, and keep th
   assert.match(block('.gf-slot-tree__word {'), /white-space: pre-wrap/, 'a long slot word wraps');
   assert.doesNotMatch(block('.gf-term__tip {'), /pointer-events: none/, 'the pointer can move onto the tip');
   assert.match(block('.gf-term__tip::before {'), /height: 8px/, 'the gap to the word is bridged');
+});
+
+test('density="compact" adds gf-compact to each notebook part, and the CSS defines the compact size', () => {
+  const tree = render(h(SlotTree, { root: 'R', label: 'L', density: 'compact', branches: [{ name: 'B', slots: [{ name: 'Hosting', tone: 'ok' }] }] }));
+  assert.ok(tree.querySelector('.gf-slot-tree').classList.contains('gf-compact'));
+  const table = render(h(StatusTable, { caption: 'C', rowHeader: 'Slot', columns: [{ label: 'Chosen' }], density: 'compact', rows: [{ header: 'Hosting', tone: 'ok', cells: ['A'] }] }));
+  assert.ok(table.querySelector('.gf-status-table-set').classList.contains('gf-compact'));
+  assert.ok(render(h(Term, { definition: 'D', density: 'compact' }, 'W')).querySelector('.gf-term').classList.contains('gf-compact'));
+  assert.ok(render(h(StatusPill, { status: 'ok', density: 'compact' })).querySelector('.gf-status-pill').classList.contains('gf-compact'));
+  assert.ok(render(h(StatTile, { value: 3, label: 'L', density: 'compact' })).querySelector('.gf-stat').classList.contains('gf-compact'));
+  assert.ok(render(h(StatusCard, { title: 'T', density: 'compact' })).querySelector('.gf-status-card').classList.contains('gf-compact'));
+  assert.equal(render(h(Term, { definition: 'D' }, 'W')).querySelector('.gf-compact'), null, 'default adds nothing');
+  const block = css.slice(css.indexOf('.gf-compact {'));
+  assert.match(block, /--target-min: 24px;/, 'compact targets meet WCAG 2.2 AA (24px)');
+  assert.match(block, /--fs-body: 14px;/);
+  assert.match(css, /:where\(\.gf-compact\) \.gf-slot-tree__chip \{[^}]*white-space: nowrap;/, 'chips stay on one line');
 });

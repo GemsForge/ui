@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import slotTree from '../contracts/SlotTree.contract.json';
 import statusTable from '../contracts/StatusTable.contract.json';
 import term from '../contracts/Term.contract.json';
-import { BannerHeader, SectionHeading, SlotTree, StatTile, StatusCard, StatusTable, Term } from '../src/index.js';
+import { BannerHeader, SectionHeading, SlotTree, StatTile, StatusCard, StatusPill, StatusTable, Term } from '../src/index.js';
 import type { StatusTone } from '../src/index.js';
 import { slotBranches, slotColumns, slotGroups, slotWords } from './notebookSample.js';
 import { Matrix, ThemeGrid } from './Matrix.js';
@@ -50,7 +50,7 @@ const matrices: Record<string, ReactNode> = {
   SlotTree: (
     <Matrix
       contract={slotTree}
-      propNames={{ variants: null, tones: null, sizes: null }}
+      propNames={{ variants: null, tones: null, sizes: 'density' }}
       render={(p) => <SlotTree root="Recipe site" label="Recipe site slots" branches={slotBranches} {...p} />}
       states={{ 'two branches': { branches: slotBranches.slice(0, 2) }, empty: { branches: [] } }}
       notApplicable={{ disabled: text, narrow: 'shown on a phone: the branches stack under the root' }}
@@ -106,5 +106,30 @@ export const ProjectNotebook: Story = {
         </section>
       </main>
     </div>
+  ),
+};
+
+/** The compact size next to the default: the same parts with density="compact" (or .gf-compact on a container). */
+const sizeSet = (density: 'default' | 'compact') => (
+  <section className="gf-stack" aria-label={density === 'compact' ? 'Compact size' : 'Default size'}>
+    <h2>{density === 'compact' ? 'Compact' : 'Default'}</h2>
+    <div className="gf-stat-grid">
+      <StatTile value={4} label="Chosen" icon="check" tone="ok" density={density} />
+      <StatTile value={2} label="Open" icon="eye" tone="watch" density={density} />
+    </div>
+    <SlotTree root="Recipe site" label={`Recipe site slots, ${density} size`} branches={slotBranches} density={density} />
+    <StatusCard title="Pick a search option" icon="q" tone="watch" pill="Open" density={density}>Built-in index or a hosted service.</StatusCard>
+    <p>
+      <StatusPill status="ok" label="Chosen" density={density} /> A <Term definition="A part of the project that needs one choice." density={density}>slot</Term> is one choice.
+    </p>
+    <StatusTable caption={`Slots, ${density} size`} captionHidden rowHeader="Slot" columns={slotColumns} groups={slotGroups.slice(0, 1)} toneWords={slotWords} rowWords="hidden" countWord="slots" density={density} />
+  </section>
+);
+export const CompactSize: Story = {
+  render: () => pad(
+    <div className="gf-grid" style={{ alignItems: 'start' }}>
+      {sizeSet('default')}
+      {sizeSet('compact')}
+    </div>,
   ),
 };

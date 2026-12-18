@@ -18,15 +18,17 @@ export interface StatTileProps {
   icon?: string;
   /** plain: one short line under the label. */
   note?: ReactNode;
+  /** compact: the dense notebook size (14px text, one-line chips, 24px targets). Same as .gf-compact on a container. Default default. */
+  density?: 'default' | 'compact';
   className?: string;
 }
 
 /** One number with its label. */
-export function StatTile({ value, label, variant = 'tile', tone = 'neutral', icon = 'chart', note, className }: StatTileProps) {
+export function StatTile({ value, label, variant = 'tile', tone = 'neutral', icon = 'chart', note, density = 'default', className }: StatTileProps) {
   const plain = variant === 'plain';
   const status = DASH_STATUSES.includes(tone as DashStatus) ? `gf-st-${tone}` : false;
   return (
-    <div className={cx('gf-stat', plain ? 'gf-stat--plain' : 'gf-stat--tile', status, className)}>
+    <div className={cx('gf-stat', plain ? 'gf-stat--plain' : 'gf-stat--tile', status, density === 'compact' && 'gf-compact', className)}>
       {!plain && (
         <span className="gf-stat__icon">
           <DashIcon name={icon} />

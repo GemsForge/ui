@@ -40,18 +40,20 @@ export interface SlotTreeProps {
   headingLevel?: 2 | 3 | 4;
   /** Shown when there are no branches. Default "No slots yet." */
   empty?: ReactNode;
+  /** compact: the dense notebook size (14px text, one-line chips, 24px targets). Same as .gf-compact on a container. Default default. */
+  density?: 'default' | 'compact';
   className?: string;
 }
 
 export const DEFAULT_SLOT_WORDS: Record<StatusTone, string> = { ok: 'Chosen', watch: 'Open', broken: 'Blocked', neutral: 'Proposed' };
 
 /** A project's parts as a tree: root, branches, slot chips. */
-export function SlotTree({ root, branches, label, toneWords, headingLevel = 3, empty = 'No slots yet.', className }: SlotTreeProps) {
+export function SlotTree({ root, branches, label, toneWords, headingLevel = 3, empty = 'No slots yet.', density = 'default', className }: SlotTreeProps) {
   const words = { ...DEFAULT_SLOT_WORDS, ...toneWords };
   const Heading = `h${[2, 3, 4].includes(headingLevel) ? headingLevel : 3}` as 'h3';
-  if (!branches.length) return <p className={cx('gf-slot-tree__empty', className)}>{empty}</p>;
+  if (!branches.length) return <p className={cx('gf-slot-tree__empty', density === 'compact' && 'gf-compact', className)}>{empty}</p>;
   return (
-    <section className={cx('gf-slot-tree', className)} aria-label={label} style={{ '--gf-slot-branches': Math.min(branches.length, 4) } as CSSProperties}>
+    <section className={cx('gf-slot-tree', density === 'compact' && 'gf-compact', className)} aria-label={label} style={{ '--gf-slot-branches': Math.min(branches.length, 4) } as CSSProperties}>
       <p className="gf-slot-tree__root">{root}</p>
       <ul className="gf-slot-tree__branches">
         {branches.map((b, bi) => (

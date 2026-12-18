@@ -82,6 +82,7 @@ test('options, sizes and states are checked', () => {
     [(c) => (c.variants.default = 'shiny'), /variants.default "shiny" is not one of its options/],
     [(c) => c.tones.options.push('primary'), /lists "primary" twice/],
     [(c) => (c.sizes.options[0].target = 32), /at least 44px/],
+    [(c) => c.sizes.options.push({ name: 'compact', height: 20, target: 20 }), /at least 24px/],
     [(c) => (c.states = c.states.filter((s) => s !== 'focus-visible')), /must include "focus-visible"/],
     [(c) => c.props.push({ name: 'children', type: 'string', description: 'again' }), /lists "children" twice/],
     [(c) => Object.assign(c.props[0], { required: true, default: 'Save' }), /is required, so it cannot have a default/],

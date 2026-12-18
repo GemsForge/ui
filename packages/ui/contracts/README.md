@@ -17,7 +17,7 @@ A **base** contract (`"layer": "base"`) describes a plain component any app coul
 | `accessibility` | Role, accessible name, ARIA and the checklist items it satisfies | `{ "role", "name", "aria": [{ "attribute": "aria-…", "when" }], "checklist": ["contrast", "keyboard", …] }` (`aria` optional). `checklist` lists ids from the [accessibility checklist](../docs/accessibility.md) (`accessibility/checklist.json`); a contract with `sizes` must list `target-size`, one with motion `reduced-motion`, one with `keyboard` keys `keyboard` |
 | `variants` | Visual styles | `{ "options": ["solid", …], "default" }` |
 | `tones` | Meaning | `{ "options": ["primary", …], "default" }` |
-| `sizes` | Height and touch target in px | `{ "options": [{ "name", "height", "target" }], "default" }`; `target` is at least 44. Optional only for something that is not itself a control: a container (Card, Dialog), whose controls follow their own contracts, or static text (Tag) |
+| `sizes` | Height and touch target in px | `{ "options": [{ "name", "height", "target" }], "default" }`; `target` is at least 44, or 24 for a size named `compact` (the opt-in `.gf-compact` density, WCAG 2.2 AA 2.5.8). Optional only for something that is not itself a control: a container (Card, Dialog), whose controls follow their own contracts, or static text (Tag) |
 | `props` | API, types, defaults | `[{ "name", "type", "description", "default"?, "required"? }]`; a required prop has no default |
 | `states` | Every state that must be styled | Must include `default`, `focus-visible` and `disabled` |
 | `slots` | Parts that can be replaced | `[{ "name", "description", "required"? }]` |

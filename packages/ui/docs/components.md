@@ -228,3 +228,5 @@ h(DayTimeline, { lanes, label: 'When each task runs' });
 h(StatusTable, { caption: 'Slots', rowHeader: 'Slot', columns: [{ label: 'Chosen' }, { label: 'Open items', num: true }],
   groups: [{ name: 'Build', rows: [{ header: 'Search', tone: 'watch', cells: ['Undecided', { value: 2, tone: 'watch' }] }] }] });
 ```
+
+**Compact size.** `StatusTable`, `SlotTree`, `Term`, `StatusPill`, `StatTile` and `StatusCard` take `density="compact"`, which adds `gf-compact`: the dense notebook size (14px text, one-line chips, 24px targets, the WCAG 2.2 AA minimum). Or put `gf-compact` on a container to make a whole page compact. Keep the default 44px size for touch-first screens.
