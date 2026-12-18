@@ -3023,3 +3023,347 @@
     font-size: 16px;
   }
 }
+
+/* ---------- Dashboard cards (GemsForge/ui#151) ----------
+ * MeterCard (.gf-meter-card), Recap (.gf-recap), QACard and QAGrid (.gf-qa-card, .gf-qa-grid) and Lanes
+ * (.gf-lanes), so dashboards stop hand-building them. They use the .gf-st-* tones: colour, the line style
+ * (solid ok, dashed watch, dotted broken, plain neutral), an icon and a word, never colour alone.
+ */
+@layer gf.components {
+  /* MeterCard: name, "used of total", a bar and the state line */
+  .gf-meter-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--space-4);
+    border: 2px var(--gf-st-line, solid) var(--gf-st, var(--line));
+    border-radius: var(--r-card);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .gf-meter-card__name {
+    margin: 0;
+    font-family: inherit;
+    font-size: var(--fs-card-title);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .gf-meter-card__count {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--fs-small);
+  }
+  .gf-meter-card__used {
+    color: var(--ink);
+    font-family: var(--font-heading, var(--font-serif));
+    font-size: var(--fs-h3);
+    font-weight: var(--fw-title);
+  }
+  .gf-meter-card__bar {
+    display: block;
+    height: 12px;
+    overflow: hidden;
+    border: 1px var(--gf-st-line, solid) var(--gf-st, var(--line));
+    border-radius: var(--r-pill);
+    background: var(--surface-2);
+  }
+  .gf-meter-card__bar > i {
+    display: block;
+    height: 100%;
+    background: var(--gf-st, var(--accent));
+  }
+  .gf-meter-card__state {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 2px var(--space-2) 2px 7px;
+    border-radius: var(--r-pill);
+    background: var(--gf-st-bg, var(--surface-2));
+    color: var(--gf-st, var(--ink));
+    font-size: var(--fs-caption);
+    font-weight: var(--fw-title);
+    line-height: 1.5;
+  }
+  .gf-meter-card__note {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--fs-small);
+  }
+
+  /* Recap: Done, Blocked and Follow-ups side by side; they stack when there's no room */
+  .gf-recap {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: var(--space-4);
+    min-width: 0;
+  }
+  .gf-recap__col {
+    min-width: 0;
+    padding: var(--space-4);
+    border: 1px solid var(--line);
+    border-top: 4px var(--gf-st-line) var(--gf-st);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .gf-recap__title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-3);
+    font-family: inherit;
+    font-size: var(--fs-card-title);
+    line-height: 1.25;
+  }
+  .gf-recap__title > .gf-dash-icon {
+    color: var(--gf-st);
+  }
+  .gf-recap__count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.8em;
+    padding: 0 var(--space-2);
+    border-radius: var(--r-pill);
+    background: var(--gf-st-bg);
+    color: var(--gf-st);
+    font-size: var(--fs-caption);
+    font-weight: var(--fw-strong);
+    line-height: 1.6;
+  }
+  .gf-recap__list {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--fs-small);
+  }
+  .gf-recap__item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 var(--space-2);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+  .gf-recap__item:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+  .gf-recap__date {
+    color: var(--muted);
+    font-size: var(--fs-caption);
+    white-space: nowrap;
+  }
+  .gf-recap__empty {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--fs-small);
+  }
+
+  /* QACard: the whole card is one link; QAGrid wraps them */
+  .gf-qa-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .gf-qa-grid > li {
+    display: flex;
+    min-width: 0;
+  }
+  .gf-qa-card {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-width: 0;
+    min-height: var(--target-min);
+    padding: var(--space-4);
+    border: 2px var(--gf-st-line, solid) var(--gf-st, var(--line));
+    border-radius: var(--r-card);
+    background: var(--surface);
+    color: var(--ink);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  a.gf-qa-card:hover {
+    background: var(--surface-2);
+  }
+  a.gf-qa-card:hover .gf-qa-card__q {
+    text-decoration: underline;
+  }
+  a.gf-qa-card:focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: var(--focus-offset);
+  }
+  .gf-qa-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .gf-qa-card__head > .gf-dash-icon {
+    color: var(--gf-st);
+  }
+  .gf-qa-card__n {
+    font-weight: var(--fw-strong);
+    letter-spacing: var(--tracking-kicker);
+  }
+  .gf-qa-card__word {
+    margin-left: auto;
+  }
+  .gf-qa-card__q {
+    font-size: var(--fs-card-title);
+    font-weight: var(--fw-title);
+    line-height: 1.3;
+  }
+  .gf-qa-card__a {
+    font-size: var(--fs-small);
+  }
+  .gf-qa-card__source {
+    margin-top: auto;
+    color: var(--muted);
+    font-size: var(--fs-caption);
+  }
+  .gf-qa-grid__empty {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  /* Lanes: one row per lane, steps joined by arrows, wrapping on narrow screens */
+  .gf-lanes {
+    display: grid;
+    gap: var(--space-3);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .gf-lanes__row {
+    display: grid;
+    grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
+    gap: var(--space-3);
+    align-items: start;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .gf-lanes__name {
+    margin: 0;
+    font-family: inherit;
+    font-size: var(--fs-card-title);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .gf-lanes__repo {
+    margin: var(--space-1) 0 0;
+    color: var(--muted);
+    font-family: var(--font-mono, monospace);
+    font-size: var(--fs-caption);
+    overflow-wrap: anywhere;
+  }
+  .gf-lanes__steps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: var(--space-2);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .gf-lanes__step {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    max-width: 100%;
+  }
+  .gf-lanes__arrow {
+    color: var(--muted);
+    font-weight: var(--fw-strong);
+  }
+  .gf-lanes__box {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: var(--space-2) var(--space-3);
+    border: 2px var(--gf-st-line) var(--gf-st);
+    border-radius: var(--r-card);
+    background: var(--gf-st-bg);
+    overflow-wrap: anywhere;
+  }
+  .gf-lanes__caption {
+    color: var(--muted);
+    font-size: var(--fs-caption);
+    font-variant-caps: all-small-caps;
+    font-weight: var(--fw-strong);
+    letter-spacing: var(--tracking-kicker);
+  }
+  .gf-lanes__text {
+    font-size: var(--fs-small);
+    font-weight: var(--fw-title);
+  }
+  .gf-lanes__word {
+    align-self: flex-start;
+  }
+  .gf-lanes__word.gf-st-neutral {
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+    color: var(--ink);
+  }
+  .gf-lanes__empty {
+    margin: 0;
+    color: var(--muted);
+  }
+  /* Narrow: the name and repo sit above the steps */
+  @media (max-width: 560px) {
+    .gf-lanes__row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* Compact size (.gf-compact): tighter padding; QACard keeps the 24px target */
+  :where(.gf-compact) :is(.gf-meter-card, .gf-qa-card, .gf-recap__col),
+  :is(.gf-meter-card, .gf-qa-card).gf-compact {
+    gap: 6px;
+    padding: var(--space-3);
+  }
+  :where(.gf-compact) .gf-meter-card__bar {
+    height: 8px;
+  }
+  :where(.gf-compact) .gf-recap__title {
+    margin-bottom: var(--space-2);
+  }
+  :where(.gf-compact) .gf-recap__list {
+    gap: 6px;
+  }
+  :where(.gf-compact) .gf-qa-grid,
+  .gf-qa-grid.gf-compact,
+  :where(.gf-compact) .gf-recap,
+  .gf-recap.gf-compact {
+    gap: var(--space-3);
+  }
+  :where(.gf-compact) .gf-lanes__row {
+    padding: var(--space-2) var(--space-3);
+  }
+  :where(.gf-compact) .gf-lanes__box {
+    padding: 4px var(--space-2);
+    border-width: 1.5px;
+  }
+  :where(.gf-compact) :is(.gf-meter-card__state, .gf-recap__count) {
+    padding: 0 6px 0 5px;
+    line-height: 1.6;
+  }
+}

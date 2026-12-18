@@ -8,6 +8,7 @@ import {
   FirstRunLayout, FormActions, GlowCard, Icon, ListDetailLayout, PrismMark, ProcessMap, RenewalCountdown, SettingsLayout, Tag, TagGroup, TextField,
   BarList, DayRail, DayTimeline, SectionHeading, StageBoard, SectionNav, StatTile, StatusCard, StatusKey, StatusPill, StepList, TimeBadge, WhoTag,
   SlotTree, StatusTable, Term,
+  Lanes, MeterCard, QAGrid, Recap,
 } from '@gemsforge/ui';
 import { SearchForm, SettingsForm, SignInForm, SignUpForm } from '@gemsforge/ui/forms';
 
@@ -194,5 +195,27 @@ export const stories = [
         groups: [
           { name: 'Build', rows: [{ header: 'Hosting', tone: 'ok', cells: ['Static hosting', { value: 'Chosen', pill: 'ok' }, 0] }, { header: 'Search', tone: 'watch', cells: [{ value: 'Undecided', definition: 'Two options left.' }, { value: 'Open', pill: 'watch' }, { value: 2, tone: 'watch' }] }, { header: 'Sign-in', tone: 'neutral', cells: ['Email links', 'Proposed', 1] }] },
           { name: 'Look', rows: [{ header: 'Fonts', tone: 'broken', cells: ['No licence', { value: 'Blocked', pill: 'broken' }, { value: 1, tone: 'broken' }] }] }] })),
+  },
+  {
+    // The dashboard cards (#151): meters in each state, a recap with an unsafe link left as text, question cards and lanes.
+    name: 'dashboard-cards',
+    components: ['MeterCard', 'Recap', 'QACard', 'Lanes'],
+    render: () => page(
+      h('div', { className: 'gf-grid' },
+        h(MeterCard, { name: 'Agent seats', used: 3, total: 5, state: 'ok' }),
+        h(MeterCard, { name: 'Preview links', used: 9, total: 10, state: 'near', note: 'Close an old preview first.' }),
+        h(MeterCard, { name: 'Storage', used: 20, total: 20, state: 'at' })),
+      h(Recap, { label: 'This week',
+        done: [{ lead: 'Shipped recipe search', link: 'https://example.com/pull/12', date: '2026-12-16' }],
+        blocked: [{ lead: 'Font licence', link: 'javascript:alert(1)', date: '2026-12-15' }] }),
+      h(QAGrid, { label: 'Questions', items: [
+        { n: 1, question: 'Where does the site run?', answer: 'Static hosting.', tone: 'ok', source: 'Hosting slot', href: 'https://example.com/notebook#hosting' },
+        { n: 2, question: 'Which search?', answer: 'Still open.', tone: 'todo', href: 'https://example.com/notebook#search' },
+        { n: 3, question: 'Can we use the font?', answer: 'Not yet.', tone: 'flag', source: 'Fonts slot' }] }),
+      h(Lanes, { label: 'Changes in flight', items: [
+        { lane: 'Recipe search', repo: 'example/recipes', steps: [
+          { caption: 'staging', text: 'PR #12 merged', link: 'https://example.com/pull/12', tone: 'ok', word: 'Merged' },
+          { caption: 'release', text: 'Release PR open', tone: 'watch', word: 'In review' },
+          { caption: 'production', text: 'Not yet' }] }] })),
   },
 ];

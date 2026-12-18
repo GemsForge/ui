@@ -122,6 +122,15 @@ For pages without React, the same markup the `@gemsforge/ui` components render. 
 
 - **Compact size:** add `gf-compact` to a part, or to a container to make a whole page dense (a project notebook). Text steps down to 14px body and 12px captions, spacing and radii tighten, slot chips stay on one line (about 26px tall, ellipsis only if a name can't fit), table cells, pills, stat tiles, status cards and section badges shrink. Targets drop to 24px (WCAG 2.2 AA 2.5.8) instead of 44px, so use it for pages read on a desktop and keep the default size for touch-first screens. In React, pass `density="compact"`.
 
+## Dashboard cards (#151)
+For pages without React, the same markup the `@gemsforge/ui` components render. Tones are the `gf-st-*` set; every tone also shows a word.
+
+- **MeterCard:** `article.gf-meter-card.gf-st-<ok|watch|broken>` > `h3.gf-meter-card__name`, `p.gf-meter-card__count` ("`strong.gf-meter-card__used` of N used"), `span.gf-meter-card__bar[aria-hidden]` > `i` with an inline `width` percentage, `p.gf-meter-card__state` (icon and words), optional `p.gf-meter-card__note`.
+- **Recap:** `section.gf-recap[aria-label]` > three `div.gf-recap__col.gf-st-<ok|broken|watch>` > `h3.gf-recap__title` (icon, word, `span.gf-recap__count`) and `ul.gf-recap__list` > `li.gf-recap__item` (an `a` for http or https links, else a `span`, then `time.gf-recap__date[datetime]` day first), or `p.gf-recap__empty` ("None.").
+- **QACard / QAGrid:** `ul.gf-qa-grid[aria-label]` > `li` > `a.gf-qa-card.gf-qa-card--link.gf-st-<ok|watch|broken>[href]`, named by its own text (an `article[aria-labelledby]` when there is no safe link) > `span.gf-qa-card__head` (icon, `span.gf-qa-card__n` "Q3", `span.gf-status-pill.gf-qa-card__word`), `span.gf-qa-card__q`, `span.gf-qa-card__a`, optional `span.gf-qa-card__source`.
+- **Lanes:** `ul.gf-lanes[aria-label]` > `li.gf-lanes__row` > `div.gf-lanes__head` (`h3.gf-lanes__name`, `p.gf-lanes__repo`) and `ol.gf-lanes__steps[aria-labelledby]` > `li.gf-lanes__step.gf-st-<tone>` > `span.gf-lanes__arrow[aria-hidden]` (from the second step) and `span.gf-lanes__box` (`span.gf-lanes__caption`, `span.gf-lanes__text`, optional word pill). Steps wrap; under 560px the name sits above them.
+- **Compact size:** `gf-compact` tightens padding and pills; QACard keeps a 24px target.
+
 ## Text and layout helpers
 `gf-kicker` (small uppercase label), `gf-lead`, `gf-fine`, `gf-display` (serif), `gf-wrap` (centred page width), `gf-stack` (vertical gap), `gf-cluster` (wrapping row), `gf-tag-list` (wrapping row of tags, 20px gaps for removable tags), `gf-grid` (responsive columns, min 240px), `gf-visually-hidden`.
 
