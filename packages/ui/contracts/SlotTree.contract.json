@@ -1,0 +1,180 @@
+{
+  "name": "SlotTree",
+  "layer": "base",
+  "purpose": {
+    "use": "Maps a project's parts as a tree: a root label, 2 to 4 branches joined to it by lines, and a chip per slot whose tone says whether it is chosen, open, blocked or proposed, with what's chosen in a tooltip.",
+    "avoid": "Rows to compare (use StatusTable), a flow between steps (use ProcessMap or StepList)."
+  },
+  "element": {
+    "default": "section",
+    "when": [
+      {
+        "condition": "no branches",
+        "element": "p"
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "region named by label; each branch is a heading and a named list of slots",
+    "name": "label. Each chip is a button named by the slot and its tone word, described by its tooltip (what's chosen).",
+    "aria": [
+      {
+        "attribute": "aria-label",
+        "when": "always, on the tree and on each branch's slot list"
+      },
+      {
+        "attribute": "aria-describedby",
+        "when": "on each chip, from its Term"
+      }
+    ],
+    "checklist": [
+      "contrast",
+      "keyboard",
+      "focus-visible",
+      "names",
+      "target-size",
+      "reflow"
+    ]
+  },
+  "variants": {
+    "options": [
+      "default"
+    ],
+    "default": "default"
+  },
+  "tones": {
+    "options": [
+      "ok",
+      "watch",
+      "broken",
+      "neutral"
+    ],
+    "default": "neutral"
+  },
+  "sizes": {
+    "options": [
+      {
+        "name": "default",
+        "height": 44,
+        "target": 44
+      },
+      {
+        "name": "compact",
+        "height": 26,
+        "target": 26
+      }
+    ],
+    "default": "default"
+  },
+  "props": [
+    {
+      "name": "root",
+      "type": "ReactNode",
+      "description": "The root label, usually the project name.",
+      "required": true
+    },
+    {
+      "name": "branches",
+      "type": "{ name: string; slots: { name: string; tone?: 'ok' | 'watch' | 'broken' | 'neutral'; word?: string; chosen?: ReactNode; example?: ReactNode }[] }[]",
+      "description": "2 to 4 branches. A slot with no tone is neutral; chosen fills the tooltip.",
+      "required": true
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "description": "Accessible name of the tree.",
+      "required": true
+    },
+    {
+      "name": "toneWords",
+      "type": "{ ok?: string; watch?: string; broken?: string; neutral?: string }",
+      "description": "The word after each chip's name.",
+      "default": "{ ok: 'Chosen', watch: 'Open', broken: 'Blocked', neutral: 'Proposed' }"
+    },
+    {
+      "name": "headingLevel",
+      "type": "2 | 3 | 4",
+      "description": "Heading level of the branch names.",
+      "default": "3"
+    },
+    {
+      "name": "empty",
+      "type": "ReactNode",
+      "description": "Shown when there are no branches.",
+      "default": "No slots yet."
+    },
+    {
+      "name": "density",
+      "type": "'default' | 'compact'",
+      "description": "compact: the dense notebook size (14px text, one-line chips, 24px targets). Same as .gf-compact on a container.",
+      "default": "'default'"
+    }
+  ],
+  "states": [
+    "default",
+    "hover",
+    "focus-visible",
+    "disabled",
+    "narrow",
+    "empty"
+  ],
+  "slots": [
+    {
+      "name": "branches",
+      "description": "Branch headings and their slot chips.",
+      "required": true
+    }
+  ],
+  "tokens": [
+    "accent",
+    "on-accent",
+    "ink",
+    "muted",
+    "surface",
+    "line-strong",
+    "ok",
+    "ok-bg",
+    "warn",
+    "warn-bg",
+    "danger",
+    "danger-bg",
+    "target-min",
+    "r-pill",
+    "space-*",
+    "fs-caption",
+    "fw-title",
+    "fw-strong",
+    "fw-body",
+    "tracking-kicker"
+  ],
+  "keyboard": [
+    {
+      "keys": [
+        "Tab"
+      ],
+      "action": "Moves to each slot chip and shows what's chosen."
+    },
+    {
+      "keys": [
+        "Escape"
+      ],
+      "action": "Hides the chip's tooltip."
+    }
+  ],
+  "motion": {
+    "effect": "none",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Keep 2 to 4 branches; split a bigger project into more than one tree.",
+    "Say what's chosen in every chip's tooltip, or leave the default \"Nothing chosen yet.\""
+  ],
+  "dont": [
+    "Don't leave out the tone word unless the slot's name already says it."
+  ],
+  "sources": [
+    "GemsForge/ui#149",
+    "Owner's request, 18 Dec 2026: library parts for the project notebook",
+    "Owner's request, 18 Dec 2026: a compact size so notebook parts match the first notebook"
+  ]
+}

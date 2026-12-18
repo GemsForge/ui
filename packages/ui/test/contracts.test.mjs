@@ -38,7 +38,7 @@ function runCheck(dirs) {
 
 test('the shipped contracts are valid: the seeds (Button, TextField), the v0 components, the form kit, the app shell, the dashboard parts and the day rail and stage board', () => {
   const loaded = loadContracts(contractsDir);
-  assert.deepEqual([...loaded.keys()], ['AppShell', 'BannerHeader', 'BarList', 'Button', 'Card', 'DayRail', 'DayTimeline', 'Dialog', 'ErrorSummary', 'Field', 'FieldGroup', 'Form', 'FormActions', 'GlowCard', 'Icon', 'PrismMark', 'ProcessMap', 'RenewalCountdown', 'SectionHeading', 'SectionNav', 'StageBoard', 'StatTile', 'StatusCard', 'StatusKey', 'StatusPill', 'StepList', 'Tag', 'TagGroup', 'TextField', 'TimeBadge', 'WhoTag']);
+  assert.deepEqual([...loaded.keys()], ['AppShell', 'BannerHeader', 'BarList', 'Button', 'Card', 'DayRail', 'DayTimeline', 'Dialog', 'ErrorSummary', 'Field', 'FieldGroup', 'Form', 'FormActions', 'GlowCard', 'Icon', 'PrismMark', 'ProcessMap', 'RenewalCountdown', 'SectionHeading', 'SectionNav', 'SlotTree', 'StageBoard', 'StatTile', 'StatusCard', 'StatusKey', 'StatusPill', 'StatusTable', 'StepList', 'Tag', 'TagGroup', 'Term', 'TextField', 'TimeBadge', 'WhoTag']);
   assert.deepEqual(checkContracts({ contractsDir, tokens }), []);
 });
 
@@ -82,6 +82,7 @@ test('options, sizes and states are checked', () => {
     [(c) => (c.variants.default = 'shiny'), /variants.default "shiny" is not one of its options/],
     [(c) => c.tones.options.push('primary'), /lists "primary" twice/],
     [(c) => (c.sizes.options[0].target = 32), /at least 44px/],
+    [(c) => c.sizes.options.push({ name: 'compact', height: 20, target: 20 }), /at least 24px/],
     [(c) => (c.states = c.states.filter((s) => s !== 'focus-visible')), /must include "focus-visible"/],
     [(c) => c.props.push({ name: 'children', type: 'string', description: 'again' }), /lists "children" twice/],
     [(c) => Object.assign(c.props[0], { required: true, default: 'Save' }), /is required, so it cannot have a default/],
