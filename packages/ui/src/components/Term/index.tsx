@@ -30,6 +30,7 @@ export function Term({ children, definition, example, exampleLabel = 'Example:',
   const word = useRef<HTMLButtonElement>(null);
   const tip = useRef<HTMLSpanElement>(null);
   const root = useRef<HTMLSpanElement>(null);
+  const justFocused = useRef(false);
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number; place: 'top' | 'bottom' } | null>(null);
@@ -91,9 +92,20 @@ export function Term({ children, definition, example, exampleLabel = 'Example:',
         type="button"
         className={cx('gf-term__word', wordClassName)}
         aria-describedby={id}
-        onFocus={() => setOpen(true)}
+        onFocus={() => {
+          justFocused.current = true;
+          setOpen(true);
+        }}
         onBlur={() => setOpen(false)}
-        onClick={() => setOpen(true)}
+        onPointerDown={() => {
+          // A tap on a word that isn't focused yet opens it (through focus); a tap on a focused word toggles it.
+          justFocused.current = document.activeElement !== word.current;
+        }}
+        onClick={() => {
+          if (justFocused.current) setOpen(true);
+          else setOpen((o) => !o);
+          justFocused.current = false;
+        }}
         onKeyDown={(e) => {
           if (e.key === 'Escape') setOpen(false);
         }}

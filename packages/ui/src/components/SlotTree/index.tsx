@@ -13,7 +13,7 @@ export interface Slot {
   name: string;
   /** ok = chosen, watch = open, broken = blocked, neutral = proposed. No tone is neutral. */
   tone?: StatusTone;
-  /** Word after the name; defaults to toneWords. Use "" to leave it out (only when the name already says it). */
+  /** Word after the name; defaults to toneWords. "" hides it visually; the tone word is still read. */
   word?: string;
   /** What's chosen, shown in the tooltip. Default "Nothing chosen yet." */
   chosen?: ReactNode;
@@ -54,18 +54,18 @@ export function SlotTree({ root, branches, label, toneWords, headingLevel = 3, e
     <section className={cx('gf-slot-tree', className)} aria-label={label} style={{ '--gf-slot-branches': Math.min(branches.length, 4) } as CSSProperties}>
       <p className="gf-slot-tree__root">{root}</p>
       <ul className="gf-slot-tree__branches">
-        {branches.map((b) => (
-          <li key={b.name} className="gf-slot-tree__branch">
+        {branches.map((b, bi) => (
+          <li key={`${bi}-${b.name}`} className="gf-slot-tree__branch">
             <Heading className="gf-slot-tree__label">{b.name}</Heading>
             <ul className="gf-slot-tree__slots" aria-label={b.name}>
-              {b.slots.map((s) => {
+              {b.slots.map((s, si) => {
                 const tone = statusTone(s.tone);
                 const word = s.word ?? words[tone];
                 return (
-                  <li key={s.name} className={`gf-slot-tree__slot gf-st-${tone}`}>
+                  <li key={`${si}-${s.name}`} className={`gf-slot-tree__slot gf-st-${tone}`}>
                     <Term definition={s.chosen ?? 'Nothing chosen yet.'} example={s.example} wordClassName="gf-slot-tree__chip">
                       {s.name}
-                      {word && <span className="gf-slot-tree__word"> · {word}</span>}
+                      {word ? <span className="gf-slot-tree__word">{' · '}{word}</span> : <span className="gf-visually-hidden">, {words[tone]}</span>}
                     </Term>
                   </li>
                 );

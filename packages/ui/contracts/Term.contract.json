@@ -105,7 +105,8 @@
     "fs-small",
     "fs-caption",
     "fw-body",
-    "space-*"
+    "space-*",
+    "target-min"
   ],
   "keyboard": [
     {

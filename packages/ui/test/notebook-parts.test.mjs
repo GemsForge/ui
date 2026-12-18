@@ -52,6 +52,10 @@ test('Term opens on focus, hover and tap, and closes on Escape, blur and a tap e
   assert.equal(document.activeElement, word, 'focus stays on the word');
   await act(async () => word.click());
   assert.equal(term.hasAttribute('data-open'), true, 'tap opens');
+  await act(async () => word.dispatchEvent(new window.PointerEvent('pointerdown', { bubbles: true })));
+  await act(async () => word.click());
+  assert.equal(term.hasAttribute('data-open'), false, 'a second tap on the focused word closes it');
+  await act(async () => word.click());
   await act(async () => document.body.dispatchEvent(new window.PointerEvent('pointerdown', { bubbles: true })));
   assert.equal(term.hasAttribute('data-open'), false, 'a tap elsewhere closes');
   await act(async () => word.click());
@@ -99,6 +103,7 @@ test('StatusTable marks each row by tone with a word, a row header and toned num
   assert.equal(trs[0].firstElementChild.tagName, 'TH');
   assert.equal(trs[0].firstElementChild.getAttribute('scope'), 'row');
   assert.deepEqual(trs.map((r) => text(r.querySelector('.gf-status-table__word'))), ['On track', 'Open', 'Proposed', 'Needs a look'], 'no tone is neutral; an unknown tone reads as watch');
+  assert.equal(text(trs[0].firstElementChild), 'Hosting, On track', 'the word is read after a separator');
   const zero = trs[0].querySelectorAll('td')[2];
   assert.equal(zero.className, 'gf-status-table__num gf-st-broken');
   assert.equal(text(zero), '0, Broken');
@@ -139,7 +144,7 @@ test('SlotTree draws a root, named branches and toned chips with words and toolt
   assert.equal(tree.querySelectorAll('.gf-slot-tree__slots')[1].getAttribute('aria-label'), 'Look');
   const slots = [...tree.querySelectorAll('.gf-slot-tree__slot')];
   assert.deepEqual(slots.map((s) => s.className.replace('gf-slot-tree__slot ', '')), ['gf-st-ok', 'gf-st-watch', 'gf-st-neutral', 'gf-st-broken', 'gf-st-ok']);
-  assert.deepEqual(slots.map((s) => text(s.querySelector('button.gf-slot-tree__chip'))), ['Hosting · Chosen', 'Search · Open', 'Theme · Proposed', 'Fonts · Licence needed', 'Icons']);
+  assert.deepEqual(slots.map((s) => text(s.querySelector('button.gf-slot-tree__chip'))), ['Hosting · Chosen', 'Search · Open', 'Theme · Proposed', 'Fonts · Licence needed', 'Icons, Chosen'], 'an empty word still reads the tone');
   assert.deepEqual(slots.map((s) => text(s.querySelector('.gf-term__def'))), ['Cloudflare Workers', 'Nothing chosen yet.', 'Forest', 'Nothing chosen yet.', 'Nothing chosen yet.']);
   assert.equal(text(slots[2].querySelector('.gf-term__example')), 'Example: Dark band header');
   const four = render(h(SlotTree, { root: 'R', label: 'L', headingLevel: 2, toneWords: { watch: 'To pick' }, branches: [...branches, ...branches, { name: 'More', slots: [] }].map((b, i) => ({ ...b, name: `${b.name}${i}` })) }));
@@ -157,4 +162,7 @@ test('the styles give chips a 44px target, rows a 4px status border, and keep th
   assert.match(block('.gf-st-neutral {'), /--gf-st-line: solid/);
   assert.match(block('.gf-term[data-ready][data-open] > .gf-term__tip {'), /position: fixed/, 'an open tip is not clipped by a scrolling table');
   assert.match(block('.gf-term__word {'), /text-decoration: underline dotted/);
+  assert.match(block('.gf-slot-tree__word {'), /white-space: pre-wrap/, 'a long slot word wraps');
+  assert.doesNotMatch(block('.gf-term__tip {'), /pointer-events: none/, 'the pointer can move onto the tip');
+  assert.match(block('.gf-term__tip::before {'), /height: 8px/, 'the gap to the word is bridged');
 });

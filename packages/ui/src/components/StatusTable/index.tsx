@@ -4,7 +4,7 @@
 // header, so status is never colour alone. Optional group rows (a dark band with a count), number cells with
 // their own tone, pills and Term definitions in cells, a one-line key, and a sideways scroll inside its own
 // box on narrow screens. Styled by @gemsforge/tokens .gf-status-table.
-import { Fragment, isValidElement, useId, type ReactNode } from 'react';
+import { Fragment, isValidElement, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { cx } from '../../internal/cx.js';
 import { DEFAULT_STATUS_LABELS, StatusPill, dashStatus, statusTone, type DashStatus, type StatusTone } from '../../internal/dashboard.js';
 import { Term } from '../Term/index.js';
@@ -23,7 +23,7 @@ export interface StatusTableCellObject {
   value: ReactNode;
   /** Colours this cell (number cells): fill, colour and a hidden word. */
   tone?: StatusTone;
-  /** Shows the value as a StatusPill in this status; the value is the pill's word. */
+  /** Shows the value as a StatusPill in this status; the value (text or a number) is the pill's word. */
   pill?: DashStatus;
   /** Shows the value as a Term with this definition. */
   definition?: ReactNode;
@@ -94,6 +94,16 @@ export function StatusTable({
   countWord = 'rows', hint = 'Swipe sideways to see all', empty = 'Nothing to compare yet.', className,
 }: StatusTableProps) {
   const uid = useId();
+  const wrap = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+  const [overflow, setOverflow] = useState(false);
+  useEffect(() => {
+    setReady(true);
+    const measure = () => setOverflow(!!wrap.current && wrap.current.scrollWidth > wrap.current.clientWidth + 1);
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
   const words = { ...DEFAULT_TONE_WORDS, ...toneWords };
   const sets: { name?: ReactNode; rows: readonly StatusTableRow[] }[] = groups ? groups.filter((g) => g.rows.length) : [{ rows }];
   const all = sets.flatMap((s) => s.rows);
@@ -106,7 +116,7 @@ export function StatusTable({
     const value = obj ? obj.value : (c as ReactNode);
     const tone = obj?.tone !== undefined ? statusTone(obj.tone) : null;
     let body: ReactNode = value;
-    if (obj?.pill) body = <StatusPill status={dashStatus(obj.pill)} label={String(value)} />;
+    if (obj?.pill) body = <StatusPill status={dashStatus(obj.pill)} label={typeof value === 'string' || typeof value === 'number' ? String(value) : DEFAULT_STATUS_LABELS[dashStatus(obj.pill)].label} />;
     else if (obj?.definition) body = <Term definition={obj.definition} example={obj.example}>{value}</Term>;
     return (
       <td key={i} className={cx(col?.num && 'gf-status-table__num', tone && `gf-st-${tone}`)}>
@@ -122,10 +132,8 @@ export function StatusTable({
       <tr key={i} className={`gf-status-table__row gf-st-${tone}`}>
         <th scope="row">
           {r.definition ? <Term definition={r.definition}>{r.header}</Term> : r.header}
-          <span className={rowWords === 'hidden' ? 'gf-visually-hidden' : 'gf-status-table__word'}>
-            {rowWords === 'hidden' ? ', ' : ''}
-            {r.word ?? words[tone]}
-          </span>
+          <span className="gf-visually-hidden">, </span>
+          <span className={rowWords === 'hidden' ? 'gf-visually-hidden' : 'gf-status-table__word'}>{r.word ?? words[tone]}</span>
         </th>
         {columns.map((col, j) => cell(r.cells[j] ?? '', col, j))}
       </tr>
@@ -133,7 +141,7 @@ export function StatusTable({
   };
 
   return (
-    <div className={cx('gf-status-table-set', className)}>
+    <div className={cx('gf-status-table-set', className)} data-ready={ready ? '' : undefined} data-overflow={overflow ? '' : undefined}>
       {showKey && (
         <ul className="gf-status-table__key" aria-label="Row key">
           {used.map((t) => (
@@ -144,7 +152,7 @@ export function StatusTable({
         </ul>
       )}
       <p className="gf-status-table__hint">{hint}</p>
-      <div className="gf-status-table-wrap" role="region" tabIndex={0} aria-labelledby={`${uid}-cap`}>
+      <div ref={wrap} className="gf-status-table-wrap" role="region" tabIndex={0} aria-labelledby={`${uid}-cap`}>
         <table className="gf-status-table">
           <caption id={`${uid}-cap`} className={captionHidden ? 'gf-visually-hidden' : undefined}>
             {caption}

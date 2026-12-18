@@ -160,7 +160,8 @@
     "fw-title",
     "fw-strong",
     "fw-body",
-    "tracking-kicker"
+    "tracking-kicker",
+    "target-min"
   ],
   "keyboard": [
     {
