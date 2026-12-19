@@ -10,6 +10,8 @@ export const LAYERS = ['base', 'gemsforge'] as const;
 export const REQUIRED_STATES = ['default', 'focus-visible', 'disabled'] as const;
 /** Minimum touch target in px, matching the --target-min token. */
 export const MIN_TARGET = 44;
+/** Minimum target for the opt-in compact size (.gf-compact): WCAG 2.2 AA 2.5.8, for dense desktop pages such as a project notebook. */
+export const MIN_COMPACT_TARGET = 24;
 
 const PASCAL = /^[A-Z][A-Za-z0-9]*$/;
 const CAMEL = /^[a-z][A-Za-z0-9]*$/;
@@ -168,7 +170,8 @@ function checkOptionSet(errors: string[], path: string, set: unknown, { sizes = 
       const { height, target } = o;
       if (!text(o.name) || !KEBAB.test(o.name)) errors.push(`${at}.name must be a lowercase name`);
       if (!whole(height) || height <= 0) errors.push(`${at}.height must be a whole number of px`);
-      if (!whole(target) || target < MIN_TARGET) errors.push(`${at}.target must be at least ${MIN_TARGET}px (touch target)`);
+      const min = o.name === 'compact' ? MIN_COMPACT_TARGET : MIN_TARGET;
+      if (!whole(target) || target < min) errors.push(`${at}.target must be at least ${min}px (touch target${o.name === 'compact' ? ', compact size' : ''})`);
       else if (whole(height) && target < height) errors.push(`${at}.target must not be smaller than its height`);
     });
   } else {

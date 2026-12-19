@@ -42,6 +42,12 @@
       "name": "label",
       "type": "string",
       "description": "The page's word for the status, for example \"Always current\". Defaults to the kit's word."
+    },
+    {
+      "name": "density",
+      "type": "'default' | 'compact'",
+      "description": "compact: the dense notebook size (14px text, one-line chips, 24px targets). Same as .gf-compact on a container.",
+      "default": "'default'"
     }
   ],
   "states": [
@@ -91,6 +97,7 @@
   "sources": [
     "GemsForge/platform#105 dashboard kit (gemsforge-visuals), approved by the owner 13 Dec 2026",
     "GemsForge/platform#156 dashboard component catalog (components.json)",
-    "GemsForge/ui#120"
+    "GemsForge/ui#120",
+    "Owner's request, 18 Dec 2026: a compact size so notebook parts match the first notebook"
   ]
 }

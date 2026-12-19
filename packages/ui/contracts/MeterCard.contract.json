@@ -1,0 +1,157 @@
+{
+  "name": "MeterCard",
+  "layer": "base",
+  "purpose": {
+    "use": "Shows how full a limit is: a name, \"used of total\" in words and as a bar, and a state line (\"2 slots free\", \"Near limit: 1 slot left\", \"At limit: no free slot\") with an icon and a word.",
+    "avoid": "Several values on one scale (use BarList) or a single number (use StatTile)."
+  },
+  "element": {
+    "default": "article"
+  },
+  "accessibility": {
+    "role": "article named by its heading",
+    "name": "name. The count is text (\"3 of 5 used\"); the bar is decorative (aria-hidden) and the state line carries an icon and its words.",
+    "aria": [
+      {
+        "attribute": "aria-labelledby",
+        "when": "always, pointing at the name"
+      },
+      {
+        "attribute": "aria-hidden",
+        "when": "always, on the bar"
+      }
+    ],
+    "checklist": [
+      "contrast",
+      "keyboard",
+      "names",
+      "reflow"
+    ]
+  },
+  "variants": {
+    "options": [
+      "default"
+    ],
+    "default": "default"
+  },
+  "tones": {
+    "options": [
+      "ok",
+      "near",
+      "at"
+    ],
+    "default": "ok"
+  },
+  "props": [
+    {
+      "name": "name",
+      "type": "ReactNode",
+      "description": "What is measured, for example \"Agent seats\".",
+      "required": true
+    },
+    {
+      "name": "used",
+      "type": "number",
+      "description": "How many are used. Below 0 or not a number counts as 0.",
+      "required": true
+    },
+    {
+      "name": "total",
+      "type": "number",
+      "description": "How many there are in all.",
+      "required": true
+    },
+    {
+      "name": "state",
+      "type": "'ok' | 'near' | 'at'",
+      "description": "ok (ok tone, check icon), near (watch tone, alert icon) or at (broken tone, x icon). Anything else reads as near.",
+      "required": true
+    },
+    {
+      "name": "note",
+      "type": "ReactNode",
+      "description": "A short muted line under the state."
+    },
+    {
+      "name": "unit",
+      "type": "string",
+      "description": "The thing counted, singular; plural adds s.",
+      "default": "'slot'"
+    },
+    {
+      "name": "headingLevel",
+      "type": "2 | 3 | 4",
+      "description": "Heading level.",
+      "default": "3"
+    },
+    {
+      "name": "density",
+      "type": "'default' | 'compact'",
+      "description": "compact: the dense notebook size. Same as .gf-compact on a container.",
+      "default": "'default'"
+    },
+    {
+      "name": "className",
+      "type": "string",
+      "description": "Extra classes on the root element."
+    }
+  ],
+  "states": [
+    "default",
+    "focus-visible",
+    "disabled",
+    "near",
+    "at"
+  ],
+  "slots": [
+    {
+      "name": "note",
+      "description": "A short line under the state."
+    }
+  ],
+  "tokens": [
+    "surface",
+    "surface-2",
+    "ink",
+    "muted",
+    "line",
+    "line-strong",
+    "ok",
+    "ok-bg",
+    "warn",
+    "warn-bg",
+    "danger",
+    "danger-bg",
+    "r-card",
+    "r-pill",
+    "space-*",
+    "fs-small",
+    "fs-caption",
+    "fw-title",
+    "fw-strong",
+    "fw-body"
+  ],
+  "keyboard": [
+    {
+      "keys": [
+        "Tab"
+      ],
+      "action": "Never a tab stop."
+    }
+  ],
+  "motion": {
+    "effect": "none",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Pass the state the page decided; the words follow it.",
+    "Use unit for what is counted, for example \"seat\"."
+  ],
+  "dont": [
+    "Don't rely on the bar's colour; the words say the state."
+  ],
+  "sources": [
+    "GemsForge/ui#151",
+    "Owner's request, 18 Dec 2026: library parts for the dashboard formula's meter, recap, question and lane cards"
+  ]
+}

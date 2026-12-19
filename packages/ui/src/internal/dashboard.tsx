@@ -93,3 +93,15 @@ export function statusLabels(custom?: Partial<Record<DashStatus, DashStatusLabel
     broken: { ...DEFAULT_STATUS_LABELS.broken, ...custom?.broken },
   };
 }
+
+// Notebook parts (GemsForge/ui#149): the trio plus neutral, for things that are neither good nor bad
+// ("Proposed"). neutral has a plain border and no tint, and like the others it always shows a word.
+
+/** ok, watch and broken, plus neutral (plain border, no tint). */
+export type StatusTone = DashStatus | 'neutral';
+
+export const STATUS_TONES: readonly StatusTone[] = ['ok', 'watch', 'broken', 'neutral'];
+
+/** No tone is neutral; a tone outside the four reads as "needs a look", never as healthy. */
+export const statusTone = (tone: unknown): StatusTone =>
+  tone === undefined || tone === null || tone === '' ? 'neutral' : STATUS_TONES.includes(tone as StatusTone) ? (tone as StatusTone) : 'watch';

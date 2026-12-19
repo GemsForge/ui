@@ -1,0 +1,148 @@
+{
+  "name": "Term",
+  "layer": "base",
+  "purpose": {
+    "use": "Explains a word or short phrase in place: a dotted underline, and a dark tooltip with its definition and an optional example on hover, focus or tap.",
+    "avoid": "Long help or anything with links or buttons (use a Dialog or text on the page). A status word (use StatusPill)."
+  },
+  "element": {
+    "default": "span",
+    "when": [
+      {
+        "condition": "the word itself",
+        "element": "button"
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "button (the word) described by a tooltip",
+    "name": "The word is the button's name; the definition and example are its description through aria-describedby.",
+    "aria": [
+      {
+        "attribute": "aria-describedby",
+        "when": "always, from the word to its role=\"tooltip\" box"
+      }
+    ],
+    "checklist": [
+      "contrast",
+      "keyboard",
+      "focus-visible",
+      "names",
+      "reflow"
+    ]
+  },
+  "variants": {
+    "options": [
+      "default"
+    ],
+    "default": "default"
+  },
+  "tones": {
+    "options": [
+      "default"
+    ],
+    "default": "default"
+  },
+  "props": [
+    {
+      "name": "children",
+      "type": "ReactNode",
+      "description": "The word or short phrase.",
+      "required": true
+    },
+    {
+      "name": "definition",
+      "type": "ReactNode",
+      "description": "What it means, in one or two sentences.",
+      "required": true
+    },
+    {
+      "name": "example",
+      "type": "ReactNode",
+      "description": "An optional example, shown after exampleLabel."
+    },
+    {
+      "name": "exampleLabel",
+      "type": "string",
+      "description": "Word before the example.",
+      "default": "Example:"
+    },
+    {
+      "name": "wordClassName",
+      "type": "string",
+      "description": "Extra class on the word button, for example a SlotTree chip."
+    },
+    {
+      "name": "density",
+      "type": "'default' | 'compact'",
+      "description": "compact: the dense notebook size (14px text, one-line chips, 24px targets). Same as .gf-compact on a container.",
+      "default": "'default'"
+    }
+  ],
+  "states": [
+    "default",
+    "hover",
+    "focus-visible",
+    "open",
+    "flipped",
+    "disabled"
+  ],
+  "slots": [
+    {
+      "name": "definition",
+      "description": "The tooltip's text.",
+      "required": true
+    },
+    {
+      "name": "example",
+      "description": "The \"Example:\" line."
+    }
+  ],
+  "tokens": [
+    "dark",
+    "on-dark",
+    "on-dark-muted",
+    "line-strong",
+    "focus",
+    "focus-width",
+    "focus-offset",
+    "r-ctl",
+    "sh-2",
+    "fs-small",
+    "fs-caption",
+    "fw-body",
+    "space-*",
+    "target-min"
+  ],
+  "keyboard": [
+    {
+      "keys": [
+        "Tab"
+      ],
+      "action": "Moves to the word and shows its tooltip."
+    },
+    {
+      "keys": [
+        "Escape"
+      ],
+      "action": "Hides the tooltip; focus stays on the word."
+    }
+  ],
+  "motion": {
+    "effect": "none",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Define a word the first time a reader meets it, in a table heading, a row header or a slot.",
+    "Keep the definition to one or two sentences, and add an example when the word is abstract."
+  ],
+  "dont": [
+    "Don't put links or buttons in the tooltip; it is not interactive.",
+    "Don't use it for words a reader already knows."
+  ],
+  "sources": [
+    "GemsForge/ui#149",
+    "Owner's request, 18 Dec 2026: library parts for the project notebook",
+    "Owner's request, 18 Dec 2026: a compact size so notebook parts match the first notebook"
+  ]
+}

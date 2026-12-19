@@ -35,16 +35,18 @@ export interface StatusCardProps {
   who?: { tone: 'you' | 'agent'; text: ReactNode };
   /** Heading level of the title. Default 3. */
   headingLevel?: 2 | 3 | 4;
+  /** compact: the dense notebook size (14px text, one-line chips, 24px targets). Same as .gf-compact on a container. Default default. */
+  density?: 'default' | 'compact';
   className?: string;
 }
 
 /** A card for one thing and its status. */
-export function StatusCard({ title, icon = 'folder', tone = 'neutral', pill = false, children, facts = [], note, time, who, headingLevel = 3, className }: StatusCardProps) {
+export function StatusCard({ title, icon = 'folder', tone = 'neutral', pill = false, children, facts = [], note, time, who, headingLevel = 3, density = 'default', className }: StatusCardProps) {
   const uid = useId();
   const status = DASH_STATUSES.includes(tone as DashStatus) ? (tone as DashStatus) : null;
   const Heading = `h${[2, 3, 4].includes(headingLevel) ? headingLevel : 3}` as 'h3';
   return (
-    <article className={cx('gf-status-card', status && `gf-st-${status}`, className)} aria-labelledby={`${uid}-t`}>
+    <article className={cx('gf-status-card', status && `gf-st-${status}`, density === 'compact' && 'gf-compact', className)} aria-labelledby={`${uid}-t`}>
       <Heading id={`${uid}-t`} className="gf-status-card__title">
         <DashIcon name={icon} />
         {title}

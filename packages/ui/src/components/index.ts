@@ -55,9 +55,26 @@ export { TimeBadge } from './TimeBadge/index.js';
 export type { TimeBadgeProps } from './TimeBadge/index.js';
 export { WhoTag } from './WhoTag/index.js';
 export type { WhoTagProps } from './WhoTag/index.js';
+// Project notebook parts (GemsForge/ui#149)
+export { DEFAULT_SLOT_WORDS, SlotTree } from './SlotTree/index.js';
+export type { Slot, SlotBranch, SlotTreeProps } from './SlotTree/index.js';
+export { DEFAULT_TONE_WORDS, StatusTable } from './StatusTable/index.js';
+export type { StatusTableCell, StatusTableCellObject, StatusTableColumn, StatusTableGroup, StatusTableProps, StatusTableRow } from './StatusTable/index.js';
+export { Term } from './Term/index.js';
+export type { TermProps } from './Term/index.js';
+// Dashboard cards (GemsForge/ui#151)
+export { Lanes } from './Lanes/index.js';
+export type { Lane, LaneStep, LanesProps } from './Lanes/index.js';
+export { MeterCard, meterWords } from './MeterCard/index.js';
+export type { MeterCardProps, MeterState } from './MeterCard/index.js';
+export { DEFAULT_QA_WORDS, QACard, QAGrid } from './QACard/index.js';
+export type { QACardProps, QAGridProps, QATone } from './QACard/index.js';
+export { DEFAULT_RECAP_TITLES, Recap } from './Recap/index.js';
+export type { RecapColumn, RecapItem, RecapProps } from './Recap/index.js';
+export { formatDayFirst, safeHref } from '../internal/cards.js';
 export { formatClock, formatDuration, nextRuns, nowIn } from '../internal/time.js';
 export type { ClockTime, NextRun, TimelineLane, WeekTime } from '../internal/time.js';
-export type { DashIconName, DashStatus, DashStatusLabel } from '../internal/dashboard.js';
+export type { DashIconName, DashStatus, DashStatusLabel, StatusTone } from '../internal/dashboard.js';
 // GemsForge variants (opt-in signature style, G1 restrained spa)
 export { BannerHeader } from './BannerHeader/index.js';
 export type { BannerHeaderProps } from './BannerHeader/index.js';

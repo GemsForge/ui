@@ -1,0 +1,158 @@
+{
+  "name": "Lanes",
+  "layer": "base",
+  "purpose": {
+    "use": "Shows where each item stands on its way through steps: one row per lane with its name, a small repo line, then steps (staging → release → production) joined by arrows, each with a caption, text, optional http(s) link and optional tone word.",
+    "avoid": "Projects by stage in a grid (use StageBoard) or one process (use ProcessMap)."
+  },
+  "element": {
+    "default": "ul",
+    "when": [
+      {
+        "condition": "no lanes",
+        "element": "p"
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "list named by label; each lane is a heading and an ordered list of steps named by it",
+    "name": "label. Arrows are decorative (aria-hidden); each toned step shows its word.",
+    "aria": [
+      {
+        "attribute": "aria-label",
+        "when": "always, on the list"
+      },
+      {
+        "attribute": "aria-labelledby",
+        "when": "on each lane's steps, pointing at its name"
+      }
+    ],
+    "checklist": [
+      "contrast",
+      "keyboard",
+      "focus-visible",
+      "names",
+      "reflow"
+    ]
+  },
+  "variants": {
+    "options": [
+      "default"
+    ],
+    "default": "default"
+  },
+  "tones": {
+    "options": [
+      "ok",
+      "watch",
+      "broken",
+      "neutral"
+    ],
+    "default": "neutral"
+  },
+  "props": [
+    {
+      "name": "label",
+      "type": "string",
+      "description": "Accessible name of the list.",
+      "required": true
+    },
+    {
+      "name": "items",
+      "type": "{ lane: ReactNode; repo?: ReactNode; steps: { caption: ReactNode; text: ReactNode; link?: string; tone?: 'ok' | 'watch' | 'broken' | 'neutral'; word?: string }[] }[]",
+      "description": "One row per lane.",
+      "required": true
+    },
+    {
+      "name": "toneWords",
+      "type": "{ ok?: string; watch?: string; broken?: string; neutral?: string }",
+      "description": "The word for each tone.",
+      "default": "{ ok: 'On track', watch: 'Needs a look', broken: 'Broken', neutral: 'Proposed' }"
+    },
+    {
+      "name": "headingLevel",
+      "type": "2 | 3 | 4",
+      "description": "Heading level.",
+      "default": "3"
+    },
+    {
+      "name": "empty",
+      "type": "ReactNode",
+      "description": "Shown when there are no lanes.",
+      "default": "'Nothing in flight.'"
+    },
+    {
+      "name": "density",
+      "type": "'default' | 'compact'",
+      "description": "compact: the dense notebook size. Same as .gf-compact on a container.",
+      "default": "'default'"
+    },
+    {
+      "name": "className",
+      "type": "string",
+      "description": "Extra classes on the root element."
+    }
+  ],
+  "states": [
+    "default",
+    "focus-visible",
+    "disabled",
+    "narrow",
+    "empty"
+  ],
+  "slots": [
+    {
+      "name": "steps",
+      "description": "Caption, text, link and word for each step.",
+      "required": true
+    }
+  ],
+  "tokens": [
+    "surface",
+    "surface-2",
+    "ink",
+    "muted",
+    "line",
+    "line-strong",
+    "ok",
+    "ok-bg",
+    "warn",
+    "warn-bg",
+    "danger",
+    "danger-bg",
+    "r-card",
+    "r-pill",
+    "space-*",
+    "fs-small",
+    "fs-caption",
+    "fw-title",
+    "fw-strong",
+    "fw-body",
+    "focus",
+    "focus-width",
+    "focus-offset"
+  ],
+  "keyboard": [
+    {
+      "keys": [
+        "Tab"
+      ],
+      "action": "Moves to each step link."
+    }
+  ],
+  "motion": {
+    "effect": "none",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Name each step's caption after the place it stands (staging, release, production).",
+    "Give a word with each tone that means something here, such as \"Merged\"."
+  ],
+  "dont": [
+    "Don't let a lane scroll sideways; the steps wrap."
+  ],
+  "sources": [
+    "GemsForge/ui#151",
+    "Owner's request, 18 Dec 2026: library parts for the dashboard formula's meter, recap, question and lane cards"
+  ]
+}

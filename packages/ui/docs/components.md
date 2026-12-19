@@ -211,3 +211,42 @@ h(DayTimeline, { lanes, label: 'When each task runs' });
 ```
 
 **Not included:** a footer component (use `.gf-inverse` on a `footer`). The whole page is the Storybook story **Dashboard / Kit parts / Whole Page**.
+
+## Project notebook parts (#149)
+
+**Why:** every project notebook view is built from these and the kit parts above, so notebooks stop drifting into hand-made look-alikes. They add a fourth tone, `neutral` (plain border, no tint, for "Proposed"), to the status trio; every tone also shows a word. The whole page is the Storybook story **Dashboard / Notebook parts / Project Notebook**; plain HTML markup is in the [tokens component guide](../../tokens/docs/components.md#project-notebook-parts-149).
+
+| Component | Use |
+|---|---|
+| `StatusTable` | Rows to compare. A row's `tone` tints it and draws a 4px left border (solid, dashed, dotted, plain) and its word shows in the bold row header (`rowWords: 'hidden'` when a pill already shows it). Optional `groups` (dark band with a count), `num` columns whose cells take their own `tone`, `pill` and `definition` cells, `showKey`. Scrolls sideways in its own box, with a "Swipe sideways to see all" hint on narrow screens |
+| `SlotTree` | A project's parts: `root`, 2 to 4 `branches`, slot chips with `tone` (default words Chosen, Open, Blocked, Proposed) and `chosen` in a tooltip. 44px chips; stacks on a phone |
+| `Term` | A dotted-underlined word with a definition tooltip and optional `example`; hover, focus or tap shows it, Escape hides it, it flips upward near the bottom of the window and is never clipped by a scrolling table |
+
+**Example:** a grouped slot table.
+
+```js
+h(StatusTable, { caption: 'Slots', rowHeader: 'Slot', columns: [{ label: 'Chosen' }, { label: 'Open items', num: true }],
+  groups: [{ name: 'Build', rows: [{ header: 'Search', tone: 'watch', cells: ['Undecided', { value: 2, tone: 'watch' }] }] }] });
+```
+
+**Compact size.** `StatusTable`, `SlotTree`, `Term`, `StatusPill`, `StatTile` and `StatusCard` take `density="compact"`, which adds `gf-compact`: the dense notebook size (14px text, one-line chips, 24px targets, the WCAG 2.2 AA minimum). Or put `gf-compact` on a container to make a whole page compact. Keep the default 44px size for touch-first screens.
+
+## Dashboard cards (#151)
+
+**Why:** the dashboard formula's meter, recap, question and lane cards were hand-built on every dashboard. These four parts replace them. Every tone shows a word (and an icon where the part has one) as well as colour and line style. The whole page is the Storybook story **Dashboard / Cards / Whole Dashboard**; plain HTML markup is in the [tokens component guide](../../tokens/docs/components.md#dashboard-cards-151).
+
+| Component | Use |
+|---|---|
+| `MeterCard` | How full a limit is: `name`, `used`, `total`, `state` (`ok`, `near`, `at`), optional `note` and `unit` (default "slot"). Shows "3 of 5 used", a bar and "2 slots free", "Near limit: 1 slot left" or "At limit: no free slot" with a check, alert or x icon |
+| `Recap` | `done`, `blocked` and `followUps` columns with a count in each heading. Items: `lead`, optional `link` (only http and https become links) and `date` (YYYY-MM-DD, shown "18 Dec 2026"). An empty column says "None." |
+| `QACard` / `QAGrid` | A question card that is one link (`href`, http or https only; otherwise a plain card): an icon and "Q`n`", `question`, `answer`, a `tone` word (`ok` Answered, `todo` To do, `flag` Flagged) and `source`. `QAGrid` lists cards in a wrapping grid |
+| `Lanes` | One row per lane: `lane`, a small `repo` line and `steps` joined by arrows. Each step: `caption`, `text`, optional `link` and `tone` (with `word`). Wraps on a phone, never scrolls sideways |
+
+**Example:** a meter and a recap.
+
+```js
+h(MeterCard, { name: 'Agent seats', used: 4, total: 5, state: 'near' }); // "Near limit: 1 slot left"
+h(Recap, { done: [{ lead: 'Shipped search', link: 'https://example.com/pull/12', date: '2026-12-16' }] });
+```
+
+**Helpers:** `formatDayFirst('2026-12-18')` gives "18 Dec 2026"; `safeHref(url)` returns the URL only when it is http or https. **Compact size:** every card takes `density="compact"` (or `gf-compact` on a container); `QACard` keeps a 24px target there and 44px by default.

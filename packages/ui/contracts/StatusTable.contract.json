@@ -1,0 +1,197 @@
+{
+  "name": "StatusTable",
+  "layer": "base",
+  "purpose": {
+    "use": "Compares rows side by side, each with a status: the row's tone tints it and draws a 4px left border in the tone's line style, with optional group rows, toned number cells, pills and defined terms.",
+    "avoid": "One thing's detail (use StatusCard), projects by stage (use StageBoard) or sizes on one scale (use BarList)."
+  },
+  "element": {
+    "default": "table",
+    "when": [
+      {
+        "condition": "no rows",
+        "element": "p"
+      }
+    ]
+  },
+  "accessibility": {
+    "role": "table named by its caption, inside a focusable region that scrolls sideways",
+    "name": "caption. Each row header is th scope=\"row\" and carries the row's tone word; a toned cell adds its word as hidden text; group rows are th scope=\"rowgroup\" with the count and countWord.",
+    "aria": [
+      {
+        "attribute": "aria-labelledby",
+        "when": "always, on the scroll region, pointing at the caption"
+      }
+    ],
+    "checklist": [
+      "contrast",
+      "keyboard",
+      "focus-visible",
+      "names",
+      "reflow"
+    ]
+  },
+  "variants": {
+    "options": [
+      "default",
+      "grouped"
+    ],
+    "default": "default"
+  },
+  "tones": {
+    "options": [
+      "ok",
+      "watch",
+      "broken",
+      "neutral"
+    ],
+    "default": "neutral"
+  },
+  "props": [
+    {
+      "name": "caption",
+      "type": "ReactNode",
+      "description": "The table's caption and accessible name.",
+      "required": true
+    },
+    {
+      "name": "captionHidden",
+      "type": "boolean",
+      "description": "Hides the caption visually; it stays the table's name.",
+      "default": "false"
+    },
+    {
+      "name": "rowHeader",
+      "type": "ReactNode",
+      "description": "Heading of the row-header column.",
+      "required": true
+    },
+    {
+      "name": "columns",
+      "type": "{ label: ReactNode; num?: boolean; definition?: ReactNode }[]",
+      "description": "The other columns. num right-aligns numbers; definition shows the heading as a Term.",
+      "required": true
+    },
+    {
+      "name": "rows",
+      "type": "{ header: ReactNode; definition?: ReactNode; tone?: 'ok' | 'watch' | 'broken' | 'neutral'; word?: string; cells: (ReactNode | { value: ReactNode; tone?: 'ok' | 'watch' | 'broken' | 'neutral'; pill?: 'ok' | 'watch' | 'broken'; definition?: ReactNode; example?: ReactNode })[] }[]",
+      "description": "Ungrouped rows; one cell per column. A row with no tone is neutral.",
+      "default": "[]"
+    },
+    {
+      "name": "groups",
+      "type": "{ name: ReactNode; rows: StatusTableRow[] }[]",
+      "description": "Groups, each with a dark header row and a count. Used instead of rows; empty groups are left out."
+    },
+    {
+      "name": "toneWords",
+      "type": "{ ok?: string; watch?: string; broken?: string; neutral?: string }",
+      "description": "The word for each tone, in the row header and the key.",
+      "default": "{ ok: 'On track', watch: 'Needs a look', broken: 'Broken', neutral: 'Proposed' }"
+    },
+    {
+      "name": "rowWords",
+      "type": "'visible' | 'hidden'",
+      "description": "hidden reads the tone word only to screen readers; use it only when a cell (a pill) already shows the word.",
+      "default": "visible"
+    },
+    {
+      "name": "showKey",
+      "type": "boolean",
+      "description": "A one-line key above the table for the tones in use.",
+      "default": "false"
+    },
+    {
+      "name": "countWord",
+      "type": "string",
+      "description": "Read after a group's count.",
+      "default": "rows"
+    },
+    {
+      "name": "hint",
+      "type": "string",
+      "description": "Shown above the table on screens 700px and narrower.",
+      "default": "Swipe sideways to see all"
+    },
+    {
+      "name": "empty",
+      "type": "ReactNode",
+      "description": "Shown instead of the table when there are no rows.",
+      "default": "Nothing to compare yet."
+    },
+    {
+      "name": "density",
+      "type": "'default' | 'compact'",
+      "description": "compact: the dense notebook size (14px text, one-line chips, 24px targets). Same as .gf-compact on a container.",
+      "default": "'default'"
+    }
+  ],
+  "states": [
+    "default",
+    "focus-visible",
+    "disabled",
+    "empty",
+    "scrolling"
+  ],
+  "slots": [
+    {
+      "name": "cells",
+      "description": "Text, numbers, a StatusPill or a Term in each cell.",
+      "required": true
+    }
+  ],
+  "tokens": [
+    "surface",
+    "ink",
+    "muted",
+    "line",
+    "line-strong",
+    "dark",
+    "on-dark",
+    "on-dark-muted",
+    "ok",
+    "ok-bg",
+    "warn",
+    "warn-bg",
+    "danger",
+    "danger-bg",
+    "focus",
+    "focus-width",
+    "focus-offset",
+    "r-card",
+    "r-pill",
+    "space-*",
+    "fs-small",
+    "fs-caption",
+    "fw-title",
+    "fw-strong",
+    "fw-body",
+    "tracking-kicker",
+    "target-min"
+  ],
+  "keyboard": [
+    {
+      "keys": [
+        "Tab"
+      ],
+      "action": "Moves to the scroll region (arrow keys then scroll it), then to each Term in the table."
+    }
+  ],
+  "motion": {
+    "effect": "none",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Give every row a tone, or none for neutral, and name the tones for the page with toneWords.",
+    "Use a number cell's own tone for a count to act on, such as a red 0 or an amber count to fix."
+  ],
+  "dont": [
+    "Don't hide the row word unless a pill in the row already shows it.",
+    "Don't let the page scroll sideways; the table scrolls inside its own box."
+  ],
+  "sources": [
+    "GemsForge/ui#149",
+    "Owner's request, 18 Dec 2026: library parts for the project notebook",
+    "Owner's request, 18 Dec 2026: a compact size so notebook parts match the first notebook"
+  ]
+}
