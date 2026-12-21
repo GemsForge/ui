@@ -3367,3 +3367,110 @@
     line-height: 1.6;
   }
 }
+
+/* ---------- Checklist (GemsForge/ui#158) ----------
+ * Numbered rows with the status word kept right of a wrapping title (minmax(0,1fr) auto), inside a native
+ * details. While any row is open the summary is hidden and the list shows; once every row is done it folds
+ * to one line. Pattern from GemsForge/platform#294.
+ */
+@layer gf.components {
+  .gf-checklist {
+    min-width: 0;
+    color: var(--ink);
+  }
+  .gf-checklist > .gf-checklist__summary {
+    display: none;
+  }
+  .gf-checklist--all-done {
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--surface);
+    padding: var(--space-1) var(--space-4);
+  }
+  .gf-checklist--all-done > .gf-checklist__summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    min-height: 44px;
+    cursor: pointer;
+    list-style: none;
+    font-weight: var(--fw-title);
+    border-radius: var(--r-ctl);
+  }
+  .gf-checklist__summary::-webkit-details-marker {
+    display: none;
+  }
+  .gf-checklist__summary:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .gf-checklist__count {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    color: var(--ok);
+  }
+  .gf-checklist__show {
+    margin-left: auto;
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    white-space: nowrap;
+  }
+  .gf-checklist__list {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .gf-checklist--all-done[open] > .gf-checklist__list {
+    margin-block: var(--space-2) var(--space-3);
+  }
+  .gf-checklist__row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--r-ctl);
+    background: var(--surface);
+  }
+  .gf-checklist__num {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--r-pill);
+    background: var(--surface-2);
+    color: var(--ink);
+    font-size: var(--fs-caption);
+    font-weight: var(--fw-title);
+  }
+  .gf-checklist__row.is-done .gf-checklist__num {
+    background: var(--ok);
+    color: var(--surface);
+  }
+  .gf-checklist__title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .gf-checklist__badge {
+    justify-self: end;
+    white-space: nowrap;
+  }
+  .gf-checklist__badge.gf-st-neutral {
+    color: var(--muted);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  :where(.gf-compact) .gf-checklist__row,
+  .gf-checklist.gf-compact .gf-checklist__row {
+    padding: var(--space-1) var(--space-2);
+  }
+  :where(.gf-compact) .gf-checklist--all-done > .gf-checklist__summary,
+  .gf-checklist--all-done.gf-compact > .gf-checklist__summary {
+    min-height: 24px;
+  }
+}

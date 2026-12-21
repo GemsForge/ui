@@ -9,6 +9,7 @@ import {
   BarList, DayRail, DayTimeline, SectionHeading, StageBoard, SectionNav, StatTile, StatusCard, StatusKey, StatusPill, StepList, TimeBadge, WhoTag,
   SlotTree, StatusTable, Term,
   Lanes, MeterCard, QAGrid, Recap,
+  Checklist,
 } from '@gemsforge/ui';
 import { SearchForm, SettingsForm, SignInForm, SignUpForm } from '@gemsforge/ui/forms';
 
@@ -217,5 +218,15 @@ export const stories = [
           { caption: 'staging', text: 'PR #12 merged', link: 'https://example.com/pull/12', tone: 'ok', word: 'Merged' },
           { caption: 'release', text: 'Release PR open', tone: 'watch', word: 'In review' },
           { caption: 'production', text: 'Not yet' }] }] })),
+  },
+  {
+    // The collapsible checklist (#158): one list with a step to do, one folded because every step is done.
+    name: 'checklist',
+    components: ['Checklist'],
+    render: () => page(
+      h(Checklist, { label: 'Setup steps', noun: 'setup steps', items: [
+        { title: 'Open the app and choose the workspace folder for this project', done: true },
+        { title: 'Send your first message', done: false }] }),
+      h(Checklist, { label: 'Done steps', items: [{ title: 'Install', done: true }, { title: 'Sign in', done: true }] })),
   },
 ];

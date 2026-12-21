@@ -131,6 +131,9 @@ For pages without React, the same markup the `@gemsforge/ui` components render. 
 - **Lanes:** `ul.gf-lanes[aria-label]` > `li.gf-lanes__row` > `div.gf-lanes__head` (`h3.gf-lanes__name`, `p.gf-lanes__repo`) and `ol.gf-lanes__steps[aria-labelledby]` > `li.gf-lanes__step.gf-st-<tone>` > `span.gf-lanes__arrow[aria-hidden]` (from the second step) and `span.gf-lanes__box` (`span.gf-lanes__caption`, `span.gf-lanes__text`, optional word pill). Steps wrap; under 560px the name sits above them.
 - **Compact size:** `gf-compact` tightens padding and pills; QACard keeps a 24px target.
 
+## Checklist (#158)
+For pages without React, the markup `Checklist` renders: `details.gf-checklist[data-all="no"][open]` (add `gf-checklist--all-done`, `data-all="yes"` and drop `open` once every row is done) > `summary.gf-checklist__summary` (`span.gf-checklist__count` with a check icon and "N of N steps done", `span.gf-checklist__show` "Show the steps") and `ol.gf-checklist__list[aria-label]` > `li.gf-checklist__row` (`.is-done` when done) > `span.gf-checklist__num[aria-hidden]`, `span.gf-checklist__title`, `span.gf-status-pill.gf-checklist__badge.gf-st-<ok|neutral>`. The summary is hidden until every row is done; a page script must reopen the `details` when a row is unticked.
+
 ## Text and layout helpers
 `gf-kicker` (small uppercase label), `gf-lead`, `gf-fine`, `gf-display` (serif), `gf-wrap` (centred page width), `gf-stack` (vertical gap), `gf-cluster` (wrapping row), `gf-tag-list` (wrapping row of tags, 20px gaps for removable tags), `gf-grid` (responsive columns, min 240px), `gf-visually-hidden`.
 

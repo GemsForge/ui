@@ -1,0 +1,93 @@
+{
+  "name": "Checklist",
+  "layer": "base",
+  "purpose": {
+    "use": "A numbered list of steps the reader ticks off, each with a status word, that folds to one line (\"10 of 10 setup steps done · Show the steps\") once every step is done.",
+    "avoid": "A sequence that only explains what happens (use StepList) or a status table (use StatusTable)."
+  },
+  "element": {
+    "default": "details"
+  },
+  "accessibility": {
+    "role": "group (details) with a list",
+    "name": "The list is named by label; the summary is named by its own text (\"N of N steps done\" and \"Show the steps\" or \"Hide the steps\"). Each row shows a status word, never colour alone.",
+    "aria": [
+      {
+        "attribute": "aria-label",
+        "when": "label is set, on the list"
+      }
+    ],
+    "checklist": [
+      "contrast",
+      "keyboard",
+      "focus-visible",
+      "names",
+      "target-size",
+      "reflow"
+    ]
+  },
+  "variants": {
+    "options": [
+      "default"
+    ],
+    "default": "default"
+  },
+  "tones": {
+    "options": [
+      "neutral"
+    ],
+    "default": "neutral"
+  },
+  "sizes": {
+    "options": [
+      { "name": "default", "height": 44, "target": 44 },
+      { "name": "compact", "height": 24, "target": 24 }
+    ],
+    "default": "default"
+  },
+  "props": [
+    { "name": "items", "type": "{ title: ReactNode; done?: boolean; status?: string }[]", "description": "The rows in order. The page owns done.", "required": true },
+    { "name": "label", "type": "string", "description": "Accessible name of the list." },
+    { "name": "noun", "type": "string", "description": "What the rows are, plural, in the folded line.", "default": "steps" },
+    { "name": "showLabel", "type": "string", "description": "Words that open the folded list.", "default": "Show the steps" },
+    { "name": "hideLabel", "type": "string", "description": "Words that fold it again.", "default": "Hide the steps" },
+    { "name": "doneWord", "type": "string", "description": "Status word of a done row.", "default": "Done" },
+    { "name": "todoWord", "type": "string", "description": "Status word of an open row.", "default": "To do" },
+    { "name": "defaultOpen", "type": "boolean", "description": "Start open even when every row is done.", "default": false },
+    { "name": "density", "type": "'default' | 'compact'", "description": "compact adds gf-compact: 24px summary target.", "default": "default" }
+  ],
+  "states": [
+    "default",
+    "hover",
+    "focus-visible",
+    "disabled",
+    "all-done",
+    "all-done-open"
+  ],
+  "slots": [
+    { "name": "items", "description": "One row per step: number, title, status word.", "required": true }
+  ],
+  "tokens": [
+    "surface", "surface-2", "ink", "muted", "line", "ok", "ok-bg", "accent", "accent-text",
+    "r-card", "r-ctl", "r-pill", "space-*", "fs-caption", "fw-title"
+  ],
+  "keyboard": [
+    { "keys": ["Tab"], "action": "Moves to the summary when every row is done (and to any link or button in a title)." },
+    { "keys": ["Enter", "Space"], "action": "Opens or folds the list from the summary." }
+  ],
+  "motion": {
+    "effect": "none",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Keep titles short; put a link or button to the step in the title.",
+    "Untick a row by setting done: false; the list opens again by itself."
+  ],
+  "dont": [
+    "Don't use it for steps that are only explained, never done."
+  ],
+  "sources": [
+    "GemsForge/platform#293 and #294: the client kit's Start Here checklist",
+    "GemsForge/ui#158"
+  ]
+}
