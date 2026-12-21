@@ -250,3 +250,23 @@ h(Recap, { done: [{ lead: 'Shipped search', link: 'https://example.com/pull/12',
 ```
 
 **Helpers:** `formatDayFirst('2026-12-18')` gives "18 Dec 2026"; `safeHref(url)` returns the URL only when it is http or https. **Compact size:** every card takes `density="compact"` (or `gf-compact` on a container); `QACard` keeps a 24px target there and 44px by default.
+
+## Checklist (#158)
+
+**Why:** pages with setup steps hand-built a numbered list that folds once it's finished (first in GemsForge/platform#294). `Checklist` is that pattern. Storybook: **Components / Checklist**; plain HTML in the [tokens component guide](../../tokens/docs/components.md#checklist-158).
+
+| Prop | Use |
+|---|---|
+| `items` | Rows in order: `title` (any node, so a link or button fits), `done`, optional `status` word |
+| `label`, `noun` | List name, and the folded line's noun: "4 of 4 `noun` done" (default "steps") |
+| `showLabel`, `hideLabel`, `doneWord`, `todoWord` | Words; defaults "Show the steps", "Hide the steps", "Done", "To do" |
+| `defaultOpen`, `density` | Start open when all done; `compact` for a 24px summary target |
+
+**Behaviour:** a native `details`. While any row is open the list shows and the summary is hidden. When every row is done it folds to one line; a click, Enter or Space opens it. Setting a row back to `done: false` opens it again.
+
+**Example:**
+
+```js
+h(Checklist, { label: 'Setup steps', noun: 'setup steps', items: [{ title: 'Install', done: true }, { title: 'Sign in', done: true }] });
+// "2 of 2 setup steps done · Show the steps"
+```

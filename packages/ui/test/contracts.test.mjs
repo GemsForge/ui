@@ -38,7 +38,7 @@ function runCheck(dirs) {
 
 test('the shipped contracts are valid: the seeds (Button, TextField), the v0 components, the form kit, the app shell, the dashboard parts and the day rail and stage board', () => {
   const loaded = loadContracts(contractsDir);
-  assert.deepEqual([...loaded.keys()], ['AppShell', 'BannerHeader', 'BarList', 'Button', 'Card', 'DayRail', 'DayTimeline', 'Dialog', 'ErrorSummary', 'Field', 'FieldGroup', 'Form', 'FormActions', 'GlowCard', 'Icon', 'Lanes', 'MeterCard', 'PrismMark', 'ProcessMap', 'QACard', 'Recap', 'RenewalCountdown', 'SectionHeading', 'SectionNav', 'SlotTree', 'StageBoard', 'StatTile', 'StatusCard', 'StatusKey', 'StatusPill', 'StatusTable', 'StepList', 'Tag', 'TagGroup', 'Term', 'TextField', 'TimeBadge', 'WhoTag']);
+  assert.deepEqual([...loaded.keys()], ['AppShell', 'BannerHeader', 'BarList', 'Button', 'Card', 'Checklist', 'DayRail', 'DayTimeline', 'Dialog', 'ErrorSummary', 'Field', 'FieldGroup', 'Form', 'FormActions', 'GlowCard', 'Icon', 'Lanes', 'MeterCard', 'PrismMark', 'ProcessMap', 'QACard', 'Recap', 'RenewalCountdown', 'SectionHeading', 'SectionNav', 'SlotTree', 'StageBoard', 'StatTile', 'StatusCard', 'StatusKey', 'StatusPill', 'StatusTable', 'StepList', 'Tag', 'TagGroup', 'Term', 'TextField', 'TimeBadge', 'WhoTag']);
   assert.deepEqual(checkContracts({ contractsDir, tokens }), []);
 });
 
