@@ -48,12 +48,11 @@ export function Checklist({ items, label, noun = 'steps', showLabel = 'Show the 
   const list = Array.isArray(items) ? items : [];
   const allDone = list.length > 0 && list.every((i) => i.done);
   const [open, setOpen] = useState(defaultOpen || !allDone);
-  const first = useRef(true);
+  // Fold or unfold only when "every row done" changes, not on mount (StrictMode runs effects twice).
+  const was = useRef(allDone);
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+    if (was.current === allDone) return;
+    was.current = allDone;
     setOpen(!allDone);
   }, [allDone]);
   return (
