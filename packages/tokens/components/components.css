@@ -213,12 +213,39 @@
     box-shadow: var(--sh-2);
   }
 
+  /* Top edge for --dark surfaces in GemsForge dark mode (owner pick, #64): --dark is close to the page there, so
+     a 4px --accent line marks the forest band, featured cards and inverse areas. The selectors mirror the
+     GemsForge dark blocks in tokens.css. [data-theme] clears it first, because a custom property would
+     otherwise reach another theme nested inside a GemsForge dark page. */
+  [data-theme] {
+    --gf-dark-edge: 0 0 transparent;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]):not([data-mode='light']),
+    [data-theme='gemsforge']:not([data-mode='light']) {
+      --gf-dark-edge: inset 0 4px 0 var(--accent);
+    }
+  }
+  :root[data-mode='dark']:not([data-theme]),
+  [data-theme='gemsforge'][data-mode='dark'] {
+    --gf-dark-edge: inset 0 4px 0 var(--accent);
+  }
+
   /* Inverse area: featured cards, footers, dark bands. Focus switches to the on-dark ring. */
   .gf-inverse,
   .gf-card--featured {
     background: var(--dark);
     color: var(--on-dark);
     border-color: transparent;
+    box-shadow: var(--gf-dark-edge, 0 0 transparent);
+  }
+  /* A card keeps its resting and hover shadows under the edge. */
+  .gf-card.gf-inverse,
+  .gf-card--featured {
+    box-shadow: var(--gf-dark-edge, 0 0 transparent), var(--sh-1);
+  }
+  .gf-card--interactive:is(.gf-inverse, .gf-card--featured):hover {
+    box-shadow: var(--gf-dark-edge, 0 0 transparent), var(--sh-2);
   }
   .gf-inverse :is(h1, h2, h3, h4),
   .gf-card--featured :is(h1, h2, h3, h4) {
@@ -1150,12 +1177,12 @@
   }
   /* The forest band (signature S3, #66): BannerHeader featured. Full width, square, no glow; the content
      keeps the page's width. The bottom edge marks where the band ends when --dark is close to the page:
-     GemsForge dark mode keeps its near-black band (owner pick D0, #64), so don't remove the edge. */
+     GemsForge dark mode keeps its near-black band and adds a top edge (owner pick, #64), so both edges stay. */
   .gf-banner--band {
     border-width: 0 0 1px;
     border-color: var(--line-strong);
     border-radius: 0;
-    box-shadow: none;
+    box-shadow: var(--gf-dark-edge, 0 0 transparent);
     padding-block: var(--space-8);
     padding-inline: max(var(--space-5), calc((100% - var(--layout-wrap)) / 2));
   }

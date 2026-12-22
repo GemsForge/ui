@@ -38,6 +38,8 @@ One primary per view. Use `<a>` for navigation and `<button>` for actions. Disab
 ## Inverse band
 `<div class="gf-inverse">` gives a `--dark` block with `--on-dark` text, muted paragraphs and the on-dark focus ring. Buttons inside keep their own colours; use `gf-btn--ghost` for a secondary action.
 
+In GemsForge dark mode, where `--dark` is close to the page colour, inverse blocks, featured cards and the forest band get a 4px `--accent` line along the top. Light mode and the other themes don't have it.
+
 ## Badge and tag
 `gf-badge` plus `--accent`, `--ok`, `--warn`, `--danger` or `--info`. A badge is text, not a control: never the only way to show a state that needs action. A removable filter is a button: `<button class="gf-badge gf-tag gf-tag--removable" type="button" aria-label="Remove filter Open">Open <span aria-hidden="true">×</span></button>`. The tag looks 24px tall; its hit area is at least 44px each way and reaches 10px past the tag, so put removable tags in `<div class="gf-tag-list">` (20px row and column gaps) or space them at least 20px apart, or a press can land on the neighbouring tag. A disabled removable tag (`disabled`) dims and shows a not-allowed cursor.
 
