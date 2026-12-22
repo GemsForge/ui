@@ -1,5 +1,14 @@
 # @gemsforge/ui-tamagui
 
+## 0.1.4
+
+### Patch Changes
+
+- Updated dependencies [cfdaf47]
+- Updated dependencies [55041ee]
+- Updated dependencies [7852a6b]
+  - @gemsforge/tokens@0.6.0
+
 ## 0.1.3
 
 ### Patch Changes

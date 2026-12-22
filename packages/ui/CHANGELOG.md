@@ -1,5 +1,23 @@
 # @gemsforge/ui
 
+## 0.5.0
+
+### Minor Changes
+
+- cfdaf47: Add `Checklist` (#158, `.gf-checklist`): numbered rows with a status word kept right of a wrapping title, on a native `details`/`summary` that folds to "N of N steps done · Show the steps" once every row is done and opens again when a row is unticked.
+- 55041ee: Add the dashboard cards (#151): `MeterCard` (`.gf-meter-card`), `Recap` (`.gf-recap`), `QACard` and `QAGrid` (`.gf-qa-card`, `.gf-qa-grid`) and `Lanes` (`.gf-lanes`), in the `gf-st-*` tones with a word and icon as well as colour, and a compact size (`density="compact"` or `.gf-compact`). Adds the helpers `formatDayFirst` (dates such as "18 Dec 2026") and `safeHref` (only http and https URLs become links).
+- 7852a6b: Add the project notebook parts: `StatusTable` (`.gf-status-table`), `SlotTree` (`.gf-slot-tree`) and `Term` (`.gf-term`), plus the `neutral` tone (`.gf-st-neutral`) beside ok, watch and broken (#149).
+
+  Add a compact size: `.gf-compact` on a part or any container (or `density="compact"` on StatusTable, SlotTree, Term, StatusPill, StatTile and StatusCard) steps text down to 14px, keeps slot chips on one line and uses 24px targets (WCAG 2.2 AA) instead of 44px, for dense desktop pages such as a project notebook. Contracts allow a 24px target only for a size named `compact`.
+
+### Patch Changes
+
+- 16b6b40: `AppShell` no longer renders a stray "0" when `banner` or `actions` is the number 0 (#159).
+- Updated dependencies [cfdaf47]
+- Updated dependencies [55041ee]
+- Updated dependencies [7852a6b]
+  - @gemsforge/tokens@0.6.0
+
 ## 0.4.0
 
 ### Minor Changes
