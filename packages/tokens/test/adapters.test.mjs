@@ -35,7 +35,7 @@ test('Material palettes, type and shape come from the tokens', () => {
       assert.equal(palette.background.default, t.bg);
       assert.equal(palette.text.primary, t.ink);
       assert.equal(typography.fontFamily, json.scales.font.sans);
-      assert.equal(shape.borderRadius, 10);
+      assert.equal(shape.borderRadius, 6);
       const text = components.MuiButton.variants.find((v) => v.props.variant === 'text').style.color;
       assert.equal(text, t['accent-text'], `${name}/${mode} text buttons use --accent-text`);
       assert.match(components.MuiButtonBase.styleOverrides.root['&.Mui-focusVisible'].outline, new RegExp(t.focus));

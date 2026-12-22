@@ -215,7 +215,7 @@
     "r": {
       "ctl": {
         "$type": "dimension",
-        "$value": "10px"
+        "$value": "6px"
       },
       "card": {
         "$type": "dimension",

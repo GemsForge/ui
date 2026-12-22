@@ -67,7 +67,8 @@ h1,h2,h3{color:var(--heading);line-height:var(--lh-title);margin:0}
 .s code{font-family:var(--font-code);font-size:.9em}
 `;
 
-const script = (key, mode, max) => `
+// ask: [{ id, label }] adds radio questions named q-<id>; each answer becomes a line of the copied summary.
+const script = (key, mode, max, ask = []) => `
 (function(){
   var KEY='gf-picker-${key}', MODE='${mode}', MAX=${max};
   var opts=[].slice.call(document.querySelectorAll('.opt'));
@@ -84,10 +85,16 @@ const script = (key, mode, max) => `
     var lines=['${key}'];
     if(MODE==='one') lines.push('Pick: '+(state.order[0]||'(none yet)'));
     else for(var i=0;i<MAX;i++) lines.push((i+1)+'. '+(state.order[i]||'(none yet)'));
-    lines.push('My words: '+(state.words||'(none yet)'));
+    ${ask.length ? `ASK.forEach(function(q){lines.push(q.label+': '+((state.ask||{})[q.id]||'(none yet)'));});
+    ` : ''}lines.push('My words: '+(state.words||'(none yet)'));
     out.textContent=lines.join('\\n');
   }
-  opts.forEach(function(o){
+  ${ask.length ? `var ASK=${JSON.stringify(ask)};
+  ASK.forEach(function(q){document.getElementsByName('q-'+q.id).forEach(function(i){
+    i.checked=(state.ask||{})[q.id]===i.value;
+    i.addEventListener('change',function(){state.ask=state.ask||{};state.ask[q.id]=i.value;save();render();});
+  });});
+  ` : ''}opts.forEach(function(o){
     o.querySelectorAll('[data-rank]').forEach(function(b){
       b.addEventListener('click',function(){
         var id=o.dataset.id, r=+b.dataset.rank-1, cur=state.order.indexOf(id);
@@ -109,7 +116,7 @@ const script = (key, mode, max) => `
   render();
 })();`;
 
-function page({ file, title, h1, intro, how, status, options, sample, mode = 'one', max = 1, rankLabel, extraCss = '', answerExtra = '', after = '', footer = '', wordsLabel = 'In your own words: why this one, and what you\'d change (this goes into the brief as written)' }) {
+function page({ file, title, h1, intro, how, status, options, sample, mode = 'one', max = 1, rankLabel, extraCss = '', answerExtra = '', before = '', optionExtra = () => '', after = '', footer = '', issue = 29, search = '', ask = [], wordsLabel = 'In your own words: why this one, and what you\'d change (this goes into the brief as written)' }) {
   const buttons = (o) => mode === 'one'
     ? `<button class="btn" type="button" data-rank="1" aria-pressed="false">Pick ${o.id}</button>`
     : Array.from({ length: max }, (_, i) => `<button class="btn" type="button" data-rank="${i + 1}" aria-pressed="false" aria-label="${rankLabel(i + 1)}: ${o.id}">${rankLabel(i + 1)}</button>`).join('');
@@ -122,15 +129,15 @@ function page({ file, title, h1, intro, how, status, options, sample, mode = 'on
   <div class="pair">
     <div class="panel" data-theme="gemsforge" data-mode="light"><span class="mode">Light</span>${sample(o)}</div>
     <div class="panel" data-theme="gemsforge" data-mode="dark"><span class="mode">Dark</span>${sample(o)}</div>
-  </div>
+  </div>${optionExtra(o)}
 </section>`).join('');
   const html = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title}</title>
-<!-- GemsForge/ui#29 design brief picker. Self-contained: tokens copied from packages/tokens/dist/tokens.css (GemsForge theme) on ${snapshot}; regenerate with node design/pickers/build.mjs. Fonts from Google Fonts. -->
+<title>${title}</title>${search ? `\n<meta name="claude:search" content="${search}">` : ''}
+<!-- GemsForge/ui#${issue} design brief picker. Self-contained: tokens copied from packages/tokens/dist/tokens.css (GemsForge theme) on ${snapshot}; regenerate with node design/pickers/build.mjs. Fonts from Google Fonts. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="${FONTS}" rel="stylesheet">
@@ -143,13 +150,13 @@ ${extraCss}
 <body>
 <main class="wrap">
 <header class="intro">
-  <p class="eyebrow" style="font:600 var(--fs-meta)/1 var(--font-code);color:var(--muted);margin:0 0 var(--space-3)">GemsForge UI design brief · #29 · ${file}</p>
+  <p class="eyebrow" style="font:600 var(--fs-meta)/1 var(--font-code);color:var(--muted);margin:0 0 var(--space-3)">GemsForge UI design brief · #${issue} · ${file}</p>
   <h1>${h1}</h1>
   <p>${intro}</p>
   <p class="how"><b>How to answer:</b> ${how}</p>
   <div class="status">${status}</div>
 </header>
-<div class="opts">${opts}</div>
+${before}<div class="opts">${opts}</div>
 ${after}
 <section class="answer" aria-labelledby="answer-h">
   <h2 id="answer-h">Your answer</h2>
@@ -158,10 +165,10 @@ ${after}
   <textarea id="words"></textarea>
   <pre id="summary" aria-live="polite"></pre>
   <button class="btn" type="button" id="copy">Copy answer</button><span id="copied" class="copied" role="status"></span>
-  <p class="note">Paste the copied answer into the PR or issue #29. Your picks are kept in this browser only.</p>
+  <p class="note">Paste the copied answer into the PR or issue #${issue}. Your picks are kept in this browser only.</p>
 </section>${footer ? `\n${footer}` : ''}
 </main>
-<script>${script(file.replace(/\.html$/, ''), mode, max)}</script>
+<script>${script(file.replace(/\.html$/, ''), mode, max, ask)}</script>
 </body>
 </html>
 `;
@@ -453,3 +460,88 @@ page({
   extraCss: bandCss,
 });
 console.log('band ok');
+
+// ---------- 7. Control corner radius (GemsForge/ui#65) ----------
+// The samples are the real gf-* controls: their rules are copied from components.css, and each option only sets --r-ctl.
+const componentsCss = readFileSync(join(root, 'packages', 'tokens', 'components', 'components.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const controlRules = [...componentsCss.matchAll(/^  ([.:][^{}@]*)\{([^{}]*)\}/gm)]
+  .filter(([, selector]) => /^:focus-visible\s*$|\.gf-(btn|field|label|hint|error|input|badge|tag|tag-list|card|card__title|card__body|segmented|dialog|dialog__\w+)(--[\w-]+)?(?![\w-])/.test(selector)
+    && !/gf-(compact|dialog-overlay|tag-group|card--)/.test(selector))
+  .map(([rule]) => rule.trimEnd());
+for (const name of ['.gf-btn', '.gf-input', '.gf-dialog__close', '.gf-segmented', '.gf-tag', '.gf-card', ':focus-visible']) {
+  if (!controlRules.some((rule) => rule.trimStart().startsWith(`${name} {`))) throw new Error(`${name} not found in components.css`);
+}
+const themeBlock = (name) => {
+  const block = tokensCss.match(new RegExp(`\\[data-theme="${name}"\\] \\{[^}]*\\}`));
+  if (!block) throw new Error(`${name} theme block not found in tokens.css`);
+  return block[0];
+};
+const cornerCss = `
+/* Copied from packages/tokens/components/components.css: the controls these samples show. */
+@layer gf.components{
+${controlRules.join('\n')}
+}
+/* Client theme sample, copied from tokens.css */
+${themeBlock('espresso')}
+.cs{display:grid;gap:var(--space-5);padding:var(--space-4);font-size:var(--fs-small)}
+.cs>div{display:grid;gap:var(--space-2);min-width:0}
+.cs .gf-field{margin:0}
+.cap{font-size:var(--fs-caption);color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:center}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3);align-items:start}
+.cs .gf-dialog{position:static;width:100%;max-height:none;margin:0}
+.focused{outline:var(--focus-width) solid var(--focus);outline-offset:var(--focus-offset)}
+.client{margin-top:var(--space-3)}
+.client .cs{grid-template-columns:repeat(2,minmax(0,1fr))}
+.strip{margin-top:var(--space-7);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-panel);padding:var(--space-5)}
+.strip h2{font-size:var(--fs-h3)}
+.strip-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-4);margin-top:var(--space-4)}
+.strip-grid>div{display:grid;gap:var(--space-3);justify-items:start;align-content:start;min-width:0}
+.big{zoom:2}
+.ask{border:0;padding:0;margin:var(--space-4) 0 0}
+.ask legend{padding:0;font-weight:600}
+.ask .note{margin-bottom:var(--space-2)}
+.ask label{display:flex;gap:var(--space-3);align-items:center;min-height:var(--target-min);margin:0;font-weight:400;cursor:pointer}
+.ask input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--accent)}
+@media (max-width:900px){.strip-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.client .cs{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){.opt,.strip,.answer{padding:var(--space-4)}.two{grid-template-columns:minmax(0,1fr)}}
+`;
+let cornerId = 0;
+const cornerButtons = `<div><span class="cap">Buttons: solid, outline, ghost, and one with keyboard focus</span><div class="row"><button class="gf-btn" type="button">Save entry</button><button class="gf-btn gf-btn--outline" type="button">Preview</button><button class="gf-btn gf-btn--ghost" type="button">Cancel</button><button class="gf-btn gf-btn--secondary focused" type="button">Focused</button></div></div>`;
+const cornerFields = () => {
+  const n = ++cornerId;
+  return `<div class="two"><div class="gf-field"><label class="gf-label" for="cn-${n}">Entry title</label><input class="gf-input" id="cn-${n}" value="Release notes" autocomplete="off"></div><div class="gf-field"><label class="gf-label" for="ce-${n}">Email address</label><input class="gf-input" id="ce-${n}" value="name@example" autocomplete="off" aria-invalid="true" aria-describedby="cx-${n}"><p class="gf-error" id="cx-${n}">Add the rest of the address, like name@example.com</p></div></div>`;
+};
+const cornerTags = `<div><span class="cap">Tags (pill-shaped in every option) and a view switch</span><div class="row"><span class="gf-badge gf-tag gf-badge--ok">Published</span><span class="gf-badge gf-tag">Draft</span><button class="gf-badge gf-tag gf-badge--accent gf-tag--removable" type="button" aria-label="Remove filter Open">Open <span aria-hidden="true">×</span></button><span class="gf-segmented" role="group" aria-label="View"><button type="button" aria-pressed="true">List</button><button type="button" aria-pressed="false">Board</button></span></div></div>`;
+const cornerDialog = `<div><span class="cap">Dialog (its own corner stays 22px)</span><div class="gf-dialog" role="group" aria-label="Dialog sample"><div class="gf-dialog__inner"><div class="gf-dialog__header"><h3 class="gf-dialog__title">Delete this entry?</h3><button class="gf-dialog__close" type="button" aria-label="Close"><span aria-hidden="true">×</span></button></div><p class="gf-dialog__description">You can't undo this.</p><div class="gf-dialog__actions"><button class="gf-btn gf-btn--secondary" type="button">Keep entry</button><button class="gf-btn gf-btn--danger" type="button">Delete entry</button></div></div></div></div>`;
+const cornerCard = `<div><span class="cap">Card, for scale (stays 16px)</span><div class="gf-card"><h3 class="gf-card__title">Release notes</h3><p class="gf-card__body">Three entries are ready to publish.</p><div class="row" style="margin-top:var(--space-4)"><button class="gf-btn" type="button">Publish</button></div></div></div>`;
+const cornerOptions = [
+  { id: 'R10', px: 10, name: '10px, as it is today', note: '<b>No change.</b> The softest of the four, and the closest to the 16px card corner.' },
+  { id: 'R8', px: 8, name: '8px', note: '<b>A small step squarer.</b> Half the card corner. The Tamagui console buttons and fields already use 8px from their own setting.' },
+  { id: 'R6', px: 6, name: '6px', note: '<b>The corner in the M2 “precise” sample</b> you ranked first. The compact dashboard size already uses 6px, so both sizes would match.' },
+  { id: 'R4', px: 4, name: '4px', note: '<b>The squarest.</b> The compact dashboard size is fixed at 6px, so compact controls would look rounder than full-size ones until that is changed too.' },
+];
+page({
+  file: 'picker-corners.html',
+  issue: 65,
+  title: 'GemsForge control corners',
+  search: 'A design picker comparing four corner sizes (10px, 8px, 6px and 4px) for GemsForge buttons, text fields and other controls, in light, dark and one client theme. The reader picks one, answers whether client themes keep 10px, and copies the answer. Also known as a border radius or button shape comparison.',
+  h1: 'How square should buttons and fields be?',
+  intro: 'You ranked the “precise” mood first and liked its button shape. These are the real GemsForge controls at four corner sizes. The corner is shared, so your pick also reaches menu links, alerts, list rows and the dialog’s close button. Cards, dialogs and tags keep their own corners.',
+  how: 'press <b>Pick</b> on one option, answer the client theme question near the end, add your words, then press <b>Copy answer</b>.',
+  status: '<b>Already decided (not asked again):</b> the mood order, precise first, then warm and human, then confident. You said: “I like the precise for the button shape and the code like text.” (7 Dec 2026)',
+  before: `<section class="strip" aria-labelledby="strip-h"><h2 id="strip-h">Side by side</h2><p class="note">A button at double size, then a button and a field at real size.</p><div class="strip-grid">${cornerOptions.map((o) => `<div style="--r-ctl:${o.px}px"><span><span class="code">${o.id}</span>${o.px}px</span><button class="gf-btn big" type="button">Save</button><button class="gf-btn" type="button">Save entry</button><input class="gf-input" value="Release notes" aria-label="Sample field, ${o.px}px" autocomplete="off"></div>`).join('')}</div></section>
+`,
+  options: cornerOptions,
+  sample: (o) => `<div class="cs" style="--r-ctl:${o.px}px">${cornerButtons}${cornerFields()}${cornerTags}${cornerDialog}${cornerCard}</div>`,
+  optionExtra: (o) => `
+  <div class="panel client" data-theme="espresso"><span class="mode">Client theme: Espresso, ${o.px}px (light only)</span><div class="cs" style="--r-ctl:${o.px}px">${cornerButtons}${cornerFields()}</div></div>`,
+  extraCss: cornerCss,
+  ask: [{ id: 'client', label: 'Client themes' }],
+  answerExtra: `<fieldset class="ask"><legend>Should client themes (Espresso, Ivory, Onyx) keep 10px?</legend>
+  <p class="note">Following is a one-value change. Keeping 10px means each theme needs its own corner setting, which is a bigger change: it would be written up on #65 for you to approve first.</p>
+  <label><input type="radio" name="q-client" value="Follow the new corner"> No, they follow the new corner</label>
+  <label><input type="radio" name="q-client" value="Keep 10px"> Yes, keep 10px</label>
+  <label><input type="radio" name="q-client" value="Unsure"> Unsure</label></fieldset>`,
+});
+console.log('corners ok');
