@@ -52,7 +52,7 @@ export function AppShell({
       </a>
       <header className="gf-shell__header">
         <div className="gf-shell__brand">{brand}</div>
-        {actions && <div className="gf-shell__actions">{actions}</div>}
+        {actions ? <div className="gf-shell__actions">{actions}</div> : null}
       </header>
       <nav className="gf-shell__nav" aria-label={navLabel}>
         <ul className="gf-nav">
@@ -78,7 +78,7 @@ export function AppShell({
         </ul>
       </nav>
       <main className="gf-shell__main" id={mainId} tabIndex={-1}>
-        {banner && <div className="gf-shell__banner">{banner}</div>}
+        {banner ? <div className="gf-shell__banner">{banner}</div> : null}
         {children}
       </main>
     </div>

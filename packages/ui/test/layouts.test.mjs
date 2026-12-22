@@ -157,3 +157,14 @@ test('AppShell banner: the band comes first in main, inside the slot, and nothin
   const registry = JSON.parse(readFileSync(new URL('../screens/templates.json', import.meta.url), 'utf8'));
   assert.ok(registry.templates.find((t) => t.name === 'AppShell').regions.some((r) => r.name === 'banner' && !r.required));
 });
+
+// #159: banner and actions render only for real content, so a numeric 0 leaves no stray text node.
+test('AppShell renders no banner or actions slot, and no "0", for falsy values', () => {
+  const zero = render(h(AppShell, { brand: h('a', { href: '/' }, 'Logbook'), nav, banner: 0, actions: 0 }, h('p', null, 'Content')));
+  assert.equal(zero.querySelector('.gf-shell__banner'), null);
+  assert.equal(zero.querySelector('.gf-shell__actions'), null);
+  assert.doesNotMatch(zero.querySelector('main').textContent, /^0/, 'no stray 0 at the top of main');
+  assert.doesNotMatch(zero.querySelector('header').textContent, /0/, 'no stray 0 in the header');
+  const real = render(h(AppShell, { brand: 'b', nav, banner: h(BannerHeader, { variant: 'featured', title: 'x' }), actions: 'Account' }, 'c'));
+  assert.ok(real.querySelector('.gf-shell__banner') && real.querySelector('.gf-shell__actions'));
+});
