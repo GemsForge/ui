@@ -1149,8 +1149,8 @@
     }
   }
   /* The forest band (signature S3, #66): BannerHeader featured. Full width, square, no glow; the content
-     keeps the page's width. The bottom edge keeps the band visible where --dark is close to the page (dark
-     mode, until #64). */
+     keeps the page's width. The bottom edge marks where the band ends when --dark is close to the page:
+     GemsForge dark mode keeps its near-black band (owner pick D0, #64), so don't remove the edge. */
   .gf-banner--band {
     border-width: 0 0 1px;
     border-color: var(--line-strong);
