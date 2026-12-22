@@ -346,7 +346,7 @@ page({
 .nv[data-answered]{border-color:var(--tint-line);background:var(--tint)}
 .choices{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-2)}
 .choices label{display:flex;align-items:center;gap:var(--space-2);min-height:var(--target-min);margin:0;padding:0 var(--space-3);border:1px solid var(--control-line);border-radius:var(--r-pill);background:var(--surface);font-weight:600;cursor:pointer}
-.choices label:has(input:checked){background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.choices label:has(input:checked),.choices label[data-checked]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .choices label:has(input:focus-visible){outline:var(--focus-width) solid var(--focus);outline-offset:var(--focus-offset)}
 .choices input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
 @media (max-width:600px){.choices{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-1)}.choices label{justify-content:center;padding:0 var(--space-2);gap:var(--space-1)}}
@@ -372,7 +372,7 @@ page({
   var prog=document.getElementById('progress');
   function render(){
     var g={Never:[],Fine:[],Unsure:[],'Not answered':[]}, n=0;
-    sets.forEach(function(f){if(state[f.dataset.nv]){n++;f.setAttribute('data-answered','');}else f.removeAttribute('data-answered');});
+    sets.forEach(function(f){if(state[f.dataset.nv]){n++;f.setAttribute('data-answered','');}else f.removeAttribute('data-answered');f.querySelectorAll('label').forEach(function(l){var i=l.querySelector('input');if(i&&i.value===state[f.dataset.nv])l.setAttribute('data-checked','');else l.removeAttribute('data-checked');});});
     if(prog) prog.innerHTML='<b>'+n+' of '+sets.length+'</b> answered'+(n===sets.length?': ready to copy':'');
     sets.forEach(function(f){var id=f.dataset.nv, name=f.querySelector('legend').textContent.replace(id,'');g[state[id]||'Not answered'].push(id+' '+name);});
     var lines=['picker-never'];

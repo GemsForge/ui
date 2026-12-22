@@ -60,6 +60,9 @@ export { DEFAULT_SLOT_WORDS, SlotTree } from './SlotTree/index.js';
 export type { Slot, SlotBranch, SlotTreeProps } from './SlotTree/index.js';
 export { DEFAULT_TONE_WORDS, StatusTable } from './StatusTable/index.js';
 export type { StatusTableCell, StatusTableCellObject, StatusTableColumn, StatusTableGroup, StatusTableProps, StatusTableRow } from './StatusTable/index.js';
+// Collapsible checklist (GemsForge/ui#158)
+export { Checklist, checklistSummary } from './Checklist/index.js';
+export type { ChecklistItem, ChecklistProps } from './Checklist/index.js';
 export { Term } from './Term/index.js';
 export type { TermProps } from './Term/index.js';
 // Dashboard cards (GemsForge/ui#151)
