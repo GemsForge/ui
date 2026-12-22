@@ -30,7 +30,7 @@ What the theme sets:
 | `palette.error`, `warning`, `info`, `success` | `--danger`, `--warn`, `--info`, `--ok`; `contrastText` is whichever of white, `--ink` or `--bg` reads best |
 | `palette.text`, `background`, `divider` | `--ink`, `--muted`; `--bg`, `--surface`; `--line` |
 | `typography` | `--font-sans` body; `--fs-*`, `--fw-*`, `--lh-*`, tracking; h1 to h4 use the theme's heading font when it has one |
-| `shape.borderRadius` | `--r-ctl` (10) |
+| `shape.borderRadius` | `--r-ctl` (6) |
 | `breakpoints` | `--bp-*` (600, 900, 1200; MUI's own values) |
 | `transitions` | `--dur-fast`, `--dur-base`, `--ease-standard` |
 

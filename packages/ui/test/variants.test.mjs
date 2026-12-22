@@ -118,7 +118,7 @@ test('BannerHeader featured is the forest band; other variants fall back to the 
   assert.doesNotMatch(render(h(BannerHeader, { title: 'x', variant: 'quiet' })).className, /featured|--band|quiet/, 'outside the contract: raised');
   const rule = css.match(/^\s*\.gf-banner--band \{([^}]*)\}/m)?.[1] ?? '';
   assert.match(rule, /border-radius: 0;/, 'square: it runs edge to edge');
-  assert.match(rule, /box-shadow: none;/);
+  assert.match(rule, /box-shadow: var\(--gf-dark-edge, 0 0 transparent\);/, 'no card shadow, only the GemsForge dark-mode top edge (#64)');
   assert.match(rule, /border-color: var\(--line-strong\);/, 'a bottom edge keeps it visible on a dark page');
   assert.match(rule, /padding-inline: max\(var\(--space-5\), calc\(\(100% - var\(--layout-wrap\)\) \/ 2\)\);/, 'content keeps the page width');
   const contract = contracts.get('BannerHeader').contract;

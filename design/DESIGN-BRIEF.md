@@ -25,6 +25,7 @@ Only these are the owner's decisions. Rows carried over from earlier work cite w
 | Forest band layout | **B4, refined in place**: the band stays beside the navigation, a kicker with the gem above a large Georgia title, no rainbow rule, more air, a solid light button | No words given (7 Dec 2026); picked after calling the first build "pretty amateur" | `design/picker-band.html` (#66) |
 | Forest band in dark mode | **D0's colour with D4's forest top edge**: the band stays nearly black (`--dark` `#0a0f0c`), with a 4px `--accent` line along the top and the thin `--line-strong` line below. Featured cards and inverse blocks get the same top edge | "This is really hard to decide. The black is just softer on the eyes. I also think the other colors would look good as well in dark mode", then, asked whether to leave it as is or add D4's edge: "Add the D4 top edge" (22 Dec 2026) | `design/picker-dark-band.html` (#64) |
 | Mood, in order | **M2 precise**, **M3 warm and human**, **M5 confident**. The first wins conflicts | "I like the precise for the button shape and the code like text. Merging 3 and 2 could be nice." (7 Dec 2026) | `design/picker-mood.html` (round 1, #29) |
+| Control corners | **R6, 6px**: `--r-ctl` is 6px for buttons, fields and every other control, in every theme. Client themes follow it. Card, panel and pill corners are unchanged | "Not too round and not too square." (22 Dec 2026) | `design/picker-corners.html` (#65) |
 | Default density | **L3, focus + side rail**: one main object with a slim rail beside it for context; the rail drops below on phones. The owner also liked L4 (compact list) | "I like L3 and L4. Tough pick." (7 Dec 2026) | `design/picker-density.html` (round 1, #29) |
 | Never-list | **Never:** N8 gem-shaped panels; N11 warm beige or linen pages. **Fine:** N1, N3, N5, N6, N7, N14. **Unsure:** N2, N4, N9, N10, N12, N13 | No words given (7 Dec 2026); the answer was given as Never / Fine / Unsure per item | `design/picker-never.html` (round 1, #29) |
 | Per-app heading fonts | Product themes may override only their heading font. devwiki: Bricolage Grotesque ("slightly irregular … editorial"); Aura Logbook may keep its own heading serif (Cormorant Garamond) | devwiki: "slightly irregular … editorial" (devwiki brief). Aura: not quoted | GemsForge/dev-wiki-api `design/DESIGN-BRIEF.md`, `design/aura-serif-picker.html`; milestone decision update ("may keep its own heading serif") |
@@ -33,7 +34,7 @@ Everything else in this brief is **proposed**. Treat proposals as defaults the o
 
 ### Open
 
-Nothing from round 1. Still open: the never-list items the owner marked **Unsure** (§7) and the button corner (§3).
+Nothing from round 1. Still open: the never-list items the owner marked **Unsure** (§7).
 
 Not asked, because already decided: the heading font (Georgia, brand kit), colours and the gem style.
 
@@ -70,10 +71,11 @@ Both keep the decided G1 rule: the **prism mark** is the one gem; prism hues app
 2. **M3, warm and human.** Friendly and plain-spoken: short, kind sentences, people first, no jargon.
 3. **M5, confident.** Professional and assured: direct statements, solid forest fills, clear calls to action.
 
+**Control corners, decided (22 Dec 2026, `design/picker-corners.html`, #65):** "the button shape" is a **6px** corner (R6), the one in the M2 sample. Owner's words: "Not too round and not too square." It is the shared `--r-ctl`, so client themes follow it too (owner's answer in the same picker: "Follow the new corner").
+
 *Proposed, not decided (how to read "merging 3 and 2"):*
 
 - Precise in form, warm in words: exact layout, labels and monospace details (IDs, versions, counts) from M2, with M3's plain, kind sentences in messages, empty states and help.
-- "The button shape" points at M2's squarer corners (the sample used a 6px radius; `--r-ctl` is 10px today). Changing `--r-ctl` is a token change: it needs its own story and the owner's approval, so the current radius stays until then.
 
 ## 4. Brand
 
@@ -113,10 +115,10 @@ Status (`--danger`, `--ok`, `--warn`, `--info` and `-bg`) and line tokens are in
 
 Sizes `--fs-meta` 12 to `--fs-h1` 44–76; weights `--fw-body` 400, `--fw-title` 600, `--fw-strong` 700; line heights `--lh-tight` 1.08, `--lh-title` 1.25, `--lh-body` 1.6. Platform mapping and licences: `packages/tokens/docs/fonts.md`.
 
-### Shape, space, depth (space decided; the rest proposed)
+### Shape, space, depth (space and control corners decided; the rest proposed)
 
 - Space: `--space-1` 4px to `--space-10` 104px (decided).
-- Radius: `--r-ctl` 10 · `--r-card` 16 · `--r-panel` 22 · `--r-pill` (proposed, from the tax client set).
+- Radius: `--r-ctl` 6 (decided, §3) · `--r-card` 16 · `--r-panel` 22 · `--r-pill` (proposed, from the tax client set).
 - Depth: `--sh-1` resting · `--sh-2` hover · `--sh-3` floating (proposed).
 - Layout: `--layout-wrap` 1180px · `--layout-measure` 68ch · `--layout-side` 240px · `--layout-narrow` 440px (proposed).
 
@@ -182,6 +184,7 @@ The owner marked these **Unsure**. They stay proposed: follow them by default, a
 | Reference | Use |
 |---|---|
 | `design/picker-signature.html`, `picker-mood.html`, `picker-density.html`, `picker-never.html` | Round 1 pickers (#29), on GemsForge content, light and dark, built from `@gemsforge/tokens` (a dated snapshot of the GemsForge theme; regenerate with `node design/pickers/build.mjs` after a token change) |
+| `design/picker-corners.html` | Control corner picker (#65): 10, 8, 6 and 4px on the real controls, with the Espresso client theme. A dated snapshot from before the change |
 | `packages/tokens/catalog/index.html` | Token catalog: colours, type, space, buttons, cards, badges, dialog, alerts |
 | `packages/ui` Storybook (`npm run storybook -w @gemsforge/ui`) | Component and screen stories, including GlowCard, BannerHeader and the EntriesDashboard screen |
 | GemsForge/dev-wiki-api `design/gem-style-picker.html` | The G1 decision (G2 faceted jewel and G3 spa with gem accents not picked) |
