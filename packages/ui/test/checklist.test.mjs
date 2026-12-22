@@ -61,6 +61,32 @@ test('unticking a row unfolds the list, and ticking the last folds it', async ()
   await act(() => root.unmount());
 });
 
+test('folding moves focus to the summary only when focus was inside the list (#171)', async () => {
+  const el = document.createElement('div');
+  const outside = document.createElement('button');
+  document.body.append(outside, el);
+  const root = createRoot(el);
+  const list = (last) => h(Checklist, { items: [{ title: 'Step 1', done: true }, { title: h('button', { type: 'button' }, 'Step 2'), done: last }] });
+  await act(() => root.render(list(false)));
+  const inside = el.querySelector('li button');
+  const summary = el.querySelector('summary');
+
+  inside.focus();
+  await act(() => root.render(list(true)));
+  assert.equal(el.querySelector('details').open, false);
+  assert.ok(document.activeElement === summary, 'focus was on the ticked step');
+
+  await act(() => root.render(list(false)));
+  outside.focus();
+  await act(() => root.render(list(true)));
+  assert.equal(el.querySelector('details').open, false);
+  assert.ok(document.activeElement === outside, 'focus elsewhere on the page is left alone');
+
+  await act(() => root.unmount());
+  outside.remove();
+  el.remove();
+});
+
 test('styles: badge column beside a wrapping title, summary hidden until all done, 44px target', () => {
   assert.match(css, /\.gf-checklist__row \{[^}]*grid-template-columns: auto minmax\(0, 1fr\) auto/);
   assert.match(css, /\.gf-checklist > \.gf-checklist__summary \{\s*display: none/);
