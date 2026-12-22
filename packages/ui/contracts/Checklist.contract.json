@@ -73,7 +73,8 @@
   ],
   "keyboard": [
     { "keys": ["Tab"], "action": "Moves to the summary when every row is done (and to any link or button in a title)." },
-    { "keys": ["Enter", "Space"], "action": "Opens or folds the list from the summary." }
+    { "keys": ["Enter", "Space"], "action": "Opens or folds the list from the summary." },
+    { "keys": ["Space"], "action": "On a control in a title that ticks the last row: the list folds and focus moves to the summary. Focus outside the list doesn't move." }
   ],
   "motion": {
     "effect": "none",
@@ -88,6 +89,7 @@
   ],
   "sources": [
     "GemsForge/platform#293 and #294: the client kit's Start Here checklist",
-    "GemsForge/ui#158"
+    "GemsForge/ui#158",
+    "GemsForge/ui#171: focus on fold"
   ]
 }

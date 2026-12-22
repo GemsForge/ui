@@ -6,7 +6,8 @@
 // 390px, and show no "Contract states with no story" warning (stories/Matrix.tsx). The theme toolbar is set
 // through the URL; the AllThemes stories render every theme on one page.
 // It also presses a real Escape in the Dialog playground and checks focus returns to the opener (play
-// functions only simulate).
+// functions only simulate), and ticks the Checklist's last step with a real Space: the list folds, focus lands
+// on its summary, and Enter opens it again (GemsForge/ui#171).
 // The 44px target check stays in scripts/smoke.mjs (#11), whose stories show controls in real layouts.
 // Needs `playwright` and `axe-core` resolvable from the current directory: `npm i --no-save playwright axe-core`.
 // Usage: node scripts/smoke-storybook.mjs [story-id ...]
@@ -101,6 +102,21 @@ for (const id of ids) {
           .waitForFunction(() => !document.querySelector('[role="dialog"]') && document.activeElement === document.querySelector('#storybook-root button'), null, { timeout: 3000 })
           .then(() => true, () => false);
         if (!back) failures.push(`${tag}: Escape did not close the dialog and return focus to its opener`);
+      }
+      if (id === 'components-checklist--interactive') {
+        const onSummary = (open) =>
+          page
+            .waitForFunction(
+              (want) => document.activeElement?.matches('.gf-checklist__summary') && document.activeElement.parentElement.open === want,
+              open,
+              { timeout: 3000 },
+            )
+            .then(() => true, () => false);
+        await page.locator('.gf-checklist input[type="checkbox"]').last().focus();
+        await page.keyboard.press('Space');
+        if (!(await onSummary(false))) failures.push(`${tag}: ticking the last step did not fold the list and move focus to its summary`);
+        await page.keyboard.press('Enter');
+        if (!(await onSummary(true))) failures.push(`${tag}: Enter on the summary did not open the folded list`);
       }
       runs++;
       await page.close();

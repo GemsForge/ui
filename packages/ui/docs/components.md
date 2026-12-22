@@ -262,7 +262,7 @@ h(Recap, { done: [{ lead: 'Shipped search', link: 'https://example.com/pull/12',
 | `showLabel`, `hideLabel`, `doneWord`, `todoWord` | Words; defaults "Show the steps", "Hide the steps", "Done", "To do" |
 | `defaultOpen`, `density` | Start open when all done; `compact` for a 24px summary target |
 
-**Behaviour:** a native `details`. While any row is open the list shows and the summary is hidden. When every row is done it folds to one line; a click, Enter or Space opens it. Setting a row back to `done: false` opens it again.
+**Behaviour:** a native `details`. While any row is open the list shows and the summary is hidden. When every row is done it folds to one line; a click, Enter or Space opens it. If focus was inside the list when it folded, it moves to that line (#171); focus elsewhere on the page doesn't move. Setting a row back to `done: false` opens it again.
 
 **Example:**
 
