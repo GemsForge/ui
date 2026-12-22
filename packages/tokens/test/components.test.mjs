@@ -63,6 +63,21 @@ test('controls meet the 44px target and have a focus ring', () => {
   assert.match(css, /\.gf-card--featured :is\(\.gf-legend, \.gf-label\) \{\n\s+color: var\(--on-dark\);/);
 });
 
+test('the top edge on dark surfaces belongs to GemsForge dark mode only (GemsForge/ui#64)', () => {
+  // The selectors that turn the edge on are the ones tokens.css uses for GemsForge dark mode, so they can't drift apart.
+  const on = [...css.matchAll(/([^{}]*)\{\s*--gf-dark-edge: inset 0 4px 0 var\(--accent\);/g)].flatMap((m) => m[1].replace(/\/\*[\s\S]*?\*\//g, '').split(',').map((s) => s.trim().replace(/'/g, '"')));
+  const dark = [...tokensCss.matchAll(/([^{}]*)\{\s*color-scheme: dark;/g)].flatMap((m) => m[1].replace(/\/\*[\s\S]*?\*\//g, '').split(',').map((s) => s.trim())).filter((s) => s.includes('gemsforge') || s.startsWith(':root'));
+  assert.equal(on.length, 4);
+  assert.deepEqual(on.sort(), dark.sort());
+  // A theme nested in a GemsForge dark page clears the inherited edge.
+  assert.match(css, /\[data-theme\] \{\n\s+--gf-dark-edge: 0 0 transparent;/);
+  for (const sel of ['.gf-inverse,\n  .gf-card--featured {', '.gf-card.gf-inverse,\n  .gf-card--featured {', '\n  .gf-banner--band {']) {
+    const at = css.indexOf(sel);
+    assert.ok(at > 0, sel);
+    assert.match(css.slice(at, css.indexOf('}', at)), /box-shadow: var\(--gf-dark-edge/, sel);
+  }
+});
+
 test('the catalog shows every contract colour', () => {
   const html = read('catalog/index.html');
   const list = JSON.parse(html.match(/var COLORS = (\[[^\]]+\])/)[1].replace(/'/g, '"'));

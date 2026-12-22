@@ -23,6 +23,7 @@ Only these are the owner's decisions. Rows carried over from earlier work cite w
 | Space | The 4px-based `--space-1` to `--space-10` scale | Not quoted. "Owner confirmed, 7 Dec 2026" | #24, `tokens.md` |
 | Signature elements | **S3 forest band** first, **S4 soft glow card** second: a deep green-black header band with the mark and page title, and the one leading card glowing softly in forest with the prism mark in its corner | "I'm drawn to these two. They remind me of my aura loogbook and recent email templates." (7 Dec 2026) | `design/picker-signature.html` (round 1, #29) |
 | Forest band layout | **B4, refined in place**: the band stays beside the navigation, a kicker with the gem above a large Georgia title, no rainbow rule, more air, a solid light button | No words given (7 Dec 2026); picked after calling the first build "pretty amateur" | `design/picker-band.html` (#66) |
+| Forest band in dark mode | **D0's colour with D4's forest top edge**: the band stays nearly black (`--dark` `#0a0f0c`), with a 4px `--accent` line along the top and the thin `--line-strong` line below. Featured cards and inverse blocks get the same top edge | "This is really hard to decide. The black is just softer on the eyes. I also think the other colors would look good as well in dark mode", then, asked whether to leave it as is or add D4's edge: "Add the D4 top edge" (22 Dec 2026) | `design/picker-dark-band.html` (#64) |
 | Mood, in order | **M2 precise**, **M3 warm and human**, **M5 confident**. The first wins conflicts | "I like the precise for the button shape and the code like text. Merging 3 and 2 could be nice." (7 Dec 2026) | `design/picker-mood.html` (round 1, #29) |
 | Control corners | **R6, 6px**: `--r-ctl` is 6px for buttons, fields and every other control, in every theme. Client themes follow it. Card, panel and pill corners are unchanged | "Not too round and not too square." (22 Dec 2026) | `design/picker-corners.html` (#65) |
 | Default density | **L3, focus + side rail**: one main object with a slim rail beside it for context; the rail drops below on phones. The owner also liked L4 (compact list) | "I like L3 and L4. Tough pick." (7 Dec 2026) | `design/picker-density.html` (round 1, #29) |
@@ -33,7 +34,7 @@ Everything else in this brief is **proposed**. Treat proposals as defaults the o
 
 ### Open
 
-Nothing from round 1. Still open: the never-list items the owner marked **Unsure** (§7) and the dark-mode forest band (§2).
+Nothing from round 1. Still open: the never-list items the owner marked **Unsure** (§7).
 
 Not asked, because already decided: the heading font (Georgia, brand kit), colours and the gem style.
 
@@ -56,10 +57,11 @@ GemsForge UI is the shared design system ("the materials") for every GemsForge p
 
 Both keep the decided G1 rule: the **prism mark** is the one gem; prism hues appear only in it and in thin accents, never as text, fills behind text, status or gem-shaped panels.
 
+**Dark mode, decided (22 Dec 2026, `design/picker-dark-band.html`, #64):** keep the near-black colour (**D0**) and add the forest top edge (**D4**). `--dark` stays `#0a0f0c`, close to the dark page (`#111713`), so a 4px `--accent` line along the top makes the band visible and the thin `--line-strong` line below marks where it ends. Featured cards and inverse blocks get the same top edge. Light mode and other themes have none. Owner's words: "This is really hard to decide. The black is just softer on the eyes. I also think the other colors would look good as well in dark mode", then "Add the D4 top edge". D1 deep forest, D2 bold forest and D3 lifted green-black were not picked; using one needs a new decision.
+
 *Proposed, not decided:*
 
 - At most one glow card per screen, and none inside the band.
-- **Dark mode:** `--dark` (`#0a0f0c`) is close to the dark page (`#111713`), so the band barely shows there. The picker flagged this. Until the owner decides a fix, keep the band's bottom edge (`--line-strong`) in dark mode; a token change, such as a lighter dark-mode `--dark`, needs its own story and the owner's approval.
 
 ## 3. Mood, in priority order
 
