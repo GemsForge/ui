@@ -44,5 +44,4 @@ It returns `accent`, `accent-hover`, `accent-text`, `on-accent` and `focus`, mov
 
 ## Not in v0
 
-- Prism Garden themes (Aurora, Earth, Ocean, Sunset, Amethyst, Midnight): the provider and selector pick them up as soon as their token files exist (theme slots, #3).
 - An illustrated banner asset per theme.

@@ -50,7 +50,7 @@ const upper = (hex) => hex.replace('#', '').toUpperCase();
 const rgb = (hex) => parseHex(hex).slice(0, 3);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** Brand and client skins, one per theme and mode: { id, name, theme, mode, colors }. */
+/** Brand, product and client skins, one per theme and mode: { id, name, theme, mode, colors }. */
 export function skins(json) {
   const out = [];
   for (const [theme, t] of Object.entries(json.themes)) {

@@ -1,0 +1,35 @@
+{
+  "$description": "Midnight, one of Aura Logbook's six Prism Garden themes (GemsForge/ui#175). Copied from Aura aura-ui/src/theme/interfaceThemes.ts: bg, surface, surface-2, line, control-line, ink, heading, muted, accent, accent-text, on-accent, focus, danger, and the inverse block's text and focus. Heading font: Aura docs/ux/AURA-DESIGN-BRIEF.md. Proposed here (not owner decisions): line-strong, accent-hover, tint, tint-line, the inverse block fills, danger-bg, and ok, warn and info (the shared status colours, so meaning stays the same in every theme). Aura's second accent, glow and banner scrim are not semantic tokens; Aura defines them.",
+  "name": "midnight",
+  "label": "Midnight",
+  "kind": "product",
+  "fonts": { "heading": "'Cormorant Garamond', Georgia, serif" },
+  "modes": {
+    "light": {
+      "bg": "#F1F4FB", "surface": "#FBFCFF", "surface-2": "#E1E8F4",
+      "line": "#C5D0E2", "line-strong": "#A0ACC1", "control-line": "#738198",
+      "ink": "#1B2539", "heading": "#1B2539", "muted": "#53617A",
+      "accent": "#405689", "accent-hover": "#364974", "accent-text": "#405689", "on-accent": "#FFFFFF",
+      "tint": "#E8EBF3", "tint-line": "#C3CADC",
+      "dark": "#0E1529", "dark-hover": "#1D2945", "on-dark": "#F3F5FF", "on-dark-muted": "#C5CDE5",
+      "focus": "#2A3C64", "focus-on-dark": "#F5D28B",
+      "danger": "#A3271E", "danger-bg": "#FBE9E5",
+      "ok": "#2F6B2F", "ok-bg": "#E6F1E7",
+      "warn": "#7A5000", "warn-bg": "#FBF0D9",
+      "info": "#1F5A8A", "info-bg": "#E5EEF7"
+    },
+    "dark": {
+      "bg": "#0E1529", "surface": "#11182F", "surface-2": "#1D2945",
+      "line": "#3F4D72", "line-strong": "#515F80", "control-line": "#687492",
+      "ink": "#F3F5FF", "heading": "#F3F5FF", "muted": "#C5CDE5",
+      "accent": "#AAB4E6", "accent-hover": "#BBC3EB", "accent-text": "#AAB4E6", "on-accent": "#17213B",
+      "tint": "#262E49", "tint-line": "#454D6D",
+      "dark": "#090E1B", "dark-hover": "#11182F", "on-dark": "#F3F5FF", "on-dark-muted": "#C5CDE5",
+      "focus": "#F5D28B", "focus-on-dark": "#F5D28B",
+      "danger": "#FFB4AB", "danger-bg": "#3A1A14",
+      "ok": "#9FD19F", "ok-bg": "#16301A",
+      "warn": "#F0C46A", "warn-bg": "#33270E",
+      "info": "#9CC7EE", "info-bg": "#132A3D"
+    }
+  }
+}
