@@ -1,3 +1,4 @@
+'use client';
 // Field (GemsForge/ui#9). Contract: contracts/Field.contract.json. Gives any one control a label, hint,
 // required marker and error text, tied with for/id, aria-describedby and aria-invalid. (TextField uses
 // React Aria's own field parts instead.) Styled by @gemsforge/tokens .gf-field, .gf-label, .gf-hint, .gf-error.

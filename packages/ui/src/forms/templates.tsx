@@ -1,3 +1,4 @@
+'use client';
 // Form templates (GemsForge/ui#9): sign-in, sign-up, settings and search, built only from Form and the
 // connected fields. Each exports its schema, so an app can reuse the rules on the server or extend them.
 import type { ReactNode } from 'react';

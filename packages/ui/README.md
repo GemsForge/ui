@@ -6,6 +6,16 @@ Shared GemsForge web components. Every style comes from [`@gemsforge/tokens`](..
 
 Every component in `src/components/<Name>/` needs a valid `contracts/<Name>.contract.json`; `npm run check` fails otherwise.
 
+## Server-rendered apps (React Server Components)
+
+- **Import it anywhere:** a server component (for example a Next.js App Router page) can import from `@gemsforge/ui` directly, with no local `"use client"` wrapper file ([#129](https://github.com/GemsForge/ui/issues/129)).
+- **Server components:** parts without state or event handlers, such as `Card`, `Tag`, `BannerHeader`, `GlowCard`, `Icon`, the dashboard cards and the page layouts, render on the server and send no JavaScript.
+- **Client components:** each module that uses hooks, context, event handlers, React Aria or React Hook Form starts with `'use client'`, which `tsc` keeps in `dist/`. The app's bundler loads those parts (`Button`, `Dialog`, `TagGroup`, `TextField`, `AppShell`, `ThemeProvider`, the form kit, …) on the client, and a server component can still render them.
+- **Helpers:** pure functions and word lists such as `renewalStatus`, `checklistSummary`, `processMapReach` and `DEFAULT_TONE_WORDS` live in server-safe `helpers.ts` files, so a server component can call them.
+- **Adding a component:** start its module with `'use client';` when it uses a client-only hook, context, an event handler or a client library. `test/server-components.test.mjs` fails otherwise, and it renders `Card`, `Tag` and `BannerHeader` under React's `react-server` build.
+
+**Example:** a server page imports `{ BannerHeader, Card, Button }` from `@gemsforge/ui`. `BannerHeader` and `Card` render on the server; the `Button` inside the card hydrates on the client.
+
 ## Develop
 
 The source is TypeScript (`src/**/*.ts`, `*.tsx`, strict mode). `tsc` compiles it to `dist/` (JavaScript, `.d.ts` typings and source maps); there is no bundler, and `dist/` is not committed. The package exports point at `dist/`, so build before you run anything that imports `@gemsforge/ui`:
@@ -30,5 +40,6 @@ From the repository root, `npm run verify` runs all of these. Each component exp
 | [#10](https://github.com/GemsForge/ui/issues/10) | Layout templates: AppShell, dashboard, list and detail, settings, auth, first-run (v0) |
 | [#11](https://github.com/GemsForge/ui/issues/11) | Accessibility checklist: items, contract links, axe on every catalog story in CI |
 | [#16](https://github.com/GemsForge/ui/issues/16) | Screen contracts: one per screen, next to its story, validated by `npm run check` |
+| [#129](https://github.com/GemsForge/ui/issues/129) | Server components can import the package: `'use client'` on the client modules, server-safe helpers |
 
 Add a changeset in every PR that changes what the package ships (see the [root README](../../README.md#releasing)).

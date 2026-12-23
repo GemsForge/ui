@@ -1,3 +1,4 @@
+'use client';
 // Form (GemsForge/ui#9). Contract: contracts/Form.contract.json. React Hook Form with a Zod schema, in one
 // standard shape: validate on submit, show an ErrorSummary and focus it, then revalidate as people fix each
 // field; run async submits with a busy state; show server errors returned from onSubmit or thrown by it.

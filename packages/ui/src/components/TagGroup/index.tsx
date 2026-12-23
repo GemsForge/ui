@@ -1,3 +1,4 @@
+'use client';
 // TagGroup (GemsForge/ui#7). Contract: contracts/TagGroup.contract.json. Built on React Aria Components:
 // RAC TagGroup + TagList + Tag. One tab stop for the whole set; arrow keys move between tags; Delete or
 // Backspace removes the focused tag (and its × button removes it by pointer); tags can be selectable.

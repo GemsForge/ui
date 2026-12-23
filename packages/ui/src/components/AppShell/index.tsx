@@ -1,3 +1,4 @@
+'use client';
 // AppShell (GemsForge/ui#10, #130). Contract: contracts/AppShell.contract.json. Skip link, header (banner), one
 // main navigation and main. Default variant: the navigation is a sidebar from 900px (--bp-md) and a bottom tab bar
 // below, from the same markup, so the focus order is the same at every width. Sections variant (#130): for apps with

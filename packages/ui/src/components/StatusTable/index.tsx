@@ -1,3 +1,4 @@
+'use client';
 // StatusTable (GemsForge/ui#149). Contract: contracts/StatusTable.contract.json. A table for comparing
 // rows, in the dashboard kit's status look: each row's tone tints it lightly and draws a 4px left border in
 // the tone's line style (solid ok, dashed watch, dotted broken, plain neutral), and its word is in the row
@@ -8,6 +9,10 @@ import { Fragment, isValidElement, useEffect, useId, useRef, useState, type Reac
 import { cx } from '../../internal/cx.js';
 import { DEFAULT_STATUS_LABELS, StatusPill, dashStatus, statusTone, type DashStatus, type StatusTone } from '../../internal/dashboard.js';
 import { Term } from '../Term/index.js';
+import { DEFAULT_TONE_WORDS } from './helpers.js';
+
+// DEFAULT_TONE_WORDS lives in ./helpers.ts, a server-safe module (GemsForge/ui#129).
+export { DEFAULT_TONE_WORDS };
 
 export interface StatusTableColumn {
   /** Column heading. */
@@ -78,14 +83,6 @@ export interface StatusTableProps {
   density?: 'default' | 'compact';
   className?: string;
 }
-
-/** The kit's words, plus neutral. */
-export const DEFAULT_TONE_WORDS: Record<StatusTone, string> = {
-  ok: DEFAULT_STATUS_LABELS.ok.label,
-  watch: DEFAULT_STATUS_LABELS.watch.label,
-  broken: DEFAULT_STATUS_LABELS.broken.label,
-  neutral: 'Proposed',
-};
 
 const isCellObject = (c: StatusTableCell): c is StatusTableCellObject =>
   typeof c === 'object' && c !== null && !isValidElement(c) && !Array.isArray(c) && 'value' in (c as object);

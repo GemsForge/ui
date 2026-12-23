@@ -1,3 +1,4 @@
+'use client';
 // FieldGroup (GemsForge/ui#9). Contract: contracts/FieldGroup.contract.json. A fieldset whose legend names
 // a set of related controls. Styled by @gemsforge/tokens .gf-fieldset, .gf-legend, .gf-hint, .gf-error.
 import { useId, type FieldsetHTMLAttributes, type ReactNode } from 'react';
