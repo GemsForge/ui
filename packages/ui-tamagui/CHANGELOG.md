@@ -1,5 +1,14 @@
 # @gemsforge/ui-tamagui
 
+## 0.1.5
+
+### Patch Changes
+
+- 73d308d: Squarer control corners (#65): `--r-ctl` is 6px (was 10px) in every theme, client themes included, so buttons, fields and other controls match the precise mood. The MUI `shape.borderRadius` and the Tamagui `ctl` and `gfCtl` radii follow. Card, panel and pill corners are unchanged. To keep the old corner, set `--r-ctl: 10px` on your theme's element.
+- Updated dependencies [cf38fd9]
+- Updated dependencies [73d308d]
+  - @gemsforge/tokens@0.7.0
+
 ## 0.1.4
 
 ### Patch Changes

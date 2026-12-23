@@ -1,5 +1,12 @@
 # @gemsforge/tokens
 
+## 0.7.0
+
+### Minor Changes
+
+- cf38fd9: In GemsForge dark mode, the forest band, featured cards and inverse areas (`.gf-inverse`) now have a 4px `--accent` line along the top, so they stand out from the page. Colours, light mode and the other themes don't change.
+- 73d308d: Squarer control corners (#65): `--r-ctl` is 6px (was 10px) in every theme, client themes included, so buttons, fields and other controls match the precise mood. The MUI `shape.borderRadius` and the Tamagui `ctl` and `gfCtl` radii follow. Card, panel and pill corners are unchanged. To keep the old corner, set `--r-ctl: 10px` on your theme's element.
+
 ## 0.6.0
 
 ### Minor Changes
