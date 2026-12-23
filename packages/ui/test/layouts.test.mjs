@@ -103,6 +103,22 @@ test('DashboardLayout and SettingsLayout give the page its h1 and a named sectio
   assert.equal(settings.querySelector('[aria-current="page"]').textContent, 'Profile');
 });
 
+test('SettingsLayout does what its contract says (GemsForge/ui#186)', () => {
+  const { contract } = contracts.get('SettingsLayout');
+  const props = Object.fromEntries(contract.props.map((p) => [p.name, p]));
+  assert.deepEqual(Object.keys(props), ['title', 'sections', 'sectionsLabel', 'children']);
+  assert.deepEqual(Object.values(props).filter((p) => p.required).map((p) => p.name), ['title', 'sections', 'children']);
+  const sections = [{ href: '#profile', label: 'Profile' }, { href: '#security', label: 'Security', current: true }];
+  const el = render(h(SettingsLayout, { title: 'Settings', sections }, h('button', { type: 'button' }, 'Save')));
+  assert.equal(el.tagName.toLowerCase(), contract.element.default);
+  assert.equal(el.querySelectorAll('nav').length, 1);
+  assert.equal(el.querySelector('nav').getAttribute('aria-label'), props.sectionsLabel.default, 'the default name in the contract');
+  assert.deepEqual([...el.querySelectorAll('nav a')].map((a) => a.getAttribute('aria-current')), [null, 'page']);
+  assert.deepEqual([...el.querySelectorAll(FOCUSABLE)].map((f) => f.textContent), ['Profile', 'Security', 'Save'], 'section links, then the content');
+  const named = render(h(SettingsLayout, { title: 'Réglages', sections, sectionsLabel: 'Sections des réglages' }, 'c'));
+  assert.equal(named.querySelector('nav').getAttribute('aria-label'), 'Sections des réglages');
+});
+
 test('AuthLayout and FirstRunLayout are whole pages with a skip link and landmarks', () => {
   for (const el of [
     render(h(AuthLayout, { brand: 'Logbook', title: 'Sign in', footer: h('a', { href: '/signup' }, 'Create an account') }, h('form'))),
