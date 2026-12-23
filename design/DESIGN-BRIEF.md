@@ -164,9 +164,9 @@ N8 and N11 were decided 7 Dec 2026 in `design/picker-never.html` (no words given
 
 - **N8 Gem-shaped panels:** no faceted or chamfered cards and buttons, and no saturated gem fills. Gems stay in the PrismMark and thin accents (G1).
 - **N11 Warm beige or linen pages:** no kraft, parchment or linen page colours. The GemsForge page is the neutral off-white `--bg` (`#f4f4f2`). It covers the GemsForge, product and wireframe themes, **not client themes** (owner, 7 Dec 2026: asked whether it should apply to client themes too, answered "no"). A client theme such as espresso (`#f8f3ea`, a warm cream page) may keep its own page colour.
-- **N4 A marketing landing page inside an app:** a signed-in screen opens with the work (the list, the record, the next task), never a hero, slogan and feature cards. Marketing pages belong on public sites. Decided 23 Dec 2026 (#183).
+- **N4 A marketing landing page inside an app:** a signed-in screen opens with the work (the list, the record, the next task), never a hero, slogan and feature cards. Decided 23 Dec 2026 (#183).
 - **N9 Prism hues as text, fills or status:** the `--prism-*` hues appear only in the PrismMark and thin accents; status uses `--ok`, `--warn`, `--danger`, `--info`. Decided 23 Dec 2026 (#183); it matches G1 and the token rule.
-- **N10 Purple/blue gradients, glassmorphism, neon glows:** no colour gradients behind content, frosted-glass panels or glowing neon edges. The decided S4 soft forest glow on the one leading card is not a neon glow and stays. Decided 23 Dec 2026 (#183).
+- **N10 Purple/blue gradients, glassmorphism, neon glows:** no purple or blue gradients, frosted-glass panels or glowing neon edges. The decided S4 soft forest glow on the one leading card is not a neon glow and stays. Decided 23 Dec 2026 (#183).
 
 ### Fine for GemsForge (owner's answers)
 
