@@ -4,14 +4,20 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { AppShell, AppShellActions, AuthLayout, Button, Card, DashboardLayout, FirstRunLayout, FocusLayout, ListDetailLayout, PrismMark, SettingsLayout, type AppShellNavGroup, type AppShellNavItem } from '../src/index.js';
 import { SettingsForm, SignInForm } from '../src/forms/index.js';
 import contract from '../contracts/AppShell.contract.json';
+import settingsContract from '../contracts/SettingsLayout.contract.json';
 
 // Whole screens; resize the canvas (or use the viewport toolbar) to see the phone layout below 900px.
 // AppShell's contract states, and the story that shows each: `current` is the highlighted nav item in every
 // story; `disabled` doesn't apply (the shell has no disabled state; its links and buttons do). The sections
-// variant (#130) shows `menu-open` (the drawer, below 900px) and `full-screen`.
+// variant (#130) shows `menu-open` (the drawer, below 900px) and `full-screen`. SettingsLayout's states (#186) are
+// all in Settings: `current` is the Profile section; hover and focus show in use; its links are never disabled.
 const meta = {
   title: 'Layouts',
-  parameters: { layout: 'fullscreen', contract: { name: contract.name, states: { current: 'Dashboard', disabled: 'not applicable', 'menu-open': 'ManySectionsMenuOpen', 'full-screen': 'ManySectionsFullScreen' } } },
+  parameters: {
+    layout: 'fullscreen',
+    contract: { name: contract.name, states: { current: 'Dashboard', disabled: 'not applicable', 'menu-open': 'ManySectionsMenuOpen', 'full-screen': 'ManySectionsFullScreen' } },
+    settingsContract: { name: settingsContract.name, states: { current: 'Settings', hover: 'Settings', 'focus-visible': 'Settings', disabled: 'not applicable' } },
+  },
 } satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;

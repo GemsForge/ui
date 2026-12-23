@@ -1,0 +1,38 @@
+{
+  "name": "SettingsLayout",
+  "layer": "base",
+  "purpose": {
+    "use": "A settings page inside AppShell's main: the page h1, a list of section links and the chosen settings. The links sit beside the content from 900px (--bp-md) and above it on a phone.",
+    "avoid": "The app's main navigation (use AppShell), jump links on a long page that isn't settings (use SectionNav), or a list whose items open a record (use ListDetailLayout)."
+  },
+  "element": { "default": "div", "when": [{ "condition": "always", "element": "div holding the page heading (h1), then a nav with a ul of links, then the content" }] },
+  "accessibility": {
+    "role": "none for the layout; it renders one navigation landmark. AppShell supplies main.",
+    "name": "The navigation is named by sectionsLabel (\"Settings sections\"), which keeps it apart from AppShell's \"Main\"; each link by its label.",
+    "aria": [{ "attribute": "aria-label", "when": "always, on the section navigation" }, { "attribute": "aria-current", "when": "on the link of the section with current: true (\"page\")" }],
+    "checklist": ["contrast", "keyboard", "focus-visible", "target-size", "names", "reflow"]
+  },
+  "variants": { "options": ["default"], "default": "default" },
+  "tones": { "options": ["neutral"], "default": "neutral" },
+  "props": [
+    { "name": "title", "type": "ReactNode", "required": true, "description": "The page's h1, usually \"Settings\"." },
+    { "name": "sections", "type": "{ href: string; label: string; current?: boolean }[]", "required": true, "description": "Section links in order: in-page anchors or routes. Each href is unique. Set current on the one being shown." },
+    { "name": "sectionsLabel", "type": "string", "default": "Settings sections", "description": "Names the section navigation; translate it with the page." },
+    { "name": "children", "type": "ReactNode", "required": true, "description": "The settings, usually a Card per group; no wider than --layout-measure." }
+  ],
+  "states": ["default", "hover", "focus-visible", "disabled", "current"],
+  "slots": [
+    { "name": "title", "description": "The page h1.", "required": true },
+    { "name": "sections", "description": "The section links.", "required": true },
+    { "name": "content", "description": "The settings (children).", "required": true }
+  ],
+  "tokens": ["layout-side", "layout-measure", "space-*", "target-min", "r-ctl", "heading", "surface-2", "tint", "tint-line", "accent-text", "fs-small", "fw-title", "focus", "focus-width"],
+  "keyboard": [
+    { "keys": ["Tab", "Shift+Tab"], "action": "Moves through the section links, then the content, in the same order at every width." },
+    { "keys": ["Enter"], "action": "On a section link: follows it." }
+  ],
+  "motion": { "effect": "none", "reducedMotion": "none" },
+  "do": ["Put it inside AppShell, and mark Settings as current in the shell's navigation too.", "Set current: true on exactly one section.", "Start each group of settings with a heading below the h1, such as a Card title."],
+  "dont": ["Don't add a second h1; title is the page's h1.", "Don't put actions such as Save in the section links; use FormActions in the content."],
+  "sources": ["GemsForge/ui#10 (layout templates)", "GemsForge/ui#186 story", "GemsForge/professional-portfolio#432 (Studio settings)", "@gemsforge/tokens .gf-settings, .gf-page-head, .gf-nav, .gf-nav-link"]
+}
