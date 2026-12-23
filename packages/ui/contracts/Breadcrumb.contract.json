@@ -1,0 +1,37 @@
+{
+  "name": "Breadcrumb",
+  "layer": "base",
+  "purpose": {
+    "use": "Shows where a page sits in an app with nested pages: the trail from the top level down to the current page, above the page title.",
+    "avoid": "The app's main navigation (use AppShell), jump links within a page (use SectionNav), steps of a task (use FirstRunLayout), or a page at the top level, which has no trail."
+  },
+  "element": { "default": "nav", "when": [{ "condition": "items is empty", "element": "nothing is rendered" }] },
+  "accessibility": {
+    "role": "navigation holding an ordered list, so the number of levels is announced",
+    "name": "label, default \"Breadcrumb\"; each link by its text. The \"/\" separators are CSS content with empty alternative text, so they aren't read out.",
+    "aria": [{ "attribute": "aria-label", "when": "always, on the nav" }, { "attribute": "aria-current", "when": "on the last item (\"page\")" }],
+    "checklist": ["contrast", "keyboard", "focus-visible", "target-size", "names", "reflow"]
+  },
+  "variants": { "options": ["default"], "default": "default" },
+  "tones": { "options": ["neutral"], "default": "neutral" },
+  "sizes": { "options": [{ "name": "md", "height": 44, "target": 44 }], "default": "md" },
+  "props": [
+    { "name": "items", "type": "{ label: string; href?: string }[]", "required": true, "description": "The trail, top level first and the current page last. The last item is never a link, even with an href; an earlier item without an href is plain text." },
+    { "name": "label", "type": "string", "default": "Breadcrumb", "description": "Names the navigation landmark; translate it with the page." },
+    { "name": "renderLink", "type": "(props: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => ReactNode", "description": "Renders a link with a client router (for example Next.js Link); spread the props." }
+  ],
+  "states": ["default", "hover", "focus-visible", "disabled", "current"],
+  "slots": [
+    { "name": "links", "description": "One link per level above the current page." },
+    { "name": "current", "description": "The current page's name, as text.", "required": true }
+  ],
+  "tokens": ["accent-text", "muted", "on-dark", "on-dark-muted", "target-min", "fs-small", "space-*", "focus", "focus-on-dark", "focus-width"],
+  "keyboard": [
+    { "keys": ["Tab", "Shift+Tab"], "action": "Moves between the links; the current page isn't a stop." },
+    { "keys": ["Enter"], "action": "Follows the link." }
+  ],
+  "motion": { "effect": "none", "reducedMotion": "none" },
+  "do": ["Put it above the page's h1, once per page.", "Use the same names as the pages' own titles.", "End with the current page."],
+  "dont": ["Don't use it as the only way back on a phone; the main navigation still works.", "Don't add separators or icons to the labels.", "Don't shorten the trail to fit: it wraps on a phone."],
+  "sources": ["GemsForge/ui#189 story", "GemsForge/ui#130 Plan (breadcrumb left to its own story)", "GemsForge/professional-portfolio Studio breadcrumb (components/studio-workspace.tsx, studio-shell.css .studio-crumbs)", "@gemsforge/tokens .gf-breadcrumb"]
+}

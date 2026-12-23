@@ -26,7 +26,7 @@ The catalog shows every `@gemsforge/ui` component in every option its [contract]
 
 | Section | Stories |
 |---|---|
-| Components | Button, TextField, Card, Tag, Icon and PrismMark, Dialog |
+| Components | Button, TextField, Card, Tag, Breadcrumb, Icon and PrismMark, Dialog |
 | GemsForge | GlowCard and BannerHeader |
 | Dashboard | ProcessMap and RenewalCountdown (#98); Kit parts (#120): one matrix story per part in a single file, plus a whole page built from them. Synthetic data |
 | Forms | Building blocks (Field, FieldGroup, FormActions, ErrorSummary); templates (sign-in, sign-up, settings, search) with the error and server-error flows |

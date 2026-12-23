@@ -113,6 +113,19 @@ Built on React Aria `TagGroup`, `TagList` and `Tag`:
 - **Disabled tags:** `disabledKeys` dims them; they can't be removed or selected.
 - **Last tag removed:** move focus to the control that adds filters.
 
+## Breadcrumb
+
+```js
+h(Breadcrumb, { items: [{ href: '/studio', label: 'Studio' }, { href: '/studio/content', label: 'Content' }, { label: 'Pages' }] });
+```
+
+- **Where it goes:** above the page title (GemsForge/ui#189), for an app with nested pages. A top-level page needs none.
+- **Current page:** the last item. It is marked with `aria-current="page"` and is never a link.
+- **A level with no page of its own:** leave out its `href` and it shows as plain text.
+- **Long trails:** they wrap on a phone; nothing is hidden.
+- **Client router:** `renderLink: (props) => h(Link, props)`. It works from a server component too, because `Breadcrumb` renders on the server.
+- **Dark surfaces:** inside `.gf-inverse` or a featured card the on-dark colours apply.
+
 ## Moving the tax client admin to these components
 
 The tax client admin (`GemsForge-LLC/tax-client-platform`, `admin/components/ui`) is the seed set. It keeps its client theme (`espresso`, `ivory` or `onyx`) and swaps imports one component at a time:

@@ -4,7 +4,7 @@
 // reuse these. Synthetic content only.
 import { createElement as h, Fragment } from 'react';
 import {
-  AppShell, AuthLayout, BannerHeader, Button, Card, DashboardLayout, Dialog, ErrorSummary, Field, FieldGroup,
+  AppShell, AuthLayout, BannerHeader, Breadcrumb, Button, Card, DashboardLayout, Dialog, ErrorSummary, Field, FieldGroup,
   FirstRunLayout, FormActions, GlowCard, Icon, ListDetailLayout, PrismMark, ProcessMap, RenewalCountdown, SettingsLayout, Tag, TagGroup, TextField,
   BarList, DayRail, DayTimeline, SectionHeading, StageBoard, SectionNav, StatTile, StatusCard, StatusKey, StatusPill, StepList, TimeBadge, WhoTag,
   SlotTree, StatusTable, Term,
@@ -109,6 +109,14 @@ export const stories = [
     render: () => h(AppShell, { brand, nav },
       h(SettingsLayout, { title: 'Settings', sections: [{ href: '#profile', label: 'Profile', current: true }, { href: '#security', label: 'Security' }] },
         h(Card, { title: 'Profile' }, h(SettingsForm, { onSubmit: noop, defaultValues: { name: 'Alex Sample', email: 'alex@example.com' } })))),
+  },
+  {
+    name: 'breadcrumb',
+    components: ['Breadcrumb'],
+    render: () => h(AppShell, { brand, nav },
+      h(Breadcrumb, { items: [{ href: '#studio', label: 'Studio' }, { href: '#content', label: 'Content and media' }, { href: '#guides', label: 'Guides for new clients' }, { label: 'How to prepare your brand files' }] }),
+      h(DashboardLayout, { title: 'How to prepare your brand files' }, h(Card, { title: 'Outline' }, h('p', null, 'Logos, colours and fonts.'))),
+      h('div', { className: 'gf-inverse', style: { padding: 24 } }, h(Breadcrumb, { label: 'Trail on a dark surface', items: [{ href: '#studio', label: 'Studio' }, { label: 'Pages' }] }))),
   },
   {
     // GemsForge/ui#130: twelve grouped destinations (a Menu drawer below 900px) and a full-screen toggle. Page
