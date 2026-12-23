@@ -65,6 +65,94 @@ For CapCut and any tool that takes a hex code or RGB values. Use the colours of 
 | warn | `--warn` | `#F0C46A` | 240, 196, 106 | warnings only |
 | info | `--info` | `#9CC7EE` | 156, 199, 238 | information only |
 
+## Amethyst
+
+| Name | Token | Hex | RGB | Use |
+|---|---|---|---|---|
+| bg | `--bg` | `#F7F2FA` | 247, 242, 250 | page background |
+| surface | `--surface` | `#FFFCFF` | 255, 252, 255 | cards, panels |
+| surface-2 | `--surface-2` | `#EDE3F4` | 237, 227, 244 | raised or alternate surface |
+| line | `--line` | `#D8C8E1` | 216, 200, 225 | dividers |
+| ink | `--ink` | `#30243B` | 48, 36, 59 | body text |
+| heading | `--heading` | `#30243B` | 48, 36, 59 | headings |
+| muted | `--muted` | `#685870` | 104, 88, 112 | secondary text |
+| accent | `--accent` | `#70458F` | 112, 69, 143 | buttons, links, highlights |
+| accent-hover | `--accent-hover` | `#5F3B7A` | 95, 59, 122 | accent, pressed or hovered |
+| on-accent | `--on-accent` | `#FFFFFF` | 255, 255, 255 | text on accent |
+| tint | `--tint` | `#F1EAF4` | 241, 234, 244 | soft accent background |
+| dark | `--dark` | `#21182F` | 33, 24, 47 | dark bands, footers |
+| on-dark | `--on-dark` | `#FBF5FF` | 251, 245, 255 | text on dark |
+| danger | `--danger` | `#A3271E` | 163, 39, 30 | errors only |
+| ok | `--ok` | `#2F6B2F` | 47, 107, 47 | success only |
+| warn | `--warn` | `#7A5000` | 122, 80, 0 | warnings only |
+| info | `--info` | `#1F5A8A` | 31, 90, 138 | information only |
+
+## Amethyst Dark
+
+| Name | Token | Hex | RGB | Use |
+|---|---|---|---|---|
+| bg | `--bg` | `#21182F` | 33, 24, 47 | page background |
+| surface | `--surface` | `#302044` | 48, 32, 68 | cards, panels |
+| surface-2 | `--surface-2` | `#412B59` | 65, 43, 89 | raised or alternate surface |
+| line | `--line` | `#665079` | 102, 80, 121 | dividers |
+| ink | `--ink` | `#FBF5FF` | 251, 245, 255 | body text |
+| heading | `--heading` | `#FBF5FF` | 251, 245, 255 | headings |
+| muted | `--muted` | `#D7C9E4` | 215, 201, 228 | secondary text |
+| accent | `--accent` | `#D6B8E8` | 214, 184, 232 | buttons, links, highlights |
+| accent-hover | `--accent-hover` | `#DEC6ED` | 222, 198, 237 | accent, pressed or hovered |
+| on-accent | `--on-accent` | `#2C1B3D` | 44, 27, 61 | text on accent |
+| tint | `--tint` | `#47355B` | 71, 53, 91 | soft accent background |
+| dark | `--dark` | `#15101F` | 21, 16, 31 | dark bands, footers |
+| on-dark | `--on-dark` | `#FBF5FF` | 251, 245, 255 | text on dark |
+| danger | `--danger` | `#FFB4AB` | 255, 180, 171 | errors only |
+| ok | `--ok` | `#9FD19F` | 159, 209, 159 | success only |
+| warn | `--warn` | `#F0C46A` | 240, 196, 106 | warnings only |
+| info | `--info` | `#9CC7EE` | 156, 199, 238 | information only |
+
+## Aurora
+
+| Name | Token | Hex | RGB | Use |
+|---|---|---|---|---|
+| bg | `--bg` | `#FBF6EC` | 251, 246, 236 | page background |
+| surface | `--surface` | `#FFFCF7` | 255, 252, 247 | cards, panels |
+| surface-2 | `--surface-2` | `#F0E7D9` | 240, 231, 217 | raised or alternate surface |
+| line | `--line` | `#CFC1AF` | 207, 193, 175 | dividers |
+| ink | `--ink` | `#352D2C` | 53, 45, 44 | body text |
+| heading | `--heading` | `#352D2C` | 53, 45, 44 | headings |
+| muted | `--muted` | `#665D56` | 102, 93, 86 | secondary text |
+| accent | `--accent` | `#7E5D7B` | 126, 93, 123 | buttons, links, highlights |
+| accent-hover | `--accent-hover` | `#6B4F69` | 107, 79, 105 | accent, pressed or hovered |
+| on-accent | `--on-accent` | `#FFFFFF` | 255, 255, 255 | text on accent |
+| tint | `--tint` | `#F2ECEB` | 242, 236, 235 | soft accent background |
+| dark | `--dark` | `#170F26` | 23, 15, 38 | dark bands, footers |
+| on-dark | `--on-dark` | `#FBF6FF` | 251, 246, 255 | text on dark |
+| danger | `--danger` | `#A3271E` | 163, 39, 30 | errors only |
+| ok | `--ok` | `#2F6B2F` | 47, 107, 47 | success only |
+| warn | `--warn` | `#7A5000` | 122, 80, 0 | warnings only |
+| info | `--info` | `#1F5A8A` | 31, 90, 138 | information only |
+
+## Aurora Dark
+
+| Name | Token | Hex | RGB | Use |
+|---|---|---|---|---|
+| bg | `--bg` | `#170F26` | 23, 15, 38 | page background |
+| surface | `--surface` | `#211640` | 33, 22, 64 | cards, panels |
+| surface-2 | `--surface-2` | `#30214B` | 48, 33, 75 | raised or alternate surface |
+| line | `--line` | `#59476C` | 89, 71, 108 | dividers |
+| ink | `--ink` | `#FBF6FF` | 251, 246, 255 | body text |
+| heading | `--heading` | `#FBF6FF` | 251, 246, 255 | headings |
+| muted | `--muted` | `#D2C5E0` | 210, 197, 224 | secondary text |
+| accent | `--accent` | `#B58BE6` | 181, 139, 230 | buttons, links, highlights |
+| accent-hover | `--accent-hover` | `#C4A2EB` | 196, 162, 235 | accent, pressed or hovered |
+| on-accent | `--on-accent` | `#1D1230` | 29, 18, 48 | text on accent |
+| tint | `--tint` | `#362657` | 54, 38, 87 | soft accent background |
+| dark | `--dark` | `#0F0A19` | 15, 10, 25 | dark bands, footers |
+| on-dark | `--on-dark` | `#FBF6FF` | 251, 246, 255 | text on dark |
+| danger | `--danger` | `#FFB4AB` | 255, 180, 171 | errors only |
+| ok | `--ok` | `#9FD19F` | 159, 209, 159 | success only |
+| warn | `--warn` | `#F0C46A` | 240, 196, 106 | warnings only |
+| info | `--info` | `#9CC7EE` | 156, 199, 238 | information only |
+
 ## devwiki
 
 | Name | Token | Hex | RGB | Use |
@@ -105,6 +193,50 @@ For CapCut and any tool that takes a hex code or RGB values. Use the colours of 
 | dark | `--dark` | `#102A20` | 16, 42, 32 | dark bands, footers |
 | on-dark | `--on-dark` | `#E9F1EC` | 233, 241, 236 | text on dark |
 | danger | `--danger` | `#F0A597` | 240, 165, 151 | errors only |
+| ok | `--ok` | `#9FD19F` | 159, 209, 159 | success only |
+| warn | `--warn` | `#F0C46A` | 240, 196, 106 | warnings only |
+| info | `--info` | `#9CC7EE` | 156, 199, 238 | information only |
+
+## Earth
+
+| Name | Token | Hex | RGB | Use |
+|---|---|---|---|---|
+| bg | `--bg` | `#F4F5EF` | 244, 245, 239 | page background |
+| surface | `--surface` | `#FCFDF8` | 252, 253, 248 | cards, panels |
+| surface-2 | `--surface-2` | `#E7EDE2` | 231, 237, 226 | raised or alternate surface |
+| line | `--line` | `#C8D3C6` | 200, 211, 198 | dividers |
+| ink | `--ink` | `#26342B` | 38, 52, 43 | body text |
+| heading | `--heading` | `#26342B` | 38, 52, 43 | headings |
+| muted | `--muted` | `#536257` | 83, 98, 87 | secondary text |
+| accent | `--accent` | `#486649` | 72, 102, 73 | buttons, links, highlights |
+| accent-hover | `--accent-hover` | `#3D573E` | 61, 87, 62 | accent, pressed or hovered |
+| on-accent | `--on-accent` | `#FFFFFF` | 255, 255, 255 | text on accent |
+| tint | `--tint` | `#EAEEE7` | 234, 238, 231 | soft accent background |
+| dark | `--dark` | `#1C2A22` | 28, 42, 34 | dark bands, footers |
+| on-dark | `--on-dark` | `#F7F4EA` | 247, 244, 234 | text on dark |
+| danger | `--danger` | `#A3271E` | 163, 39, 30 | errors only |
+| ok | `--ok` | `#2F6B2F` | 47, 107, 47 | success only |
+| warn | `--warn` | `#7A5000` | 122, 80, 0 | warnings only |
+| info | `--info` | `#1F5A8A` | 31, 90, 138 | information only |
+
+## Earth Dark
+
+| Name | Token | Hex | RGB | Use |
+|---|---|---|---|---|
+| bg | `--bg` | `#1C2A22` | 28, 42, 34 | page background |
+| surface | `--surface` | `#28392F` | 40, 57, 47 | cards, panels |
+| surface-2 | `--surface-2` | `#354A3D` | 53, 74, 61 | raised or alternate surface |
+| line | `--line` | `#596D5F` | 89, 109, 95 | dividers |
+| ink | `--ink` | `#F7F4EA` | 247, 244, 234 | body text |
+| heading | `--heading` | `#F7F4EA` | 247, 244, 234 | headings |
+| muted | `--muted` | `#D3D9CB` | 211, 217, 203 | secondary text |
+| accent | `--accent` | `#D5C5A1` | 213, 197, 161 | buttons, links, highlights |
+| accent-hover | `--accent-hover` | `#DDD1B4` | 221, 209, 180 | accent, pressed or hovered |
+| on-accent | `--on-accent` | `#26362D` | 38, 54, 45 | text on accent |
+| tint | `--tint` | `#404D3F` | 64, 77, 63 | soft accent background |
+| dark | `--dark` | `#121B16` | 18, 27, 22 | dark bands, footers |
+| on-dark | `--on-dark` | `#F7F4EA` | 247, 244, 234 | text on dark |
+| danger | `--danger` | `#FFB4AB` | 255, 180, 171 | errors only |
 | ok | `--ok` | `#9FD19F` | 159, 209, 159 | success only |
 | warn | `--warn` | `#F0C46A` | 240, 196, 106 | warnings only |
 | info | `--info` | `#9CC7EE` | 156, 199, 238 | information only |
@@ -153,6 +285,94 @@ For CapCut and any tool that takes a hex code or RGB values. Use the colours of 
 | warn | `--warn` | `#7A5000` | 122, 80, 0 | warnings only |
 | info | `--info` | `#1F5A8A` | 31, 90, 138 | information only |
 
+## Midnight
+
+| Name | Token | Hex | RGB | Use |
+|---|---|---|---|---|
+| bg | `--bg` | `#F1F4FB` | 241, 244, 251 | page background |
+| surface | `--surface` | `#FBFCFF` | 251, 252, 255 | cards, panels |
+| surface-2 | `--surface-2` | `#E1E8F4` | 225, 232, 244 | raised or alternate surface |
+| line | `--line` | `#C5D0E2` | 197, 208, 226 | dividers |
+| ink | `--ink` | `#1B2539` | 27, 37, 57 | body text |
+| heading | `--heading` | `#1B2539` | 27, 37, 57 | headings |
+| muted | `--muted` | `#53617A` | 83, 97, 122 | secondary text |
+| accent | `--accent` | `#405689` | 64, 86, 137 | buttons, links, highlights |
+| accent-hover | `--accent-hover` | `#364974` | 54, 73, 116 | accent, pressed or hovered |
+| on-accent | `--on-accent` | `#FFFFFF` | 255, 255, 255 | text on accent |
+| tint | `--tint` | `#E8EBF3` | 232, 235, 243 | soft accent background |
+| dark | `--dark` | `#0E1529` | 14, 21, 41 | dark bands, footers |
+| on-dark | `--on-dark` | `#F3F5FF` | 243, 245, 255 | text on dark |
+| danger | `--danger` | `#A3271E` | 163, 39, 30 | errors only |
+| ok | `--ok` | `#2F6B2F` | 47, 107, 47 | success only |
+| warn | `--warn` | `#7A5000` | 122, 80, 0 | warnings only |
+| info | `--info` | `#1F5A8A` | 31, 90, 138 | information only |
+
+## Midnight Dark
+
+| Name | Token | Hex | RGB | Use |
+|---|---|---|---|---|
+| bg | `--bg` | `#0E1529` | 14, 21, 41 | page background |
+| surface | `--surface` | `#11182F` | 17, 24, 47 | cards, panels |
+| surface-2 | `--surface-2` | `#1D2945` | 29, 41, 69 | raised or alternate surface |
+| line | `--line` | `#3F4D72` | 63, 77, 114 | dividers |
+| ink | `--ink` | `#F3F5FF` | 243, 245, 255 | body text |
+| heading | `--heading` | `#F3F5FF` | 243, 245, 255 | headings |
+| muted | `--muted` | `#C5CDE5` | 197, 205, 229 | secondary text |
+| accent | `--accent` | `#AAB4E6` | 170, 180, 230 | buttons, links, highlights |
+| accent-hover | `--accent-hover` | `#BBC3EB` | 187, 195, 235 | accent, pressed or hovered |
+| on-accent | `--on-accent` | `#17213B` | 23, 33, 59 | text on accent |
+| tint | `--tint` | `#262E49` | 38, 46, 73 | soft accent background |
+| dark | `--dark` | `#090E1B` | 9, 14, 27 | dark bands, footers |
+| on-dark | `--on-dark` | `#F3F5FF` | 243, 245, 255 | text on dark |
+| danger | `--danger` | `#FFB4AB` | 255, 180, 171 | errors only |
+| ok | `--ok` | `#9FD19F` | 159, 209, 159 | success only |
+| warn | `--warn` | `#F0C46A` | 240, 196, 106 | warnings only |
+| info | `--info` | `#9CC7EE` | 156, 199, 238 | information only |
+
+## Ocean
+
+| Name | Token | Hex | RGB | Use |
+|---|---|---|---|---|
+| bg | `--bg` | `#EFF7F8` | 239, 247, 248 | page background |
+| surface | `--surface` | `#FCFFFF` | 252, 255, 255 | cards, panels |
+| surface-2 | `--surface-2` | `#DFF0F2` | 223, 240, 242 | raised or alternate surface |
+| line | `--line` | `#BCD3D9` | 188, 211, 217 | dividers |
+| ink | `--ink` | `#16313B` | 22, 49, 59 | body text |
+| heading | `--heading` | `#16313B` | 22, 49, 59 | headings |
+| muted | `--muted` | `#4E6870` | 78, 104, 112 | secondary text |
+| accent | `--accent` | `#266B7A` | 38, 107, 122 | buttons, links, highlights |
+| accent-hover | `--accent-hover` | `#205B68` | 32, 91, 104 | accent, pressed or hovered |
+| on-accent | `--on-accent` | `#FFFFFF` | 255, 255, 255 | text on accent |
+| tint | `--tint` | `#E7F0F2` | 231, 240, 242 | soft accent background |
+| dark | `--dark` | `#0C2233` | 12, 34, 51 | dark bands, footers |
+| on-dark | `--on-dark` | `#F1FAFC` | 241, 250, 252 | text on dark |
+| danger | `--danger` | `#A3271E` | 163, 39, 30 | errors only |
+| ok | `--ok` | `#2F6B2F` | 47, 107, 47 | success only |
+| warn | `--warn` | `#7A5000` | 122, 80, 0 | warnings only |
+| info | `--info` | `#1F5A8A` | 31, 90, 138 | information only |
+
+## Ocean Dark
+
+| Name | Token | Hex | RGB | Use |
+|---|---|---|---|---|
+| bg | `--bg` | `#0C2233` | 12, 34, 51 | page background |
+| surface | `--surface` | `#102B43` | 16, 43, 67 | cards, panels |
+| surface-2 | `--surface-2` | `#193A53` | 25, 58, 83 | raised or alternate surface |
+| line | `--line` | `#3B6172` | 59, 97, 114 | dividers |
+| ink | `--ink` | `#F1FAFC` | 241, 250, 252 | body text |
+| heading | `--heading` | `#F1FAFC` | 241, 250, 252 | headings |
+| muted | `--muted` | `#C5DDE1` | 197, 221, 225 | secondary text |
+| accent | `--accent` | `#8CC8D5` | 140, 200, 213 | buttons, links, highlights |
+| accent-hover | `--accent-hover` | `#A3D3DD` | 163, 211, 221 | accent, pressed or hovered |
+| on-accent | `--on-accent` | `#102B3A` | 16, 43, 58 | text on accent |
+| tint | `--tint` | `#214157` | 33, 65, 87 | soft accent background |
+| dark | `--dark` | `#081621` | 8, 22, 33 | dark bands, footers |
+| on-dark | `--on-dark` | `#F1FAFC` | 241, 250, 252 | text on dark |
+| danger | `--danger` | `#FFB4AB` | 255, 180, 171 | errors only |
+| ok | `--ok` | `#9FD19F` | 159, 209, 159 | success only |
+| warn | `--warn` | `#F0C46A` | 240, 196, 106 | warnings only |
+| info | `--info` | `#9CC7EE` | 156, 199, 238 | information only |
+
 ## Onyx
 
 | Name | Token | Hex | RGB | Use |
@@ -174,3 +394,47 @@ For CapCut and any tool that takes a hex code or RGB values. Use the colours of 
 | ok | `--ok` | `#2F6B2F` | 47, 107, 47 | success only |
 | warn | `--warn` | `#7A5000` | 122, 80, 0 | warnings only |
 | info | `--info` | `#1F5A8A` | 31, 90, 138 | information only |
+
+## Sunset
+
+| Name | Token | Hex | RGB | Use |
+|---|---|---|---|---|
+| bg | `--bg` | `#FFF4ED` | 255, 244, 237 | page background |
+| surface | `--surface` | `#FFFCF8` | 255, 252, 248 | cards, panels |
+| surface-2 | `--surface-2` | `#F9E5D9` | 249, 229, 217 | raised or alternate surface |
+| line | `--line` | `#E2C4B9` | 226, 196, 185 | dividers |
+| ink | `--ink` | `#3B2630` | 59, 38, 48 | body text |
+| heading | `--heading` | `#3B2630` | 59, 38, 48 | headings |
+| muted | `--muted` | `#735A60` | 115, 90, 96 | secondary text |
+| accent | `--accent` | `#985036` | 152, 80, 54 | buttons, links, highlights |
+| accent-hover | `--accent-hover` | `#81442E` | 129, 68, 46 | accent, pressed or hovered |
+| on-accent | `--on-accent` | `#FFFFFF` | 255, 255, 255 | text on accent |
+| tint | `--tint` | `#F5EBE5` | 245, 235, 229 | soft accent background |
+| dark | `--dark` | `#351E2B` | 53, 30, 43 | dark bands, footers |
+| on-dark | `--on-dark` | `#FFF7EF` | 255, 247, 239 | text on dark |
+| danger | `--danger` | `#A3271E` | 163, 39, 30 | errors only |
+| ok | `--ok` | `#2F6B2F` | 47, 107, 47 | success only |
+| warn | `--warn` | `#7A5000` | 122, 80, 0 | warnings only |
+| info | `--info` | `#1F5A8A` | 31, 90, 138 | information only |
+
+## Sunset Dark
+
+| Name | Token | Hex | RGB | Use |
+|---|---|---|---|---|
+| bg | `--bg` | `#351E2B` | 53, 30, 43 | page background |
+| surface | `--surface` | `#542A3A` | 84, 42, 58 | cards, panels |
+| surface-2 | `--surface-2` | `#69394B` | 105, 57, 75 | raised or alternate surface |
+| line | `--line` | `#865466` | 134, 84, 102 | dividers |
+| ink | `--ink` | `#FFF7EF` | 255, 247, 239 | body text |
+| heading | `--heading` | `#FFF7EF` | 255, 247, 239 | headings |
+| muted | `--muted` | `#EBD5C8` | 235, 213, 200 | secondary text |
+| accent | `--accent` | `#F3C37A` | 243, 195, 122 | buttons, links, highlights |
+| accent-hover | `--accent-hover` | `#F5CF95` | 245, 207, 149 | accent, pressed or hovered |
+| on-accent | `--on-accent` | `#3B2530` | 59, 37, 48 | text on accent |
+| tint | `--tint` | `#6A3F43` | 106, 63, 67 | soft accent background |
+| dark | `--dark` | `#22141C` | 34, 20, 28 | dark bands, footers |
+| on-dark | `--on-dark` | `#FFF7EF` | 255, 247, 239 | text on dark |
+| danger | `--danger` | `#FFB4AB` | 255, 180, 171 | errors only |
+| ok | `--ok` | `#9FD19F` | 159, 209, 159 | success only |
+| warn | `--warn` | `#F0C46A` | 240, 196, 106 | warnings only |
+| info | `--info` | `#9CC7EE` | 156, 199, 238 | information only |

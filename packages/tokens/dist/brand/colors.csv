@@ -41,6 +41,74 @@ GemsForge Dark,danger,--danger,#F0A597,240,165,151,errors only
 GemsForge Dark,ok,--ok,#9FD19F,159,209,159,success only
 GemsForge Dark,warn,--warn,#F0C46A,240,196,106,warnings only
 GemsForge Dark,info,--info,#9CC7EE,156,199,238,information only
+Amethyst,bg,--bg,#F7F2FA,247,242,250,page background
+Amethyst,surface,--surface,#FFFCFF,255,252,255,"cards, panels"
+Amethyst,surface-2,--surface-2,#EDE3F4,237,227,244,raised or alternate surface
+Amethyst,line,--line,#D8C8E1,216,200,225,dividers
+Amethyst,ink,--ink,#30243B,48,36,59,body text
+Amethyst,heading,--heading,#30243B,48,36,59,headings
+Amethyst,muted,--muted,#685870,104,88,112,secondary text
+Amethyst,accent,--accent,#70458F,112,69,143,"buttons, links, highlights"
+Amethyst,accent-hover,--accent-hover,#5F3B7A,95,59,122,"accent, pressed or hovered"
+Amethyst,on-accent,--on-accent,#FFFFFF,255,255,255,text on accent
+Amethyst,tint,--tint,#F1EAF4,241,234,244,soft accent background
+Amethyst,dark,--dark,#21182F,33,24,47,"dark bands, footers"
+Amethyst,on-dark,--on-dark,#FBF5FF,251,245,255,text on dark
+Amethyst,danger,--danger,#A3271E,163,39,30,errors only
+Amethyst,ok,--ok,#2F6B2F,47,107,47,success only
+Amethyst,warn,--warn,#7A5000,122,80,0,warnings only
+Amethyst,info,--info,#1F5A8A,31,90,138,information only
+Amethyst Dark,bg,--bg,#21182F,33,24,47,page background
+Amethyst Dark,surface,--surface,#302044,48,32,68,"cards, panels"
+Amethyst Dark,surface-2,--surface-2,#412B59,65,43,89,raised or alternate surface
+Amethyst Dark,line,--line,#665079,102,80,121,dividers
+Amethyst Dark,ink,--ink,#FBF5FF,251,245,255,body text
+Amethyst Dark,heading,--heading,#FBF5FF,251,245,255,headings
+Amethyst Dark,muted,--muted,#D7C9E4,215,201,228,secondary text
+Amethyst Dark,accent,--accent,#D6B8E8,214,184,232,"buttons, links, highlights"
+Amethyst Dark,accent-hover,--accent-hover,#DEC6ED,222,198,237,"accent, pressed or hovered"
+Amethyst Dark,on-accent,--on-accent,#2C1B3D,44,27,61,text on accent
+Amethyst Dark,tint,--tint,#47355B,71,53,91,soft accent background
+Amethyst Dark,dark,--dark,#15101F,21,16,31,"dark bands, footers"
+Amethyst Dark,on-dark,--on-dark,#FBF5FF,251,245,255,text on dark
+Amethyst Dark,danger,--danger,#FFB4AB,255,180,171,errors only
+Amethyst Dark,ok,--ok,#9FD19F,159,209,159,success only
+Amethyst Dark,warn,--warn,#F0C46A,240,196,106,warnings only
+Amethyst Dark,info,--info,#9CC7EE,156,199,238,information only
+Aurora,bg,--bg,#FBF6EC,251,246,236,page background
+Aurora,surface,--surface,#FFFCF7,255,252,247,"cards, panels"
+Aurora,surface-2,--surface-2,#F0E7D9,240,231,217,raised or alternate surface
+Aurora,line,--line,#CFC1AF,207,193,175,dividers
+Aurora,ink,--ink,#352D2C,53,45,44,body text
+Aurora,heading,--heading,#352D2C,53,45,44,headings
+Aurora,muted,--muted,#665D56,102,93,86,secondary text
+Aurora,accent,--accent,#7E5D7B,126,93,123,"buttons, links, highlights"
+Aurora,accent-hover,--accent-hover,#6B4F69,107,79,105,"accent, pressed or hovered"
+Aurora,on-accent,--on-accent,#FFFFFF,255,255,255,text on accent
+Aurora,tint,--tint,#F2ECEB,242,236,235,soft accent background
+Aurora,dark,--dark,#170F26,23,15,38,"dark bands, footers"
+Aurora,on-dark,--on-dark,#FBF6FF,251,246,255,text on dark
+Aurora,danger,--danger,#A3271E,163,39,30,errors only
+Aurora,ok,--ok,#2F6B2F,47,107,47,success only
+Aurora,warn,--warn,#7A5000,122,80,0,warnings only
+Aurora,info,--info,#1F5A8A,31,90,138,information only
+Aurora Dark,bg,--bg,#170F26,23,15,38,page background
+Aurora Dark,surface,--surface,#211640,33,22,64,"cards, panels"
+Aurora Dark,surface-2,--surface-2,#30214B,48,33,75,raised or alternate surface
+Aurora Dark,line,--line,#59476C,89,71,108,dividers
+Aurora Dark,ink,--ink,#FBF6FF,251,246,255,body text
+Aurora Dark,heading,--heading,#FBF6FF,251,246,255,headings
+Aurora Dark,muted,--muted,#D2C5E0,210,197,224,secondary text
+Aurora Dark,accent,--accent,#B58BE6,181,139,230,"buttons, links, highlights"
+Aurora Dark,accent-hover,--accent-hover,#C4A2EB,196,162,235,"accent, pressed or hovered"
+Aurora Dark,on-accent,--on-accent,#1D1230,29,18,48,text on accent
+Aurora Dark,tint,--tint,#362657,54,38,87,soft accent background
+Aurora Dark,dark,--dark,#0F0A19,15,10,25,"dark bands, footers"
+Aurora Dark,on-dark,--on-dark,#FBF6FF,251,246,255,text on dark
+Aurora Dark,danger,--danger,#FFB4AB,255,180,171,errors only
+Aurora Dark,ok,--ok,#9FD19F,159,209,159,success only
+Aurora Dark,warn,--warn,#F0C46A,240,196,106,warnings only
+Aurora Dark,info,--info,#9CC7EE,156,199,238,information only
 devwiki,bg,--bg,#FAFCFB,250,252,251,page background
 devwiki,surface,--surface,#FFFFFF,255,255,255,"cards, panels"
 devwiki,surface-2,--surface-2,#E4ECE7,228,236,231,raised or alternate surface
@@ -75,6 +143,40 @@ devwiki Dark,danger,--danger,#F0A597,240,165,151,errors only
 devwiki Dark,ok,--ok,#9FD19F,159,209,159,success only
 devwiki Dark,warn,--warn,#F0C46A,240,196,106,warnings only
 devwiki Dark,info,--info,#9CC7EE,156,199,238,information only
+Earth,bg,--bg,#F4F5EF,244,245,239,page background
+Earth,surface,--surface,#FCFDF8,252,253,248,"cards, panels"
+Earth,surface-2,--surface-2,#E7EDE2,231,237,226,raised or alternate surface
+Earth,line,--line,#C8D3C6,200,211,198,dividers
+Earth,ink,--ink,#26342B,38,52,43,body text
+Earth,heading,--heading,#26342B,38,52,43,headings
+Earth,muted,--muted,#536257,83,98,87,secondary text
+Earth,accent,--accent,#486649,72,102,73,"buttons, links, highlights"
+Earth,accent-hover,--accent-hover,#3D573E,61,87,62,"accent, pressed or hovered"
+Earth,on-accent,--on-accent,#FFFFFF,255,255,255,text on accent
+Earth,tint,--tint,#EAEEE7,234,238,231,soft accent background
+Earth,dark,--dark,#1C2A22,28,42,34,"dark bands, footers"
+Earth,on-dark,--on-dark,#F7F4EA,247,244,234,text on dark
+Earth,danger,--danger,#A3271E,163,39,30,errors only
+Earth,ok,--ok,#2F6B2F,47,107,47,success only
+Earth,warn,--warn,#7A5000,122,80,0,warnings only
+Earth,info,--info,#1F5A8A,31,90,138,information only
+Earth Dark,bg,--bg,#1C2A22,28,42,34,page background
+Earth Dark,surface,--surface,#28392F,40,57,47,"cards, panels"
+Earth Dark,surface-2,--surface-2,#354A3D,53,74,61,raised or alternate surface
+Earth Dark,line,--line,#596D5F,89,109,95,dividers
+Earth Dark,ink,--ink,#F7F4EA,247,244,234,body text
+Earth Dark,heading,--heading,#F7F4EA,247,244,234,headings
+Earth Dark,muted,--muted,#D3D9CB,211,217,203,secondary text
+Earth Dark,accent,--accent,#D5C5A1,213,197,161,"buttons, links, highlights"
+Earth Dark,accent-hover,--accent-hover,#DDD1B4,221,209,180,"accent, pressed or hovered"
+Earth Dark,on-accent,--on-accent,#26362D,38,54,45,text on accent
+Earth Dark,tint,--tint,#404D3F,64,77,63,soft accent background
+Earth Dark,dark,--dark,#121B16,18,27,22,"dark bands, footers"
+Earth Dark,on-dark,--on-dark,#F7F4EA,247,244,234,text on dark
+Earth Dark,danger,--danger,#FFB4AB,255,180,171,errors only
+Earth Dark,ok,--ok,#9FD19F,159,209,159,success only
+Earth Dark,warn,--warn,#F0C46A,240,196,106,warnings only
+Earth Dark,info,--info,#9CC7EE,156,199,238,information only
 Espresso,bg,--bg,#F8F3EA,248,243,234,page background
 Espresso,surface,--surface,#FFFFFF,255,255,255,"cards, panels"
 Espresso,surface-2,--surface-2,#FBF7F0,251,247,240,raised or alternate surface
@@ -109,6 +211,74 @@ Ivory,danger,--danger,#9B2C1A,155,44,26,errors only
 Ivory,ok,--ok,#2F6B2F,47,107,47,success only
 Ivory,warn,--warn,#7A5000,122,80,0,warnings only
 Ivory,info,--info,#1F5A8A,31,90,138,information only
+Midnight,bg,--bg,#F1F4FB,241,244,251,page background
+Midnight,surface,--surface,#FBFCFF,251,252,255,"cards, panels"
+Midnight,surface-2,--surface-2,#E1E8F4,225,232,244,raised or alternate surface
+Midnight,line,--line,#C5D0E2,197,208,226,dividers
+Midnight,ink,--ink,#1B2539,27,37,57,body text
+Midnight,heading,--heading,#1B2539,27,37,57,headings
+Midnight,muted,--muted,#53617A,83,97,122,secondary text
+Midnight,accent,--accent,#405689,64,86,137,"buttons, links, highlights"
+Midnight,accent-hover,--accent-hover,#364974,54,73,116,"accent, pressed or hovered"
+Midnight,on-accent,--on-accent,#FFFFFF,255,255,255,text on accent
+Midnight,tint,--tint,#E8EBF3,232,235,243,soft accent background
+Midnight,dark,--dark,#0E1529,14,21,41,"dark bands, footers"
+Midnight,on-dark,--on-dark,#F3F5FF,243,245,255,text on dark
+Midnight,danger,--danger,#A3271E,163,39,30,errors only
+Midnight,ok,--ok,#2F6B2F,47,107,47,success only
+Midnight,warn,--warn,#7A5000,122,80,0,warnings only
+Midnight,info,--info,#1F5A8A,31,90,138,information only
+Midnight Dark,bg,--bg,#0E1529,14,21,41,page background
+Midnight Dark,surface,--surface,#11182F,17,24,47,"cards, panels"
+Midnight Dark,surface-2,--surface-2,#1D2945,29,41,69,raised or alternate surface
+Midnight Dark,line,--line,#3F4D72,63,77,114,dividers
+Midnight Dark,ink,--ink,#F3F5FF,243,245,255,body text
+Midnight Dark,heading,--heading,#F3F5FF,243,245,255,headings
+Midnight Dark,muted,--muted,#C5CDE5,197,205,229,secondary text
+Midnight Dark,accent,--accent,#AAB4E6,170,180,230,"buttons, links, highlights"
+Midnight Dark,accent-hover,--accent-hover,#BBC3EB,187,195,235,"accent, pressed or hovered"
+Midnight Dark,on-accent,--on-accent,#17213B,23,33,59,text on accent
+Midnight Dark,tint,--tint,#262E49,38,46,73,soft accent background
+Midnight Dark,dark,--dark,#090E1B,9,14,27,"dark bands, footers"
+Midnight Dark,on-dark,--on-dark,#F3F5FF,243,245,255,text on dark
+Midnight Dark,danger,--danger,#FFB4AB,255,180,171,errors only
+Midnight Dark,ok,--ok,#9FD19F,159,209,159,success only
+Midnight Dark,warn,--warn,#F0C46A,240,196,106,warnings only
+Midnight Dark,info,--info,#9CC7EE,156,199,238,information only
+Ocean,bg,--bg,#EFF7F8,239,247,248,page background
+Ocean,surface,--surface,#FCFFFF,252,255,255,"cards, panels"
+Ocean,surface-2,--surface-2,#DFF0F2,223,240,242,raised or alternate surface
+Ocean,line,--line,#BCD3D9,188,211,217,dividers
+Ocean,ink,--ink,#16313B,22,49,59,body text
+Ocean,heading,--heading,#16313B,22,49,59,headings
+Ocean,muted,--muted,#4E6870,78,104,112,secondary text
+Ocean,accent,--accent,#266B7A,38,107,122,"buttons, links, highlights"
+Ocean,accent-hover,--accent-hover,#205B68,32,91,104,"accent, pressed or hovered"
+Ocean,on-accent,--on-accent,#FFFFFF,255,255,255,text on accent
+Ocean,tint,--tint,#E7F0F2,231,240,242,soft accent background
+Ocean,dark,--dark,#0C2233,12,34,51,"dark bands, footers"
+Ocean,on-dark,--on-dark,#F1FAFC,241,250,252,text on dark
+Ocean,danger,--danger,#A3271E,163,39,30,errors only
+Ocean,ok,--ok,#2F6B2F,47,107,47,success only
+Ocean,warn,--warn,#7A5000,122,80,0,warnings only
+Ocean,info,--info,#1F5A8A,31,90,138,information only
+Ocean Dark,bg,--bg,#0C2233,12,34,51,page background
+Ocean Dark,surface,--surface,#102B43,16,43,67,"cards, panels"
+Ocean Dark,surface-2,--surface-2,#193A53,25,58,83,raised or alternate surface
+Ocean Dark,line,--line,#3B6172,59,97,114,dividers
+Ocean Dark,ink,--ink,#F1FAFC,241,250,252,body text
+Ocean Dark,heading,--heading,#F1FAFC,241,250,252,headings
+Ocean Dark,muted,--muted,#C5DDE1,197,221,225,secondary text
+Ocean Dark,accent,--accent,#8CC8D5,140,200,213,"buttons, links, highlights"
+Ocean Dark,accent-hover,--accent-hover,#A3D3DD,163,211,221,"accent, pressed or hovered"
+Ocean Dark,on-accent,--on-accent,#102B3A,16,43,58,text on accent
+Ocean Dark,tint,--tint,#214157,33,65,87,soft accent background
+Ocean Dark,dark,--dark,#081621,8,22,33,"dark bands, footers"
+Ocean Dark,on-dark,--on-dark,#F1FAFC,241,250,252,text on dark
+Ocean Dark,danger,--danger,#FFB4AB,255,180,171,errors only
+Ocean Dark,ok,--ok,#9FD19F,159,209,159,success only
+Ocean Dark,warn,--warn,#F0C46A,240,196,106,warnings only
+Ocean Dark,info,--info,#9CC7EE,156,199,238,information only
 Onyx,bg,--bg,#F5F3EF,245,243,239,page background
 Onyx,surface,--surface,#FFFFFF,255,255,255,"cards, panels"
 Onyx,surface-2,--surface-2,#F9F8F5,249,248,245,raised or alternate surface
@@ -126,3 +296,37 @@ Onyx,danger,--danger,#9B2C1A,155,44,26,errors only
 Onyx,ok,--ok,#2F6B2F,47,107,47,success only
 Onyx,warn,--warn,#7A5000,122,80,0,warnings only
 Onyx,info,--info,#1F5A8A,31,90,138,information only
+Sunset,bg,--bg,#FFF4ED,255,244,237,page background
+Sunset,surface,--surface,#FFFCF8,255,252,248,"cards, panels"
+Sunset,surface-2,--surface-2,#F9E5D9,249,229,217,raised or alternate surface
+Sunset,line,--line,#E2C4B9,226,196,185,dividers
+Sunset,ink,--ink,#3B2630,59,38,48,body text
+Sunset,heading,--heading,#3B2630,59,38,48,headings
+Sunset,muted,--muted,#735A60,115,90,96,secondary text
+Sunset,accent,--accent,#985036,152,80,54,"buttons, links, highlights"
+Sunset,accent-hover,--accent-hover,#81442E,129,68,46,"accent, pressed or hovered"
+Sunset,on-accent,--on-accent,#FFFFFF,255,255,255,text on accent
+Sunset,tint,--tint,#F5EBE5,245,235,229,soft accent background
+Sunset,dark,--dark,#351E2B,53,30,43,"dark bands, footers"
+Sunset,on-dark,--on-dark,#FFF7EF,255,247,239,text on dark
+Sunset,danger,--danger,#A3271E,163,39,30,errors only
+Sunset,ok,--ok,#2F6B2F,47,107,47,success only
+Sunset,warn,--warn,#7A5000,122,80,0,warnings only
+Sunset,info,--info,#1F5A8A,31,90,138,information only
+Sunset Dark,bg,--bg,#351E2B,53,30,43,page background
+Sunset Dark,surface,--surface,#542A3A,84,42,58,"cards, panels"
+Sunset Dark,surface-2,--surface-2,#69394B,105,57,75,raised or alternate surface
+Sunset Dark,line,--line,#865466,134,84,102,dividers
+Sunset Dark,ink,--ink,#FFF7EF,255,247,239,body text
+Sunset Dark,heading,--heading,#FFF7EF,255,247,239,headings
+Sunset Dark,muted,--muted,#EBD5C8,235,213,200,secondary text
+Sunset Dark,accent,--accent,#F3C37A,243,195,122,"buttons, links, highlights"
+Sunset Dark,accent-hover,--accent-hover,#F5CF95,245,207,149,"accent, pressed or hovered"
+Sunset Dark,on-accent,--on-accent,#3B2530,59,37,48,text on accent
+Sunset Dark,tint,--tint,#6A3F43,106,63,67,soft accent background
+Sunset Dark,dark,--dark,#22141C,34,20,28,"dark bands, footers"
+Sunset Dark,on-dark,--on-dark,#FFF7EF,255,247,239,text on dark
+Sunset Dark,danger,--danger,#FFB4AB,255,180,171,errors only
+Sunset Dark,ok,--ok,#9FD19F,159,209,159,success only
+Sunset Dark,warn,--warn,#F0C46A,240,196,106,warnings only
+Sunset Dark,info,--info,#9CC7EE,156,199,238,information only
