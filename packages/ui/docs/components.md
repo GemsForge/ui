@@ -123,7 +123,7 @@ h(Breadcrumb, { items: [{ href: '/studio', label: 'Studio' }, { href: '/studio/c
 - **Current page:** the last item. It is marked with `aria-current="page"` and is never a link.
 - **A level with no page of its own:** leave out its `href` and it shows as plain text.
 - **Long trails:** they wrap on a phone; nothing is hidden.
-- **Client router:** `renderLink: (props) => h(Link, props)`. From a Next.js server component, leave it out or wrap `Breadcrumb` in a client component if the link needs one.
+- **Client router:** `renderLink: (props) => h(Link, props)`. It works from a server component too, because `Breadcrumb` renders on the server.
 - **Dark surfaces:** inside `.gf-inverse` or a featured card the on-dark colours apply.
 
 ## Moving the tax client admin to these components
