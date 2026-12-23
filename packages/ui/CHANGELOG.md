@@ -1,9 +1,24 @@
 # @gemsforge/ui
 
+## 0.6.0
+
+### Minor Changes
+
+- 8975394: AppShell fits an app with many sections (#130): grouped navigation (the sections variant) with a menu drawer below 900px instead of the tab bar, a sticky top bar whose page-actions slot pages fill with the new `AppShellActions`, and a full-screen mode that hides and restores the navigation by button or Esc. `components.css` adds the `.gf-shell--sections`, `.gf-shell--full` and drawer rules. Apps with five or fewer flat destinations render as before.
+
+### Patch Changes
+
+- 8d70326: Let React Server Components import `@gemsforge/ui` (GemsForge/ui#129). Modules that use hooks, context, event handlers, React Aria or React Hook Form now start with `'use client'`, so `Card`, `Tag`, `BannerHeader` and the other stateless parts render on the server, and `Button`, `Dialog`, `TagGroup`, `TextField` and the rest stay client components. The pure helpers (`renewalStatus`, `checklistSummary`, `processMapReach`, `DEFAULT_TONE_WORDS`, …) moved to server-safe modules; their exports are unchanged.
+- Updated dependencies [8975394]
+- Updated dependencies [9cdbc7c]
+- Updated dependencies [cef4ac9]
+  - @gemsforge/tokens@0.8.0
+
 ## 0.5.1
 
 ### Patch Changes
 
+- **Visible change through `@gemsforge/tokens` 0.7.0:** control corners (`--r-ctl`) go from 10px to 6px in every theme, client themes included, and in GemsForge dark mode the forest band, featured cards and inverse areas get a 4px `--accent` top edge. To keep the old corner, set `--r-ctl: 10px` on your theme's element.
 - 01f8099: `Checklist` keeps keyboard focus when it folds: ticking the last step from inside the list moves focus to the summary line instead of dropping it to the page body. Focus elsewhere on the page doesn't move.
 - Updated dependencies [cf38fd9]
 - Updated dependencies [73d308d]

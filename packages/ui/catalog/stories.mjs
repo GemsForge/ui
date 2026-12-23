@@ -105,7 +105,7 @@ export const stories = [
   },
   {
     name: 'shell-settings',
-    components: ['AppShell'],
+    components: ['AppShell', 'SettingsLayout'],
     render: () => h(AppShell, { brand, nav },
       h(SettingsLayout, { title: 'Settings', sections: [{ href: '#profile', label: 'Profile', current: true }, { href: '#security', label: 'Security' }] },
         h(Card, { title: 'Profile' }, h(SettingsForm, { onSubmit: noop, defaultValues: { name: 'Alex Sample', email: 'alex@example.com' } })))),

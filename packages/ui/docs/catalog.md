@@ -47,7 +47,7 @@ Some stories run a **play function**, a scripted interaction checked as it runs:
 
 1. Write its contract first (`contracts/<Name>.contract.json`).
 2. Add `stories/<Name>.stories.tsx` with `Playground`, `AllOptions` and `AllThemes`. Pass the contract to `Matrix`; give `states` one entry per contract state, and `notApplicable` a reason for any that can't be shown.
-3. Page and flow components (like `AppShell` and `Form`) map their contract states to stories in `parameters.contract` instead.
+3. Page and flow components (like `AppShell`, `SettingsLayout` and `Form`) map their contract states to stories in `parameters.contract` instead (a second one in the same file uses its own key, such as `parameters.settingsContract`).
 
 `test/catalog.test.mjs` fails if a contract has no story, a component story skips `Matrix`, or a layout or form template has no story. `npm run check` type-checks the stories (`tsconfig.stories.json`).
 
