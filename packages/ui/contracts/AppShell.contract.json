@@ -2,44 +2,54 @@
   "name": "AppShell",
   "layer": "base",
   "purpose": {
-    "use": "The frame of a signed-in app: skip link, header, main navigation and the main content area. The navigation is a sidebar from 900px (--bp-md) and a bottom tab bar below it.",
+    "use": "The frame of a signed-in app: skip link, header, main navigation and the main content area. Default variant: the navigation is a sidebar from 900px (--bp-md) and a bottom tab bar below it, for up to five destinations. Sections variant (#130): many destinations under group headings, a sticky top bar with a page-actions slot, and a Menu drawer below 900px. Either variant can offer a full-screen mode that hides the navigation.",
     "avoid": "Sign-in, sign-up and first-run pages (use AuthLayout or FirstRunLayout), and marketing pages."
   },
   "element": { "default": "div", "when": [{ "condition": "always", "element": "div holding a skip link, header (banner), nav and main" }] },
   "accessibility": {
     "role": "none for the frame; it renders the banner, navigation and main landmarks",
-    "name": "The navigation is named by navLabel (\"Main\"); the header and main need no name.",
-    "aria": [{ "attribute": "aria-current", "when": "on the link of the current page (\"page\")" }],
+    "name": "The navigation is named by navLabel (\"Main\"); each group by its heading; the drawer's close button by closeMenuLabel; the Menu and full-screen buttons by their visible text. The header and main need no name.",
+    "aria": [{ "attribute": "aria-current", "when": "on the link of the current page (\"page\")" }, { "attribute": "aria-expanded", "when": "on the Menu button (sections variant, below 900px): whether the navigation drawer is open" }, { "attribute": "aria-controls", "when": "on the Menu button: the navigation's id" }, { "attribute": "aria-pressed", "when": "on the full-screen toggle: whether full screen is on" }, { "attribute": "aria-labelledby", "when": "on each navigation group (role group): its heading" }],
     "checklist": ["contrast", "keyboard", "focus-visible", "target-size", "names", "reflow"]
   },
-  "variants": { "options": ["default"], "default": "default" },
+  "variants": { "options": ["default", "sections"], "default": "default" },
   "tones": { "options": ["neutral"], "default": "neutral" },
   "props": [
     { "name": "brand", "type": "ReactNode", "required": true, "description": "The product name or logo at the start of the header; usually a link home." },
     { "name": "actions", "type": "ReactNode", "description": "Controls at the end of the header: account menu, mode switch." },
-    { "name": "nav", "type": "{ href: string; label: string; icon?: ReactNode; current?: boolean }[]", "required": true, "description": "The main destinations. Keep to five, so the tab bar fits a phone." },
+    { "name": "nav", "type": "{ href: string; label: string; icon?: ReactNode; current?: boolean }[] | { label: string; items: AppShellNavItem[] }[]", "required": true, "description": "The main destinations: a flat list (keep to five in the default variant, so the tab bar fits a phone), or groups with a heading each, which use the sections variant." },
     { "name": "navLabel", "type": "string", "default": "Main", "description": "Names the navigation landmark." },
+    { "name": "variant", "type": "'default' | 'sections'", "description": "default: sidebar, and a bottom tab bar below 900px. sections: sticky top bar with a page-actions slot, grouped sidebar, and a Menu drawer below 900px. When left out: sections for grouped nav or more than five items, else default." },
+    { "name": "menuLabel", "type": "string", "default": "Menu", "description": "The Menu button's text (sections variant, below 900px)." },
+    { "name": "closeMenuLabel", "type": "string", "default": "Close menu", "description": "The accessible name of the drawer's close button." },
+    { "name": "fullScreen", "type": "boolean", "description": "Full screen: the navigation is hidden and main takes the whole width. Controlled when given." },
+    { "name": "defaultFullScreen", "type": "boolean", "default": "false", "description": "The starting value when fullScreen isn't controlled." },
+    { "name": "onFullScreenChange", "type": "(fullScreen: boolean) => void", "description": "Called when the toggle or Esc changes full screen." },
+    { "name": "fullScreenToggle", "type": "boolean", "default": "false", "description": "Shows a toggle button at the end of the header that hides and restores the navigation." },
+    { "name": "fullScreenLabel", "type": "string", "default": "Full screen", "description": "The toggle's text; aria-pressed says whether it is on." },
     { "name": "skipLabel", "type": "string", "default": "Skip to main content", "description": "The skip link's text." },
     { "name": "mainId", "type": "string", "default": "main", "description": "The main element's id, which the skip link targets." },
     { "name": "renderLink", "type": "(props: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => ReactNode", "description": "Renders a navigation link with a client router (for example Next.js Link); spread the props." },
     { "name": "banner", "type": "ReactNode", "description": "A full-width band at the top of main, edge to edge beside the navigation: a BannerHeader with variant featured holding the page's h1." },
     { "name": "children", "type": "ReactNode", "required": true, "description": "The page, starting with its h1." }
   ],
-  "states": ["default", "focus-visible", "disabled", "current"],
+  "states": ["default", "focus-visible", "disabled", "current", "menu-open", "full-screen"],
   "slots": [
     { "name": "brand", "description": "Header start.", "required": true },
     { "name": "actions", "description": "Header end." },
+    { "name": "pageActions", "description": "Sections variant: the page's own actions (Save, Publish, History) in the sticky top bar. A page fills it from anywhere with <AppShellActions>, which portals into it." },
     { "name": "nav", "description": "Main navigation links.", "required": true },
     { "name": "banner", "description": "The full-width forest band at the top of main." },
     { "name": "main", "description": "The page content.", "required": true }
   ],
-  "tokens": ["surface", "line", "heading", "tint", "tint-line", "accent-text", "layout-side", "target-min", "fs-caption", "fs-small", "fw-title", "space-*", "r-ctl"],
+  "tokens": ["surface", "line", "heading", "tint", "tint-line", "accent-text", "layout-side", "target-min", "fs-caption", "fs-small", "fw-title", "space-*", "r-ctl", "muted", "dark", "sh-3", "tracking-kicker"],
   "keyboard": [
-    { "keys": ["Tab"], "action": "Focus order: skip link, header brand and actions, navigation links, then the page." },
-    { "keys": ["Enter"], "action": "On the skip link: moves focus to main." }
+    { "keys": ["Tab"], "action": "Focus order: skip link, header (Menu button, brand, page actions, actions, full-screen toggle), navigation links, then the page." },
+    { "keys": ["Enter"], "action": "On the skip link: moves focus to main. On the Menu button: opens the drawer and moves focus to its close button. On the full-screen toggle: hides or restores the navigation." },
+    { "keys": ["Escape"], "action": "In the open drawer: closes it and returns focus to the Menu button. In full screen: restores the navigation (unless something inside, such as a dialog, handled Esc first)." }
   ],
   "motion": { "effect": "none", "reducedMotion": "none" },
-  "do": ["Mark the current page with current: true.", "Give every page one h1 inside main.", "When the screen uses the forest band, put the page title in the banner (BannerHeader, variant featured, titleLevel 1); the layout below then has no title of its own."],
-  "dont": ["Don't put more than five destinations in the navigation.", "Don't hide the navigation behind a menu button on desktop."],
-  "sources": ["GemsForge/ui#10 story (sidebar on desktop, bottom tab bar on mobile, skip link, landmarks, focus order)", "@gemsforge/tokens .gf-skip, .gf-nav, .gf-nav-link, --layout-side, --bp-md"]
+  "do": ["Mark the current page with current: true.", "Give every page one h1 inside main.", "When the screen uses the forest band, put the page title in the banner (BannerHeader, variant featured, titleLevel 1); the layout below then has no title of its own.", "Use groups with headings (the sections variant) for more than five destinations.", "Put a page's own actions in <AppShellActions>, so they stay in the top bar while the page scrolls.", "Offer full screen (fullScreenToggle) for views that need the whole width, such as a dashboard."],
+  "dont": ["Don't put more than five destinations in the default variant's navigation; use groups (sections variant).", "Don't hide the navigation behind a menu button on desktop.", "Don't put page actions in actions; that slot is for app-wide controls such as the account menu."],
+  "sources": ["GemsForge/ui#10 story (sidebar on desktop, bottom tab bar on mobile, skip link, landmarks, focus order)", "@gemsforge/tokens .gf-skip, .gf-nav, .gf-nav-link, --layout-side, --bp-md", "GemsForge/ui#130 story (many sections in groups, actions slot, full screen; phone menu drawer chosen by the owner on 23 Dec 2026)", "GemsForge/professional-portfolio Studio frame (components/studio-workspace.tsx, studio-shell.css, lib/studio-nav.ts)", "@gemsforge/tokens .gf-shell--sections, .gf-shell--full, .gf-shell__scrim"]
 }

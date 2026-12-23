@@ -30,7 +30,7 @@ The catalog shows every `@gemsforge/ui` component in every option its [contract]
 | GemsForge | GlowCard and BannerHeader |
 | Dashboard | ProcessMap and RenewalCountdown (#98); Kit parts (#120): one matrix story per part in a single file, plus a whole page built from them. Synthetic data |
 | Forms | Building blocks (Field, FieldGroup, FormActions, ErrorSummary); templates (sign-in, sign-up, settings, search) with the error and server-error flows |
-| Layouts | Dashboard, list and detail (and the detail view on a phone), settings, auth, first-run, all inside AppShell |
+| Layouts | Dashboard, list and detail (and the detail view on a phone), settings, auth, first-run, all inside AppShell; AppShell with many sections (#130): grouped navigation, page actions, the phone menu drawer and full screen |
 | Wireframes | Screens in the Wireframe theme, starting with `WireframeStarter`; see [wireframes.md](wireframes.md) |
 
 Each component has three stories:
