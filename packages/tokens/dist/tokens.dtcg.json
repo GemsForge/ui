@@ -451,6 +451,114 @@
         "info-bg": {
           "$type": "color",
           "$value": "#e5eef7"
+        },
+        "text-mint": {
+          "$type": "color",
+          "$value": "#0e6656"
+        },
+        "highlight-mint": {
+          "$type": "color",
+          "$value": "#d4f1e8"
+        },
+        "text-gold": {
+          "$type": "color",
+          "$value": "#735400"
+        },
+        "highlight-gold": {
+          "$type": "color",
+          "$value": "#f7ebc2"
+        },
+        "text-blue": {
+          "$type": "color",
+          "$value": "#1c5aa0"
+        },
+        "highlight-blue": {
+          "$type": "color",
+          "$value": "#dce8f8"
+        },
+        "text-green": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "highlight-green": {
+          "$type": "color",
+          "$value": "#dff0db"
+        },
+        "text-purple": {
+          "$type": "color",
+          "$value": "#673c9c"
+        },
+        "highlight-purple": {
+          "$type": "color",
+          "$value": "#ebe1f7"
+        },
+        "text-orange": {
+          "$type": "color",
+          "$value": "#924508"
+        },
+        "highlight-orange": {
+          "$type": "color",
+          "$value": "#fbe2cf"
+        },
+        "text-red": {
+          "$type": "color",
+          "$value": "#a2261c"
+        },
+        "highlight-red": {
+          "$type": "color",
+          "$value": "#fbdfdb"
+        },
+        "text-gray": {
+          "$type": "color",
+          "$value": "#515854"
+        },
+        "highlight-gray": {
+          "$type": "color",
+          "$value": "#e7e9e7"
+        },
+        "code-bg": {
+          "$type": "color",
+          "$value": "#f6f8f6"
+        },
+        "code-text": {
+          "$type": "color",
+          "$value": "#1b2620"
+        },
+        "code-comment": {
+          "$type": "color",
+          "$value": "#5b6762"
+        },
+        "code-keyword": {
+          "$type": "color",
+          "$value": "#673c9c"
+        },
+        "code-string": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "code-number": {
+          "$type": "color",
+          "$value": "#924508"
+        },
+        "code-function": {
+          "$type": "color",
+          "$value": "#1c5aa0"
+        },
+        "code-type": {
+          "$type": "color",
+          "$value": "#0e6656"
+        },
+        "code-punctuation": {
+          "$type": "color",
+          "$value": "#4a5450"
+        },
+        "code-added": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "code-removed": {
+          "$type": "color",
+          "$value": "#a2261c"
         }
       },
       "dark": {
@@ -569,6 +677,114 @@
         "info-bg": {
           "$type": "color",
           "$value": "#132a3d"
+        },
+        "text-mint": {
+          "$type": "color",
+          "$value": "#7fdcc4"
+        },
+        "highlight-mint": {
+          "$type": "color",
+          "$value": "#10302a"
+        },
+        "text-gold": {
+          "$type": "color",
+          "$value": "#f0cd6a"
+        },
+        "highlight-gold": {
+          "$type": "color",
+          "$value": "#342a0b"
+        },
+        "text-blue": {
+          "$type": "color",
+          "$value": "#a2c8f3"
+        },
+        "highlight-blue": {
+          "$type": "color",
+          "$value": "#13283f"
+        },
+        "text-green": {
+          "$type": "color",
+          "$value": "#a3d69e"
+        },
+        "highlight-green": {
+          "$type": "color",
+          "$value": "#172e17"
+        },
+        "text-purple": {
+          "$type": "color",
+          "$value": "#d2bbf4"
+        },
+        "highlight-purple": {
+          "$type": "color",
+          "$value": "#2b1d40"
+        },
+        "text-orange": {
+          "$type": "color",
+          "$value": "#f6b680"
+        },
+        "highlight-orange": {
+          "$type": "color",
+          "$value": "#3a200e"
+        },
+        "text-red": {
+          "$type": "color",
+          "$value": "#f8aa9f"
+        },
+        "highlight-red": {
+          "$type": "color",
+          "$value": "#3f1815"
+        },
+        "text-gray": {
+          "$type": "color",
+          "$value": "#c6ccc8"
+        },
+        "highlight-gray": {
+          "$type": "color",
+          "$value": "#272a29"
+        },
+        "code-bg": {
+          "$type": "color",
+          "$value": "#0f1512"
+        },
+        "code-text": {
+          "$type": "color",
+          "$value": "#e6ece7"
+        },
+        "code-comment": {
+          "$type": "color",
+          "$value": "#9aa79f"
+        },
+        "code-keyword": {
+          "$type": "color",
+          "$value": "#d2bbf4"
+        },
+        "code-string": {
+          "$type": "color",
+          "$value": "#a3d69e"
+        },
+        "code-number": {
+          "$type": "color",
+          "$value": "#f6b680"
+        },
+        "code-function": {
+          "$type": "color",
+          "$value": "#a2c8f3"
+        },
+        "code-type": {
+          "$type": "color",
+          "$value": "#7fdcc4"
+        },
+        "code-punctuation": {
+          "$type": "color",
+          "$value": "#b9c5bd"
+        },
+        "code-added": {
+          "$type": "color",
+          "$value": "#a3d69e"
+        },
+        "code-removed": {
+          "$type": "color",
+          "$value": "#f8aa9f"
         }
       }
     },
@@ -690,6 +906,114 @@
         "info-bg": {
           "$type": "color",
           "$value": "#E5EEF7"
+        },
+        "text-mint": {
+          "$type": "color",
+          "$value": "#0e6656"
+        },
+        "highlight-mint": {
+          "$type": "color",
+          "$value": "#d4f1e8"
+        },
+        "text-gold": {
+          "$type": "color",
+          "$value": "#735400"
+        },
+        "highlight-gold": {
+          "$type": "color",
+          "$value": "#f7ebc2"
+        },
+        "text-blue": {
+          "$type": "color",
+          "$value": "#1c5aa0"
+        },
+        "highlight-blue": {
+          "$type": "color",
+          "$value": "#dce8f8"
+        },
+        "text-green": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "highlight-green": {
+          "$type": "color",
+          "$value": "#dff0db"
+        },
+        "text-purple": {
+          "$type": "color",
+          "$value": "#673c9c"
+        },
+        "highlight-purple": {
+          "$type": "color",
+          "$value": "#ebe1f7"
+        },
+        "text-orange": {
+          "$type": "color",
+          "$value": "#924508"
+        },
+        "highlight-orange": {
+          "$type": "color",
+          "$value": "#fbe2cf"
+        },
+        "text-red": {
+          "$type": "color",
+          "$value": "#a2261c"
+        },
+        "highlight-red": {
+          "$type": "color",
+          "$value": "#fbdfdb"
+        },
+        "text-gray": {
+          "$type": "color",
+          "$value": "#515854"
+        },
+        "highlight-gray": {
+          "$type": "color",
+          "$value": "#e7e9e7"
+        },
+        "code-bg": {
+          "$type": "color",
+          "$value": "#f6f8f6"
+        },
+        "code-text": {
+          "$type": "color",
+          "$value": "#1b2620"
+        },
+        "code-comment": {
+          "$type": "color",
+          "$value": "#5b6762"
+        },
+        "code-keyword": {
+          "$type": "color",
+          "$value": "#673c9c"
+        },
+        "code-string": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "code-number": {
+          "$type": "color",
+          "$value": "#924508"
+        },
+        "code-function": {
+          "$type": "color",
+          "$value": "#1c5aa0"
+        },
+        "code-type": {
+          "$type": "color",
+          "$value": "#0e6656"
+        },
+        "code-punctuation": {
+          "$type": "color",
+          "$value": "#4a5450"
+        },
+        "code-added": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "code-removed": {
+          "$type": "color",
+          "$value": "#a2261c"
         }
       },
       "dark": {
@@ -808,6 +1132,114 @@
         "info-bg": {
           "$type": "color",
           "$value": "#132A3D"
+        },
+        "text-mint": {
+          "$type": "color",
+          "$value": "#7fdcc4"
+        },
+        "highlight-mint": {
+          "$type": "color",
+          "$value": "#10302a"
+        },
+        "text-gold": {
+          "$type": "color",
+          "$value": "#f0cd6a"
+        },
+        "highlight-gold": {
+          "$type": "color",
+          "$value": "#342a0b"
+        },
+        "text-blue": {
+          "$type": "color",
+          "$value": "#a2c8f3"
+        },
+        "highlight-blue": {
+          "$type": "color",
+          "$value": "#13283f"
+        },
+        "text-green": {
+          "$type": "color",
+          "$value": "#a3d69e"
+        },
+        "highlight-green": {
+          "$type": "color",
+          "$value": "#172e17"
+        },
+        "text-purple": {
+          "$type": "color",
+          "$value": "#d2bbf4"
+        },
+        "highlight-purple": {
+          "$type": "color",
+          "$value": "#2b1d40"
+        },
+        "text-orange": {
+          "$type": "color",
+          "$value": "#f6b680"
+        },
+        "highlight-orange": {
+          "$type": "color",
+          "$value": "#3a200e"
+        },
+        "text-red": {
+          "$type": "color",
+          "$value": "#f8aa9f"
+        },
+        "highlight-red": {
+          "$type": "color",
+          "$value": "#3f1815"
+        },
+        "text-gray": {
+          "$type": "color",
+          "$value": "#c6ccc8"
+        },
+        "highlight-gray": {
+          "$type": "color",
+          "$value": "#272a29"
+        },
+        "code-bg": {
+          "$type": "color",
+          "$value": "#0f1512"
+        },
+        "code-text": {
+          "$type": "color",
+          "$value": "#e6ece7"
+        },
+        "code-comment": {
+          "$type": "color",
+          "$value": "#9aa79f"
+        },
+        "code-keyword": {
+          "$type": "color",
+          "$value": "#d2bbf4"
+        },
+        "code-string": {
+          "$type": "color",
+          "$value": "#a3d69e"
+        },
+        "code-number": {
+          "$type": "color",
+          "$value": "#f6b680"
+        },
+        "code-function": {
+          "$type": "color",
+          "$value": "#a2c8f3"
+        },
+        "code-type": {
+          "$type": "color",
+          "$value": "#7fdcc4"
+        },
+        "code-punctuation": {
+          "$type": "color",
+          "$value": "#b9c5bd"
+        },
+        "code-added": {
+          "$type": "color",
+          "$value": "#a3d69e"
+        },
+        "code-removed": {
+          "$type": "color",
+          "$value": "#f8aa9f"
         }
       },
       "font": {
@@ -935,6 +1367,114 @@
         "info-bg": {
           "$type": "color",
           "$value": "#E5EEF7"
+        },
+        "text-mint": {
+          "$type": "color",
+          "$value": "#0e6656"
+        },
+        "highlight-mint": {
+          "$type": "color",
+          "$value": "#d4f1e8"
+        },
+        "text-gold": {
+          "$type": "color",
+          "$value": "#735400"
+        },
+        "highlight-gold": {
+          "$type": "color",
+          "$value": "#f7ebc2"
+        },
+        "text-blue": {
+          "$type": "color",
+          "$value": "#1c5aa0"
+        },
+        "highlight-blue": {
+          "$type": "color",
+          "$value": "#dce8f8"
+        },
+        "text-green": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "highlight-green": {
+          "$type": "color",
+          "$value": "#dff0db"
+        },
+        "text-purple": {
+          "$type": "color",
+          "$value": "#673c9c"
+        },
+        "highlight-purple": {
+          "$type": "color",
+          "$value": "#ebe1f7"
+        },
+        "text-orange": {
+          "$type": "color",
+          "$value": "#924508"
+        },
+        "highlight-orange": {
+          "$type": "color",
+          "$value": "#fbe2cf"
+        },
+        "text-red": {
+          "$type": "color",
+          "$value": "#a2261c"
+        },
+        "highlight-red": {
+          "$type": "color",
+          "$value": "#fbdfdb"
+        },
+        "text-gray": {
+          "$type": "color",
+          "$value": "#515854"
+        },
+        "highlight-gray": {
+          "$type": "color",
+          "$value": "#e7e9e7"
+        },
+        "code-bg": {
+          "$type": "color",
+          "$value": "#f6f8f6"
+        },
+        "code-text": {
+          "$type": "color",
+          "$value": "#1b2620"
+        },
+        "code-comment": {
+          "$type": "color",
+          "$value": "#5b6762"
+        },
+        "code-keyword": {
+          "$type": "color",
+          "$value": "#673c9c"
+        },
+        "code-string": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "code-number": {
+          "$type": "color",
+          "$value": "#924508"
+        },
+        "code-function": {
+          "$type": "color",
+          "$value": "#1c5aa0"
+        },
+        "code-type": {
+          "$type": "color",
+          "$value": "#0e6656"
+        },
+        "code-punctuation": {
+          "$type": "color",
+          "$value": "#4a5450"
+        },
+        "code-added": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "code-removed": {
+          "$type": "color",
+          "$value": "#a2261c"
         }
       },
       "dark": {
@@ -1053,6 +1593,114 @@
         "info-bg": {
           "$type": "color",
           "$value": "#132A3D"
+        },
+        "text-mint": {
+          "$type": "color",
+          "$value": "#7fdcc4"
+        },
+        "highlight-mint": {
+          "$type": "color",
+          "$value": "#10302a"
+        },
+        "text-gold": {
+          "$type": "color",
+          "$value": "#f0cd6a"
+        },
+        "highlight-gold": {
+          "$type": "color",
+          "$value": "#342a0b"
+        },
+        "text-blue": {
+          "$type": "color",
+          "$value": "#a2c8f3"
+        },
+        "highlight-blue": {
+          "$type": "color",
+          "$value": "#13283f"
+        },
+        "text-green": {
+          "$type": "color",
+          "$value": "#a3d69e"
+        },
+        "highlight-green": {
+          "$type": "color",
+          "$value": "#172e17"
+        },
+        "text-purple": {
+          "$type": "color",
+          "$value": "#d2bbf4"
+        },
+        "highlight-purple": {
+          "$type": "color",
+          "$value": "#2b1d40"
+        },
+        "text-orange": {
+          "$type": "color",
+          "$value": "#f6b680"
+        },
+        "highlight-orange": {
+          "$type": "color",
+          "$value": "#3a200e"
+        },
+        "text-red": {
+          "$type": "color",
+          "$value": "#f8aa9f"
+        },
+        "highlight-red": {
+          "$type": "color",
+          "$value": "#3f1815"
+        },
+        "text-gray": {
+          "$type": "color",
+          "$value": "#c6ccc8"
+        },
+        "highlight-gray": {
+          "$type": "color",
+          "$value": "#272a29"
+        },
+        "code-bg": {
+          "$type": "color",
+          "$value": "#0f1512"
+        },
+        "code-text": {
+          "$type": "color",
+          "$value": "#e6ece7"
+        },
+        "code-comment": {
+          "$type": "color",
+          "$value": "#9aa79f"
+        },
+        "code-keyword": {
+          "$type": "color",
+          "$value": "#d2bbf4"
+        },
+        "code-string": {
+          "$type": "color",
+          "$value": "#a3d69e"
+        },
+        "code-number": {
+          "$type": "color",
+          "$value": "#f6b680"
+        },
+        "code-function": {
+          "$type": "color",
+          "$value": "#a2c8f3"
+        },
+        "code-type": {
+          "$type": "color",
+          "$value": "#7fdcc4"
+        },
+        "code-punctuation": {
+          "$type": "color",
+          "$value": "#b9c5bd"
+        },
+        "code-added": {
+          "$type": "color",
+          "$value": "#a3d69e"
+        },
+        "code-removed": {
+          "$type": "color",
+          "$value": "#f8aa9f"
         }
       },
       "font": {
@@ -1180,6 +1828,114 @@
         "info-bg": {
           "$type": "color",
           "$value": "#e5eef7"
+        },
+        "text-mint": {
+          "$type": "color",
+          "$value": "#0e6656"
+        },
+        "highlight-mint": {
+          "$type": "color",
+          "$value": "#d4f1e8"
+        },
+        "text-gold": {
+          "$type": "color",
+          "$value": "#735400"
+        },
+        "highlight-gold": {
+          "$type": "color",
+          "$value": "#f7ebc2"
+        },
+        "text-blue": {
+          "$type": "color",
+          "$value": "#1c5aa0"
+        },
+        "highlight-blue": {
+          "$type": "color",
+          "$value": "#dce8f8"
+        },
+        "text-green": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "highlight-green": {
+          "$type": "color",
+          "$value": "#dff0db"
+        },
+        "text-purple": {
+          "$type": "color",
+          "$value": "#673c9c"
+        },
+        "highlight-purple": {
+          "$type": "color",
+          "$value": "#ebe1f7"
+        },
+        "text-orange": {
+          "$type": "color",
+          "$value": "#924508"
+        },
+        "highlight-orange": {
+          "$type": "color",
+          "$value": "#fbe2cf"
+        },
+        "text-red": {
+          "$type": "color",
+          "$value": "#a2261c"
+        },
+        "highlight-red": {
+          "$type": "color",
+          "$value": "#fbdfdb"
+        },
+        "text-gray": {
+          "$type": "color",
+          "$value": "#515854"
+        },
+        "highlight-gray": {
+          "$type": "color",
+          "$value": "#e7e9e7"
+        },
+        "code-bg": {
+          "$type": "color",
+          "$value": "#f6f8f6"
+        },
+        "code-text": {
+          "$type": "color",
+          "$value": "#1b2620"
+        },
+        "code-comment": {
+          "$type": "color",
+          "$value": "#5b6762"
+        },
+        "code-keyword": {
+          "$type": "color",
+          "$value": "#673c9c"
+        },
+        "code-string": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "code-number": {
+          "$type": "color",
+          "$value": "#924508"
+        },
+        "code-function": {
+          "$type": "color",
+          "$value": "#1c5aa0"
+        },
+        "code-type": {
+          "$type": "color",
+          "$value": "#0e6656"
+        },
+        "code-punctuation": {
+          "$type": "color",
+          "$value": "#4a5450"
+        },
+        "code-added": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "code-removed": {
+          "$type": "color",
+          "$value": "#a2261c"
         }
       },
       "dark": {
@@ -1298,6 +2054,114 @@
         "info-bg": {
           "$type": "color",
           "$value": "#132a3d"
+        },
+        "text-mint": {
+          "$type": "color",
+          "$value": "#7fdcc4"
+        },
+        "highlight-mint": {
+          "$type": "color",
+          "$value": "#10302a"
+        },
+        "text-gold": {
+          "$type": "color",
+          "$value": "#f0cd6a"
+        },
+        "highlight-gold": {
+          "$type": "color",
+          "$value": "#342a0b"
+        },
+        "text-blue": {
+          "$type": "color",
+          "$value": "#a2c8f3"
+        },
+        "highlight-blue": {
+          "$type": "color",
+          "$value": "#13283f"
+        },
+        "text-green": {
+          "$type": "color",
+          "$value": "#a3d69e"
+        },
+        "highlight-green": {
+          "$type": "color",
+          "$value": "#172e17"
+        },
+        "text-purple": {
+          "$type": "color",
+          "$value": "#d2bbf4"
+        },
+        "highlight-purple": {
+          "$type": "color",
+          "$value": "#2b1d40"
+        },
+        "text-orange": {
+          "$type": "color",
+          "$value": "#f6b680"
+        },
+        "highlight-orange": {
+          "$type": "color",
+          "$value": "#3a200e"
+        },
+        "text-red": {
+          "$type": "color",
+          "$value": "#f8aa9f"
+        },
+        "highlight-red": {
+          "$type": "color",
+          "$value": "#3f1815"
+        },
+        "text-gray": {
+          "$type": "color",
+          "$value": "#c6ccc8"
+        },
+        "highlight-gray": {
+          "$type": "color",
+          "$value": "#272a29"
+        },
+        "code-bg": {
+          "$type": "color",
+          "$value": "#0f1512"
+        },
+        "code-text": {
+          "$type": "color",
+          "$value": "#e6ece7"
+        },
+        "code-comment": {
+          "$type": "color",
+          "$value": "#9aa79f"
+        },
+        "code-keyword": {
+          "$type": "color",
+          "$value": "#d2bbf4"
+        },
+        "code-string": {
+          "$type": "color",
+          "$value": "#a3d69e"
+        },
+        "code-number": {
+          "$type": "color",
+          "$value": "#f6b680"
+        },
+        "code-function": {
+          "$type": "color",
+          "$value": "#a2c8f3"
+        },
+        "code-type": {
+          "$type": "color",
+          "$value": "#7fdcc4"
+        },
+        "code-punctuation": {
+          "$type": "color",
+          "$value": "#b9c5bd"
+        },
+        "code-added": {
+          "$type": "color",
+          "$value": "#a3d69e"
+        },
+        "code-removed": {
+          "$type": "color",
+          "$value": "#f8aa9f"
         }
       },
       "font": {
@@ -1425,6 +2289,114 @@
         "info-bg": {
           "$type": "color",
           "$value": "#E5EEF7"
+        },
+        "text-mint": {
+          "$type": "color",
+          "$value": "#0e6656"
+        },
+        "highlight-mint": {
+          "$type": "color",
+          "$value": "#d4f1e8"
+        },
+        "text-gold": {
+          "$type": "color",
+          "$value": "#735400"
+        },
+        "highlight-gold": {
+          "$type": "color",
+          "$value": "#f7ebc2"
+        },
+        "text-blue": {
+          "$type": "color",
+          "$value": "#1c5aa0"
+        },
+        "highlight-blue": {
+          "$type": "color",
+          "$value": "#dce8f8"
+        },
+        "text-green": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "highlight-green": {
+          "$type": "color",
+          "$value": "#dff0db"
+        },
+        "text-purple": {
+          "$type": "color",
+          "$value": "#673c9c"
+        },
+        "highlight-purple": {
+          "$type": "color",
+          "$value": "#ebe1f7"
+        },
+        "text-orange": {
+          "$type": "color",
+          "$value": "#924508"
+        },
+        "highlight-orange": {
+          "$type": "color",
+          "$value": "#fbe2cf"
+        },
+        "text-red": {
+          "$type": "color",
+          "$value": "#a2261c"
+        },
+        "highlight-red": {
+          "$type": "color",
+          "$value": "#fbdfdb"
+        },
+        "text-gray": {
+          "$type": "color",
+          "$value": "#515854"
+        },
+        "highlight-gray": {
+          "$type": "color",
+          "$value": "#e7e9e7"
+        },
+        "code-bg": {
+          "$type": "color",
+          "$value": "#f6f8f6"
+        },
+        "code-text": {
+          "$type": "color",
+          "$value": "#1b2620"
+        },
+        "code-comment": {
+          "$type": "color",
+          "$value": "#5b6762"
+        },
+        "code-keyword": {
+          "$type": "color",
+          "$value": "#673c9c"
+        },
+        "code-string": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "code-number": {
+          "$type": "color",
+          "$value": "#924508"
+        },
+        "code-function": {
+          "$type": "color",
+          "$value": "#1c5aa0"
+        },
+        "code-type": {
+          "$type": "color",
+          "$value": "#0e6656"
+        },
+        "code-punctuation": {
+          "$type": "color",
+          "$value": "#4a5450"
+        },
+        "code-added": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "code-removed": {
+          "$type": "color",
+          "$value": "#a2261c"
         }
       },
       "dark": {
@@ -1543,6 +2515,114 @@
         "info-bg": {
           "$type": "color",
           "$value": "#132A3D"
+        },
+        "text-mint": {
+          "$type": "color",
+          "$value": "#7fdcc4"
+        },
+        "highlight-mint": {
+          "$type": "color",
+          "$value": "#10302a"
+        },
+        "text-gold": {
+          "$type": "color",
+          "$value": "#f0cd6a"
+        },
+        "highlight-gold": {
+          "$type": "color",
+          "$value": "#342a0b"
+        },
+        "text-blue": {
+          "$type": "color",
+          "$value": "#a2c8f3"
+        },
+        "highlight-blue": {
+          "$type": "color",
+          "$value": "#13283f"
+        },
+        "text-green": {
+          "$type": "color",
+          "$value": "#a3d69e"
+        },
+        "highlight-green": {
+          "$type": "color",
+          "$value": "#172e17"
+        },
+        "text-purple": {
+          "$type": "color",
+          "$value": "#d2bbf4"
+        },
+        "highlight-purple": {
+          "$type": "color",
+          "$value": "#2b1d40"
+        },
+        "text-orange": {
+          "$type": "color",
+          "$value": "#f6b680"
+        },
+        "highlight-orange": {
+          "$type": "color",
+          "$value": "#3a200e"
+        },
+        "text-red": {
+          "$type": "color",
+          "$value": "#f8aa9f"
+        },
+        "highlight-red": {
+          "$type": "color",
+          "$value": "#3f1815"
+        },
+        "text-gray": {
+          "$type": "color",
+          "$value": "#c6ccc8"
+        },
+        "highlight-gray": {
+          "$type": "color",
+          "$value": "#272a29"
+        },
+        "code-bg": {
+          "$type": "color",
+          "$value": "#0f1512"
+        },
+        "code-text": {
+          "$type": "color",
+          "$value": "#e6ece7"
+        },
+        "code-comment": {
+          "$type": "color",
+          "$value": "#9aa79f"
+        },
+        "code-keyword": {
+          "$type": "color",
+          "$value": "#d2bbf4"
+        },
+        "code-string": {
+          "$type": "color",
+          "$value": "#a3d69e"
+        },
+        "code-number": {
+          "$type": "color",
+          "$value": "#f6b680"
+        },
+        "code-function": {
+          "$type": "color",
+          "$value": "#a2c8f3"
+        },
+        "code-type": {
+          "$type": "color",
+          "$value": "#7fdcc4"
+        },
+        "code-punctuation": {
+          "$type": "color",
+          "$value": "#b9c5bd"
+        },
+        "code-added": {
+          "$type": "color",
+          "$value": "#a3d69e"
+        },
+        "code-removed": {
+          "$type": "color",
+          "$value": "#f8aa9f"
         }
       },
       "font": {
@@ -1670,6 +2750,114 @@
         "info-bg": {
           "$type": "color",
           "$value": "#e5eef7"
+        },
+        "text-mint": {
+          "$type": "color",
+          "$value": "#0e6656"
+        },
+        "highlight-mint": {
+          "$type": "color",
+          "$value": "#d4f1e8"
+        },
+        "text-gold": {
+          "$type": "color",
+          "$value": "#735400"
+        },
+        "highlight-gold": {
+          "$type": "color",
+          "$value": "#f7ebc2"
+        },
+        "text-blue": {
+          "$type": "color",
+          "$value": "#1c5aa0"
+        },
+        "highlight-blue": {
+          "$type": "color",
+          "$value": "#dce8f8"
+        },
+        "text-green": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "highlight-green": {
+          "$type": "color",
+          "$value": "#dff0db"
+        },
+        "text-purple": {
+          "$type": "color",
+          "$value": "#673c9c"
+        },
+        "highlight-purple": {
+          "$type": "color",
+          "$value": "#ebe1f7"
+        },
+        "text-orange": {
+          "$type": "color",
+          "$value": "#924508"
+        },
+        "highlight-orange": {
+          "$type": "color",
+          "$value": "#fbe2cf"
+        },
+        "text-red": {
+          "$type": "color",
+          "$value": "#a2261c"
+        },
+        "highlight-red": {
+          "$type": "color",
+          "$value": "#fbdfdb"
+        },
+        "text-gray": {
+          "$type": "color",
+          "$value": "#515854"
+        },
+        "highlight-gray": {
+          "$type": "color",
+          "$value": "#e7e9e7"
+        },
+        "code-bg": {
+          "$type": "color",
+          "$value": "#f6f8f6"
+        },
+        "code-text": {
+          "$type": "color",
+          "$value": "#1b2620"
+        },
+        "code-comment": {
+          "$type": "color",
+          "$value": "#5b6762"
+        },
+        "code-keyword": {
+          "$type": "color",
+          "$value": "#673c9c"
+        },
+        "code-string": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "code-number": {
+          "$type": "color",
+          "$value": "#924508"
+        },
+        "code-function": {
+          "$type": "color",
+          "$value": "#1c5aa0"
+        },
+        "code-type": {
+          "$type": "color",
+          "$value": "#0e6656"
+        },
+        "code-punctuation": {
+          "$type": "color",
+          "$value": "#4a5450"
+        },
+        "code-added": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "code-removed": {
+          "$type": "color",
+          "$value": "#a2261c"
         }
       }
     },
@@ -1791,6 +2979,114 @@
         "info-bg": {
           "$type": "color",
           "$value": "#e5eef7"
+        },
+        "text-mint": {
+          "$type": "color",
+          "$value": "#0e6656"
+        },
+        "highlight-mint": {
+          "$type": "color",
+          "$value": "#d4f1e8"
+        },
+        "text-gold": {
+          "$type": "color",
+          "$value": "#735400"
+        },
+        "highlight-gold": {
+          "$type": "color",
+          "$value": "#f7ebc2"
+        },
+        "text-blue": {
+          "$type": "color",
+          "$value": "#1c5aa0"
+        },
+        "highlight-blue": {
+          "$type": "color",
+          "$value": "#dce8f8"
+        },
+        "text-green": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "highlight-green": {
+          "$type": "color",
+          "$value": "#dff0db"
+        },
+        "text-purple": {
+          "$type": "color",
+          "$value": "#673c9c"
+        },
+        "highlight-purple": {
+          "$type": "color",
+          "$value": "#ebe1f7"
+        },
+        "text-orange": {
+          "$type": "color",
+          "$value": "#924508"
+        },
+        "highlight-orange": {
+          "$type": "color",
+          "$value": "#fbe2cf"
+        },
+        "text-red": {
+          "$type": "color",
+          "$value": "#a2261c"
+        },
+        "highlight-red": {
+          "$type": "color",
+          "$value": "#fbdfdb"
+        },
+        "text-gray": {
+          "$type": "color",
+          "$value": "#515854"
+        },
+        "highlight-gray": {
+          "$type": "color",
+          "$value": "#e7e9e7"
+        },
+        "code-bg": {
+          "$type": "color",
+          "$value": "#f6f8f6"
+        },
+        "code-text": {
+          "$type": "color",
+          "$value": "#1b2620"
+        },
+        "code-comment": {
+          "$type": "color",
+          "$value": "#5b6762"
+        },
+        "code-keyword": {
+          "$type": "color",
+          "$value": "#673c9c"
+        },
+        "code-string": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "code-number": {
+          "$type": "color",
+          "$value": "#924508"
+        },
+        "code-function": {
+          "$type": "color",
+          "$value": "#1c5aa0"
+        },
+        "code-type": {
+          "$type": "color",
+          "$value": "#0e6656"
+        },
+        "code-punctuation": {
+          "$type": "color",
+          "$value": "#4a5450"
+        },
+        "code-added": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "code-removed": {
+          "$type": "color",
+          "$value": "#a2261c"
         }
       }
     },
@@ -1912,6 +3208,114 @@
         "info-bg": {
           "$type": "color",
           "$value": "#E5EEF7"
+        },
+        "text-mint": {
+          "$type": "color",
+          "$value": "#0e6656"
+        },
+        "highlight-mint": {
+          "$type": "color",
+          "$value": "#d4f1e8"
+        },
+        "text-gold": {
+          "$type": "color",
+          "$value": "#735400"
+        },
+        "highlight-gold": {
+          "$type": "color",
+          "$value": "#f7ebc2"
+        },
+        "text-blue": {
+          "$type": "color",
+          "$value": "#1c5aa0"
+        },
+        "highlight-blue": {
+          "$type": "color",
+          "$value": "#dce8f8"
+        },
+        "text-green": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "highlight-green": {
+          "$type": "color",
+          "$value": "#dff0db"
+        },
+        "text-purple": {
+          "$type": "color",
+          "$value": "#673c9c"
+        },
+        "highlight-purple": {
+          "$type": "color",
+          "$value": "#ebe1f7"
+        },
+        "text-orange": {
+          "$type": "color",
+          "$value": "#924508"
+        },
+        "highlight-orange": {
+          "$type": "color",
+          "$value": "#fbe2cf"
+        },
+        "text-red": {
+          "$type": "color",
+          "$value": "#a2261c"
+        },
+        "highlight-red": {
+          "$type": "color",
+          "$value": "#fbdfdb"
+        },
+        "text-gray": {
+          "$type": "color",
+          "$value": "#515854"
+        },
+        "highlight-gray": {
+          "$type": "color",
+          "$value": "#e7e9e7"
+        },
+        "code-bg": {
+          "$type": "color",
+          "$value": "#f6f8f6"
+        },
+        "code-text": {
+          "$type": "color",
+          "$value": "#1b2620"
+        },
+        "code-comment": {
+          "$type": "color",
+          "$value": "#5b6762"
+        },
+        "code-keyword": {
+          "$type": "color",
+          "$value": "#673c9c"
+        },
+        "code-string": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "code-number": {
+          "$type": "color",
+          "$value": "#924508"
+        },
+        "code-function": {
+          "$type": "color",
+          "$value": "#1c5aa0"
+        },
+        "code-type": {
+          "$type": "color",
+          "$value": "#0e6656"
+        },
+        "code-punctuation": {
+          "$type": "color",
+          "$value": "#4a5450"
+        },
+        "code-added": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "code-removed": {
+          "$type": "color",
+          "$value": "#a2261c"
         }
       },
       "dark": {
@@ -2030,6 +3434,114 @@
         "info-bg": {
           "$type": "color",
           "$value": "#132A3D"
+        },
+        "text-mint": {
+          "$type": "color",
+          "$value": "#7fdcc4"
+        },
+        "highlight-mint": {
+          "$type": "color",
+          "$value": "#10302a"
+        },
+        "text-gold": {
+          "$type": "color",
+          "$value": "#f0cd6a"
+        },
+        "highlight-gold": {
+          "$type": "color",
+          "$value": "#342a0b"
+        },
+        "text-blue": {
+          "$type": "color",
+          "$value": "#a2c8f3"
+        },
+        "highlight-blue": {
+          "$type": "color",
+          "$value": "#13283f"
+        },
+        "text-green": {
+          "$type": "color",
+          "$value": "#a3d69e"
+        },
+        "highlight-green": {
+          "$type": "color",
+          "$value": "#172e17"
+        },
+        "text-purple": {
+          "$type": "color",
+          "$value": "#d2bbf4"
+        },
+        "highlight-purple": {
+          "$type": "color",
+          "$value": "#2b1d40"
+        },
+        "text-orange": {
+          "$type": "color",
+          "$value": "#f6b680"
+        },
+        "highlight-orange": {
+          "$type": "color",
+          "$value": "#3a200e"
+        },
+        "text-red": {
+          "$type": "color",
+          "$value": "#f8aa9f"
+        },
+        "highlight-red": {
+          "$type": "color",
+          "$value": "#3f1815"
+        },
+        "text-gray": {
+          "$type": "color",
+          "$value": "#c6ccc8"
+        },
+        "highlight-gray": {
+          "$type": "color",
+          "$value": "#272a29"
+        },
+        "code-bg": {
+          "$type": "color",
+          "$value": "#0f1512"
+        },
+        "code-text": {
+          "$type": "color",
+          "$value": "#e6ece7"
+        },
+        "code-comment": {
+          "$type": "color",
+          "$value": "#9aa79f"
+        },
+        "code-keyword": {
+          "$type": "color",
+          "$value": "#d2bbf4"
+        },
+        "code-string": {
+          "$type": "color",
+          "$value": "#a3d69e"
+        },
+        "code-number": {
+          "$type": "color",
+          "$value": "#f6b680"
+        },
+        "code-function": {
+          "$type": "color",
+          "$value": "#a2c8f3"
+        },
+        "code-type": {
+          "$type": "color",
+          "$value": "#7fdcc4"
+        },
+        "code-punctuation": {
+          "$type": "color",
+          "$value": "#b9c5bd"
+        },
+        "code-added": {
+          "$type": "color",
+          "$value": "#a3d69e"
+        },
+        "code-removed": {
+          "$type": "color",
+          "$value": "#f8aa9f"
         }
       },
       "font": {
@@ -2157,6 +3669,114 @@
         "info-bg": {
           "$type": "color",
           "$value": "#E5EEF7"
+        },
+        "text-mint": {
+          "$type": "color",
+          "$value": "#0e6656"
+        },
+        "highlight-mint": {
+          "$type": "color",
+          "$value": "#d4f1e8"
+        },
+        "text-gold": {
+          "$type": "color",
+          "$value": "#735400"
+        },
+        "highlight-gold": {
+          "$type": "color",
+          "$value": "#f7ebc2"
+        },
+        "text-blue": {
+          "$type": "color",
+          "$value": "#1c5aa0"
+        },
+        "highlight-blue": {
+          "$type": "color",
+          "$value": "#dce8f8"
+        },
+        "text-green": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "highlight-green": {
+          "$type": "color",
+          "$value": "#dff0db"
+        },
+        "text-purple": {
+          "$type": "color",
+          "$value": "#673c9c"
+        },
+        "highlight-purple": {
+          "$type": "color",
+          "$value": "#ebe1f7"
+        },
+        "text-orange": {
+          "$type": "color",
+          "$value": "#924508"
+        },
+        "highlight-orange": {
+          "$type": "color",
+          "$value": "#fbe2cf"
+        },
+        "text-red": {
+          "$type": "color",
+          "$value": "#a2261c"
+        },
+        "highlight-red": {
+          "$type": "color",
+          "$value": "#fbdfdb"
+        },
+        "text-gray": {
+          "$type": "color",
+          "$value": "#515854"
+        },
+        "highlight-gray": {
+          "$type": "color",
+          "$value": "#e7e9e7"
+        },
+        "code-bg": {
+          "$type": "color",
+          "$value": "#f6f8f6"
+        },
+        "code-text": {
+          "$type": "color",
+          "$value": "#1b2620"
+        },
+        "code-comment": {
+          "$type": "color",
+          "$value": "#5b6762"
+        },
+        "code-keyword": {
+          "$type": "color",
+          "$value": "#673c9c"
+        },
+        "code-string": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "code-number": {
+          "$type": "color",
+          "$value": "#924508"
+        },
+        "code-function": {
+          "$type": "color",
+          "$value": "#1c5aa0"
+        },
+        "code-type": {
+          "$type": "color",
+          "$value": "#0e6656"
+        },
+        "code-punctuation": {
+          "$type": "color",
+          "$value": "#4a5450"
+        },
+        "code-added": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "code-removed": {
+          "$type": "color",
+          "$value": "#a2261c"
         }
       },
       "dark": {
@@ -2275,6 +3895,114 @@
         "info-bg": {
           "$type": "color",
           "$value": "#132A3D"
+        },
+        "text-mint": {
+          "$type": "color",
+          "$value": "#7fdcc4"
+        },
+        "highlight-mint": {
+          "$type": "color",
+          "$value": "#10302a"
+        },
+        "text-gold": {
+          "$type": "color",
+          "$value": "#f0cd6a"
+        },
+        "highlight-gold": {
+          "$type": "color",
+          "$value": "#342a0b"
+        },
+        "text-blue": {
+          "$type": "color",
+          "$value": "#a2c8f3"
+        },
+        "highlight-blue": {
+          "$type": "color",
+          "$value": "#13283f"
+        },
+        "text-green": {
+          "$type": "color",
+          "$value": "#a3d69e"
+        },
+        "highlight-green": {
+          "$type": "color",
+          "$value": "#172e17"
+        },
+        "text-purple": {
+          "$type": "color",
+          "$value": "#d2bbf4"
+        },
+        "highlight-purple": {
+          "$type": "color",
+          "$value": "#2b1d40"
+        },
+        "text-orange": {
+          "$type": "color",
+          "$value": "#f6b680"
+        },
+        "highlight-orange": {
+          "$type": "color",
+          "$value": "#3a200e"
+        },
+        "text-red": {
+          "$type": "color",
+          "$value": "#f8aa9f"
+        },
+        "highlight-red": {
+          "$type": "color",
+          "$value": "#3f1815"
+        },
+        "text-gray": {
+          "$type": "color",
+          "$value": "#c6ccc8"
+        },
+        "highlight-gray": {
+          "$type": "color",
+          "$value": "#272a29"
+        },
+        "code-bg": {
+          "$type": "color",
+          "$value": "#0f1512"
+        },
+        "code-text": {
+          "$type": "color",
+          "$value": "#e6ece7"
+        },
+        "code-comment": {
+          "$type": "color",
+          "$value": "#9aa79f"
+        },
+        "code-keyword": {
+          "$type": "color",
+          "$value": "#d2bbf4"
+        },
+        "code-string": {
+          "$type": "color",
+          "$value": "#a3d69e"
+        },
+        "code-number": {
+          "$type": "color",
+          "$value": "#f6b680"
+        },
+        "code-function": {
+          "$type": "color",
+          "$value": "#a2c8f3"
+        },
+        "code-type": {
+          "$type": "color",
+          "$value": "#7fdcc4"
+        },
+        "code-punctuation": {
+          "$type": "color",
+          "$value": "#b9c5bd"
+        },
+        "code-added": {
+          "$type": "color",
+          "$value": "#a3d69e"
+        },
+        "code-removed": {
+          "$type": "color",
+          "$value": "#f8aa9f"
         }
       },
       "font": {
@@ -2402,6 +4130,114 @@
         "info-bg": {
           "$type": "color",
           "$value": "#e5eef7"
+        },
+        "text-mint": {
+          "$type": "color",
+          "$value": "#0e6656"
+        },
+        "highlight-mint": {
+          "$type": "color",
+          "$value": "#d4f1e8"
+        },
+        "text-gold": {
+          "$type": "color",
+          "$value": "#735400"
+        },
+        "highlight-gold": {
+          "$type": "color",
+          "$value": "#f7ebc2"
+        },
+        "text-blue": {
+          "$type": "color",
+          "$value": "#1c5aa0"
+        },
+        "highlight-blue": {
+          "$type": "color",
+          "$value": "#dce8f8"
+        },
+        "text-green": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "highlight-green": {
+          "$type": "color",
+          "$value": "#dff0db"
+        },
+        "text-purple": {
+          "$type": "color",
+          "$value": "#673c9c"
+        },
+        "highlight-purple": {
+          "$type": "color",
+          "$value": "#ebe1f7"
+        },
+        "text-orange": {
+          "$type": "color",
+          "$value": "#924508"
+        },
+        "highlight-orange": {
+          "$type": "color",
+          "$value": "#fbe2cf"
+        },
+        "text-red": {
+          "$type": "color",
+          "$value": "#a2261c"
+        },
+        "highlight-red": {
+          "$type": "color",
+          "$value": "#fbdfdb"
+        },
+        "text-gray": {
+          "$type": "color",
+          "$value": "#515854"
+        },
+        "highlight-gray": {
+          "$type": "color",
+          "$value": "#e7e9e7"
+        },
+        "code-bg": {
+          "$type": "color",
+          "$value": "#f6f8f6"
+        },
+        "code-text": {
+          "$type": "color",
+          "$value": "#1b2620"
+        },
+        "code-comment": {
+          "$type": "color",
+          "$value": "#5b6762"
+        },
+        "code-keyword": {
+          "$type": "color",
+          "$value": "#673c9c"
+        },
+        "code-string": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "code-number": {
+          "$type": "color",
+          "$value": "#924508"
+        },
+        "code-function": {
+          "$type": "color",
+          "$value": "#1c5aa0"
+        },
+        "code-type": {
+          "$type": "color",
+          "$value": "#0e6656"
+        },
+        "code-punctuation": {
+          "$type": "color",
+          "$value": "#4a5450"
+        },
+        "code-added": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "code-removed": {
+          "$type": "color",
+          "$value": "#a2261c"
         }
       }
     },
@@ -2523,6 +4359,114 @@
         "info-bg": {
           "$type": "color",
           "$value": "#E5EEF7"
+        },
+        "text-mint": {
+          "$type": "color",
+          "$value": "#0e6656"
+        },
+        "highlight-mint": {
+          "$type": "color",
+          "$value": "#d4f1e8"
+        },
+        "text-gold": {
+          "$type": "color",
+          "$value": "#735400"
+        },
+        "highlight-gold": {
+          "$type": "color",
+          "$value": "#f7ebc2"
+        },
+        "text-blue": {
+          "$type": "color",
+          "$value": "#1c5aa0"
+        },
+        "highlight-blue": {
+          "$type": "color",
+          "$value": "#dce8f8"
+        },
+        "text-green": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "highlight-green": {
+          "$type": "color",
+          "$value": "#dff0db"
+        },
+        "text-purple": {
+          "$type": "color",
+          "$value": "#673c9c"
+        },
+        "highlight-purple": {
+          "$type": "color",
+          "$value": "#ebe1f7"
+        },
+        "text-orange": {
+          "$type": "color",
+          "$value": "#924508"
+        },
+        "highlight-orange": {
+          "$type": "color",
+          "$value": "#fbe2cf"
+        },
+        "text-red": {
+          "$type": "color",
+          "$value": "#a2261c"
+        },
+        "highlight-red": {
+          "$type": "color",
+          "$value": "#fbdfdb"
+        },
+        "text-gray": {
+          "$type": "color",
+          "$value": "#515854"
+        },
+        "highlight-gray": {
+          "$type": "color",
+          "$value": "#e7e9e7"
+        },
+        "code-bg": {
+          "$type": "color",
+          "$value": "#f6f8f6"
+        },
+        "code-text": {
+          "$type": "color",
+          "$value": "#1b2620"
+        },
+        "code-comment": {
+          "$type": "color",
+          "$value": "#5b6762"
+        },
+        "code-keyword": {
+          "$type": "color",
+          "$value": "#673c9c"
+        },
+        "code-string": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "code-number": {
+          "$type": "color",
+          "$value": "#924508"
+        },
+        "code-function": {
+          "$type": "color",
+          "$value": "#1c5aa0"
+        },
+        "code-type": {
+          "$type": "color",
+          "$value": "#0e6656"
+        },
+        "code-punctuation": {
+          "$type": "color",
+          "$value": "#4a5450"
+        },
+        "code-added": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "code-removed": {
+          "$type": "color",
+          "$value": "#a2261c"
         }
       },
       "dark": {
@@ -2641,6 +4585,114 @@
         "info-bg": {
           "$type": "color",
           "$value": "#132A3D"
+        },
+        "text-mint": {
+          "$type": "color",
+          "$value": "#7fdcc4"
+        },
+        "highlight-mint": {
+          "$type": "color",
+          "$value": "#10302a"
+        },
+        "text-gold": {
+          "$type": "color",
+          "$value": "#f0cd6a"
+        },
+        "highlight-gold": {
+          "$type": "color",
+          "$value": "#342a0b"
+        },
+        "text-blue": {
+          "$type": "color",
+          "$value": "#a2c8f3"
+        },
+        "highlight-blue": {
+          "$type": "color",
+          "$value": "#13283f"
+        },
+        "text-green": {
+          "$type": "color",
+          "$value": "#a3d69e"
+        },
+        "highlight-green": {
+          "$type": "color",
+          "$value": "#172e17"
+        },
+        "text-purple": {
+          "$type": "color",
+          "$value": "#d2bbf4"
+        },
+        "highlight-purple": {
+          "$type": "color",
+          "$value": "#2b1d40"
+        },
+        "text-orange": {
+          "$type": "color",
+          "$value": "#f6b680"
+        },
+        "highlight-orange": {
+          "$type": "color",
+          "$value": "#3a200e"
+        },
+        "text-red": {
+          "$type": "color",
+          "$value": "#f8aa9f"
+        },
+        "highlight-red": {
+          "$type": "color",
+          "$value": "#3f1815"
+        },
+        "text-gray": {
+          "$type": "color",
+          "$value": "#c6ccc8"
+        },
+        "highlight-gray": {
+          "$type": "color",
+          "$value": "#272a29"
+        },
+        "code-bg": {
+          "$type": "color",
+          "$value": "#0f1512"
+        },
+        "code-text": {
+          "$type": "color",
+          "$value": "#e6ece7"
+        },
+        "code-comment": {
+          "$type": "color",
+          "$value": "#9aa79f"
+        },
+        "code-keyword": {
+          "$type": "color",
+          "$value": "#d2bbf4"
+        },
+        "code-string": {
+          "$type": "color",
+          "$value": "#a3d69e"
+        },
+        "code-number": {
+          "$type": "color",
+          "$value": "#f6b680"
+        },
+        "code-function": {
+          "$type": "color",
+          "$value": "#a2c8f3"
+        },
+        "code-type": {
+          "$type": "color",
+          "$value": "#7fdcc4"
+        },
+        "code-punctuation": {
+          "$type": "color",
+          "$value": "#b9c5bd"
+        },
+        "code-added": {
+          "$type": "color",
+          "$value": "#a3d69e"
+        },
+        "code-removed": {
+          "$type": "color",
+          "$value": "#f8aa9f"
         }
       },
       "font": {
@@ -2768,6 +4820,114 @@
         "info-bg": {
           "$type": "color",
           "$value": "#e5eef7"
+        },
+        "text-mint": {
+          "$type": "color",
+          "$value": "#0e6656"
+        },
+        "highlight-mint": {
+          "$type": "color",
+          "$value": "#d4f1e8"
+        },
+        "text-gold": {
+          "$type": "color",
+          "$value": "#735400"
+        },
+        "highlight-gold": {
+          "$type": "color",
+          "$value": "#f7ebc2"
+        },
+        "text-blue": {
+          "$type": "color",
+          "$value": "#1c5aa0"
+        },
+        "highlight-blue": {
+          "$type": "color",
+          "$value": "#dce8f8"
+        },
+        "text-green": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "highlight-green": {
+          "$type": "color",
+          "$value": "#dff0db"
+        },
+        "text-purple": {
+          "$type": "color",
+          "$value": "#673c9c"
+        },
+        "highlight-purple": {
+          "$type": "color",
+          "$value": "#ebe1f7"
+        },
+        "text-orange": {
+          "$type": "color",
+          "$value": "#924508"
+        },
+        "highlight-orange": {
+          "$type": "color",
+          "$value": "#fbe2cf"
+        },
+        "text-red": {
+          "$type": "color",
+          "$value": "#a2261c"
+        },
+        "highlight-red": {
+          "$type": "color",
+          "$value": "#fbdfdb"
+        },
+        "text-gray": {
+          "$type": "color",
+          "$value": "#515854"
+        },
+        "highlight-gray": {
+          "$type": "color",
+          "$value": "#e7e9e7"
+        },
+        "code-bg": {
+          "$type": "color",
+          "$value": "#f6f8f6"
+        },
+        "code-text": {
+          "$type": "color",
+          "$value": "#1b2620"
+        },
+        "code-comment": {
+          "$type": "color",
+          "$value": "#5b6762"
+        },
+        "code-keyword": {
+          "$type": "color",
+          "$value": "#673c9c"
+        },
+        "code-string": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "code-number": {
+          "$type": "color",
+          "$value": "#924508"
+        },
+        "code-function": {
+          "$type": "color",
+          "$value": "#1c5aa0"
+        },
+        "code-type": {
+          "$type": "color",
+          "$value": "#0e6656"
+        },
+        "code-punctuation": {
+          "$type": "color",
+          "$value": "#4a5450"
+        },
+        "code-added": {
+          "$type": "color",
+          "$value": "#2c6532"
+        },
+        "code-removed": {
+          "$type": "color",
+          "$value": "#a2261c"
         }
       },
       "dark": {
@@ -2886,6 +5046,114 @@
         "info-bg": {
           "$type": "color",
           "$value": "#132a3d"
+        },
+        "text-mint": {
+          "$type": "color",
+          "$value": "#7fdcc4"
+        },
+        "highlight-mint": {
+          "$type": "color",
+          "$value": "#10302a"
+        },
+        "text-gold": {
+          "$type": "color",
+          "$value": "#f0cd6a"
+        },
+        "highlight-gold": {
+          "$type": "color",
+          "$value": "#342a0b"
+        },
+        "text-blue": {
+          "$type": "color",
+          "$value": "#a2c8f3"
+        },
+        "highlight-blue": {
+          "$type": "color",
+          "$value": "#13283f"
+        },
+        "text-green": {
+          "$type": "color",
+          "$value": "#a3d69e"
+        },
+        "highlight-green": {
+          "$type": "color",
+          "$value": "#172e17"
+        },
+        "text-purple": {
+          "$type": "color",
+          "$value": "#d2bbf4"
+        },
+        "highlight-purple": {
+          "$type": "color",
+          "$value": "#2b1d40"
+        },
+        "text-orange": {
+          "$type": "color",
+          "$value": "#f6b680"
+        },
+        "highlight-orange": {
+          "$type": "color",
+          "$value": "#3a200e"
+        },
+        "text-red": {
+          "$type": "color",
+          "$value": "#f8aa9f"
+        },
+        "highlight-red": {
+          "$type": "color",
+          "$value": "#3f1815"
+        },
+        "text-gray": {
+          "$type": "color",
+          "$value": "#c6ccc8"
+        },
+        "highlight-gray": {
+          "$type": "color",
+          "$value": "#272a29"
+        },
+        "code-bg": {
+          "$type": "color",
+          "$value": "#0f1512"
+        },
+        "code-text": {
+          "$type": "color",
+          "$value": "#e6ece7"
+        },
+        "code-comment": {
+          "$type": "color",
+          "$value": "#9aa79f"
+        },
+        "code-keyword": {
+          "$type": "color",
+          "$value": "#d2bbf4"
+        },
+        "code-string": {
+          "$type": "color",
+          "$value": "#a3d69e"
+        },
+        "code-number": {
+          "$type": "color",
+          "$value": "#f6b680"
+        },
+        "code-function": {
+          "$type": "color",
+          "$value": "#a2c8f3"
+        },
+        "code-type": {
+          "$type": "color",
+          "$value": "#7fdcc4"
+        },
+        "code-punctuation": {
+          "$type": "color",
+          "$value": "#b9c5bd"
+        },
+        "code-added": {
+          "$type": "color",
+          "$value": "#a3d69e"
+        },
+        "code-removed": {
+          "$type": "color",
+          "$value": "#f8aa9f"
         }
       }
     }

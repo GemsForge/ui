@@ -75,6 +75,64 @@
         padding: var(--space-6);
         border-radius: var(--r-panel);
       }
+      .content-rows {
+        display: grid;
+        gap: var(--space-2);
+        list-style: none;
+        margin: 0 0 var(--space-6);
+        padding: 0;
+      }
+      .content-rows li {
+        display: grid;
+        gap: var(--space-2) var(--space-4);
+        grid-template-columns: 8ch 1fr 1.4fr auto;
+        align-items: center;
+        padding: var(--space-2) var(--space-3);
+        border: 1px solid var(--line);
+        border-radius: var(--r-ctl);
+        background: var(--surface);
+      }
+      .content-rows mark {
+        color: var(--ink);
+        padding: 0 var(--space-1);
+        border-radius: 3px;
+      }
+      .content-tag {
+        justify-self: start;
+        padding: 2px var(--space-2);
+        border-radius: var(--r-pill);
+        font-size: var(--fs-caption);
+        font-weight: var(--fw-title);
+      }
+      .content-name {
+        font-size: var(--fs-meta);
+        color: var(--muted);
+      }
+      @media (max-width: 599px) {
+        .content-rows li {
+          grid-template-columns: 1fr;
+        }
+      }
+      .content-sub {
+        font-size: var(--fs-section);
+        margin: 0 0 var(--space-3);
+      }
+      .code-sample {
+        margin: 0 0 var(--space-6);
+        padding: var(--space-4);
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: var(--r-ctl);
+        background: var(--code-bg);
+        color: var(--code-text);
+        font-family: var(--font-mono);
+        font-size: var(--fs-caption);
+        line-height: var(--lh-body);
+      }
+      .code-sample:focus-visible {
+        outline: var(--focus-width) solid var(--focus);
+        outline-offset: var(--focus-offset);
+      }
       footer.cat-foot {
         margin-top: var(--space-9);
         padding: var(--space-6) 0;
@@ -142,6 +200,69 @@
       <section aria-labelledby="h-color">
         <h2 id="h-color">Colour tokens</h2>
         <ul class="swatches" id="swatches"></ul>
+      </section>
+
+      <section aria-labelledby="h-content">
+        <h2 id="h-content">Content and code colours</h2>
+        <p class="gf-fine">Apps save the name (<code>mint</code>, <code>gold</code>, …), never the hex: <code>--text-&lt;name&gt;</code> for coloured text, <code>--highlight-&lt;name&gt;</code> behind text. A theme may override any of them.</p>
+        <ul class="content-rows" id="content-rows">
+          <li>
+            <code class="content-name">mint</code>
+            <span style="color: var(--text-mint)">Mint text on the page</span>
+            <span><mark style="background: var(--highlight-mint)">Mint highlight behind body text</mark></span>
+            <span class="content-tag" style="color: var(--text-mint); background: var(--highlight-mint)">Mint tag</span>
+          </li>
+          <li>
+            <code class="content-name">gold</code>
+            <span style="color: var(--text-gold)">Gold text on the page</span>
+            <span><mark style="background: var(--highlight-gold)">Gold highlight behind body text</mark></span>
+            <span class="content-tag" style="color: var(--text-gold); background: var(--highlight-gold)">Gold tag</span>
+          </li>
+          <li>
+            <code class="content-name">blue</code>
+            <span style="color: var(--text-blue)">Blue text on the page</span>
+            <span><mark style="background: var(--highlight-blue)">Blue highlight behind body text</mark></span>
+            <span class="content-tag" style="color: var(--text-blue); background: var(--highlight-blue)">Blue tag</span>
+          </li>
+          <li>
+            <code class="content-name">green</code>
+            <span style="color: var(--text-green)">Green text on the page</span>
+            <span><mark style="background: var(--highlight-green)">Green highlight behind body text</mark></span>
+            <span class="content-tag" style="color: var(--text-green); background: var(--highlight-green)">Green tag</span>
+          </li>
+          <li>
+            <code class="content-name">purple</code>
+            <span style="color: var(--text-purple)">Purple text on the page</span>
+            <span><mark style="background: var(--highlight-purple)">Purple highlight behind body text</mark></span>
+            <span class="content-tag" style="color: var(--text-purple); background: var(--highlight-purple)">Purple tag</span>
+          </li>
+          <li>
+            <code class="content-name">orange</code>
+            <span style="color: var(--text-orange)">Orange text on the page</span>
+            <span><mark style="background: var(--highlight-orange)">Orange highlight behind body text</mark></span>
+            <span class="content-tag" style="color: var(--text-orange); background: var(--highlight-orange)">Orange tag</span>
+          </li>
+          <li>
+            <code class="content-name">red</code>
+            <span style="color: var(--text-red)">Red text on the page</span>
+            <span><mark style="background: var(--highlight-red)">Red highlight behind body text</mark></span>
+            <span class="content-tag" style="color: var(--text-red); background: var(--highlight-red)">Red tag</span>
+          </li>
+          <li>
+            <code class="content-name">gray</code>
+            <span style="color: var(--text-gray)">Gray text on the page</span>
+            <span><mark style="background: var(--highlight-gray)">Gray highlight behind body text</mark></span>
+            <span class="content-tag" style="color: var(--text-gray); background: var(--highlight-gray)">Gray tag</span>
+          </li>
+        </ul>
+        <h3 class="content-sub">Code block</h3>
+        <pre class="code-sample" tabindex="0" aria-label="Code colour sample"><code><span style="color: var(--code-comment)">// Sum the open invoices for one client.</span>
+<span style="color: var(--code-keyword)">export function</span> <span style="color: var(--code-function)">openTotal</span><span style="color: var(--code-punctuation)">(</span>invoices<span style="color: var(--code-punctuation)">:</span> <span style="color: var(--code-type)">Invoice</span><span style="color: var(--code-punctuation)">[],</span> status <span style="color: var(--code-punctuation)">=</span> <span style="color: var(--code-string)">'open'</span><span style="color: var(--code-punctuation)">):</span> <span style="color: var(--code-type)">number</span> <span style="color: var(--code-punctuation)">{</span>
+  <span style="color: var(--code-keyword)">return</span> invoices<span style="color: var(--code-punctuation)">.</span><span style="color: var(--code-function)">filter</span><span style="color: var(--code-punctuation)">((</span>i<span style="color: var(--code-punctuation)">) =&gt;</span> i<span style="color: var(--code-punctuation)">.</span>status <span style="color: var(--code-punctuation)">===</span> status<span style="color: var(--code-punctuation)">).</span><span style="color: var(--code-function)">reduce</span><span style="color: var(--code-punctuation)">((</span>sum<span style="color: var(--code-punctuation)">,</span> i<span style="color: var(--code-punctuation)">) =&gt;</span> sum <span style="color: var(--code-punctuation)">+</span> i<span style="color: var(--code-punctuation)">.</span>amount<span style="color: var(--code-punctuation)">,</span> <span style="color: var(--code-number)">0</span><span style="color: var(--code-punctuation)">);</span>
+<span style="color: var(--code-punctuation)">}</span>
+<span style="color: var(--code-removed)">- const limit = 10;</span>
+<span style="color: var(--code-added)">+ const limit = 25;</span></code></pre>
+        <ul class="swatches" id="content-swatches"></ul>
       </section>
 
       <section aria-labelledby="h-type">
@@ -353,6 +474,7 @@
 
     <script>
       var COLORS = ['bg', 'surface', 'surface-2', 'line', 'line-strong', 'control-line', 'ink', 'heading', 'muted', 'accent', 'accent-hover', 'accent-text', 'on-accent', 'tint', 'tint-line', 'dark', 'dark-hover', 'on-dark', 'on-dark-muted', 'focus', 'focus-on-dark', 'danger', 'danger-bg', 'ok', 'ok-bg', 'warn', 'warn-bg', 'info', 'info-bg'];
+      var CONTENT = ['text-mint', 'highlight-mint', 'text-gold', 'highlight-gold', 'text-blue', 'highlight-blue', 'text-green', 'highlight-green', 'text-purple', 'highlight-purple', 'text-orange', 'highlight-orange', 'text-red', 'highlight-red', 'text-gray', 'highlight-gray', 'code-bg', 'code-text', 'code-comment', 'code-keyword', 'code-string', 'code-number', 'code-function', 'code-type', 'code-punctuation', 'code-added', 'code-removed'];
       var html = document.documentElement;
       var themeSel = document.getElementById('theme');
       var modeBtns = document.querySelectorAll('#mode button');
@@ -361,6 +483,9 @@
       function render() {
         var cs = getComputedStyle(html);
         document.getElementById('swatches').innerHTML = COLORS.map(function (n) {
+          return '<li><span style="background:var(--' + n + ')"></span><code>--' + n + '<br>' + cs.getPropertyValue('--' + n).trim() + '</code></li>';
+        }).join('');
+        document.getElementById('content-swatches').innerHTML = CONTENT.map(function (n) {
           return '<li><span style="background:var(--' + n + ')"></span><code>--' + n + '<br>' + cs.getPropertyValue('--' + n).trim() + '</code></li>';
         }).join('');
         document.getElementById('space').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (i) {
