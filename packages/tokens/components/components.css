@@ -2096,7 +2096,7 @@
   }
   .gf-breadcrumb__item {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     gap: var(--space-2);
     min-width: 0;
   }
