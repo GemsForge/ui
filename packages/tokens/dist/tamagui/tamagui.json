@@ -31,11 +31,11 @@
       "layoutSide": 240
     },
     "radius": {
-      "ctl": 10,
+      "ctl": 6,
       "card": 16,
       "panel": 22,
       "pill": 999,
-      "true": 10
+      "true": 6
     }
   },
   "fonts": {

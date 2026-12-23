@@ -29,7 +29,7 @@ describe("GemsForge tokens in the Tamagui config", () => {
     const { tokens: t } = tamaguiConfig;
     expect(t.space.gf4.val).toBe(16);
     expect(t.size.gfTargetMin.val).toBe(44);
-    expect(t.radius.gfCtl.val).toBe(10);
+    expect(t.radius.gfCtl.val).toBe(6);
     expect(t.radius.gfCard.val).toBe(16);
     expect(tamaguiConfig.fonts.gemsforge.family).toBe(tokens.scales.font.sans);
     expect(gemsforgeTokens.themes.light_gemsforge.accent).toBe(tokens.brand.forest);

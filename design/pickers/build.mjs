@@ -4,6 +4,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { contrast } from '../../packages/tokens/scripts/color.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..');
@@ -67,7 +68,8 @@ h1,h2,h3{color:var(--heading);line-height:var(--lh-title);margin:0}
 .s code{font-family:var(--font-code);font-size:.9em}
 `;
 
-const script = (key, mode, max) => `
+// ask: [{ id, label }] adds radio questions named q-<id>; each answer becomes a line of the copied summary.
+const script = (key, mode, max, ask = []) => `
 (function(){
   var KEY='gf-picker-${key}', MODE='${mode}', MAX=${max};
   var opts=[].slice.call(document.querySelectorAll('.opt'));
@@ -84,10 +86,16 @@ const script = (key, mode, max) => `
     var lines=['${key}'];
     if(MODE==='one') lines.push('Pick: '+(state.order[0]||'(none yet)'));
     else for(var i=0;i<MAX;i++) lines.push((i+1)+'. '+(state.order[i]||'(none yet)'));
-    lines.push('My words: '+(state.words||'(none yet)'));
+    ${ask.length ? `ASK.forEach(function(q){lines.push(q.label+': '+((state.ask||{})[q.id]||'(none yet)'));});
+    ` : ''}lines.push('My words: '+(state.words||'(none yet)'));
     out.textContent=lines.join('\\n');
   }
-  opts.forEach(function(o){
+  ${ask.length ? `var ASK=${JSON.stringify(ask)};
+  ASK.forEach(function(q){document.getElementsByName('q-'+q.id).forEach(function(i){
+    i.checked=(state.ask||{})[q.id]===i.value;
+    i.addEventListener('change',function(){state.ask=state.ask||{};state.ask[q.id]=i.value;save();render();});
+  });});
+  ` : ''}opts.forEach(function(o){
     o.querySelectorAll('[data-rank]').forEach(function(b){
       b.addEventListener('click',function(){
         var id=o.dataset.id, r=+b.dataset.rank-1, cur=state.order.indexOf(id);
@@ -109,7 +117,8 @@ const script = (key, mode, max) => `
   render();
 })();`;
 
-function page({ file, title, h1, intro, how, status, options, sample, mode = 'one', max = 1, rankLabel, extraCss = '', answerExtra = '', after = '', footer = '', wordsLabel = 'In your own words: why this one, and what you\'d change (this goes into the brief as written)' }) {
+// panels: replaces the light and dark pair under each option.
+function page({ panels, file, title, h1, intro, how, status, options, sample, mode = 'one', max = 1, rankLabel, extraCss = '', answerExtra = '', before = '', optionExtra = () => '', after = '', footer = '', issue = 29, search = '', ask = [], wordsLabel = 'In your own words: why this one, and what you\'d change (this goes into the brief as written)' }) {
   const buttons = (o) => mode === 'one'
     ? `<button class="btn" type="button" data-rank="1" aria-pressed="false">Pick ${o.id}</button>`
     : Array.from({ length: max }, (_, i) => `<button class="btn" type="button" data-rank="${i + 1}" aria-pressed="false" aria-label="${rankLabel(i + 1)}: ${o.id}">${rankLabel(i + 1)}</button>`).join('');
@@ -119,18 +128,18 @@ function page({ file, title, h1, intro, how, status, options, sample, mode = 'on
     <div><h2 id="h-${o.id}"><span class="code">${o.id}</span>${o.name}</h2><p class="note">${o.note}</p></div>
     <div class="controls" role="group" aria-label="Choose ${o.id}">${buttons(o)}</div>
   </div>
-  <div class="pair">
+  ${panels ? panels(o) : `<div class="pair">
     <div class="panel" data-theme="gemsforge" data-mode="light"><span class="mode">Light</span>${sample(o)}</div>
     <div class="panel" data-theme="gemsforge" data-mode="dark"><span class="mode">Dark</span>${sample(o)}</div>
-  </div>
+  </div>`}${optionExtra(o)}
 </section>`).join('');
   const html = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title}</title>
-<!-- GemsForge/ui#29 design brief picker. Self-contained: tokens copied from packages/tokens/dist/tokens.css (GemsForge theme) on ${snapshot}; regenerate with node design/pickers/build.mjs. Fonts from Google Fonts. -->
+<title>${title}</title>${search ? `\n<meta name="claude:search" content="${search}">` : ''}
+<!-- GemsForge/ui#${issue} design brief picker. Self-contained: tokens copied from packages/tokens/dist/tokens.css (GemsForge theme) on ${snapshot}; regenerate with node design/pickers/build.mjs. Fonts from Google Fonts. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="${FONTS}" rel="stylesheet">
@@ -143,13 +152,13 @@ ${extraCss}
 <body>
 <main class="wrap">
 <header class="intro">
-  <p class="eyebrow" style="font:600 var(--fs-meta)/1 var(--font-code);color:var(--muted);margin:0 0 var(--space-3)">GemsForge UI design brief · #29 · ${file}</p>
+  <p class="eyebrow" style="font:600 var(--fs-meta)/1 var(--font-code);color:var(--muted);margin:0 0 var(--space-3)">GemsForge UI design brief · #${issue} · ${file}</p>
   <h1>${h1}</h1>
   <p>${intro}</p>
   <p class="how"><b>How to answer:</b> ${how}</p>
   <div class="status">${status}</div>
 </header>
-<div class="opts">${opts}</div>
+${before}<div class="opts">${opts}</div>
 ${after}
 <section class="answer" aria-labelledby="answer-h">
   <h2 id="answer-h">Your answer</h2>
@@ -158,10 +167,10 @@ ${after}
   <textarea id="words"></textarea>
   <pre id="summary" aria-live="polite"></pre>
   <button class="btn" type="button" id="copy">Copy answer</button><span id="copied" class="copied" role="status"></span>
-  <p class="note">Paste the copied answer into the PR or issue #29. Your picks are kept in this browser only.</p>
+  <p class="note">Paste the copied answer into the PR or issue #${issue}. Your picks are kept in this browser only.</p>
 </section>${footer ? `\n${footer}` : ''}
 </main>
-<script>${script(file.replace(/\.html$/, ''), mode, max)}</script>
+<script>${script(file.replace(/\.html$/, ''), mode, max, ask)}</script>
 </body>
 </html>
 `;
@@ -453,3 +462,180 @@ page({
   extraCss: bandCss,
 });
 console.log('band ok');
+
+// ---------- 7. Control corner radius (GemsForge/ui#65) ----------
+// The samples are the real gf-* controls: their rules are copied from components.css, and each option only sets --r-ctl.
+const componentsCss = readFileSync(join(root, 'packages', 'tokens', 'components', 'components.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const controlRules = [...componentsCss.matchAll(/^  ([.:][^{}@]*)\{([^{}]*)\}/gm)]
+  .filter(([, selector]) => /^:focus-visible\s*$|\.gf-(btn|field|label|hint|error|input|badge|tag|tag-list|card|card__title|card__body|segmented|dialog|dialog__\w+)(--[\w-]+)?(?![\w-])/.test(selector)
+    && !/gf-(compact|dialog-overlay|tag-group|card--)/.test(selector))
+  .map(([rule]) => rule.trimEnd());
+for (const name of ['.gf-btn', '.gf-input', '.gf-dialog__close', '.gf-segmented', '.gf-tag', '.gf-card', ':focus-visible']) {
+  if (!controlRules.some((rule) => rule.trimStart().startsWith(`${name} {`))) throw new Error(`${name} not found in components.css`);
+}
+const themeBlock = (name) => {
+  const block = tokensCss.match(new RegExp(`\\[data-theme="${name}"\\] \\{[^}]*\\}`));
+  if (!block) throw new Error(`${name} theme block not found in tokens.css`);
+  return block[0];
+};
+const cornerCss = `
+/* Copied from packages/tokens/components/components.css: the controls these samples show. */
+@layer gf.components{
+${controlRules.join('\n')}
+}
+/* Client theme sample, copied from tokens.css */
+${themeBlock('espresso')}
+.cs{display:grid;gap:var(--space-5);padding:var(--space-4);font-size:var(--fs-small)}
+.cs>div{display:grid;gap:var(--space-2);min-width:0}
+.cs .gf-field{margin:0}
+.cap{font-size:var(--fs-caption);color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:center}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3);align-items:start}
+.cs .gf-dialog{position:static;width:100%;max-height:none;margin:0}
+.focused{outline:var(--focus-width) solid var(--focus);outline-offset:var(--focus-offset)}
+.client{margin-top:var(--space-3)}
+.client .cs{grid-template-columns:repeat(2,minmax(0,1fr))}
+.strip{margin-top:var(--space-7);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-panel);padding:var(--space-5)}
+.strip h2{font-size:var(--fs-h3)}
+.strip-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-4);margin-top:var(--space-4)}
+.strip-grid>div{display:grid;gap:var(--space-3);justify-items:start;align-content:start;min-width:0}
+.big{zoom:2}
+.ask{border:0;padding:0;margin:var(--space-4) 0 0}
+.ask legend{padding:0;font-weight:600}
+.ask .note{margin-bottom:var(--space-2)}
+.ask label{display:flex;gap:var(--space-3);align-items:center;min-height:var(--target-min);margin:0;font-weight:400;cursor:pointer}
+.ask input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--accent)}
+@media (max-width:900px){.strip-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.client .cs{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){.opt,.strip,.answer{padding:var(--space-4)}.two{grid-template-columns:minmax(0,1fr)}}
+`;
+let cornerId = 0;
+const cornerButtons = `<div><span class="cap">Buttons: solid, outline, ghost, and one with keyboard focus</span><div class="row"><button class="gf-btn" type="button">Save entry</button><button class="gf-btn gf-btn--outline" type="button">Preview</button><button class="gf-btn gf-btn--ghost" type="button">Cancel</button><button class="gf-btn gf-btn--secondary focused" type="button">Focused</button></div></div>`;
+const cornerFields = () => {
+  const n = ++cornerId;
+  return `<div class="two"><div class="gf-field"><label class="gf-label" for="cn-${n}">Entry title</label><input class="gf-input" id="cn-${n}" value="Release notes" autocomplete="off"></div><div class="gf-field"><label class="gf-label" for="ce-${n}">Email address</label><input class="gf-input" id="ce-${n}" value="name@example" autocomplete="off" aria-invalid="true" aria-describedby="cx-${n}"><p class="gf-error" id="cx-${n}">Add the rest of the address, like name@example.com</p></div></div>`;
+};
+const cornerTags = `<div><span class="cap">Tags (pill-shaped in every option) and a view switch</span><div class="row"><span class="gf-badge gf-tag gf-badge--ok">Published</span><span class="gf-badge gf-tag">Draft</span><button class="gf-badge gf-tag gf-badge--accent gf-tag--removable" type="button" aria-label="Remove filter Open">Open <span aria-hidden="true">×</span></button><span class="gf-segmented" role="group" aria-label="View"><button type="button" aria-pressed="true">List</button><button type="button" aria-pressed="false">Board</button></span></div></div>`;
+const cornerDialog = `<div><span class="cap">Dialog (its own corner stays 22px)</span><div class="gf-dialog" role="group" aria-label="Dialog sample"><div class="gf-dialog__inner"><div class="gf-dialog__header"><h3 class="gf-dialog__title">Delete this entry?</h3><button class="gf-dialog__close" type="button" aria-label="Close"><span aria-hidden="true">×</span></button></div><p class="gf-dialog__description">You can't undo this.</p><div class="gf-dialog__actions"><button class="gf-btn gf-btn--secondary" type="button">Keep entry</button><button class="gf-btn gf-btn--danger" type="button">Delete entry</button></div></div></div></div>`;
+const cornerCard = `<div><span class="cap">Card, for scale (stays 16px)</span><div class="gf-card"><h3 class="gf-card__title">Release notes</h3><p class="gf-card__body">Three entries are ready to publish.</p><div class="row" style="margin-top:var(--space-4)"><button class="gf-btn" type="button">Publish</button></div></div></div>`;
+const cornerOptions = [
+  { id: 'R10', px: 10, name: '10px, as it is today', note: '<b>No change.</b> The softest of the four, and the closest to the 16px card corner.' },
+  { id: 'R8', px: 8, name: '8px', note: '<b>A small step squarer.</b> Half the card corner. The Tamagui console buttons and fields already use 8px from their own setting.' },
+  { id: 'R6', px: 6, name: '6px', note: '<b>The corner in the M2 “precise” sample</b> you ranked first. The compact dashboard size already uses 6px, so both sizes would match.' },
+  { id: 'R4', px: 4, name: '4px', note: '<b>The squarest.</b> The compact dashboard size is fixed at 6px, so compact controls would look rounder than full-size ones until that is changed too.' },
+];
+page({
+  file: 'picker-corners.html',
+  issue: 65,
+  title: 'GemsForge control corners',
+  search: 'A design picker comparing four corner sizes (10px, 8px, 6px and 4px) for GemsForge buttons, text fields and other controls, in light, dark and one client theme. The reader picks one, answers whether client themes keep 10px, and copies the answer. Also known as a border radius or button shape comparison.',
+  h1: 'How square should buttons and fields be?',
+  intro: 'You ranked the “precise” mood first and liked its button shape. These are the real GemsForge controls at four corner sizes. The corner is shared, so your pick also reaches menu links, alerts, list rows and the dialog’s close button. Cards, dialogs and tags keep their own corners.',
+  how: 'press <b>Pick</b> on one option, answer the client theme question near the end, add your words, then press <b>Copy answer</b>.',
+  status: '<b>Already decided (not asked again):</b> the mood order, precise first, then warm and human, then confident. You said: “I like the precise for the button shape and the code like text.” (7 Dec 2026)',
+  before: `<section class="strip" aria-labelledby="strip-h"><h2 id="strip-h">Side by side</h2><p class="note">A button at double size, then a button and a field at real size.</p><div class="strip-grid">${cornerOptions.map((o) => `<div style="--r-ctl:${o.px}px"><span><span class="code">${o.id}</span>${o.px}px</span><button class="gf-btn big" type="button">Save</button><button class="gf-btn" type="button">Save entry</button><input class="gf-input" value="Release notes" aria-label="Sample field, ${o.px}px" autocomplete="off"></div>`).join('')}</div></section>
+`,
+  options: cornerOptions,
+  sample: (o) => `<div class="cs" style="--r-ctl:${o.px}px">${cornerButtons}${cornerFields()}${cornerTags}${cornerDialog}${cornerCard}</div>`,
+  optionExtra: (o) => `
+  <div class="panel client" data-theme="espresso"><span class="mode">Client theme: Espresso, ${o.px}px (light only)</span><div class="cs" style="--r-ctl:${o.px}px">${cornerButtons}${cornerFields()}</div></div>`,
+  extraCss: cornerCss,
+  ask: [{ id: 'client', label: 'Client themes' }],
+  answerExtra: `<fieldset class="ask"><legend>Should client themes (Espresso, Ivory, Onyx) keep 10px?</legend>
+  <p class="note">Following is a one-value change. Keeping 10px means each theme needs its own corner setting, which is a bigger change: it would be written up on #65 for you to approve first.</p>
+  <label><input type="radio" name="q-client" value="Follow the new corner"> No, they follow the new corner</label>
+  <label><input type="radio" name="q-client" value="Keep 10px"> Yes, keep 10px</label>
+  <label><input type="radio" name="q-client" value="Unsure"> Unsure</label></fieldset>`,
+});
+console.log('corners ok');
+
+// ---------- 8. Forest band in dark mode (GemsForge/ui#64) ----------
+// GemsForge dark --dark is nearly the page colour. Every sample uses the real component rules, copied from
+// packages/tokens/components/components.css, with only --dark and --dark-hover overridden on the panel.
+const componentRules = (names) => {
+  const wanted = new RegExp(`\\.gf-(${names.join('|')})(?![a-z])`);
+  const rules = [...componentsCss.matchAll(/^  (?=\.)([^@{}]+)\{[^{}]*\}/gm)].filter((m) => wanted.test(m[1])).map((m) => m[0]);
+  if (!rules.length) throw new Error('No component rules found in components.css');
+  return rules.join('\n');
+};
+const darkMode = JSON.parse(readFileSync(join(root, 'packages', 'tokens', 'tokens', 'themes', 'gemsforge.json'), 'utf8')).modes.dark;
+const darkBandCss = `
+/* Copied from components.css */
+${componentRules(['card', 'inverse', 'banner', 'btn', 'dialog'])}
+/* Sample frame */
+.d{font:var(--fs-body)/var(--lh-body) var(--font-body);background:var(--bg);color:var(--ink);margin-top:var(--space-4)}
+.d *{box-sizing:border-box}
+.d h3,.d h4{margin:0}
+.d p{margin:0}
+.d-head{display:flex;justify-content:space-between;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-5);background:var(--surface);border-bottom:1px solid var(--line);font-size:var(--fs-small)}
+.d-brand{display:flex;align-items:center;gap:var(--space-2);font-weight:800;color:var(--heading)}
+.d-cols{display:grid;grid-template-columns:170px minmax(0,1fr)}
+.d-nav{display:grid;align-content:start;gap:var(--space-1);padding:var(--space-4) var(--space-3);border-right:1px solid var(--line);font-size:var(--fs-small);font-weight:600}
+.d-nav span{padding:var(--space-2) var(--space-3);border:1px solid transparent;border-radius:var(--r-ctl)}
+.d-nav .cur{background:var(--tint);border-color:var(--tint-line);color:var(--accent-text)}
+.d .gf-banner--band{padding:var(--space-7) var(--space-5)}
+.d-main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4);padding:var(--space-5)}
+.d-main .gf-card,.d-inv{display:grid;gap:var(--space-2);align-content:start}
+.d-inv{grid-column:1/-1;border-radius:var(--r-card);padding:var(--space-5)}
+.d-row{display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:center;margin-top:var(--space-2)}
+.d .ring{outline:var(--focus-width) solid var(--focus-on-dark);outline-offset:var(--focus-offset)}
+.d-scrim{position:relative;grid-column:1/-1;border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;padding:var(--space-5);background:linear-gradient(color-mix(in srgb,var(--dark) 80%,transparent),color-mix(in srgb,var(--dark) 80%,transparent)),var(--bg)}
+.d-scrim .gf-dialog{position:static;max-height:none;overflow:visible;margin:0 auto;animation:none}
+.d-cap{grid-column:1/-1;font-size:var(--fs-caption);color:var(--muted)}
+.noedge .gf-banner--band{border-bottom:0}
+.topedge :is(.gf-banner--band,.gf-card--featured:not(.gf-banner),.d-inv){box-shadow:inset 0 4px 0 var(--accent)}
+.ratios{width:100%;border-collapse:collapse;margin-top:var(--space-4);font-size:var(--fs-small)}
+.ratios caption{text-align:left;font-weight:700;color:var(--heading);padding-bottom:var(--space-2)}
+.ratios th,.ratios td{text-align:left;padding:var(--space-2) var(--space-2) var(--space-2) 0;border-bottom:1px solid var(--line);font-weight:400}
+.ratios thead th{color:var(--muted);font-size:var(--fs-caption)}
+.ratios code{white-space:nowrap}
+.ratios td{font-family:var(--font-code);white-space:nowrap}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid var(--line-strong);vertical-align:-2px;margin-right:var(--space-1)}
+@media (max-width:700px){.opt{padding:var(--space-3)}.d-cols,.d-main{grid-template-columns:minmax(0,1fr)}.d-nav{display:none}.d-main{padding:var(--space-4)}}
+`;
+const darkBandSample = (o) => `<div class="panel d ${o.look}" data-theme="gemsforge" data-mode="dark" style="--dark:${o.dark};--dark-hover:${o.hover}"><span class="mode">Dark mode</span>
+  <div class="d-head"><span class="d-brand"><span class="mark" aria-hidden="true" style="width:14px;height:18px"></span>Product name</span><span>Account</span></div>
+  <div class="d-cols"><div class="d-nav" aria-hidden="true"><span>Home</span><span class="cur">Items</span><span>Settings</span></div>
+  <div>
+    <div class="gf-card gf-card--featured gf-banner gf-banner--band"><div class="gf-banner__text"><p class="gf-banner__kicker"><span class="mark" aria-hidden="true" style="width:11px;height:14px"></span>Workspace</p><h3 class="gf-banner__title">Items</h3><p class="gf-banner__lead">Everything in one list, newest first.</p></div><div class="gf-banner__actions"><span class="gf-btn">New item</span></div></div>
+    <div class="d-main">
+      <div class="gf-card gf-card--featured"><h4>Featured card</h4><p>The one card that leads the screen.</p><div class="d-row"><span class="gf-btn gf-btn--ghost ring">Focused button</span></div></div>
+      <div class="gf-card"><h4>Ordinary card</h4><p>For comparison: this surface doesn’t change.</p><div class="d-row"><span class="gf-btn gf-btn--dark">Dark button</span></div></div>
+      <div class="gf-inverse d-inv"><h4>Inverse block</h4><p>Footers and call-to-action areas use this surface.</p><div class="d-row"><span class="gf-btn">Book a call</span><span class="gf-btn gf-btn--ghost">See our work</span></div></div>
+      <p class="d-cap">Behind an open dialog, the page is covered with the same colour at 80%:</p>
+      <div class="d-scrim"><div class="gf-dialog gf-dialog--sm"><div class="gf-dialog__inner"><h4 class="gf-dialog__title">Remove this item?</h4><p class="gf-dialog__description">You can add it again later.</p><div class="gf-dialog__actions"><span class="gf-btn gf-btn--secondary">Keep it</span><span class="gf-btn">Remove</span></div></div></div></div>
+    </div>
+  </div></div>
+</div>`;
+const darkBandRatios = (o) => {
+  const row = (label, a, b, min) => {
+    const ratio = contrast(a, b);
+    return `<tr><th scope="row">${label}</th><td>${(Math.floor(ratio * 100) / 100).toFixed(2)}:1</td><td>${min ? `${min}:1 ${ratio >= min ? 'Pass' : 'Fail'}` : 'no minimum'}</td></tr>`;
+  };
+  return `<table class="ratios"><caption><span class="sw" style="background:${o.dark}"></span><code>--dark ${o.dark}</code> · <span class="sw" style="background:${o.hover}"></span><code>--dark-hover ${o.hover}</code></caption><thead><tr><th scope="col">Pair</th><th scope="col">Contrast</th><th scope="col">AA needs</th></tr></thead><tbody>
+${row('Band against the page', o.dark, darkMode.bg)}
+${row('Title and light button (<code>--on-dark</code>)', darkMode['on-dark'], o.dark, 4.5)}
+${row('Supporting text (<code>--on-dark-muted</code>)', darkMode['on-dark-muted'], o.dark, 4.5)}
+${row('Focus ring (<code>--focus-on-dark</code>)', darkMode['focus-on-dark'], o.dark, 3)}
+${row('Dark button on hover (<code>--on-dark</code> on <code>--dark-hover</code>)', darkMode['on-dark'], o.hover, 4.5)}
+</tbody></table>`;
+};
+page({
+  issue: 64,
+  file: 'picker-dark-band.html',
+  title: 'Forest band in dark mode',
+  search: 'A design picker comparing five ways to make the GemsForge forest band visible in dark mode. Each option shows a page header band, a featured card, an inverse block and a dialog on the same dark screen, with a contrast table. The reader picks one, writes a few words and copies the answer.',
+  h1: 'How should the forest band stand out in dark mode?',
+  intro: 'In dark mode the band is almost the same colour as the page, so only a thin line marks where it ends. D0 is today’s version, for comparison; D1–D4 are the options. The band, featured cards, inverse blocks, dark buttons and the cover over the page behind dialogs share one colour, so they all change together. Light mode stays exactly as it is.',
+  how: 'press <b>Pick</b> on one option, then add a few words about why, or what you’d change.',
+  status: '<b>Already decided (not asked again):</b> the forest band is your first signature (S3), in the B4 layout: a small label with the gem, a large Georgia title and a light button. Every option keeps that layout. Only the dark-mode colour or edge is open.',
+  options: [
+    { id: 'D0', name: 'As it is now (for comparison)', dark: darkMode.dark, hover: darkMode['dark-hover'], look: '', note: '<b>Nearly black, with a thin line below.</b> The band sinks into the page.' },
+    { id: 'D1', name: 'Deep forest', dark: '#1f3d27', hover: '#2a4f34', look: 'noedge', note: '<b>A dark, clearly green band, lighter than the page.</b> It reads as forest without glowing, and the thin line goes. The page behind dialogs turns dark green, slightly lighter than today instead of darker.' },
+    { id: 'D2', name: 'Bold forest', dark: '#2f5535', hover: '#3a6641', look: 'noedge', note: '<b>Close to your brand forest.</b> The strongest signature and the most colour on screen; featured cards and inverse blocks become just as loud. Supporting text passes with the least room to spare, and the page behind dialogs turns green instead of darker.' },
+    { id: 'D3', name: 'Lifted green-black', dark: '#34433a', hover: '#405146', look: 'noedge', note: '<b>The light-mode band’s green-black, raised to a soft grey-green.</b> Calm and neutral, closest in character to light mode, but less recognisably forest. The page behind dialogs turns grey-green, lighter than today instead of darker.' },
+    { id: 'D4', name: 'Same colour, forest top edge', dark: darkMode.dark, hover: darkMode['dark-hover'], look: 'topedge', note: '<b>Nothing changes colour; a light forest line runs along the top.</b> The line marks the band, card and block, and the thin line below stays. Dialogs stay as dark as today. This one changes the component styles instead of the colour, so #64 would need a slightly wider scope.' },
+  ],
+  panels: (o) => darkBandSample(o) + darkBandRatios(o),
+  extraCss: darkBandCss,
+});
+console.log('dark band ok');

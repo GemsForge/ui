@@ -40,7 +40,7 @@ test('tokens, fonts and media come from the scales', () => {
   assert.equal(tamagui.tokens.space['4'], 16);
   assert.equal(tamagui.tokens.space.true, 16);
   assert.equal(tamagui.tokens.size.targetMin, Number.parseFloat(s.target.min));
-  assert.deepEqual(tamagui.tokens.radius, { ctl: 10, card: 16, panel: 22, pill: 999, true: 10 });
+  assert.deepEqual(tamagui.tokens.radius, { ctl: 6, card: 16, panel: 22, pill: 999, true: 6 });
   const body = tamagui.fonts.body;
   assert.equal(body.family, s.font.sans);
   assert.equal(body.size.true, Number.parseFloat(s.fs.body));

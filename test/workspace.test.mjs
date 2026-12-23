@@ -69,3 +69,10 @@ test('the release workflow gives git an identity for tags and checks they exist'
   assert.match(wf, /New tag:/);
   assert.match(wf, /git tag --points-at HEAD/);
 });
+
+// dev-console copies token values into its source, so building it before tokens leaves stale values (GemsForge/ui#168).
+test('the root build builds tokens before the other packages', () => {
+  const steps = json('package.json').scripts.build.split('&&').map((step) => step.trim());
+  assert.equal(steps[0], 'npm run build -w @gemsforge/tokens');
+  assert.ok(steps.slice(1).some((step) => step.includes('--workspaces')), 'then every package builds');
+});

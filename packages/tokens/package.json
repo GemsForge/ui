@@ -1,6 +1,6 @@
 {
   "name": "@gemsforge/tokens",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "type": "module",
   "description": "GemsForge design tokens, themes and framework-free components.",
   "license": "UNLICENSED",
