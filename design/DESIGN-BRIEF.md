@@ -1,6 +1,6 @@
 # GemsForge UI design brief
 
-> Round 1 is complete (7 Dec 2026): the signature element (S3 + S4), mood (M2, M3, M5), default density (L3) and the never-list (N8, N11) are decided. Six never-list items the owner marked **Unsure** stay proposed (§7).
+> Round 1 is complete (7 Dec 2026): the signature element (S3 + S4), mood (M2, M3, M5), default density (L3) and the never-list (N8, N11) are decided. The six never-list items the owner marked **Unsure** were settled on 23 Dec 2026 (#183): N4, N9 and N10 are **Never**; N2, N12 and N13 are **Fine** (§7).
 
 Read this whole file before designing any GemsForge UI screen. It overrides default layout habits.
 
@@ -27,14 +27,15 @@ Only these are the owner's decisions. Rows carried over from earlier work cite w
 | Mood, in order | **M2 precise**, **M3 warm and human**, **M5 confident**. The first wins conflicts | "I like the precise for the button shape and the code like text. Merging 3 and 2 could be nice." (7 Dec 2026) | `design/picker-mood.html` (round 1, #29) |
 | Control corners | **R6, 6px**: `--r-ctl` is 6px for buttons, fields and every other control, in every theme. Client themes follow it. Card, panel and pill corners are unchanged | "Not too round and not too square." (22 Dec 2026) | `design/picker-corners.html` (#65) |
 | Default density | **L3, focus + side rail**: one main object with a slim rail beside it for context; the rail drops below on phones. The owner also liked L4 (compact list) | "I like L3 and L4. Tough pick." (7 Dec 2026) | `design/picker-density.html` (round 1, #29) |
-| Never-list | **Never:** N8 gem-shaped panels; N11 warm beige or linen pages. **Fine:** N1, N3, N5, N6, N7, N14. **Unsure:** N2, N4, N9, N10, N12, N13 | No words given (7 Dec 2026); the answer was given as Never / Fine / Unsure per item | `design/picker-never.html` (round 1, #29) |
+| Never-list | **Never:** N8 gem-shaped panels; N11 warm beige or linen pages. **Fine:** N1, N3, N5, N6, N7, N14. **Unsure:** N2, N4, N9, N10, N12, N13 (settled 23 Dec 2026, next row) | No words given (7 Dec 2026); the answer was given as Never / Fine / Unsure per item | `design/picker-never.html` (round 1, #29) |
+| Never-list, the six Unsure items | **Never:** N4 a marketing landing page inside an app; N9 prism hues as text, fills or status; N10 purple/blue gradients, glassmorphism, neon glows. **Fine:** N2 same-size grids; N12 Title Case and exclamation marks; N13 bubbly or rounded display fonts | Answers chosen per item, no further words (23 Dec 2026). On N2 the owner first said "The proposed \"Never\" option look wrong. I'm so confused. I unsure of what I chose.", then, asked whether a screen like the equal-tile example is ever wanted: "A is fine" | `design/picker-never-unsure.html`, answers in chat on 23 Dec 2026, recorded in [#183](https://github.com/GemsForge/ui/issues/183) |
 | Per-app heading fonts | Product themes may override only their heading font. devwiki: Bricolage Grotesque ("slightly irregular … editorial"); Aura Logbook may keep its own heading serif (Cormorant Garamond) | devwiki: "slightly irregular … editorial" (devwiki brief). Aura: not quoted | GemsForge/dev-wiki-api `design/DESIGN-BRIEF.md`, `design/aura-serif-picker.html`; milestone decision update ("may keep its own heading serif") |
 
 Everything else in this brief is **proposed**. Treat proposals as defaults the owner may still change; never describe them as the owner's choice.
 
 ### Open
 
-Nothing from round 1. Still open: the never-list items the owner marked **Unsure** (§7).
+Nothing. The six never-list items left **Unsure** in round 1 were settled on 23 Dec 2026 (#183). The rows marked *proposed* below are defaults, not open questions.
 
 Not asked, because already decided: the heading font (Georgia, brand kit), colours and the gem style.
 
@@ -137,7 +138,7 @@ Sizes `--fs-meta` 12 to `--fs-h1` 44–76; weights `--fw-body` 400, `--fw-title`
 *Proposed, not decided:*
 
 - L4 (compact list: a tight table with short rows) for screens whose main object is a list of records, such as admin and console tables, since the owner liked it too. The table is then the one leading object, with the rail beside it.
-- One element leads on every screen; never give every block the same weight.
+- One element leads on most screens. Equal-weight grids are allowed (N2 Fine, 23 Dec 2026), so use them only where no item matters more, such as a settings or app-picker page.
 - Body text no wider than `--layout-measure` (68ch).
 - Use the layout templates in `@gemsforge/ui` (AppShell and the layouts under `packages/ui/src/layouts`) and the breakpoints `--bp-sm` 600, `--bp-md` 900, `--bp-lg` 1200; no horizontal scroll at 390px.
 - Separate sections with space before boxes and lines.
@@ -148,7 +149,7 @@ Sizes `--fs-meta` 12 to `--fs-h1` 44–76; weights `--fw-body` 400, `--fw-title`
 
 - Use semantic tokens only; let themes and modes do the switching.
 - Keep gems to the PrismMark and thin accents (decided, G1).
-- Write short, plain labels in sentence case.
+- Write short, plain labels. Sentence case is the default, but Title Case and exclamation marks are allowed (N12 Fine, 23 Dec 2026).
 
 ### Required regardless of taste (accessibility)
 
@@ -159,31 +160,27 @@ These come from the accessibility checklist (`packages/ui/docs/accessibility.md`
 
 ### Never (owner's decisions)
 
-Decided 7 Dec 2026 in `design/picker-never.html` (no words given). UI checks mark each one pass or fail on every screen:
+N8 and N11 were decided 7 Dec 2026 in `design/picker-never.html` (no words given); N4, N9 and N10 on 23 Dec 2026 in `design/picker-never-unsure.html` (#183). UI checks mark each one pass or fail on every screen:
 
 - **N8 Gem-shaped panels:** no faceted or chamfered cards and buttons, and no saturated gem fills. Gems stay in the PrismMark and thin accents (G1).
 - **N11 Warm beige or linen pages:** no kraft, parchment or linen page colours. The GemsForge page is the neutral off-white `--bg` (`#f4f4f2`). It covers the GemsForge, product and wireframe themes, **not client themes** (owner, 7 Dec 2026: asked whether it should apply to client themes too, answered "no"). A client theme such as espresso (`#f8f3ea`, a warm cream page) may keep its own page colour.
+- **N4 A marketing landing page inside an app:** a signed-in screen opens with the work (the list, the record, the next task), never a hero, slogan and feature cards. Marketing pages belong on public sites. Decided 23 Dec 2026 (#183).
+- **N9 Prism hues as text, fills or status:** the `--prism-*` hues appear only in the PrismMark and thin accents; status uses `--ok`, `--warn`, `--danger`, `--info`. Decided 23 Dec 2026 (#183); it matches G1 and the token rule.
+- **N10 Purple/blue gradients, glassmorphism, neon glows:** no colour gradients behind content, frosted-glass panels or glowing neon edges. The decided S4 soft forest glow on the one leading card is not a neon glow and stays. Decided 23 Dec 2026 (#183).
 
 ### Fine for GemsForge (owner's answers)
 
-The owner marked these **Fine**, so they are not never items for GemsForge (devwiki's own never-list still applies to devwiki): N1 hero + three cards, N3 dashboard chrome, N5 emoji or stock icon sets, N6 fake metrics, N7 changing the logo or wordmark, N14 colour as the only signal (but see the accessibility requirement above).
+The owner marked these **Fine**, so they are not never items for GemsForge (devwiki's own never-list still applies to devwiki):
 
-### Never (proposed)
-
-The owner marked these **Unsure**. They stay proposed: follow them by default, and ask the owner before breaking one.
-
-- N2 same-size grids where nothing leads (the decided L3 density already has one leading object).
-- N4 a marketing landing page inside an app.
-- N9 prism hues as text, fills or status (also today's token rule for `--prism-*`).
-- N10 purple/blue gradients, glassmorphism, neon glows.
-- N12 Title Case Headings and exclamation marks (the decided mood leads with precise).
-- N13 bubbly or rounded display fonts (the display font is Georgia, decided).
+- Round 1 (7 Dec 2026): N1 hero + three cards, N3 dashboard chrome, N5 emoji or stock icon sets, N6 fake metrics, N7 changing the logo or wordmark, N14 colour as the only signal (but see the accessibility requirement above).
+- 23 Dec 2026 (#183): N2 same-size grids where nothing leads, N12 Title Case headings and exclamation marks, N13 bubbly or rounded display fonts. Georgia stays the decided display font and L3 (one leading object) the decided default density; these answers only mean a screen that differs is not a never-list failure.
 
 ## 8. References
 
 | Reference | Use |
 |---|---|
 | `design/picker-signature.html`, `picker-mood.html`, `picker-density.html`, `picker-never.html` | Round 1 pickers (#29), on GemsForge content, light and dark, built from `@gemsforge/tokens` (a dated snapshot of the GemsForge theme; regenerate with `node design/pickers/build.mjs` after a token change) |
+| `design/picker-never-unsure.html` | The six Unsure never-list items (#183), each allowed (A) and banned (B), light and dark. A dated token snapshot; regenerate with `node design/pickers/build-never-unsure.mjs` |
 | `design/picker-corners.html` | Control corner picker (#65): 10, 8, 6 and 4px on the real controls, with the Espresso client theme. A dated snapshot from before the change |
 | `packages/tokens/catalog/index.html` | Token catalog: colours, type, space, buttons, cards, badges, dialog, alerts |
 | `packages/ui` Storybook (`npm run storybook -w @gemsforge/ui`) | Component and screen stories, including GlowCard, BannerHeader and the EntriesDashboard screen |
@@ -202,4 +199,4 @@ The owner marked these **Unsure**. They stay proposed: follow them by default, a
 - **Signature element**: the one or two things that appear on every main screen and make it recognisably GemsForge.
 - **Density**: how much fits on a screen; airy to compact.
 - **Display font**: the font for big titles (Georgia). **Interface font**: the one for reading and controls (Avenir Next stack).
-- **Never-list**: what UI checks test every screen against; only the owner's items are binding.
+- **Never-list**: what UI checks test every screen against; only the owner's items are binding (N4, N8, N9, N10, N11).
