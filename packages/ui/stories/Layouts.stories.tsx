@@ -1,15 +1,17 @@
 import type { ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { AppShell, AuthLayout, Button, Card, DashboardLayout, FirstRunLayout, FocusLayout, ListDetailLayout, PrismMark, SettingsLayout, type AppShellNavItem } from '../src/index.js';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { AppShell, AppShellActions, AuthLayout, Button, Card, DashboardLayout, FirstRunLayout, FocusLayout, ListDetailLayout, PrismMark, SettingsLayout, type AppShellNavGroup, type AppShellNavItem } from '../src/index.js';
 import { SettingsForm, SignInForm } from '../src/forms/index.js';
 import contract from '../contracts/AppShell.contract.json';
 
 // Whole screens; resize the canvas (or use the viewport toolbar) to see the phone layout below 900px.
 // AppShell's contract states, and the story that shows each: `current` is the highlighted nav item in every
-// story; `disabled` doesn't apply (the shell has no disabled state; its links and buttons do).
+// story; `disabled` doesn't apply (the shell has no disabled state; its links and buttons do). The sections
+// variant (#130) shows `menu-open` (the drawer, below 900px) and `full-screen`.
 const meta = {
   title: 'Layouts',
-  parameters: { layout: 'fullscreen', contract: { name: contract.name, states: { current: 'Dashboard', disabled: 'not applicable' } } },
+  parameters: { layout: 'fullscreen', contract: { name: contract.name, states: { current: 'Dashboard', disabled: 'not applicable', 'menu-open': 'ManySectionsMenuOpen', 'full-screen': 'ManySectionsFullScreen' } } },
 } satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -62,4 +64,60 @@ export const FirstRun: Story = {
       <p>Most people use their team or company name.</p>
     </FirstRunLayout>
   ),
+};
+
+// Sections variant (GemsForge/ui#130): twelve destinations under headings, a page's own actions in the sticky top
+// bar through AppShellActions, and a full-screen toggle. Below 900px the navigation is a Menu drawer (owner
+// decision, 23 Dec 2026). Synthetic content.
+const sectionNav = (current: string): AppShellNavGroup[] => [
+  { label: 'Content', items: ['Pages', 'Posts', 'Media', 'Comments'].map((l) => ({ href: `#${l.toLowerCase()}`, label: l, current: l === current })) },
+  { label: 'People', items: ['Clients', 'Leads', 'Team', 'Inbox'].map((l) => ({ href: `#${l.toLowerCase()}`, label: l, current: l === current })) },
+  { label: 'Settings', items: ['Brand', 'Billing', 'Domains', 'Exports'].map((l) => ({ href: `#${l.toLowerCase()}`, label: l, current: l === current })) },
+];
+const studioBrand = <a href="#pages" className="gf-cluster" style={{ color: 'inherit', textDecoration: 'none', minHeight: 44 }}><PrismMark size={20} />Studio</a>;
+const pages = ['Home', 'About', 'Services', 'Pricing', 'Contact', 'Careers', 'Blog index', 'Privacy'];
+function PagesScreen() {
+  return (
+    <DashboardLayout title="Pages" lead="Eight pages, two drafts.">
+      <AppShellActions>
+        <Button variant="outline">History</Button>
+        <Button>Publish</Button>
+      </AppShellActions>
+      {pages.map((p) => <Card key={p} title={p} variant="quiet"><p>Last edited this week.</p></Card>)}
+    </DashboardLayout>
+  );
+}
+const sectionsShell = (props: { defaultFullScreen?: boolean } = {}) => (
+  <AppShell brand={studioBrand} nav={sectionNav('Pages')} fullScreenToggle {...props}><PagesScreen /></AppShell>
+);
+
+/** Full screen hides the navigation by button and brings it back with Esc; the page actions stay in the top bar. */
+export const ManySections: Story = {
+  render: () => sectionsShell(),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Publish' })).toBeInTheDocument());
+    const toggle = canvas.getByRole('button', { name: 'Full screen' });
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(canvas.queryByRole('navigation', { name: 'Main' })).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await expect(canvasElement.querySelector('nav')).not.toHaveAttribute('hidden'); // a closed drawer below 900px
+  },
+};
+/** Below 900px: Menu opens the drawer and focus moves to its close button. From 900px the sidebar shows instead. */
+export const ManySectionsMenuOpen: Story = {
+  globals: { viewport: { value: 'mobile2' } },
+  render: () => sectionsShell(),
+  play: async ({ canvasElement }) => {
+    const menu = canvasElement.querySelector<HTMLButtonElement>('.gf-shell__menu')!;
+    if (getComputedStyle(menu).display === 'none') return; // 900px and wider: no drawer
+    await userEvent.click(menu);
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    await waitFor(() => expect(within(canvasElement).getByRole('button', { name: 'Close menu' })).toHaveFocus());
+  },
+};
+export const ManySectionsFullScreen: Story = {
+  render: () => sectionsShell({ defaultFullScreen: true }),
 };

@@ -21,6 +21,11 @@ const nav = [
   { href: '#settings', label: 'Settings', icon: star },
 ];
 const brand = h('a', { href: '#home', className: 'gf-cluster', style: { color: 'inherit', minHeight: 44 } }, h(PrismMark, { size: 20 }), 'Logbook');
+const groupNav = [
+  { label: 'Content', items: ['Pages', 'Posts', 'Media', 'Comments'].map((l, i) => ({ href: `#${l.toLowerCase()}`, label: l, current: i === 0 })) },
+  { label: 'People', items: ['Clients', 'Leads', 'Team', 'Inbox'].map((l) => ({ href: `#${l.toLowerCase()}`, label: l })) },
+  { label: 'Settings', items: ['Brand', 'Billing', 'Domains', 'Exports'].map((l) => ({ href: `#${l.toLowerCase()}`, label: l })) },
+];
 const page = (...children) => h('main', { className: 'gf-wrap gf-stack', style: { paddingBlock: 24 } }, h('h1', null, 'Catalog'), ...children);
 
 /** @type {{ name: string, components: string[], render: () => import('react').ReactElement }[]} */
@@ -104,6 +109,20 @@ export const stories = [
     render: () => h(AppShell, { brand, nav },
       h(SettingsLayout, { title: 'Settings', sections: [{ href: '#profile', label: 'Profile', current: true }, { href: '#security', label: 'Security' }] },
         h(Card, { title: 'Profile' }, h(SettingsForm, { onSubmit: noop, defaultValues: { name: 'Alex Sample', email: 'alex@example.com' } })))),
+  },
+  {
+    // GemsForge/ui#130: twelve grouped destinations (a Menu drawer below 900px) and a full-screen toggle. Page
+    // actions portal in after mount, so this static render shows the app-wide actions only.
+    name: 'shell-sections',
+    components: ['AppShell'],
+    render: () => h(AppShell, { brand, nav: groupNav, fullScreenToggle: true, actions: h(Button, { variant: 'ghost' }, 'Account') },
+      h(DashboardLayout, { title: 'Pages', lead: 'Eight pages, two drafts.' }, h(Card, { title: 'Home', variant: 'quiet' }, h('p', null, 'Last edited this week.')))),
+  },
+  {
+    name: 'shell-sections-full-screen',
+    components: ['AppShell'],
+    render: () => h(AppShell, { brand, nav: groupNav, fullScreenToggle: true, defaultFullScreen: true },
+      h(DashboardLayout, { title: 'Pages' }, h(Card, { title: 'Home', variant: 'quiet' }, h('p', null, 'Last edited this week.')))),
   },
   {
     name: 'auth',

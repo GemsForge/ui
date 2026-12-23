@@ -65,6 +65,7 @@ Use a desktop browser, with the mouse put away.
    - Enter and Space on buttons
    - Enter on links
    - Escape closes a dialog, and focus returns to the control that opened it.
+   - In an `AppShell` with many sections (#130): below 900px, Menu opens the drawer with focus on its close button, and Escape closes it with focus back on Menu; the full-screen toggle hides the navigation, and Escape brings it back.
 4. Submit each form empty. Focus moves to the error summary. Tab to an error link and press Enter: focus moves to that field (`errors`).
 5. Repeat at 390px (a phone-sized window) and at 200% zoom (`reflow`).
 6. Turn on reduced motion in the operating system and reload. Nothing animates except fades (`reduced-motion`).
