@@ -1,5 +1,19 @@
 # @gemsforge/ui
 
+## 0.6.0
+
+### Minor Changes
+
+- 8975394: AppShell fits an app with many sections (#130): grouped navigation (the sections variant) with a menu drawer below 900px instead of the tab bar, a sticky top bar whose page-actions slot pages fill with the new `AppShellActions`, and a full-screen mode that hides and restores the navigation by button or Esc. `components.css` adds the `.gf-shell--sections`, `.gf-shell--full` and drawer rules. Apps with five or fewer flat destinations render as before.
+
+### Patch Changes
+
+- 8d70326: Let React Server Components import `@gemsforge/ui` (GemsForge/ui#129). Modules that use hooks, context, event handlers, React Aria or React Hook Form now start with `'use client'`, so `Card`, `Tag`, `BannerHeader` and the other stateless parts render on the server, and `Button`, `Dialog`, `TagGroup`, `TextField` and the rest stay client components. The pure helpers (`renewalStatus`, `checklistSummary`, `processMapReach`, `DEFAULT_TONE_WORDS`, …) moved to server-safe modules; their exports are unchanged.
+- Updated dependencies [8975394]
+- Updated dependencies [9cdbc7c]
+- Updated dependencies [cef4ac9]
+  - @gemsforge/tokens@0.8.0
+
 ## 0.5.1
 
 ### Patch Changes

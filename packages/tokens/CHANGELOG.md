@@ -1,5 +1,13 @@
 # @gemsforge/tokens
 
+## 0.8.0
+
+### Minor Changes
+
+- 8975394: AppShell fits an app with many sections (#130): grouped navigation (the sections variant) with a menu drawer below 900px instead of the tab bar, a sticky top bar whose page-actions slot pages fill with the new `AppShellActions`, and a full-screen mode that hides and restores the navigation by button or Esc. `components.css` adds the `.gf-shell--sections`, `.gf-shell--full` and drawer rules. Apps with five or fewer flat destinations render as before.
+- 9cdbc7c: Content, highlight and code colours (#157): `--text-<name>` and `--highlight-<name>` for mint, gold, blue, green, purple, orange, red and gray, and `--code-*` colours for code blocks. Every theme gets light and dark defaults from `tokens/content.json` and may override any of them; the build checks them at 4.5:1. They are in `tokens.css`, `themes/*.css`, `tokens.json`, the DTCG file, the Tamagui themes (`textMint`, `codeBg`, …) and the catalog. The Tamagui GemsForge sub-themes now carry them too.
+- cef4ac9: Prism Garden themes for Aura Logbook (#175): `aurora`, `earth`, `ocean`, `sunset`, `amethyst` and `midnight`, each light and dark, with Cormorant Garamond headings. They are in `tokens.css`, `tokens.json`, `themes/<name>.css`, the MUI and Tamagui adapters and the brand exports. Load the heading font in the app; without it, headings fall back to Georgia.
+
 ## 0.7.0
 
 ### Minor Changes
