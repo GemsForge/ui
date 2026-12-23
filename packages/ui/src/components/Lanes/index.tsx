@@ -7,7 +7,7 @@ import { useId, type ReactNode } from 'react';
 import { safeHref } from '../../internal/cards.js';
 import { cx } from '../../internal/cx.js';
 import { StatusPill, statusTone, type StatusTone } from '../../internal/dashboard.js';
-import { DEFAULT_TONE_WORDS } from '../StatusTable/index.js';
+import { DEFAULT_TONE_WORDS } from '../StatusTable/helpers.js';
 
 export interface LaneStep {
   /** Small caps label, for example "staging". */

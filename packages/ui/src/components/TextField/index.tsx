@@ -1,3 +1,4 @@
+'use client';
 // TextField (GemsForge/ui#7). Contract: contracts/TextField.contract.json. Built on React Aria Components:
 // RAC TextField ties the Label, the Input or TextArea, the hint (Text slot="description") and the error
 // (FieldError) together with ids, aria-describedby and aria-invalid. The API is seeded from the tax client

@@ -1,3 +1,4 @@
+'use client';
 // Checklist (GemsForge/ui#158). Contract: contracts/Checklist.contract.json. Numbered rows, each a title with
 // its status word kept on the right (a minmax(0,1fr) auto grid, so the badge stays beside a wrapping title).
 // Built on a native details/summary: open while any row is open, with the summary hidden; folded to one line
@@ -7,6 +8,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from '../../internal/cx.js';
 import { DashIcon } from '../../internal/dashboard.js';
+import { checklistSummary } from './helpers.js';
+
+// checklistSummary lives in ./helpers.ts, a server-safe module (GemsForge/ui#129).
+export { checklistSummary };
 
 export interface ChecklistItem {
   /** The row's title. Any node, so a link or a button to the step fits. */
@@ -36,12 +41,6 @@ export interface ChecklistProps {
   /** compact: the dense notebook size. Same as .gf-compact on a container. Default default. */
   density?: 'default' | 'compact';
   className?: string;
-}
-
-/** The folded line's words: "3 of 3 steps done". */
-export function checklistSummary(items: ChecklistItem[], noun = 'steps'): string {
-  const done = items.filter((i) => i.done).length;
-  return `${done} of ${items.length} ${noun} done`;
 }
 
 /** A numbered checklist that folds to one line once every row is done. */

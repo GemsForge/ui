@@ -1,3 +1,4 @@
+'use client';
 // Dialog (GemsForge/ui#7). Contract: contracts/Dialog.contract.json. Built on React Aria Components:
 // RAC ModalOverlay + Modal + Dialog + Heading. RAC renders it in a portal, hides the page behind from
 // assistive technology, contains Tab inside, closes on Escape (and a press outside) when dismissible,

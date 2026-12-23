@@ -1,4 +1,7 @@
 // Dashboard components (ProcessMap, RenewalCountdown): GemsForge/ui#98. The rest of the dashboard kit: GemsForge/ui#120.
+// Modules marked 'use client' (hooks, context, event handlers, React Aria) are client components; the rest,
+// and the pure helpers (each component's helpers.ts), are server-safe, so a React Server Component can
+// import this barrel (GemsForge/ui#129).
 // Base components (GemsForge/ui#7), form building blocks without a form library (GemsForge/ui#9) and GemsForge variants (GemsForge/ui#8). Each folder has a contract of
 // the same name in ../../contracts; variants extend a base contract.
 export { AppShell, AppShellActions } from './AppShell/index.js';
@@ -19,10 +22,11 @@ export { FormActions } from './FormActions/index.js';
 export type { FormActionsProps } from './FormActions/index.js';
 export { Icon } from './Icon/index.js';
 export type { IconProps } from './Icon/index.js';
-export { ProcessMap, processMapReach } from './ProcessMap/index.js';
+export { ProcessMap } from './ProcessMap/index.js';
+export { processMapReach } from './ProcessMap/helpers.js';
 export type { ProcessMapColumn, ProcessMapDetail, ProcessMapIcon, ProcessMapLink, ProcessMapNode, ProcessMapProps, ProcessMapStatus, ProcessMapStatusLabel } from './ProcessMap/index.js';
-export { DEFAULT_RENEWAL_THRESHOLDS, RenewalCountdown, formatRenewalDate, renewalStatus,
-  isCalendarDate, todayIn } from './RenewalCountdown/index.js';
+export { RenewalCountdown } from './RenewalCountdown/index.js';
+export { DEFAULT_RENEWAL_THRESHOLDS, formatRenewalDate, renewalStatus, isCalendarDate, todayIn } from './RenewalCountdown/helpers.js';
 export type { RenewalCountdownProps, RenewalLevel, RenewalState, RenewalThresholds } from './RenewalCountdown/index.js';
 export { Tag } from './Tag/index.js';
 export type { TagProps, TagTone } from './Tag/index.js';
@@ -58,10 +62,12 @@ export type { WhoTagProps } from './WhoTag/index.js';
 // Project notebook parts (GemsForge/ui#149)
 export { DEFAULT_SLOT_WORDS, SlotTree } from './SlotTree/index.js';
 export type { Slot, SlotBranch, SlotTreeProps } from './SlotTree/index.js';
-export { DEFAULT_TONE_WORDS, StatusTable } from './StatusTable/index.js';
+export { StatusTable } from './StatusTable/index.js';
+export { DEFAULT_TONE_WORDS } from './StatusTable/helpers.js';
 export type { StatusTableCell, StatusTableCellObject, StatusTableColumn, StatusTableGroup, StatusTableProps, StatusTableRow } from './StatusTable/index.js';
 // Collapsible checklist (GemsForge/ui#158)
-export { Checklist, checklistSummary } from './Checklist/index.js';
+export { Checklist } from './Checklist/index.js';
+export { checklistSummary } from './Checklist/helpers.js';
 export type { ChecklistItem, ChecklistProps } from './Checklist/index.js';
 export { Term } from './Term/index.js';
 export type { TermProps } from './Term/index.js';

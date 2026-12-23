@@ -1,3 +1,4 @@
+'use client';
 // DayTimeline (GemsForge/ui#120). Contract: contracts/DayTimeline.contract.json. The dashboard kit's day
 // timeline (GemsForge/platform#105): one lane per scheduled thing on a 24-hour axis, with a "now" marker.
 // Every time is also written as a badge: read by assistive technology always, and shown on narrow widths
