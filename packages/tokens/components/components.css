@@ -2080,6 +2080,53 @@
     color: var(--muted);
   }
 
+  /* Breadcrumb (GemsForge/ui#189): links down to the current page. The "/" is CSS content with empty alternative
+     text (the first declaration is for browsers without that syntax). A long trail wraps. */
+  .gf-breadcrumb {
+    color: var(--muted);
+    font-size: var(--fs-small);
+  }
+  .gf-breadcrumb__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .gf-breadcrumb__item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+  .gf-breadcrumb__item + .gf-breadcrumb__item::before {
+    content: '/';
+    content: '/' / '';
+  }
+  .gf-breadcrumb__link,
+  .gf-breadcrumb__text {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    min-height: var(--target-min);
+    overflow-wrap: anywhere;
+  }
+  .gf-breadcrumb__link {
+    justify-content: center;
+    min-width: var(--target-min);
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .gf-breadcrumb__link:hover {
+    text-decoration-thickness: 2px;
+  }
+  .gf-inverse .gf-breadcrumb,
+  .gf-card--featured .gf-breadcrumb {
+    color: var(--on-dark-muted);
+  }
+
   /* SectionNav: plain anchors, sticky on wide screens, sideways scroll on phones */
   .gf-section-nav {
     /* Its row of links scrolls inside it, so the links never widen the page or a grid cell around it. */

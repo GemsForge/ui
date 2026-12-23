@@ -67,6 +67,7 @@ import button from '@gemsforge/ui/contracts/Button.contract.json' with { type: '
 
 | Contract | Layer | Seeded from |
 |---|---|---|
+| [`Breadcrumb`](Breadcrumb.contract.json) | base | The portfolio Studio's breadcrumb (`.studio-crumbs`); `.gf-breadcrumb` in `@gemsforge/tokens`; #189 |
 | [`Button`](Button.contract.json) | base | GemsForgeAPI `GemButton` and `COMPONENT_API.md`; `.gf-btn` in `@gemsforge/tokens` |
 | [`Card`](Card.contract.json) | base | Tax client admin `Card`; `.gf-card` in `@gemsforge/tokens` |
 | [`Dialog`](Dialog.contract.json) | base | Tax client admin `useConfirm` and `useDismissableLayer`; React Aria `ModalOverlay`/`Modal`/`Dialog`; `.gf-dialog` |

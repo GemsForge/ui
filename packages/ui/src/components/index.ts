@@ -6,6 +6,8 @@
 // the same name in ../../contracts; variants extend a base contract.
 export { AppShell, AppShellActions } from './AppShell/index.js';
 export type { AppShellLinkProps, AppShellNavGroup, AppShellNavItem, AppShellProps, AppShellVariant } from './AppShell/index.js';
+export { Breadcrumb } from './Breadcrumb/index.js';
+export type { BreadcrumbItem, BreadcrumbLinkProps, BreadcrumbProps } from './Breadcrumb/index.js';
 export { Button } from './Button/index.js';
 export type { ButtonProps, ButtonTone, ButtonVariant } from './Button/index.js';
 export { Card } from './Card/index.js';
