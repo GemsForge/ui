@@ -1,5 +1,14 @@
 # @gemsforge/ui
 
+## 0.5.1
+
+### Patch Changes
+
+- 01f8099: `Checklist` keeps keyboard focus when it folds: ticking the last step from inside the list moves focus to the summary line instead of dropping it to the page body. Focus elsewhere on the page doesn't move.
+- Updated dependencies [cf38fd9]
+- Updated dependencies [73d308d]
+  - @gemsforge/tokens@0.7.0
+
 ## 0.5.0
 
 ### Minor Changes
