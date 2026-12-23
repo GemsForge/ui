@@ -10,8 +10,9 @@
 //   docs/contrast.md         the contrast report
 //   dist/brand/              brand exports for design and video tools, and the brand sheet (scripts/brand.mjs, #13)
 // Sources: brand.json (layer 1, the brand kit), palettes.json, scales.json, contract.json (semantic colours),
-// content.json (content, highlight and code colours with their defaults, #157), slots.json (theme names products and clients may add) and themes/*.json. Theme values may reference
-// {brand.<name>} or {palette.<family>.<step>}.
+// content.json (content, highlight and code colours with their defaults, #157), slots.json (theme names
+// products and clients may add) and themes/*.json. Theme values may reference {brand.<name>} or
+// {palette.<family>.<step>}.
 // Fails when a theme misses a contract token, a reference, theme name or content key is unknown, a theme
 // redefines the brand, or a contrast pair (contract.json or content.json) is below WCAG 2.2 AA.
 // `node scripts/build.mjs --check` writes nothing and fails if dist/ or docs/contrast.md is stale.
