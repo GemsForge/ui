@@ -729,6 +729,10 @@
   .gf-shell--sections .gf-shell__nav[hidden] {
     display: none;
   }
+  /* Focused content scrolls clear of the sticky top bar (WCAG 2.4.11); two rows, as it wraps on a phone. */
+  .gf-shell--sections .gf-shell__main :where(*) {
+    scroll-margin-top: calc(2 * (var(--target-min) + var(--space-3)) + var(--space-3));
+  }
   .gf-shell--sections .gf-shell__main,
   .gf-shell--full .gf-shell__main {
     padding-bottom: var(--space-6);

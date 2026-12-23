@@ -11,6 +11,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type AnchorHTMLAttributes,
@@ -75,6 +76,7 @@ export interface AppShellProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chi
 }
 
 const anchor = (props: AppShellLinkProps) => <a {...props} />;
+const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 const isGroups = (nav: AppShellProps['nav']): nav is AppShellNavGroup[] => nav.length > 0 && 'items' in nav[0]!;
 
 /** Where AppShellActions renders: the page-actions slot in the frame's top bar. */
@@ -160,8 +162,9 @@ export function AppShell({
     return () => document.removeEventListener('keydown', onKey);
   }, [fullScreen, setFullScreen]);
 
-  // Hiding the navigation must not drop focus: if it was inside, move it to main.
-  useEffect(() => {
+  // Hiding the navigation must not drop focus: if it was inside, move it to main. A layout effect, so it runs
+  // before the browser blurs the hidden link.
+  useIsoLayoutEffect(() => {
     if (fullScreen && navRef.current?.contains(document.activeElement)) mainRef.current?.focus();
     if (fullScreen) setOpen(false);
   }, [fullScreen]);
