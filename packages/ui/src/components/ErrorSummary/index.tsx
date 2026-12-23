@@ -1,3 +1,4 @@
+'use client';
 // ErrorSummary (GemsForge/ui#9). Contract: contracts/ErrorSummary.contract.json. Lists a submitted form's
 // problems with a link to each field; Form focuses it on a failed submit. Follows the GOV.UK pattern: the
 // container takes focus, its content is a role=alert region. Styled by @gemsforge/tokens .gf-error-summary.

@@ -761,6 +761,1546 @@
       }
     }
   },
+  "amethyst": {
+    "light": {
+      "palette": {
+        "mode": "light",
+        "primary": {
+          "main": "#70458F",
+          "dark": "#5F3B7A",
+          "contrastText": "#FFFFFF"
+        },
+        "secondary": {
+          "main": "#30243B",
+          "dark": "#685870",
+          "contrastText": "#F7F2FA"
+        },
+        "error": {
+          "main": "#A3271E",
+          "contrastText": "#ffffff"
+        },
+        "warning": {
+          "main": "#7A5000",
+          "contrastText": "#ffffff"
+        },
+        "info": {
+          "main": "#1F5A8A",
+          "contrastText": "#ffffff"
+        },
+        "success": {
+          "main": "#2F6B2F",
+          "contrastText": "#ffffff"
+        },
+        "text": {
+          "primary": "#30243B",
+          "secondary": "#685870"
+        },
+        "background": {
+          "default": "#F7F2FA",
+          "paper": "#FFFCFF"
+        },
+        "divider": "#D8C8E1"
+      },
+      "typography": {
+        "fontFamily": "'Avenir Next', Avenir, Figtree, 'Segoe UI', system-ui, sans-serif",
+        "fontWeightRegular": 400,
+        "fontWeightMedium": 600,
+        "fontWeightBold": 700,
+        "h1": {
+          "fontWeight": 600,
+          "lineHeight": 1.08,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "letterSpacing": "-0.025em"
+        },
+        "h2": {
+          "fontWeight": 600,
+          "lineHeight": 1.08,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "letterSpacing": "-0.025em"
+        },
+        "h3": {
+          "fontWeight": 600,
+          "lineHeight": 1.25,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "20px"
+        },
+        "h4": {
+          "fontWeight": 600,
+          "lineHeight": 1.25,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "20px"
+        },
+        "body1": {
+          "fontSize": "17px",
+          "lineHeight": 1.6
+        },
+        "body2": {
+          "fontSize": "15px",
+          "lineHeight": 1.6
+        },
+        "caption": {
+          "fontSize": "13px"
+        },
+        "overline": {
+          "fontSize": "12px",
+          "letterSpacing": "0.12em"
+        },
+        "button": {
+          "fontWeight": 600,
+          "textTransform": "none"
+        }
+      },
+      "shape": {
+        "borderRadius": 6
+      },
+      "breakpoints": {
+        "values": {
+          "xs": 0,
+          "sm": 600,
+          "md": 900,
+          "lg": 1200,
+          "xl": 1536
+        }
+      },
+      "transitions": {
+        "duration": {
+          "shortest": 120,
+          "shorter": 120,
+          "short": 200,
+          "standard": 200
+        },
+        "easing": {
+          "easeInOut": "cubic-bezier(0.2, 0, 0, 1)"
+        }
+      },
+      "components": {
+        "MuiButtonBase": {
+          "styleOverrides": {
+            "root": {
+              "&.Mui-focusVisible": {
+                "outline": "3px solid #51326D",
+                "outlineOffset": "3px"
+              }
+            }
+          }
+        },
+        "MuiButton": {
+          "styleOverrides": {
+            "root": {
+              "minHeight": 44
+            }
+          },
+          "variants": [
+            {
+              "props": {
+                "variant": "text",
+                "color": "primary"
+              },
+              "style": {
+                "color": "#70458F"
+              }
+            },
+            {
+              "props": {
+                "variant": "outlined",
+                "color": "primary"
+              },
+              "style": {
+                "color": "#70458F",
+                "borderColor": "#70458F"
+              }
+            }
+          ]
+        },
+        "MuiIconButton": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#70458F"
+              }
+            }
+          ]
+        },
+        "MuiCssBaseline": {
+          "styleOverrides": {
+            "a": {
+              "color": "#70458F"
+            }
+          }
+        },
+        "MuiLink": {
+          "styleOverrides": {
+            "root": {
+              "color": "#70458F",
+              "textDecorationColor": "#70458F"
+            }
+          }
+        },
+        "MuiCheckbox": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-checked, &.MuiCheckbox-indeterminate": {
+                  "color": "#70458F"
+                }
+              }
+            }
+          ]
+        },
+        "MuiRadio": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-checked": {
+                  "color": "#70458F"
+                }
+              }
+            }
+          ]
+        },
+        "MuiSwitch": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "& .MuiSwitch-switchBase.Mui-checked:not(.Mui-disabled)": {
+                  "color": "#70458F"
+                },
+                "& .MuiSwitch-switchBase.Mui-checked:not(.Mui-disabled) + .MuiSwitch-track": {
+                  "backgroundColor": "#70458F"
+                }
+              }
+            }
+          ]
+        },
+        "MuiTabs": {
+          "variants": [
+            {
+              "props": {
+                "indicatorColor": "primary"
+              },
+              "style": {
+                "& .MuiTabs-indicator": {
+                  "backgroundColor": "#70458F"
+                }
+              }
+            }
+          ]
+        },
+        "MuiTab": {
+          "variants": [
+            {
+              "props": {
+                "textColor": "primary"
+              },
+              "style": {
+                "&.Mui-selected": {
+                  "color": "#70458F"
+                }
+              }
+            }
+          ]
+        },
+        "MuiOutlinedInput": {
+          "styleOverrides": {
+            "root": {
+              "& .MuiOutlinedInput-notchedOutline": {
+                "borderColor": "#88728F"
+              }
+            }
+          },
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error) .MuiOutlinedInput-notchedOutline": {
+                  "borderColor": "#70458F"
+                }
+              }
+            }
+          ]
+        },
+        "MuiInput": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&:not(.Mui-error)::after": {
+                  "borderBottomColor": "#70458F"
+                }
+              }
+            }
+          ]
+        },
+        "MuiFilledInput": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&:not(.Mui-error)::after": {
+                  "borderBottomColor": "#70458F"
+                }
+              }
+            }
+          ]
+        },
+        "MuiFormLabel": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error)": {
+                  "color": "#70458F"
+                }
+              }
+            }
+          ]
+        },
+        "MuiInputLabel": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error)": {
+                  "color": "#70458F"
+                }
+              }
+            }
+          ]
+        },
+        "MuiSlider": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#70458F"
+              }
+            }
+          ]
+        },
+        "MuiLinearProgress": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "backgroundColor": "#F1EAF4",
+                "& .MuiLinearProgress-bar": {
+                  "backgroundColor": "#70458F"
+                }
+              }
+            }
+          ]
+        },
+        "MuiCircularProgress": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#70458F"
+              }
+            }
+          ]
+        },
+        "MuiCard": {
+          "styleOverrides": {
+            "root": {
+              "borderRadius": 16
+            }
+          }
+        },
+        "MuiDialog": {
+          "styleOverrides": {
+            "paper": {
+              "borderRadius": 22
+            }
+          }
+        }
+      }
+    },
+    "dark": {
+      "palette": {
+        "mode": "dark",
+        "primary": {
+          "main": "#D6B8E8",
+          "dark": "#DEC6ED",
+          "contrastText": "#2C1B3D"
+        },
+        "secondary": {
+          "main": "#FBF5FF",
+          "dark": "#D7C9E4",
+          "contrastText": "#21182F"
+        },
+        "error": {
+          "main": "#FFB4AB",
+          "contrastText": "#21182F"
+        },
+        "warning": {
+          "main": "#F0C46A",
+          "contrastText": "#21182F"
+        },
+        "info": {
+          "main": "#9CC7EE",
+          "contrastText": "#21182F"
+        },
+        "success": {
+          "main": "#9FD19F",
+          "contrastText": "#21182F"
+        },
+        "text": {
+          "primary": "#FBF5FF",
+          "secondary": "#D7C9E4"
+        },
+        "background": {
+          "default": "#21182F",
+          "paper": "#302044"
+        },
+        "divider": "#665079"
+      },
+      "typography": {
+        "fontFamily": "'Avenir Next', Avenir, Figtree, 'Segoe UI', system-ui, sans-serif",
+        "fontWeightRegular": 400,
+        "fontWeightMedium": 600,
+        "fontWeightBold": 700,
+        "h1": {
+          "fontWeight": 600,
+          "lineHeight": 1.08,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "letterSpacing": "-0.025em"
+        },
+        "h2": {
+          "fontWeight": 600,
+          "lineHeight": 1.08,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "letterSpacing": "-0.025em"
+        },
+        "h3": {
+          "fontWeight": 600,
+          "lineHeight": 1.25,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "20px"
+        },
+        "h4": {
+          "fontWeight": 600,
+          "lineHeight": 1.25,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "20px"
+        },
+        "body1": {
+          "fontSize": "17px",
+          "lineHeight": 1.6
+        },
+        "body2": {
+          "fontSize": "15px",
+          "lineHeight": 1.6
+        },
+        "caption": {
+          "fontSize": "13px"
+        },
+        "overline": {
+          "fontSize": "12px",
+          "letterSpacing": "0.12em"
+        },
+        "button": {
+          "fontWeight": 600,
+          "textTransform": "none"
+        }
+      },
+      "shape": {
+        "borderRadius": 6
+      },
+      "breakpoints": {
+        "values": {
+          "xs": 0,
+          "sm": 600,
+          "md": 900,
+          "lg": 1200,
+          "xl": 1536
+        }
+      },
+      "transitions": {
+        "duration": {
+          "shortest": 120,
+          "shorter": 120,
+          "short": 200,
+          "standard": 200
+        },
+        "easing": {
+          "easeInOut": "cubic-bezier(0.2, 0, 0, 1)"
+        }
+      },
+      "components": {
+        "MuiButtonBase": {
+          "styleOverrides": {
+            "root": {
+              "&.Mui-focusVisible": {
+                "outline": "3px solid #FFE0A1",
+                "outlineOffset": "3px"
+              }
+            }
+          }
+        },
+        "MuiButton": {
+          "styleOverrides": {
+            "root": {
+              "minHeight": 44
+            }
+          },
+          "variants": [
+            {
+              "props": {
+                "variant": "text",
+                "color": "primary"
+              },
+              "style": {
+                "color": "#D6B8E8"
+              }
+            },
+            {
+              "props": {
+                "variant": "outlined",
+                "color": "primary"
+              },
+              "style": {
+                "color": "#D6B8E8",
+                "borderColor": "#D6B8E8"
+              }
+            }
+          ]
+        },
+        "MuiIconButton": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#D6B8E8"
+              }
+            }
+          ]
+        },
+        "MuiCssBaseline": {
+          "styleOverrides": {
+            "a": {
+              "color": "#D6B8E8"
+            }
+          }
+        },
+        "MuiLink": {
+          "styleOverrides": {
+            "root": {
+              "color": "#D6B8E8",
+              "textDecorationColor": "#D6B8E8"
+            }
+          }
+        },
+        "MuiCheckbox": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-checked, &.MuiCheckbox-indeterminate": {
+                  "color": "#D6B8E8"
+                }
+              }
+            }
+          ]
+        },
+        "MuiRadio": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-checked": {
+                  "color": "#D6B8E8"
+                }
+              }
+            }
+          ]
+        },
+        "MuiSwitch": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "& .MuiSwitch-switchBase.Mui-checked:not(.Mui-disabled)": {
+                  "color": "#D6B8E8"
+                },
+                "& .MuiSwitch-switchBase.Mui-checked:not(.Mui-disabled) + .MuiSwitch-track": {
+                  "backgroundColor": "#D6B8E8"
+                }
+              }
+            }
+          ]
+        },
+        "MuiTabs": {
+          "variants": [
+            {
+              "props": {
+                "indicatorColor": "primary"
+              },
+              "style": {
+                "& .MuiTabs-indicator": {
+                  "backgroundColor": "#D6B8E8"
+                }
+              }
+            }
+          ]
+        },
+        "MuiTab": {
+          "variants": [
+            {
+              "props": {
+                "textColor": "primary"
+              },
+              "style": {
+                "&.Mui-selected": {
+                  "color": "#D6B8E8"
+                }
+              }
+            }
+          ]
+        },
+        "MuiOutlinedInput": {
+          "styleOverrides": {
+            "root": {
+              "& .MuiOutlinedInput-notchedOutline": {
+                "borderColor": "#8B799A"
+              }
+            }
+          },
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error) .MuiOutlinedInput-notchedOutline": {
+                  "borderColor": "#D6B8E8"
+                }
+              }
+            }
+          ]
+        },
+        "MuiInput": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&:not(.Mui-error)::after": {
+                  "borderBottomColor": "#D6B8E8"
+                }
+              }
+            }
+          ]
+        },
+        "MuiFilledInput": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&:not(.Mui-error)::after": {
+                  "borderBottomColor": "#D6B8E8"
+                }
+              }
+            }
+          ]
+        },
+        "MuiFormLabel": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error)": {
+                  "color": "#D6B8E8"
+                }
+              }
+            }
+          ]
+        },
+        "MuiInputLabel": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error)": {
+                  "color": "#D6B8E8"
+                }
+              }
+            }
+          ]
+        },
+        "MuiSlider": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#D6B8E8"
+              }
+            }
+          ]
+        },
+        "MuiLinearProgress": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "backgroundColor": "#47355B",
+                "& .MuiLinearProgress-bar": {
+                  "backgroundColor": "#D6B8E8"
+                }
+              }
+            }
+          ]
+        },
+        "MuiCircularProgress": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#D6B8E8"
+              }
+            }
+          ]
+        },
+        "MuiCard": {
+          "styleOverrides": {
+            "root": {
+              "borderRadius": 16
+            }
+          }
+        },
+        "MuiDialog": {
+          "styleOverrides": {
+            "paper": {
+              "borderRadius": 22
+            }
+          }
+        }
+      }
+    }
+  },
+  "aurora": {
+    "light": {
+      "palette": {
+        "mode": "light",
+        "primary": {
+          "main": "#7E5D7B",
+          "dark": "#6B4F69",
+          "contrastText": "#FFFFFF"
+        },
+        "secondary": {
+          "main": "#352D2C",
+          "dark": "#665D56",
+          "contrastText": "#FBF6EC"
+        },
+        "error": {
+          "main": "#A3271E",
+          "contrastText": "#ffffff"
+        },
+        "warning": {
+          "main": "#7A5000",
+          "contrastText": "#ffffff"
+        },
+        "info": {
+          "main": "#1F5A8A",
+          "contrastText": "#ffffff"
+        },
+        "success": {
+          "main": "#2F6B2F",
+          "contrastText": "#ffffff"
+        },
+        "text": {
+          "primary": "#352D2C",
+          "secondary": "#665D56"
+        },
+        "background": {
+          "default": "#FBF6EC",
+          "paper": "#FFFCF7"
+        },
+        "divider": "#CFC1AF"
+      },
+      "typography": {
+        "fontFamily": "'Avenir Next', Avenir, Figtree, 'Segoe UI', system-ui, sans-serif",
+        "fontWeightRegular": 400,
+        "fontWeightMedium": 600,
+        "fontWeightBold": 700,
+        "h1": {
+          "fontWeight": 600,
+          "lineHeight": 1.08,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "letterSpacing": "-0.025em"
+        },
+        "h2": {
+          "fontWeight": 600,
+          "lineHeight": 1.08,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "letterSpacing": "-0.025em"
+        },
+        "h3": {
+          "fontWeight": 600,
+          "lineHeight": 1.25,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "20px"
+        },
+        "h4": {
+          "fontWeight": 600,
+          "lineHeight": 1.25,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "20px"
+        },
+        "body1": {
+          "fontSize": "17px",
+          "lineHeight": 1.6
+        },
+        "body2": {
+          "fontSize": "15px",
+          "lineHeight": 1.6
+        },
+        "caption": {
+          "fontSize": "13px"
+        },
+        "overline": {
+          "fontSize": "12px",
+          "letterSpacing": "0.12em"
+        },
+        "button": {
+          "fontWeight": 600,
+          "textTransform": "none"
+        }
+      },
+      "shape": {
+        "borderRadius": 6
+      },
+      "breakpoints": {
+        "values": {
+          "xs": 0,
+          "sm": 600,
+          "md": 900,
+          "lg": 1200,
+          "xl": 1536
+        }
+      },
+      "transitions": {
+        "duration": {
+          "shortest": 120,
+          "shorter": 120,
+          "short": 200,
+          "standard": 200
+        },
+        "easing": {
+          "easeInOut": "cubic-bezier(0.2, 0, 0, 1)"
+        }
+      },
+      "components": {
+        "MuiButtonBase": {
+          "styleOverrides": {
+            "root": {
+              "&.Mui-focusVisible": {
+                "outline": "3px solid #4C3451",
+                "outlineOffset": "3px"
+              }
+            }
+          }
+        },
+        "MuiButton": {
+          "styleOverrides": {
+            "root": {
+              "minHeight": 44
+            }
+          },
+          "variants": [
+            {
+              "props": {
+                "variant": "text",
+                "color": "primary"
+              },
+              "style": {
+                "color": "#7E5D7B"
+              }
+            },
+            {
+              "props": {
+                "variant": "outlined",
+                "color": "primary"
+              },
+              "style": {
+                "color": "#7E5D7B",
+                "borderColor": "#7E5D7B"
+              }
+            }
+          ]
+        },
+        "MuiIconButton": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#7E5D7B"
+              }
+            }
+          ]
+        },
+        "MuiCssBaseline": {
+          "styleOverrides": {
+            "a": {
+              "color": "#7E5D7B"
+            }
+          }
+        },
+        "MuiLink": {
+          "styleOverrides": {
+            "root": {
+              "color": "#7E5D7B",
+              "textDecorationColor": "#7E5D7B"
+            }
+          }
+        },
+        "MuiCheckbox": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-checked, &.MuiCheckbox-indeterminate": {
+                  "color": "#7E5D7B"
+                }
+              }
+            }
+          ]
+        },
+        "MuiRadio": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-checked": {
+                  "color": "#7E5D7B"
+                }
+              }
+            }
+          ]
+        },
+        "MuiSwitch": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "& .MuiSwitch-switchBase.Mui-checked:not(.Mui-disabled)": {
+                  "color": "#7E5D7B"
+                },
+                "& .MuiSwitch-switchBase.Mui-checked:not(.Mui-disabled) + .MuiSwitch-track": {
+                  "backgroundColor": "#7E5D7B"
+                }
+              }
+            }
+          ]
+        },
+        "MuiTabs": {
+          "variants": [
+            {
+              "props": {
+                "indicatorColor": "primary"
+              },
+              "style": {
+                "& .MuiTabs-indicator": {
+                  "backgroundColor": "#7E5D7B"
+                }
+              }
+            }
+          ]
+        },
+        "MuiTab": {
+          "variants": [
+            {
+              "props": {
+                "textColor": "primary"
+              },
+              "style": {
+                "&.Mui-selected": {
+                  "color": "#7E5D7B"
+                }
+              }
+            }
+          ]
+        },
+        "MuiOutlinedInput": {
+          "styleOverrides": {
+            "root": {
+              "& .MuiOutlinedInput-notchedOutline": {
+                "borderColor": "#8D8177"
+              }
+            }
+          },
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error) .MuiOutlinedInput-notchedOutline": {
+                  "borderColor": "#7E5D7B"
+                }
+              }
+            }
+          ]
+        },
+        "MuiInput": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&:not(.Mui-error)::after": {
+                  "borderBottomColor": "#7E5D7B"
+                }
+              }
+            }
+          ]
+        },
+        "MuiFilledInput": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&:not(.Mui-error)::after": {
+                  "borderBottomColor": "#7E5D7B"
+                }
+              }
+            }
+          ]
+        },
+        "MuiFormLabel": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error)": {
+                  "color": "#7E5D7B"
+                }
+              }
+            }
+          ]
+        },
+        "MuiInputLabel": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error)": {
+                  "color": "#7E5D7B"
+                }
+              }
+            }
+          ]
+        },
+        "MuiSlider": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#7E5D7B"
+              }
+            }
+          ]
+        },
+        "MuiLinearProgress": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "backgroundColor": "#F2ECEB",
+                "& .MuiLinearProgress-bar": {
+                  "backgroundColor": "#7E5D7B"
+                }
+              }
+            }
+          ]
+        },
+        "MuiCircularProgress": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#7E5D7B"
+              }
+            }
+          ]
+        },
+        "MuiCard": {
+          "styleOverrides": {
+            "root": {
+              "borderRadius": 16
+            }
+          }
+        },
+        "MuiDialog": {
+          "styleOverrides": {
+            "paper": {
+              "borderRadius": 22
+            }
+          }
+        }
+      }
+    },
+    "dark": {
+      "palette": {
+        "mode": "dark",
+        "primary": {
+          "main": "#B58BE6",
+          "dark": "#C4A2EB",
+          "contrastText": "#1D1230"
+        },
+        "secondary": {
+          "main": "#FBF6FF",
+          "dark": "#D2C5E0",
+          "contrastText": "#170F26"
+        },
+        "error": {
+          "main": "#FFB4AB",
+          "contrastText": "#170F26"
+        },
+        "warning": {
+          "main": "#F0C46A",
+          "contrastText": "#170F26"
+        },
+        "info": {
+          "main": "#9CC7EE",
+          "contrastText": "#170F26"
+        },
+        "success": {
+          "main": "#9FD19F",
+          "contrastText": "#170F26"
+        },
+        "text": {
+          "primary": "#FBF6FF",
+          "secondary": "#D2C5E0"
+        },
+        "background": {
+          "default": "#170F26",
+          "paper": "#211640"
+        },
+        "divider": "#59476C"
+      },
+      "typography": {
+        "fontFamily": "'Avenir Next', Avenir, Figtree, 'Segoe UI', system-ui, sans-serif",
+        "fontWeightRegular": 400,
+        "fontWeightMedium": 600,
+        "fontWeightBold": 700,
+        "h1": {
+          "fontWeight": 600,
+          "lineHeight": 1.08,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "letterSpacing": "-0.025em"
+        },
+        "h2": {
+          "fontWeight": 600,
+          "lineHeight": 1.08,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "letterSpacing": "-0.025em"
+        },
+        "h3": {
+          "fontWeight": 600,
+          "lineHeight": 1.25,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "20px"
+        },
+        "h4": {
+          "fontWeight": 600,
+          "lineHeight": 1.25,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "20px"
+        },
+        "body1": {
+          "fontSize": "17px",
+          "lineHeight": 1.6
+        },
+        "body2": {
+          "fontSize": "15px",
+          "lineHeight": 1.6
+        },
+        "caption": {
+          "fontSize": "13px"
+        },
+        "overline": {
+          "fontSize": "12px",
+          "letterSpacing": "0.12em"
+        },
+        "button": {
+          "fontWeight": 600,
+          "textTransform": "none"
+        }
+      },
+      "shape": {
+        "borderRadius": 6
+      },
+      "breakpoints": {
+        "values": {
+          "xs": 0,
+          "sm": 600,
+          "md": 900,
+          "lg": 1200,
+          "xl": 1536
+        }
+      },
+      "transitions": {
+        "duration": {
+          "shortest": 120,
+          "shorter": 120,
+          "short": 200,
+          "standard": 200
+        },
+        "easing": {
+          "easeInOut": "cubic-bezier(0.2, 0, 0, 1)"
+        }
+      },
+      "components": {
+        "MuiButtonBase": {
+          "styleOverrides": {
+            "root": {
+              "&.Mui-focusVisible": {
+                "outline": "3px solid #FFD58D",
+                "outlineOffset": "3px"
+              }
+            }
+          }
+        },
+        "MuiButton": {
+          "styleOverrides": {
+            "root": {
+              "minHeight": 44
+            }
+          },
+          "variants": [
+            {
+              "props": {
+                "variant": "text",
+                "color": "primary"
+              },
+              "style": {
+                "color": "#B58BE6"
+              }
+            },
+            {
+              "props": {
+                "variant": "outlined",
+                "color": "primary"
+              },
+              "style": {
+                "color": "#B58BE6",
+                "borderColor": "#B58BE6"
+              }
+            }
+          ]
+        },
+        "MuiIconButton": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#B58BE6"
+              }
+            }
+          ]
+        },
+        "MuiCssBaseline": {
+          "styleOverrides": {
+            "a": {
+              "color": "#B58BE6"
+            }
+          }
+        },
+        "MuiLink": {
+          "styleOverrides": {
+            "root": {
+              "color": "#B58BE6",
+              "textDecorationColor": "#B58BE6"
+            }
+          }
+        },
+        "MuiCheckbox": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-checked, &.MuiCheckbox-indeterminate": {
+                  "color": "#B58BE6"
+                }
+              }
+            }
+          ]
+        },
+        "MuiRadio": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-checked": {
+                  "color": "#B58BE6"
+                }
+              }
+            }
+          ]
+        },
+        "MuiSwitch": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "& .MuiSwitch-switchBase.Mui-checked:not(.Mui-disabled)": {
+                  "color": "#B58BE6"
+                },
+                "& .MuiSwitch-switchBase.Mui-checked:not(.Mui-disabled) + .MuiSwitch-track": {
+                  "backgroundColor": "#B58BE6"
+                }
+              }
+            }
+          ]
+        },
+        "MuiTabs": {
+          "variants": [
+            {
+              "props": {
+                "indicatorColor": "primary"
+              },
+              "style": {
+                "& .MuiTabs-indicator": {
+                  "backgroundColor": "#B58BE6"
+                }
+              }
+            }
+          ]
+        },
+        "MuiTab": {
+          "variants": [
+            {
+              "props": {
+                "textColor": "primary"
+              },
+              "style": {
+                "&.Mui-selected": {
+                  "color": "#B58BE6"
+                }
+              }
+            }
+          ]
+        },
+        "MuiOutlinedInput": {
+          "styleOverrides": {
+            "root": {
+              "& .MuiOutlinedInput-notchedOutline": {
+                "borderColor": "#7D6E8C"
+              }
+            }
+          },
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error) .MuiOutlinedInput-notchedOutline": {
+                  "borderColor": "#B58BE6"
+                }
+              }
+            }
+          ]
+        },
+        "MuiInput": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&:not(.Mui-error)::after": {
+                  "borderBottomColor": "#B58BE6"
+                }
+              }
+            }
+          ]
+        },
+        "MuiFilledInput": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&:not(.Mui-error)::after": {
+                  "borderBottomColor": "#B58BE6"
+                }
+              }
+            }
+          ]
+        },
+        "MuiFormLabel": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error)": {
+                  "color": "#B58BE6"
+                }
+              }
+            }
+          ]
+        },
+        "MuiInputLabel": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error)": {
+                  "color": "#B58BE6"
+                }
+              }
+            }
+          ]
+        },
+        "MuiSlider": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#B58BE6"
+              }
+            }
+          ]
+        },
+        "MuiLinearProgress": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "backgroundColor": "#362657",
+                "& .MuiLinearProgress-bar": {
+                  "backgroundColor": "#B58BE6"
+                }
+              }
+            }
+          ]
+        },
+        "MuiCircularProgress": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#B58BE6"
+              }
+            }
+          ]
+        },
+        "MuiCard": {
+          "styleOverrides": {
+            "root": {
+              "borderRadius": 16
+            }
+          }
+        },
+        "MuiDialog": {
+          "styleOverrides": {
+            "paper": {
+              "borderRadius": 22
+            }
+          }
+        }
+      }
+    }
+  },
   "devwiki": {
     "light": {
       "palette": {
@@ -1510,6 +3050,776 @@
               },
               "style": {
                 "color": "#8FC7A9"
+              }
+            }
+          ]
+        },
+        "MuiCard": {
+          "styleOverrides": {
+            "root": {
+              "borderRadius": 16
+            }
+          }
+        },
+        "MuiDialog": {
+          "styleOverrides": {
+            "paper": {
+              "borderRadius": 22
+            }
+          }
+        }
+      }
+    }
+  },
+  "earth": {
+    "light": {
+      "palette": {
+        "mode": "light",
+        "primary": {
+          "main": "#486649",
+          "dark": "#3D573E",
+          "contrastText": "#FFFFFF"
+        },
+        "secondary": {
+          "main": "#26342B",
+          "dark": "#536257",
+          "contrastText": "#F4F5EF"
+        },
+        "error": {
+          "main": "#A3271E",
+          "contrastText": "#ffffff"
+        },
+        "warning": {
+          "main": "#7A5000",
+          "contrastText": "#ffffff"
+        },
+        "info": {
+          "main": "#1F5A8A",
+          "contrastText": "#ffffff"
+        },
+        "success": {
+          "main": "#2F6B2F",
+          "contrastText": "#ffffff"
+        },
+        "text": {
+          "primary": "#26342B",
+          "secondary": "#536257"
+        },
+        "background": {
+          "default": "#F4F5EF",
+          "paper": "#FCFDF8"
+        },
+        "divider": "#C8D3C6"
+      },
+      "typography": {
+        "fontFamily": "'Avenir Next', Avenir, Figtree, 'Segoe UI', system-ui, sans-serif",
+        "fontWeightRegular": 400,
+        "fontWeightMedium": 600,
+        "fontWeightBold": 700,
+        "h1": {
+          "fontWeight": 600,
+          "lineHeight": 1.08,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "letterSpacing": "-0.025em"
+        },
+        "h2": {
+          "fontWeight": 600,
+          "lineHeight": 1.08,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "letterSpacing": "-0.025em"
+        },
+        "h3": {
+          "fontWeight": 600,
+          "lineHeight": 1.25,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "20px"
+        },
+        "h4": {
+          "fontWeight": 600,
+          "lineHeight": 1.25,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "20px"
+        },
+        "body1": {
+          "fontSize": "17px",
+          "lineHeight": 1.6
+        },
+        "body2": {
+          "fontSize": "15px",
+          "lineHeight": 1.6
+        },
+        "caption": {
+          "fontSize": "13px"
+        },
+        "overline": {
+          "fontSize": "12px",
+          "letterSpacing": "0.12em"
+        },
+        "button": {
+          "fontWeight": 600,
+          "textTransform": "none"
+        }
+      },
+      "shape": {
+        "borderRadius": 6
+      },
+      "breakpoints": {
+        "values": {
+          "xs": 0,
+          "sm": 600,
+          "md": 900,
+          "lg": 1200,
+          "xl": 1536
+        }
+      },
+      "transitions": {
+        "duration": {
+          "shortest": 120,
+          "shorter": 120,
+          "short": 200,
+          "standard": 200
+        },
+        "easing": {
+          "easeInOut": "cubic-bezier(0.2, 0, 0, 1)"
+        }
+      },
+      "components": {
+        "MuiButtonBase": {
+          "styleOverrides": {
+            "root": {
+              "&.Mui-focusVisible": {
+                "outline": "3px solid #314A33",
+                "outlineOffset": "3px"
+              }
+            }
+          }
+        },
+        "MuiButton": {
+          "styleOverrides": {
+            "root": {
+              "minHeight": 44
+            }
+          },
+          "variants": [
+            {
+              "props": {
+                "variant": "text",
+                "color": "primary"
+              },
+              "style": {
+                "color": "#486649"
+              }
+            },
+            {
+              "props": {
+                "variant": "outlined",
+                "color": "primary"
+              },
+              "style": {
+                "color": "#486649",
+                "borderColor": "#486649"
+              }
+            }
+          ]
+        },
+        "MuiIconButton": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#486649"
+              }
+            }
+          ]
+        },
+        "MuiCssBaseline": {
+          "styleOverrides": {
+            "a": {
+              "color": "#486649"
+            }
+          }
+        },
+        "MuiLink": {
+          "styleOverrides": {
+            "root": {
+              "color": "#486649",
+              "textDecorationColor": "#486649"
+            }
+          }
+        },
+        "MuiCheckbox": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-checked, &.MuiCheckbox-indeterminate": {
+                  "color": "#486649"
+                }
+              }
+            }
+          ]
+        },
+        "MuiRadio": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-checked": {
+                  "color": "#486649"
+                }
+              }
+            }
+          ]
+        },
+        "MuiSwitch": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "& .MuiSwitch-switchBase.Mui-checked:not(.Mui-disabled)": {
+                  "color": "#486649"
+                },
+                "& .MuiSwitch-switchBase.Mui-checked:not(.Mui-disabled) + .MuiSwitch-track": {
+                  "backgroundColor": "#486649"
+                }
+              }
+            }
+          ]
+        },
+        "MuiTabs": {
+          "variants": [
+            {
+              "props": {
+                "indicatorColor": "primary"
+              },
+              "style": {
+                "& .MuiTabs-indicator": {
+                  "backgroundColor": "#486649"
+                }
+              }
+            }
+          ]
+        },
+        "MuiTab": {
+          "variants": [
+            {
+              "props": {
+                "textColor": "primary"
+              },
+              "style": {
+                "&.Mui-selected": {
+                  "color": "#486649"
+                }
+              }
+            }
+          ]
+        },
+        "MuiOutlinedInput": {
+          "styleOverrides": {
+            "root": {
+              "& .MuiOutlinedInput-notchedOutline": {
+                "borderColor": "#758375"
+              }
+            }
+          },
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error) .MuiOutlinedInput-notchedOutline": {
+                  "borderColor": "#486649"
+                }
+              }
+            }
+          ]
+        },
+        "MuiInput": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&:not(.Mui-error)::after": {
+                  "borderBottomColor": "#486649"
+                }
+              }
+            }
+          ]
+        },
+        "MuiFilledInput": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&:not(.Mui-error)::after": {
+                  "borderBottomColor": "#486649"
+                }
+              }
+            }
+          ]
+        },
+        "MuiFormLabel": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error)": {
+                  "color": "#486649"
+                }
+              }
+            }
+          ]
+        },
+        "MuiInputLabel": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error)": {
+                  "color": "#486649"
+                }
+              }
+            }
+          ]
+        },
+        "MuiSlider": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#486649"
+              }
+            }
+          ]
+        },
+        "MuiLinearProgress": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "backgroundColor": "#EAEEE7",
+                "& .MuiLinearProgress-bar": {
+                  "backgroundColor": "#486649"
+                }
+              }
+            }
+          ]
+        },
+        "MuiCircularProgress": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#486649"
+              }
+            }
+          ]
+        },
+        "MuiCard": {
+          "styleOverrides": {
+            "root": {
+              "borderRadius": 16
+            }
+          }
+        },
+        "MuiDialog": {
+          "styleOverrides": {
+            "paper": {
+              "borderRadius": 22
+            }
+          }
+        }
+      }
+    },
+    "dark": {
+      "palette": {
+        "mode": "dark",
+        "primary": {
+          "main": "#D5C5A1",
+          "dark": "#DDD1B4",
+          "contrastText": "#26362D"
+        },
+        "secondary": {
+          "main": "#F7F4EA",
+          "dark": "#D3D9CB",
+          "contrastText": "#1C2A22"
+        },
+        "error": {
+          "main": "#FFB4AB",
+          "contrastText": "#1C2A22"
+        },
+        "warning": {
+          "main": "#F0C46A",
+          "contrastText": "#1C2A22"
+        },
+        "info": {
+          "main": "#9CC7EE",
+          "contrastText": "#1C2A22"
+        },
+        "success": {
+          "main": "#9FD19F",
+          "contrastText": "#1C2A22"
+        },
+        "text": {
+          "primary": "#F7F4EA",
+          "secondary": "#D3D9CB"
+        },
+        "background": {
+          "default": "#1C2A22",
+          "paper": "#28392F"
+        },
+        "divider": "#596D5F"
+      },
+      "typography": {
+        "fontFamily": "'Avenir Next', Avenir, Figtree, 'Segoe UI', system-ui, sans-serif",
+        "fontWeightRegular": 400,
+        "fontWeightMedium": 600,
+        "fontWeightBold": 700,
+        "h1": {
+          "fontWeight": 600,
+          "lineHeight": 1.08,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "letterSpacing": "-0.025em"
+        },
+        "h2": {
+          "fontWeight": 600,
+          "lineHeight": 1.08,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "letterSpacing": "-0.025em"
+        },
+        "h3": {
+          "fontWeight": 600,
+          "lineHeight": 1.25,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "20px"
+        },
+        "h4": {
+          "fontWeight": 600,
+          "lineHeight": 1.25,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "20px"
+        },
+        "body1": {
+          "fontSize": "17px",
+          "lineHeight": 1.6
+        },
+        "body2": {
+          "fontSize": "15px",
+          "lineHeight": 1.6
+        },
+        "caption": {
+          "fontSize": "13px"
+        },
+        "overline": {
+          "fontSize": "12px",
+          "letterSpacing": "0.12em"
+        },
+        "button": {
+          "fontWeight": 600,
+          "textTransform": "none"
+        }
+      },
+      "shape": {
+        "borderRadius": 6
+      },
+      "breakpoints": {
+        "values": {
+          "xs": 0,
+          "sm": 600,
+          "md": 900,
+          "lg": 1200,
+          "xl": 1536
+        }
+      },
+      "transitions": {
+        "duration": {
+          "shortest": 120,
+          "shorter": 120,
+          "short": 200,
+          "standard": 200
+        },
+        "easing": {
+          "easeInOut": "cubic-bezier(0.2, 0, 0, 1)"
+        }
+      },
+      "components": {
+        "MuiButtonBase": {
+          "styleOverrides": {
+            "root": {
+              "&.Mui-focusVisible": {
+                "outline": "3px solid #F5D58A",
+                "outlineOffset": "3px"
+              }
+            }
+          }
+        },
+        "MuiButton": {
+          "styleOverrides": {
+            "root": {
+              "minHeight": 44
+            }
+          },
+          "variants": [
+            {
+              "props": {
+                "variant": "text",
+                "color": "primary"
+              },
+              "style": {
+                "color": "#D5C5A1"
+              }
+            },
+            {
+              "props": {
+                "variant": "outlined",
+                "color": "primary"
+              },
+              "style": {
+                "color": "#D5C5A1",
+                "borderColor": "#D5C5A1"
+              }
+            }
+          ]
+        },
+        "MuiIconButton": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#D5C5A1"
+              }
+            }
+          ]
+        },
+        "MuiCssBaseline": {
+          "styleOverrides": {
+            "a": {
+              "color": "#D5C5A1"
+            }
+          }
+        },
+        "MuiLink": {
+          "styleOverrides": {
+            "root": {
+              "color": "#D5C5A1",
+              "textDecorationColor": "#D5C5A1"
+            }
+          }
+        },
+        "MuiCheckbox": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-checked, &.MuiCheckbox-indeterminate": {
+                  "color": "#D5C5A1"
+                }
+              }
+            }
+          ]
+        },
+        "MuiRadio": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-checked": {
+                  "color": "#D5C5A1"
+                }
+              }
+            }
+          ]
+        },
+        "MuiSwitch": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "& .MuiSwitch-switchBase.Mui-checked:not(.Mui-disabled)": {
+                  "color": "#D5C5A1"
+                },
+                "& .MuiSwitch-switchBase.Mui-checked:not(.Mui-disabled) + .MuiSwitch-track": {
+                  "backgroundColor": "#D5C5A1"
+                }
+              }
+            }
+          ]
+        },
+        "MuiTabs": {
+          "variants": [
+            {
+              "props": {
+                "indicatorColor": "primary"
+              },
+              "style": {
+                "& .MuiTabs-indicator": {
+                  "backgroundColor": "#D5C5A1"
+                }
+              }
+            }
+          ]
+        },
+        "MuiTab": {
+          "variants": [
+            {
+              "props": {
+                "textColor": "primary"
+              },
+              "style": {
+                "&.Mui-selected": {
+                  "color": "#D5C5A1"
+                }
+              }
+            }
+          ]
+        },
+        "MuiOutlinedInput": {
+          "styleOverrides": {
+            "root": {
+              "& .MuiOutlinedInput-notchedOutline": {
+                "borderColor": "#889689"
+              }
+            }
+          },
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error) .MuiOutlinedInput-notchedOutline": {
+                  "borderColor": "#D5C5A1"
+                }
+              }
+            }
+          ]
+        },
+        "MuiInput": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&:not(.Mui-error)::after": {
+                  "borderBottomColor": "#D5C5A1"
+                }
+              }
+            }
+          ]
+        },
+        "MuiFilledInput": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&:not(.Mui-error)::after": {
+                  "borderBottomColor": "#D5C5A1"
+                }
+              }
+            }
+          ]
+        },
+        "MuiFormLabel": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error)": {
+                  "color": "#D5C5A1"
+                }
+              }
+            }
+          ]
+        },
+        "MuiInputLabel": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error)": {
+                  "color": "#D5C5A1"
+                }
+              }
+            }
+          ]
+        },
+        "MuiSlider": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#D5C5A1"
+              }
+            }
+          ]
+        },
+        "MuiLinearProgress": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "backgroundColor": "#404D3F",
+                "& .MuiLinearProgress-bar": {
+                  "backgroundColor": "#D5C5A1"
+                }
+              }
+            }
+          ]
+        },
+        "MuiCircularProgress": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#D5C5A1"
               }
             }
           ]
@@ -2295,6 +4605,1546 @@
       }
     }
   },
+  "midnight": {
+    "light": {
+      "palette": {
+        "mode": "light",
+        "primary": {
+          "main": "#405689",
+          "dark": "#364974",
+          "contrastText": "#FFFFFF"
+        },
+        "secondary": {
+          "main": "#1B2539",
+          "dark": "#53617A",
+          "contrastText": "#F1F4FB"
+        },
+        "error": {
+          "main": "#A3271E",
+          "contrastText": "#ffffff"
+        },
+        "warning": {
+          "main": "#7A5000",
+          "contrastText": "#ffffff"
+        },
+        "info": {
+          "main": "#1F5A8A",
+          "contrastText": "#ffffff"
+        },
+        "success": {
+          "main": "#2F6B2F",
+          "contrastText": "#ffffff"
+        },
+        "text": {
+          "primary": "#1B2539",
+          "secondary": "#53617A"
+        },
+        "background": {
+          "default": "#F1F4FB",
+          "paper": "#FBFCFF"
+        },
+        "divider": "#C5D0E2"
+      },
+      "typography": {
+        "fontFamily": "'Avenir Next', Avenir, Figtree, 'Segoe UI', system-ui, sans-serif",
+        "fontWeightRegular": 400,
+        "fontWeightMedium": 600,
+        "fontWeightBold": 700,
+        "h1": {
+          "fontWeight": 600,
+          "lineHeight": 1.08,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "letterSpacing": "-0.025em"
+        },
+        "h2": {
+          "fontWeight": 600,
+          "lineHeight": 1.08,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "letterSpacing": "-0.025em"
+        },
+        "h3": {
+          "fontWeight": 600,
+          "lineHeight": 1.25,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "20px"
+        },
+        "h4": {
+          "fontWeight": 600,
+          "lineHeight": 1.25,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "20px"
+        },
+        "body1": {
+          "fontSize": "17px",
+          "lineHeight": 1.6
+        },
+        "body2": {
+          "fontSize": "15px",
+          "lineHeight": 1.6
+        },
+        "caption": {
+          "fontSize": "13px"
+        },
+        "overline": {
+          "fontSize": "12px",
+          "letterSpacing": "0.12em"
+        },
+        "button": {
+          "fontWeight": 600,
+          "textTransform": "none"
+        }
+      },
+      "shape": {
+        "borderRadius": 6
+      },
+      "breakpoints": {
+        "values": {
+          "xs": 0,
+          "sm": 600,
+          "md": 900,
+          "lg": 1200,
+          "xl": 1536
+        }
+      },
+      "transitions": {
+        "duration": {
+          "shortest": 120,
+          "shorter": 120,
+          "short": 200,
+          "standard": 200
+        },
+        "easing": {
+          "easeInOut": "cubic-bezier(0.2, 0, 0, 1)"
+        }
+      },
+      "components": {
+        "MuiButtonBase": {
+          "styleOverrides": {
+            "root": {
+              "&.Mui-focusVisible": {
+                "outline": "3px solid #2A3C64",
+                "outlineOffset": "3px"
+              }
+            }
+          }
+        },
+        "MuiButton": {
+          "styleOverrides": {
+            "root": {
+              "minHeight": 44
+            }
+          },
+          "variants": [
+            {
+              "props": {
+                "variant": "text",
+                "color": "primary"
+              },
+              "style": {
+                "color": "#405689"
+              }
+            },
+            {
+              "props": {
+                "variant": "outlined",
+                "color": "primary"
+              },
+              "style": {
+                "color": "#405689",
+                "borderColor": "#405689"
+              }
+            }
+          ]
+        },
+        "MuiIconButton": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#405689"
+              }
+            }
+          ]
+        },
+        "MuiCssBaseline": {
+          "styleOverrides": {
+            "a": {
+              "color": "#405689"
+            }
+          }
+        },
+        "MuiLink": {
+          "styleOverrides": {
+            "root": {
+              "color": "#405689",
+              "textDecorationColor": "#405689"
+            }
+          }
+        },
+        "MuiCheckbox": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-checked, &.MuiCheckbox-indeterminate": {
+                  "color": "#405689"
+                }
+              }
+            }
+          ]
+        },
+        "MuiRadio": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-checked": {
+                  "color": "#405689"
+                }
+              }
+            }
+          ]
+        },
+        "MuiSwitch": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "& .MuiSwitch-switchBase.Mui-checked:not(.Mui-disabled)": {
+                  "color": "#405689"
+                },
+                "& .MuiSwitch-switchBase.Mui-checked:not(.Mui-disabled) + .MuiSwitch-track": {
+                  "backgroundColor": "#405689"
+                }
+              }
+            }
+          ]
+        },
+        "MuiTabs": {
+          "variants": [
+            {
+              "props": {
+                "indicatorColor": "primary"
+              },
+              "style": {
+                "& .MuiTabs-indicator": {
+                  "backgroundColor": "#405689"
+                }
+              }
+            }
+          ]
+        },
+        "MuiTab": {
+          "variants": [
+            {
+              "props": {
+                "textColor": "primary"
+              },
+              "style": {
+                "&.Mui-selected": {
+                  "color": "#405689"
+                }
+              }
+            }
+          ]
+        },
+        "MuiOutlinedInput": {
+          "styleOverrides": {
+            "root": {
+              "& .MuiOutlinedInput-notchedOutline": {
+                "borderColor": "#738198"
+              }
+            }
+          },
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error) .MuiOutlinedInput-notchedOutline": {
+                  "borderColor": "#405689"
+                }
+              }
+            }
+          ]
+        },
+        "MuiInput": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&:not(.Mui-error)::after": {
+                  "borderBottomColor": "#405689"
+                }
+              }
+            }
+          ]
+        },
+        "MuiFilledInput": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&:not(.Mui-error)::after": {
+                  "borderBottomColor": "#405689"
+                }
+              }
+            }
+          ]
+        },
+        "MuiFormLabel": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error)": {
+                  "color": "#405689"
+                }
+              }
+            }
+          ]
+        },
+        "MuiInputLabel": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error)": {
+                  "color": "#405689"
+                }
+              }
+            }
+          ]
+        },
+        "MuiSlider": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#405689"
+              }
+            }
+          ]
+        },
+        "MuiLinearProgress": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "backgroundColor": "#E8EBF3",
+                "& .MuiLinearProgress-bar": {
+                  "backgroundColor": "#405689"
+                }
+              }
+            }
+          ]
+        },
+        "MuiCircularProgress": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#405689"
+              }
+            }
+          ]
+        },
+        "MuiCard": {
+          "styleOverrides": {
+            "root": {
+              "borderRadius": 16
+            }
+          }
+        },
+        "MuiDialog": {
+          "styleOverrides": {
+            "paper": {
+              "borderRadius": 22
+            }
+          }
+        }
+      }
+    },
+    "dark": {
+      "palette": {
+        "mode": "dark",
+        "primary": {
+          "main": "#AAB4E6",
+          "dark": "#BBC3EB",
+          "contrastText": "#17213B"
+        },
+        "secondary": {
+          "main": "#F3F5FF",
+          "dark": "#C5CDE5",
+          "contrastText": "#0E1529"
+        },
+        "error": {
+          "main": "#FFB4AB",
+          "contrastText": "#0E1529"
+        },
+        "warning": {
+          "main": "#F0C46A",
+          "contrastText": "#0E1529"
+        },
+        "info": {
+          "main": "#9CC7EE",
+          "contrastText": "#0E1529"
+        },
+        "success": {
+          "main": "#9FD19F",
+          "contrastText": "#0E1529"
+        },
+        "text": {
+          "primary": "#F3F5FF",
+          "secondary": "#C5CDE5"
+        },
+        "background": {
+          "default": "#0E1529",
+          "paper": "#11182F"
+        },
+        "divider": "#3F4D72"
+      },
+      "typography": {
+        "fontFamily": "'Avenir Next', Avenir, Figtree, 'Segoe UI', system-ui, sans-serif",
+        "fontWeightRegular": 400,
+        "fontWeightMedium": 600,
+        "fontWeightBold": 700,
+        "h1": {
+          "fontWeight": 600,
+          "lineHeight": 1.08,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "letterSpacing": "-0.025em"
+        },
+        "h2": {
+          "fontWeight": 600,
+          "lineHeight": 1.08,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "letterSpacing": "-0.025em"
+        },
+        "h3": {
+          "fontWeight": 600,
+          "lineHeight": 1.25,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "20px"
+        },
+        "h4": {
+          "fontWeight": 600,
+          "lineHeight": 1.25,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "20px"
+        },
+        "body1": {
+          "fontSize": "17px",
+          "lineHeight": 1.6
+        },
+        "body2": {
+          "fontSize": "15px",
+          "lineHeight": 1.6
+        },
+        "caption": {
+          "fontSize": "13px"
+        },
+        "overline": {
+          "fontSize": "12px",
+          "letterSpacing": "0.12em"
+        },
+        "button": {
+          "fontWeight": 600,
+          "textTransform": "none"
+        }
+      },
+      "shape": {
+        "borderRadius": 6
+      },
+      "breakpoints": {
+        "values": {
+          "xs": 0,
+          "sm": 600,
+          "md": 900,
+          "lg": 1200,
+          "xl": 1536
+        }
+      },
+      "transitions": {
+        "duration": {
+          "shortest": 120,
+          "shorter": 120,
+          "short": 200,
+          "standard": 200
+        },
+        "easing": {
+          "easeInOut": "cubic-bezier(0.2, 0, 0, 1)"
+        }
+      },
+      "components": {
+        "MuiButtonBase": {
+          "styleOverrides": {
+            "root": {
+              "&.Mui-focusVisible": {
+                "outline": "3px solid #F5D28B",
+                "outlineOffset": "3px"
+              }
+            }
+          }
+        },
+        "MuiButton": {
+          "styleOverrides": {
+            "root": {
+              "minHeight": 44
+            }
+          },
+          "variants": [
+            {
+              "props": {
+                "variant": "text",
+                "color": "primary"
+              },
+              "style": {
+                "color": "#AAB4E6"
+              }
+            },
+            {
+              "props": {
+                "variant": "outlined",
+                "color": "primary"
+              },
+              "style": {
+                "color": "#AAB4E6",
+                "borderColor": "#AAB4E6"
+              }
+            }
+          ]
+        },
+        "MuiIconButton": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#AAB4E6"
+              }
+            }
+          ]
+        },
+        "MuiCssBaseline": {
+          "styleOverrides": {
+            "a": {
+              "color": "#AAB4E6"
+            }
+          }
+        },
+        "MuiLink": {
+          "styleOverrides": {
+            "root": {
+              "color": "#AAB4E6",
+              "textDecorationColor": "#AAB4E6"
+            }
+          }
+        },
+        "MuiCheckbox": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-checked, &.MuiCheckbox-indeterminate": {
+                  "color": "#AAB4E6"
+                }
+              }
+            }
+          ]
+        },
+        "MuiRadio": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-checked": {
+                  "color": "#AAB4E6"
+                }
+              }
+            }
+          ]
+        },
+        "MuiSwitch": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "& .MuiSwitch-switchBase.Mui-checked:not(.Mui-disabled)": {
+                  "color": "#AAB4E6"
+                },
+                "& .MuiSwitch-switchBase.Mui-checked:not(.Mui-disabled) + .MuiSwitch-track": {
+                  "backgroundColor": "#AAB4E6"
+                }
+              }
+            }
+          ]
+        },
+        "MuiTabs": {
+          "variants": [
+            {
+              "props": {
+                "indicatorColor": "primary"
+              },
+              "style": {
+                "& .MuiTabs-indicator": {
+                  "backgroundColor": "#AAB4E6"
+                }
+              }
+            }
+          ]
+        },
+        "MuiTab": {
+          "variants": [
+            {
+              "props": {
+                "textColor": "primary"
+              },
+              "style": {
+                "&.Mui-selected": {
+                  "color": "#AAB4E6"
+                }
+              }
+            }
+          ]
+        },
+        "MuiOutlinedInput": {
+          "styleOverrides": {
+            "root": {
+              "& .MuiOutlinedInput-notchedOutline": {
+                "borderColor": "#687492"
+              }
+            }
+          },
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error) .MuiOutlinedInput-notchedOutline": {
+                  "borderColor": "#AAB4E6"
+                }
+              }
+            }
+          ]
+        },
+        "MuiInput": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&:not(.Mui-error)::after": {
+                  "borderBottomColor": "#AAB4E6"
+                }
+              }
+            }
+          ]
+        },
+        "MuiFilledInput": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&:not(.Mui-error)::after": {
+                  "borderBottomColor": "#AAB4E6"
+                }
+              }
+            }
+          ]
+        },
+        "MuiFormLabel": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error)": {
+                  "color": "#AAB4E6"
+                }
+              }
+            }
+          ]
+        },
+        "MuiInputLabel": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error)": {
+                  "color": "#AAB4E6"
+                }
+              }
+            }
+          ]
+        },
+        "MuiSlider": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#AAB4E6"
+              }
+            }
+          ]
+        },
+        "MuiLinearProgress": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "backgroundColor": "#262E49",
+                "& .MuiLinearProgress-bar": {
+                  "backgroundColor": "#AAB4E6"
+                }
+              }
+            }
+          ]
+        },
+        "MuiCircularProgress": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#AAB4E6"
+              }
+            }
+          ]
+        },
+        "MuiCard": {
+          "styleOverrides": {
+            "root": {
+              "borderRadius": 16
+            }
+          }
+        },
+        "MuiDialog": {
+          "styleOverrides": {
+            "paper": {
+              "borderRadius": 22
+            }
+          }
+        }
+      }
+    }
+  },
+  "ocean": {
+    "light": {
+      "palette": {
+        "mode": "light",
+        "primary": {
+          "main": "#266B7A",
+          "dark": "#205B68",
+          "contrastText": "#FFFFFF"
+        },
+        "secondary": {
+          "main": "#16313B",
+          "dark": "#4E6870",
+          "contrastText": "#EFF7F8"
+        },
+        "error": {
+          "main": "#A3271E",
+          "contrastText": "#ffffff"
+        },
+        "warning": {
+          "main": "#7A5000",
+          "contrastText": "#ffffff"
+        },
+        "info": {
+          "main": "#1F5A8A",
+          "contrastText": "#ffffff"
+        },
+        "success": {
+          "main": "#2F6B2F",
+          "contrastText": "#ffffff"
+        },
+        "text": {
+          "primary": "#16313B",
+          "secondary": "#4E6870"
+        },
+        "background": {
+          "default": "#EFF7F8",
+          "paper": "#FCFFFF"
+        },
+        "divider": "#BCD3D9"
+      },
+      "typography": {
+        "fontFamily": "'Avenir Next', Avenir, Figtree, 'Segoe UI', system-ui, sans-serif",
+        "fontWeightRegular": 400,
+        "fontWeightMedium": 600,
+        "fontWeightBold": 700,
+        "h1": {
+          "fontWeight": 600,
+          "lineHeight": 1.08,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "letterSpacing": "-0.025em"
+        },
+        "h2": {
+          "fontWeight": 600,
+          "lineHeight": 1.08,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "letterSpacing": "-0.025em"
+        },
+        "h3": {
+          "fontWeight": 600,
+          "lineHeight": 1.25,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "20px"
+        },
+        "h4": {
+          "fontWeight": 600,
+          "lineHeight": 1.25,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "20px"
+        },
+        "body1": {
+          "fontSize": "17px",
+          "lineHeight": 1.6
+        },
+        "body2": {
+          "fontSize": "15px",
+          "lineHeight": 1.6
+        },
+        "caption": {
+          "fontSize": "13px"
+        },
+        "overline": {
+          "fontSize": "12px",
+          "letterSpacing": "0.12em"
+        },
+        "button": {
+          "fontWeight": 600,
+          "textTransform": "none"
+        }
+      },
+      "shape": {
+        "borderRadius": 6
+      },
+      "breakpoints": {
+        "values": {
+          "xs": 0,
+          "sm": 600,
+          "md": 900,
+          "lg": 1200,
+          "xl": 1536
+        }
+      },
+      "transitions": {
+        "duration": {
+          "shortest": 120,
+          "shorter": 120,
+          "short": 200,
+          "standard": 200
+        },
+        "easing": {
+          "easeInOut": "cubic-bezier(0.2, 0, 0, 1)"
+        }
+      },
+      "components": {
+        "MuiButtonBase": {
+          "styleOverrides": {
+            "root": {
+              "&.Mui-focusVisible": {
+                "outline": "3px solid #194A58",
+                "outlineOffset": "3px"
+              }
+            }
+          }
+        },
+        "MuiButton": {
+          "styleOverrides": {
+            "root": {
+              "minHeight": 44
+            }
+          },
+          "variants": [
+            {
+              "props": {
+                "variant": "text",
+                "color": "primary"
+              },
+              "style": {
+                "color": "#266B7A"
+              }
+            },
+            {
+              "props": {
+                "variant": "outlined",
+                "color": "primary"
+              },
+              "style": {
+                "color": "#266B7A",
+                "borderColor": "#266B7A"
+              }
+            }
+          ]
+        },
+        "MuiIconButton": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#266B7A"
+              }
+            }
+          ]
+        },
+        "MuiCssBaseline": {
+          "styleOverrides": {
+            "a": {
+              "color": "#266B7A"
+            }
+          }
+        },
+        "MuiLink": {
+          "styleOverrides": {
+            "root": {
+              "color": "#266B7A",
+              "textDecorationColor": "#266B7A"
+            }
+          }
+        },
+        "MuiCheckbox": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-checked, &.MuiCheckbox-indeterminate": {
+                  "color": "#266B7A"
+                }
+              }
+            }
+          ]
+        },
+        "MuiRadio": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-checked": {
+                  "color": "#266B7A"
+                }
+              }
+            }
+          ]
+        },
+        "MuiSwitch": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "& .MuiSwitch-switchBase.Mui-checked:not(.Mui-disabled)": {
+                  "color": "#266B7A"
+                },
+                "& .MuiSwitch-switchBase.Mui-checked:not(.Mui-disabled) + .MuiSwitch-track": {
+                  "backgroundColor": "#266B7A"
+                }
+              }
+            }
+          ]
+        },
+        "MuiTabs": {
+          "variants": [
+            {
+              "props": {
+                "indicatorColor": "primary"
+              },
+              "style": {
+                "& .MuiTabs-indicator": {
+                  "backgroundColor": "#266B7A"
+                }
+              }
+            }
+          ]
+        },
+        "MuiTab": {
+          "variants": [
+            {
+              "props": {
+                "textColor": "primary"
+              },
+              "style": {
+                "&.Mui-selected": {
+                  "color": "#266B7A"
+                }
+              }
+            }
+          ]
+        },
+        "MuiOutlinedInput": {
+          "styleOverrides": {
+            "root": {
+              "& .MuiOutlinedInput-notchedOutline": {
+                "borderColor": "#6C858D"
+              }
+            }
+          },
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error) .MuiOutlinedInput-notchedOutline": {
+                  "borderColor": "#266B7A"
+                }
+              }
+            }
+          ]
+        },
+        "MuiInput": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&:not(.Mui-error)::after": {
+                  "borderBottomColor": "#266B7A"
+                }
+              }
+            }
+          ]
+        },
+        "MuiFilledInput": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&:not(.Mui-error)::after": {
+                  "borderBottomColor": "#266B7A"
+                }
+              }
+            }
+          ]
+        },
+        "MuiFormLabel": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error)": {
+                  "color": "#266B7A"
+                }
+              }
+            }
+          ]
+        },
+        "MuiInputLabel": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error)": {
+                  "color": "#266B7A"
+                }
+              }
+            }
+          ]
+        },
+        "MuiSlider": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#266B7A"
+              }
+            }
+          ]
+        },
+        "MuiLinearProgress": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "backgroundColor": "#E7F0F2",
+                "& .MuiLinearProgress-bar": {
+                  "backgroundColor": "#266B7A"
+                }
+              }
+            }
+          ]
+        },
+        "MuiCircularProgress": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#266B7A"
+              }
+            }
+          ]
+        },
+        "MuiCard": {
+          "styleOverrides": {
+            "root": {
+              "borderRadius": 16
+            }
+          }
+        },
+        "MuiDialog": {
+          "styleOverrides": {
+            "paper": {
+              "borderRadius": 22
+            }
+          }
+        }
+      }
+    },
+    "dark": {
+      "palette": {
+        "mode": "dark",
+        "primary": {
+          "main": "#8CC8D5",
+          "dark": "#A3D3DD",
+          "contrastText": "#102B3A"
+        },
+        "secondary": {
+          "main": "#F1FAFC",
+          "dark": "#C5DDE1",
+          "contrastText": "#0C2233"
+        },
+        "error": {
+          "main": "#FFB4AB",
+          "contrastText": "#0C2233"
+        },
+        "warning": {
+          "main": "#F0C46A",
+          "contrastText": "#0C2233"
+        },
+        "info": {
+          "main": "#9CC7EE",
+          "contrastText": "#0C2233"
+        },
+        "success": {
+          "main": "#9FD19F",
+          "contrastText": "#0C2233"
+        },
+        "text": {
+          "primary": "#F1FAFC",
+          "secondary": "#C5DDE1"
+        },
+        "background": {
+          "default": "#0C2233",
+          "paper": "#102B43"
+        },
+        "divider": "#3B6172"
+      },
+      "typography": {
+        "fontFamily": "'Avenir Next', Avenir, Figtree, 'Segoe UI', system-ui, sans-serif",
+        "fontWeightRegular": 400,
+        "fontWeightMedium": 600,
+        "fontWeightBold": 700,
+        "h1": {
+          "fontWeight": 600,
+          "lineHeight": 1.08,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "letterSpacing": "-0.025em"
+        },
+        "h2": {
+          "fontWeight": 600,
+          "lineHeight": 1.08,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "letterSpacing": "-0.025em"
+        },
+        "h3": {
+          "fontWeight": 600,
+          "lineHeight": 1.25,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "20px"
+        },
+        "h4": {
+          "fontWeight": 600,
+          "lineHeight": 1.25,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "20px"
+        },
+        "body1": {
+          "fontSize": "17px",
+          "lineHeight": 1.6
+        },
+        "body2": {
+          "fontSize": "15px",
+          "lineHeight": 1.6
+        },
+        "caption": {
+          "fontSize": "13px"
+        },
+        "overline": {
+          "fontSize": "12px",
+          "letterSpacing": "0.12em"
+        },
+        "button": {
+          "fontWeight": 600,
+          "textTransform": "none"
+        }
+      },
+      "shape": {
+        "borderRadius": 6
+      },
+      "breakpoints": {
+        "values": {
+          "xs": 0,
+          "sm": 600,
+          "md": 900,
+          "lg": 1200,
+          "xl": 1536
+        }
+      },
+      "transitions": {
+        "duration": {
+          "shortest": 120,
+          "shorter": 120,
+          "short": 200,
+          "standard": 200
+        },
+        "easing": {
+          "easeInOut": "cubic-bezier(0.2, 0, 0, 1)"
+        }
+      },
+      "components": {
+        "MuiButtonBase": {
+          "styleOverrides": {
+            "root": {
+              "&.Mui-focusVisible": {
+                "outline": "3px solid #F6D89A",
+                "outlineOffset": "3px"
+              }
+            }
+          }
+        },
+        "MuiButton": {
+          "styleOverrides": {
+            "root": {
+              "minHeight": 44
+            }
+          },
+          "variants": [
+            {
+              "props": {
+                "variant": "text",
+                "color": "primary"
+              },
+              "style": {
+                "color": "#8CC8D5"
+              }
+            },
+            {
+              "props": {
+                "variant": "outlined",
+                "color": "primary"
+              },
+              "style": {
+                "color": "#8CC8D5",
+                "borderColor": "#8CC8D5"
+              }
+            }
+          ]
+        },
+        "MuiIconButton": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#8CC8D5"
+              }
+            }
+          ]
+        },
+        "MuiCssBaseline": {
+          "styleOverrides": {
+            "a": {
+              "color": "#8CC8D5"
+            }
+          }
+        },
+        "MuiLink": {
+          "styleOverrides": {
+            "root": {
+              "color": "#8CC8D5",
+              "textDecorationColor": "#8CC8D5"
+            }
+          }
+        },
+        "MuiCheckbox": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-checked, &.MuiCheckbox-indeterminate": {
+                  "color": "#8CC8D5"
+                }
+              }
+            }
+          ]
+        },
+        "MuiRadio": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-checked": {
+                  "color": "#8CC8D5"
+                }
+              }
+            }
+          ]
+        },
+        "MuiSwitch": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "& .MuiSwitch-switchBase.Mui-checked:not(.Mui-disabled)": {
+                  "color": "#8CC8D5"
+                },
+                "& .MuiSwitch-switchBase.Mui-checked:not(.Mui-disabled) + .MuiSwitch-track": {
+                  "backgroundColor": "#8CC8D5"
+                }
+              }
+            }
+          ]
+        },
+        "MuiTabs": {
+          "variants": [
+            {
+              "props": {
+                "indicatorColor": "primary"
+              },
+              "style": {
+                "& .MuiTabs-indicator": {
+                  "backgroundColor": "#8CC8D5"
+                }
+              }
+            }
+          ]
+        },
+        "MuiTab": {
+          "variants": [
+            {
+              "props": {
+                "textColor": "primary"
+              },
+              "style": {
+                "&.Mui-selected": {
+                  "color": "#8CC8D5"
+                }
+              }
+            }
+          ]
+        },
+        "MuiOutlinedInput": {
+          "styleOverrides": {
+            "root": {
+              "& .MuiOutlinedInput-notchedOutline": {
+                "borderColor": "#688794"
+              }
+            }
+          },
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error) .MuiOutlinedInput-notchedOutline": {
+                  "borderColor": "#8CC8D5"
+                }
+              }
+            }
+          ]
+        },
+        "MuiInput": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&:not(.Mui-error)::after": {
+                  "borderBottomColor": "#8CC8D5"
+                }
+              }
+            }
+          ]
+        },
+        "MuiFilledInput": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&:not(.Mui-error)::after": {
+                  "borderBottomColor": "#8CC8D5"
+                }
+              }
+            }
+          ]
+        },
+        "MuiFormLabel": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error)": {
+                  "color": "#8CC8D5"
+                }
+              }
+            }
+          ]
+        },
+        "MuiInputLabel": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error)": {
+                  "color": "#8CC8D5"
+                }
+              }
+            }
+          ]
+        },
+        "MuiSlider": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#8CC8D5"
+              }
+            }
+          ]
+        },
+        "MuiLinearProgress": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "backgroundColor": "#214157",
+                "& .MuiLinearProgress-bar": {
+                  "backgroundColor": "#8CC8D5"
+                }
+              }
+            }
+          ]
+        },
+        "MuiCircularProgress": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#8CC8D5"
+              }
+            }
+          ]
+        },
+        "MuiCard": {
+          "styleOverrides": {
+            "root": {
+              "borderRadius": 16
+            }
+          }
+        },
+        "MuiDialog": {
+          "styleOverrides": {
+            "paper": {
+              "borderRadius": 22
+            }
+          }
+        }
+      }
+    }
+  },
   "onyx": {
     "light": {
       "palette": {
@@ -2656,6 +6506,776 @@
               },
               "style": {
                 "color": "#7d5a1c"
+              }
+            }
+          ]
+        },
+        "MuiCard": {
+          "styleOverrides": {
+            "root": {
+              "borderRadius": 16
+            }
+          }
+        },
+        "MuiDialog": {
+          "styleOverrides": {
+            "paper": {
+              "borderRadius": 22
+            }
+          }
+        }
+      }
+    }
+  },
+  "sunset": {
+    "light": {
+      "palette": {
+        "mode": "light",
+        "primary": {
+          "main": "#985036",
+          "dark": "#81442E",
+          "contrastText": "#FFFFFF"
+        },
+        "secondary": {
+          "main": "#3B2630",
+          "dark": "#735A60",
+          "contrastText": "#FFF4ED"
+        },
+        "error": {
+          "main": "#A3271E",
+          "contrastText": "#ffffff"
+        },
+        "warning": {
+          "main": "#7A5000",
+          "contrastText": "#ffffff"
+        },
+        "info": {
+          "main": "#1F5A8A",
+          "contrastText": "#ffffff"
+        },
+        "success": {
+          "main": "#2F6B2F",
+          "contrastText": "#ffffff"
+        },
+        "text": {
+          "primary": "#3B2630",
+          "secondary": "#735A60"
+        },
+        "background": {
+          "default": "#FFF4ED",
+          "paper": "#FFFCF8"
+        },
+        "divider": "#E2C4B9"
+      },
+      "typography": {
+        "fontFamily": "'Avenir Next', Avenir, Figtree, 'Segoe UI', system-ui, sans-serif",
+        "fontWeightRegular": 400,
+        "fontWeightMedium": 600,
+        "fontWeightBold": 700,
+        "h1": {
+          "fontWeight": 600,
+          "lineHeight": 1.08,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "letterSpacing": "-0.025em"
+        },
+        "h2": {
+          "fontWeight": 600,
+          "lineHeight": 1.08,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "letterSpacing": "-0.025em"
+        },
+        "h3": {
+          "fontWeight": 600,
+          "lineHeight": 1.25,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "20px"
+        },
+        "h4": {
+          "fontWeight": 600,
+          "lineHeight": 1.25,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "20px"
+        },
+        "body1": {
+          "fontSize": "17px",
+          "lineHeight": 1.6
+        },
+        "body2": {
+          "fontSize": "15px",
+          "lineHeight": 1.6
+        },
+        "caption": {
+          "fontSize": "13px"
+        },
+        "overline": {
+          "fontSize": "12px",
+          "letterSpacing": "0.12em"
+        },
+        "button": {
+          "fontWeight": 600,
+          "textTransform": "none"
+        }
+      },
+      "shape": {
+        "borderRadius": 6
+      },
+      "breakpoints": {
+        "values": {
+          "xs": 0,
+          "sm": 600,
+          "md": 900,
+          "lg": 1200,
+          "xl": 1536
+        }
+      },
+      "transitions": {
+        "duration": {
+          "shortest": 120,
+          "shorter": 120,
+          "short": 200,
+          "standard": 200
+        },
+        "easing": {
+          "easeInOut": "cubic-bezier(0.2, 0, 0, 1)"
+        }
+      },
+      "components": {
+        "MuiButtonBase": {
+          "styleOverrides": {
+            "root": {
+              "&.Mui-focusVisible": {
+                "outline": "3px solid #713B31",
+                "outlineOffset": "3px"
+              }
+            }
+          }
+        },
+        "MuiButton": {
+          "styleOverrides": {
+            "root": {
+              "minHeight": 44
+            }
+          },
+          "variants": [
+            {
+              "props": {
+                "variant": "text",
+                "color": "primary"
+              },
+              "style": {
+                "color": "#985036"
+              }
+            },
+            {
+              "props": {
+                "variant": "outlined",
+                "color": "primary"
+              },
+              "style": {
+                "color": "#985036",
+                "borderColor": "#985036"
+              }
+            }
+          ]
+        },
+        "MuiIconButton": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#985036"
+              }
+            }
+          ]
+        },
+        "MuiCssBaseline": {
+          "styleOverrides": {
+            "a": {
+              "color": "#985036"
+            }
+          }
+        },
+        "MuiLink": {
+          "styleOverrides": {
+            "root": {
+              "color": "#985036",
+              "textDecorationColor": "#985036"
+            }
+          }
+        },
+        "MuiCheckbox": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-checked, &.MuiCheckbox-indeterminate": {
+                  "color": "#985036"
+                }
+              }
+            }
+          ]
+        },
+        "MuiRadio": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-checked": {
+                  "color": "#985036"
+                }
+              }
+            }
+          ]
+        },
+        "MuiSwitch": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "& .MuiSwitch-switchBase.Mui-checked:not(.Mui-disabled)": {
+                  "color": "#985036"
+                },
+                "& .MuiSwitch-switchBase.Mui-checked:not(.Mui-disabled) + .MuiSwitch-track": {
+                  "backgroundColor": "#985036"
+                }
+              }
+            }
+          ]
+        },
+        "MuiTabs": {
+          "variants": [
+            {
+              "props": {
+                "indicatorColor": "primary"
+              },
+              "style": {
+                "& .MuiTabs-indicator": {
+                  "backgroundColor": "#985036"
+                }
+              }
+            }
+          ]
+        },
+        "MuiTab": {
+          "variants": [
+            {
+              "props": {
+                "textColor": "primary"
+              },
+              "style": {
+                "&.Mui-selected": {
+                  "color": "#985036"
+                }
+              }
+            }
+          ]
+        },
+        "MuiOutlinedInput": {
+          "styleOverrides": {
+            "root": {
+              "& .MuiOutlinedInput-notchedOutline": {
+                "borderColor": "#9B7C75"
+              }
+            }
+          },
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error) .MuiOutlinedInput-notchedOutline": {
+                  "borderColor": "#985036"
+                }
+              }
+            }
+          ]
+        },
+        "MuiInput": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&:not(.Mui-error)::after": {
+                  "borderBottomColor": "#985036"
+                }
+              }
+            }
+          ]
+        },
+        "MuiFilledInput": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&:not(.Mui-error)::after": {
+                  "borderBottomColor": "#985036"
+                }
+              }
+            }
+          ]
+        },
+        "MuiFormLabel": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error)": {
+                  "color": "#985036"
+                }
+              }
+            }
+          ]
+        },
+        "MuiInputLabel": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error)": {
+                  "color": "#985036"
+                }
+              }
+            }
+          ]
+        },
+        "MuiSlider": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#985036"
+              }
+            }
+          ]
+        },
+        "MuiLinearProgress": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "backgroundColor": "#F5EBE5",
+                "& .MuiLinearProgress-bar": {
+                  "backgroundColor": "#985036"
+                }
+              }
+            }
+          ]
+        },
+        "MuiCircularProgress": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#985036"
+              }
+            }
+          ]
+        },
+        "MuiCard": {
+          "styleOverrides": {
+            "root": {
+              "borderRadius": 16
+            }
+          }
+        },
+        "MuiDialog": {
+          "styleOverrides": {
+            "paper": {
+              "borderRadius": 22
+            }
+          }
+        }
+      }
+    },
+    "dark": {
+      "palette": {
+        "mode": "dark",
+        "primary": {
+          "main": "#F3C37A",
+          "dark": "#F5CF95",
+          "contrastText": "#3B2530"
+        },
+        "secondary": {
+          "main": "#FFF7EF",
+          "dark": "#EBD5C8",
+          "contrastText": "#351E2B"
+        },
+        "error": {
+          "main": "#FFB4AB",
+          "contrastText": "#351E2B"
+        },
+        "warning": {
+          "main": "#F0C46A",
+          "contrastText": "#351E2B"
+        },
+        "info": {
+          "main": "#9CC7EE",
+          "contrastText": "#351E2B"
+        },
+        "success": {
+          "main": "#9FD19F",
+          "contrastText": "#351E2B"
+        },
+        "text": {
+          "primary": "#FFF7EF",
+          "secondary": "#EBD5C8"
+        },
+        "background": {
+          "default": "#351E2B",
+          "paper": "#542A3A"
+        },
+        "divider": "#865466"
+      },
+      "typography": {
+        "fontFamily": "'Avenir Next', Avenir, Figtree, 'Segoe UI', system-ui, sans-serif",
+        "fontWeightRegular": 400,
+        "fontWeightMedium": 600,
+        "fontWeightBold": 700,
+        "h1": {
+          "fontWeight": 600,
+          "lineHeight": 1.08,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "letterSpacing": "-0.025em"
+        },
+        "h2": {
+          "fontWeight": 600,
+          "lineHeight": 1.08,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "letterSpacing": "-0.025em"
+        },
+        "h3": {
+          "fontWeight": 600,
+          "lineHeight": 1.25,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "20px"
+        },
+        "h4": {
+          "fontWeight": 600,
+          "lineHeight": 1.25,
+          "fontFamily": "'Cormorant Garamond', Georgia, serif",
+          "fontSize": "20px"
+        },
+        "body1": {
+          "fontSize": "17px",
+          "lineHeight": 1.6
+        },
+        "body2": {
+          "fontSize": "15px",
+          "lineHeight": 1.6
+        },
+        "caption": {
+          "fontSize": "13px"
+        },
+        "overline": {
+          "fontSize": "12px",
+          "letterSpacing": "0.12em"
+        },
+        "button": {
+          "fontWeight": 600,
+          "textTransform": "none"
+        }
+      },
+      "shape": {
+        "borderRadius": 6
+      },
+      "breakpoints": {
+        "values": {
+          "xs": 0,
+          "sm": 600,
+          "md": 900,
+          "lg": 1200,
+          "xl": 1536
+        }
+      },
+      "transitions": {
+        "duration": {
+          "shortest": 120,
+          "shorter": 120,
+          "short": 200,
+          "standard": 200
+        },
+        "easing": {
+          "easeInOut": "cubic-bezier(0.2, 0, 0, 1)"
+        }
+      },
+      "components": {
+        "MuiButtonBase": {
+          "styleOverrides": {
+            "root": {
+              "&.Mui-focusVisible": {
+                "outline": "3px solid #FFE1A5",
+                "outlineOffset": "3px"
+              }
+            }
+          }
+        },
+        "MuiButton": {
+          "styleOverrides": {
+            "root": {
+              "minHeight": 44
+            }
+          },
+          "variants": [
+            {
+              "props": {
+                "variant": "text",
+                "color": "primary"
+              },
+              "style": {
+                "color": "#F3C37A"
+              }
+            },
+            {
+              "props": {
+                "variant": "outlined",
+                "color": "primary"
+              },
+              "style": {
+                "color": "#F3C37A",
+                "borderColor": "#F3C37A"
+              }
+            }
+          ]
+        },
+        "MuiIconButton": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#F3C37A"
+              }
+            }
+          ]
+        },
+        "MuiCssBaseline": {
+          "styleOverrides": {
+            "a": {
+              "color": "#F3C37A"
+            }
+          }
+        },
+        "MuiLink": {
+          "styleOverrides": {
+            "root": {
+              "color": "#F3C37A",
+              "textDecorationColor": "#F3C37A"
+            }
+          }
+        },
+        "MuiCheckbox": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-checked, &.MuiCheckbox-indeterminate": {
+                  "color": "#F3C37A"
+                }
+              }
+            }
+          ]
+        },
+        "MuiRadio": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-checked": {
+                  "color": "#F3C37A"
+                }
+              }
+            }
+          ]
+        },
+        "MuiSwitch": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "& .MuiSwitch-switchBase.Mui-checked:not(.Mui-disabled)": {
+                  "color": "#F3C37A"
+                },
+                "& .MuiSwitch-switchBase.Mui-checked:not(.Mui-disabled) + .MuiSwitch-track": {
+                  "backgroundColor": "#F3C37A"
+                }
+              }
+            }
+          ]
+        },
+        "MuiTabs": {
+          "variants": [
+            {
+              "props": {
+                "indicatorColor": "primary"
+              },
+              "style": {
+                "& .MuiTabs-indicator": {
+                  "backgroundColor": "#F3C37A"
+                }
+              }
+            }
+          ]
+        },
+        "MuiTab": {
+          "variants": [
+            {
+              "props": {
+                "textColor": "primary"
+              },
+              "style": {
+                "&.Mui-selected": {
+                  "color": "#F3C37A"
+                }
+              }
+            }
+          ]
+        },
+        "MuiOutlinedInput": {
+          "styleOverrides": {
+            "root": {
+              "& .MuiOutlinedInput-notchedOutline": {
+                "borderColor": "#B08D96"
+              }
+            }
+          },
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error) .MuiOutlinedInput-notchedOutline": {
+                  "borderColor": "#F3C37A"
+                }
+              }
+            }
+          ]
+        },
+        "MuiInput": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&:not(.Mui-error)::after": {
+                  "borderBottomColor": "#F3C37A"
+                }
+              }
+            }
+          ]
+        },
+        "MuiFilledInput": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&:not(.Mui-error)::after": {
+                  "borderBottomColor": "#F3C37A"
+                }
+              }
+            }
+          ]
+        },
+        "MuiFormLabel": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error)": {
+                  "color": "#F3C37A"
+                }
+              }
+            }
+          ]
+        },
+        "MuiInputLabel": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "&.Mui-focused:not(.Mui-error)": {
+                  "color": "#F3C37A"
+                }
+              }
+            }
+          ]
+        },
+        "MuiSlider": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#F3C37A"
+              }
+            }
+          ]
+        },
+        "MuiLinearProgress": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "backgroundColor": "#6A3F43",
+                "& .MuiLinearProgress-bar": {
+                  "backgroundColor": "#F3C37A"
+                }
+              }
+            }
+          ]
+        },
+        "MuiCircularProgress": {
+          "variants": [
+            {
+              "props": {
+                "color": "primary"
+              },
+              "style": {
+                "color": "#F3C37A"
               }
             }
           ]

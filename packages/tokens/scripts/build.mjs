@@ -10,10 +10,11 @@
 //   docs/contrast.md         the contrast report
 //   dist/brand/              brand exports for design and video tools, and the brand sheet (scripts/brand.mjs, #13)
 // Sources: brand.json (layer 1, the brand kit), palettes.json, scales.json, contract.json (semantic colours),
-// slots.json (theme names products and clients may add) and themes/*.json. Theme values may reference
-// {brand.<name>} or {palette.<family>.<step>}.
-// Fails when a theme misses a contract token, a reference or theme name is unknown, a theme redefines the
-// brand, or a contrast pair is below WCAG 2.2 AA.
+// content.json (content, highlight and code colours with their defaults, #157), slots.json (theme names
+// products and clients may add) and themes/*.json. Theme values may reference {brand.<name>} or
+// {palette.<family>.<step>}.
+// Fails when a theme misses a contract token, a reference, theme name or content key is unknown, a theme
+// redefines the brand, or a contrast pair (contract.json or content.json) is below WCAG 2.2 AA.
 // `node scripts/build.mjs --check` writes nothing and fails if dist/ or docs/contrast.md is stale.
 import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -40,12 +41,13 @@ export function loadTokens() {
   const brand = read('tokens/brand.json');
   const palettes = read('tokens/palettes.json');
   const slots = read('tokens/slots.json');
+  const content = read('tokens/content.json');
   const themes = readdirSync(join(root, 'tokens/themes'))
     .filter((f) => f.endsWith('.json'))
     .sort()
     .map((f) => read(`tokens/themes/${f}`))
     .sort((a, b) => (b.default ? 1 : 0) - (a.default ? 1 : 0));
-  return { contract, scales, brand, palettes, slots, themes };
+  return { contract, scales, brand, palettes, slots, content, themes };
 }
 
 /** Resolves a {brand.x} or {palette.family.step} reference; other values are returned as they are. */
@@ -58,7 +60,23 @@ export function resolveValue(value, { brand, palettes }) {
   return found;
 }
 
-/** Themes with every reference replaced by its colour. */
+/** Content and code colour names (content.json), in order. */
+export const contentNames = (content) => Object.keys(strip(content?.color ?? {}));
+
+/**
+ * One theme mode with the content and code colours added: the theme's own value when it sets one,
+ * otherwise the content.json default for the mode (light-only themes get light). Contract colours come first.
+ */
+export function withContent(values, mode, content) {
+  if (!content) return values;
+  const names = contentNames(content);
+  const defaults = content.defaults[mode] ?? content.defaults.light;
+  const out = Object.fromEntries(Object.entries(values).filter(([k]) => !names.includes(k)));
+  for (const n of names) out[n] = values[n] ?? defaults[n];
+  return out;
+}
+
+/** Themes with the content defaults added and every reference replaced by its colour. */
 export function resolveThemes(tokens, { lenient = false } = {}) {
   const resolve = (x) => {
     try {
@@ -70,7 +88,9 @@ export function resolveThemes(tokens, { lenient = false } = {}) {
   };
   return tokens.themes.map((t) => ({
     ...t,
-    modes: Object.fromEntries(Object.entries(t.modes ?? {}).map(([mode, v]) => [mode, Object.fromEntries(Object.entries(v).map(([k, x]) => [k, resolve(x)]))])),
+    modes: Object.fromEntries(
+      Object.entries(t.modes ?? {}).map(([mode, v]) => [mode, Object.fromEntries(Object.entries(withContent(v, mode, tokens.content)).map(([k, x]) => [k, resolve(x)]))]),
+    ),
   }));
 }
 
@@ -79,7 +99,7 @@ function slotNames(slots, kind) {
   return Object.values(strip(slots[kind] ?? {})).flatMap((f) => f.themes);
 }
 
-function sourceProblems({ brand, palettes, slots, themes }) {
+function sourceProblems({ brand, palettes, slots, content, themes }) {
   const problems = [];
   const isHex = (v) => {
     try {
@@ -92,6 +112,17 @@ function sourceProblems({ brand, palettes, slots, themes }) {
   for (const k of Object.keys(strip(brand))) if (!BRAND_KEYS.includes(k)) problems.push(`brand.json: "${k}" is not part of the brand kit (${BRAND_KEYS.join(', ')}).`);
   for (const [family, steps] of Object.entries(strip(palettes)))
     for (const [step, v] of Object.entries(steps)) if (!isHex(v)) problems.push(`palettes.json: ${family}.${step} must be an opaque hex colour.`);
+  if (content) {
+    const names = contentNames(content);
+    for (const n of content.names ?? []) {
+      for (const k of [`text-${n}`, `highlight-${n}`]) if (!names.includes(k)) problems.push(`content.json: "${n}" needs --${k} in color.`);
+    }
+    for (const mode of ['light', 'dark']) {
+      const d = content.defaults?.[mode] ?? {};
+      for (const n of names) if (!isHex(d[n] ?? '')) problems.push(`content.json: defaults.${mode} needs --${n} as an opaque hex colour.`);
+      for (const n of Object.keys(d)) if (!names.includes(n)) problems.push(`content.json: defaults.${mode} --${n} is not in color.`);
+    }
+  }
   const brands = themes.filter((t) => t.kind === 'brand').map((t) => t.name);
   if (brands.length !== 1 || brands[0] !== 'gemsforge') problems.push(`Only the gemsforge theme may be kind "brand" (found: ${brands.join(', ') || 'none'}).`);
   const brandHex = new Set(BRAND_KEYS.map((k) => String(brand[k]).toLowerCase()));
@@ -132,17 +163,18 @@ function sourceProblems({ brand, palettes, slots, themes }) {
 
 /** Problems with the token source: missing or unknown tokens, bad colours, failing contrast. */
 export function validate(tokens) {
-  const { contract } = tokens;
+  const { contract, content } = tokens;
   const problems = sourceProblems(tokens);
   const themes = resolveThemes(tokens, { lenient: true });
   const names = Object.keys(contract.color);
+  const known = [...names, ...contentNames(content)];
   if (themes.filter((t) => t.default).length !== 1) problems.push('Exactly one theme must be the default.');
   for (const t of themes) {
     if (!t.modes?.light) problems.push(`${t.name}: needs a light mode.`);
     for (const [mode, v] of Object.entries(t.modes ?? {})) {
       for (const n of names) if (!(n in v)) problems.push(`${t.name}/${mode}: missing --${n}.`);
       for (const n of Object.keys(v)) {
-        if (!names.includes(n)) problems.push(`${t.name}/${mode}: --${n} is not in tokens/contract.json.`);
+        if (!known.includes(n)) problems.push(`${t.name}/${mode}: --${n} is not in tokens/contract.json or tokens/content.json.`);
         else {
           try {
             if (parseHex(v[n])[3] !== 1) problems.push(`${t.name}/${mode}: --${n} must be opaque.`);
@@ -154,17 +186,19 @@ export function validate(tokens) {
     }
   }
   if (problems.length) return problems;
-  for (const r of contrastRows({ contract, themes })) {
+  for (const r of contrastRows({ contract, content, themes })) {
     if (!r.pass) problems.push(`${r.theme}/${r.mode}: --${r.fg} on --${r.bg} is ${r.ratio.toFixed(2)}:1, needs ${r.min}:1.`);
   }
   return problems;
 }
 
-export function contrastRows({ contract, themes }) {
+/** Every contrast pair (contract.json, then content.json) in every theme and mode. */
+export function contrastRows({ contract, content, themes }) {
   const rows = [];
+  const pairs = [...contract.pairs, ...(content?.pairs ?? [])];
   for (const t of themes)
     for (const [mode, v] of Object.entries(t.modes))
-      for (const p of contract.pairs)
+      for (const p of pairs)
         for (const bg of p.bg) {
           const ratio = contrast(v[p.fg], v[bg]);
           rows.push({ theme: t.name, mode, fg: p.fg, bg, ratio, min: p.min, pass: ratio >= p.min });
@@ -213,8 +247,8 @@ export function themesCss(scales, themes, brand = null) {
 }
 
 function contrastMd(tokens) {
-  const rows = contrastRows({ contract: tokens.contract, themes: resolveThemes(tokens) });
-  let md = '# Contrast report\n\nGenerated by `npm run build` from `tokens/`. Every pair below must pass, or the build fails. Text pairs need 4.5:1; control borders and focus rings need 3:1 (WCAG 2.2 AA, 1.4.3 and 1.4.11).\n';
+  const rows = contrastRows({ contract: tokens.contract, content: tokens.content, themes: resolveThemes(tokens) });
+  let md = '# Contrast report\n\nGenerated by `npm run build` from `tokens/`. Every pair below must pass, or the build fails. Text pairs need 4.5:1, including the content, highlight and code colours (`tokens/content.json`); control borders and focus rings need 3:1 (WCAG 2.2 AA, 1.4.3 and 1.4.11).\n';
   for (const t of tokens.themes)
     for (const mode of Object.keys(t.modes)) {
       md += `\n## ${t.label}, ${mode}\n\n| Foreground | Background | Ratio | Needs | Result |\n|---|---|---|---|---|\n`;
@@ -250,7 +284,7 @@ function dtcg(tokens) {
   }
   for (const t of tokens.themes) {
     out.theme[t.name] = { $description: `${t.label} (${t.kind})` };
-    for (const [mode, v] of Object.entries(t.modes)) out.theme[t.name][mode] = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, color(x)]));
+    for (const [mode, v] of Object.entries(t.modes)) out.theme[t.name][mode] = Object.fromEntries(Object.entries(withContent(v, mode, tokens.content)).map(([k, x]) => [k, color(x)]));
     if (t.fonts?.heading) out.theme[t.name].font = { heading: { $type: 'fontFamily', $value: t.fonts.heading } };
   }
   return out;
@@ -294,6 +328,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.error(`Out of date, run npm run build: ${stale.join(', ')}`);
     process.exit(1);
   }
-  const n = contrastRows({ contract: tokens.contract, themes: resolveThemes(tokens) }).length;
+  const n = contrastRows({ contract: tokens.contract, content: tokens.content, themes: resolveThemes(tokens) }).length;
   console.log(`${check ? 'Checked' : 'Built'} ${Object.keys(files).length} files: ${tokens.themes.length} themes, ${n} contrast pairs pass.`);
 }

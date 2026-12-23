@@ -1,3 +1,4 @@
+'use client';
 // Connected fields for Form (GemsForge/ui#9): each reads and writes one value in the surrounding Form by
 // name, shows that value's error, and uses the id the error summary links to.
 import type { ReactNode } from 'react';

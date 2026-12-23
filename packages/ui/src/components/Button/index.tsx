@@ -1,3 +1,4 @@
+'use client';
 // Button (GemsForge/ui#7). Contract: contracts/Button.contract.json. Built on React Aria Components:
 // RAC Button (press handling, pending state, focus ring data attributes) and RAC Link for href buttons.
 // The API and look are seeded from the tax client admin Button (variant, tone, loading, fullWidth,

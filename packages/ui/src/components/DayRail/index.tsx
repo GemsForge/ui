@@ -1,3 +1,4 @@
+'use client';
 // DayRail (GemsForge/ui#131). Contract: contracts/DayRail.contract.json. One day as a planner column: hours
 // down the side, each event a block from its start to its end, and a "now" line. The owner asked to keep it as
 // a component on 16 Dec 2026 (Studio layout picker, round 2). Every event's time and title are text; the hour

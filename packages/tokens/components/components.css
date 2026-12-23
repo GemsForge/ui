@@ -641,6 +641,123 @@
       padding-inline: var(--space-6);
     }
   }
+  /* Sections variant (#130): many destinations under group headings. The top bar sticks, with a page-actions
+     slot (AppShellActions); below 900px the navigation is a drawer the Menu button opens (owner decision,
+     23 Dec 2026, #130), above a scrim (shared with the dialog). No token exists for stacking, so the z-index
+     values are local: header 20, scrim 25, drawer 30, all under the dialog's 100. */
+  .gf-shell--sections .gf-shell__header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .gf-shell--sections .gf-shell__brand {
+    min-width: 0;
+  }
+  .gf-shell__menu,
+  .gf-shell__full,
+  .gf-shell__close {
+    padding-inline: var(--space-3);
+  }
+  .gf-shell__close {
+    display: flex;
+    min-width: var(--target-min);
+    margin: 0 0 var(--space-2) auto;
+  }
+  .gf-shell__page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+  }
+  .gf-shell__page-actions:empty {
+    display: none;
+  }
+  .gf-shell--sections .gf-shell__header {
+    justify-content: flex-start;
+  }
+  .gf-shell__page-actions:empty + .gf-shell__actions {
+    margin-inline-start: auto;
+  }
+  .gf-shell--sections .gf-shell__nav {
+    display: none;
+    inset: 0 auto 0 0;
+    z-index: 30;
+    width: min(20rem, 85vw);
+    overflow-y: auto;
+    padding: var(--space-3) var(--space-3) var(--space-6);
+    border-top: 0;
+    border-inline-end: 1px solid var(--line);
+    box-shadow: var(--sh-3);
+  }
+  .gf-shell--sections[data-menu='open'] .gf-shell__nav {
+    display: block;
+  }
+  .gf-shell__scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+  }
+  .gf-shell--sections .gf-shell__nav .gf-nav {
+    flex-direction: column;
+    flex-wrap: nowrap;
+  }
+  .gf-shell--sections .gf-shell__nav .gf-nav-link {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: var(--space-2);
+    min-height: var(--target-min);
+    padding: 0 var(--space-3);
+    font-size: var(--fs-small);
+    text-align: start;
+  }
+  .gf-shell__group + .gf-shell__group {
+    margin-top: var(--space-4);
+  }
+  .gf-shell__heading {
+    margin: 0 0 var(--space-1);
+    padding: 0 var(--space-3);
+    color: var(--muted);
+    font-size: var(--fs-caption);
+    font-weight: var(--fw-title);
+    letter-spacing: var(--tracking-kicker);
+    text-transform: uppercase;
+  }
+  /* Full screen (#130): the navigation is hidden (the hidden attribute), so main takes the whole width and needs
+     no room for the tab bar. */
+  .gf-shell__nav[hidden],
+  .gf-shell--sections .gf-shell__nav[hidden] {
+    display: none;
+  }
+  /* Focused content scrolls clear of the sticky top bar (WCAG 2.4.11); two rows, as it wraps on a phone. */
+  .gf-shell--sections .gf-shell__main :where(*) {
+    scroll-margin-top: calc(2 * (var(--target-min) + var(--space-3)) + var(--space-3));
+  }
+  .gf-shell--sections .gf-shell__main,
+  .gf-shell--full .gf-shell__main {
+    padding-bottom: var(--space-6);
+  }
+  @media (min-width: 900px) {
+    .gf-shell__menu,
+    .gf-shell__close,
+    .gf-shell__scrim {
+      display: none;
+    }
+    .gf-shell--sections .gf-shell__nav {
+      display: block;
+      position: sticky;
+      top: calc(var(--target-min) + 2 * var(--space-3) + 1px);
+      z-index: auto;
+      width: auto;
+      max-height: calc(100dvh - var(--target-min) - 2 * var(--space-3) - 1px);
+      padding: var(--space-4) var(--space-3);
+      border-inline-end: 0;
+      box-shadow: none;
+    }
+    .gf-shell--full {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
 
   .gf-page-head {
     display: flex;
@@ -946,6 +1063,7 @@
   }
   /* Dark modes need a heavier scrim: --dark is close to the dark page colour, so 55% barely dims it.
      light-dark() follows the color-scheme every theme mode sets; the first line is the fallback. */
+  .gf-shell__scrim,
   .gf-dialog::backdrop,
   .gf-dialog-overlay {
     background: color-mix(in srgb, var(--dark) 55%, transparent);

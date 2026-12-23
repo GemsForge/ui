@@ -1,3 +1,4 @@
+'use client';
 // React theme system (GemsForge/ui#4): ThemeProvider, useTheme, ThemeScript, ModeSwitch and ThemeSelect.
 // Markup and styles come from @gemsforge/tokens components.css (gf-segmented, gf-field, gf-label, gf-input).
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';

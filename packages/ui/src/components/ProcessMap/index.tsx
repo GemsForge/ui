@@ -1,3 +1,4 @@
+'use client';
 // ProcessMap (GemsForge/ui#98). Contract: contracts/ProcessMap.contract.json. Adopted from the process map
 // on the owner's "AI Workspace Jobs and Roles" dashboard (where rules live, how they travel, who reads
 // them), in the dashboard kit look (GemsForge/platform#105). Data in, map out: columns, nodes and links
@@ -17,6 +18,10 @@ import {
   type DashStatusLabel,
 } from '../../internal/dashboard.js';
 import { Button } from '../Button/index.js';
+import { processMapReach } from './helpers.js';
+
+// processMapReach lives in ./helpers.ts, a server-safe module (GemsForge/ui#129).
+export { processMapReach };
 
 export type ProcessMapStatus = DashStatus;
 export type ProcessMapIcon = DashIconName;
@@ -89,27 +94,6 @@ export interface ProcessMapProps {
   /** Short instruction above the map. */
   instruction?: ReactNode;
   className?: string;
-}
-
-/** Every node joined to `id` by links, upstream and downstream, including `id`. */
-export function processMapReach(links: readonly ProcessMapLink[], id: string): Set<string> {
-  const up = new Set([id]);
-  const down = new Set([id]);
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (const { from, to } of links) {
-      if (down.has(from) && !down.has(to)) {
-        down.add(to);
-        changed = true;
-      }
-      if (up.has(to) && !up.has(from)) {
-        up.add(from);
-        changed = true;
-      }
-    }
-  }
-  return new Set([...up, ...down]);
 }
 
 interface Wire {

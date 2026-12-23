@@ -6,7 +6,7 @@ Five layers. Products use only the semantic names (layer 4) and the scales (laye
 2. **Palettes** (`tokens/palettes.json`): primitive colour ramps that themes reference as `{palette.grey.50}`. Not emitted as CSS: products never use them directly.
 3. **Scales** (`tokens/scales.json`): type, space, radius, shadow, motion, focus, layout and breakpoints. The same in every theme.
 4. **Semantic colours** (`tokens/contract.json`): what a colour is *for* (`--surface`, `--ink`, `--accent`, `--focus`). Every theme defines all of them.
-5. **Themes** (`tokens/themes/*.json`): the values. `gemsforge` is the GemsForge brand theme and `wireframe` the grey theme for wireframes; both have light and dark. The product theme `devwiki` and the client themes map the same semantic names and never redefine the brand.
+5. **Themes** (`tokens/themes/*.json`): the values. `gemsforge` is the GemsForge brand theme and `wireframe` the grey theme for wireframes; both have light and dark. The product themes (`devwiki` and the six Prism Garden themes) and the client themes map the same semantic names and never redefine the brand.
 
 ## Theme slots
 
@@ -14,7 +14,7 @@ Five layers. Products use only the semantic names (layer 4) and the scales (laye
 
 | Kind | Family | Themes |
 |---|---|---|
-| `product` | Prism Garden (Aura Logbook) | `aurora`, `earth`, `ocean`, `sunset`, `amethyst`, `midnight` (not built yet) |
+| `product` | Prism Garden (Aura Logbook) | `aurora`, `earth`, `ocean`, `sunset`, `amethyst`, `midnight` (light and dark) |
 | `client` | Tax client platform | `espresso`, `ivory`, `onyx` |
 
 Adding one is a single new file in `tokens/themes/` with `"kind": "product"` or `"client"` and a slotted name; brand, palettes, scales and the contract stay untouched. A theme outside its slots fails the build. A new family starts by adding its slot here.
@@ -56,6 +56,32 @@ A theme with no dark mode (the client themes today) stays light. Each theme bloc
 
 Every value and ratio is in [contrast.md](contrast.md).
 
+## Content and code colours
+
+**Source:** `tokens/content.json` (#157). Apps save a colour's **name**, never its hex; the theme decides what the name looks like.
+
+| Token | Use |
+|---|---|
+| `--text-<name>` | Coloured text and tag labels |
+| `--highlight-<name>` | Background behind body text, tags and property options |
+| `--code-bg`, `--code-text` | Code block background and plain code |
+| `--code-comment`, `--code-keyword`, `--code-string`, `--code-number`, `--code-function`, `--code-type`, `--code-punctuation` | Syntax colours |
+| `--code-added`, `--code-removed` | Added and removed lines in a diff |
+
+**Names:** `mint`, `gold`, `blue`, `green`, `purple`, `orange`, `red`, `gray`, the eight that Gem Life saves for property options (GemsForgeAPI `TableColumnColor`).
+
+**Contrast:** 4.5:1 for each `--text-<name>` on `--bg`, `--surface`, `--surface-2` and its own highlight, `--ink` on every highlight, and every code colour on `--code-bg`. The build fails, naming the pair, when one misses.
+
+**Themes:** every theme mode gets the defaults in `content.json` (light-only themes get light). A theme overrides one by setting the same key in its own mode, and the build checks the override too:
+
+```json
+"dark": { "bg": "#0C2233", …, "text-mint": "#8fe6d0", "code-bg": "#0a1c2a" }
+```
+
+**Outputs:** `tokens.css` and `themes/*.css` (`--text-mint`), `tokens.json` and DTCG (`text-mint`), Tamagui themes (`textMint`, `codeBg`). The MUI palettes don't map them; MUI apps read the CSS variables.
+
+**Example:** a property option saved as `{ "color": "gold" }` renders as `color: var(--text-gold); background: var(--highlight-gold)`.
+
 ## Scales
 
 | Group | Tokens |
@@ -95,6 +121,8 @@ Every value and ratio is in [contrast.md](contrast.md).
 | Layer 1 | The three brand kit colours in `tokens/brand.json` | Owner direction, 7 Dec 2026 (UI library milestone, PR 77) |
 | Wireframe theme, grey palette | Values in `tokens/themes/wireframe.json` and `tokens/palettes.json` | **Proposed** (#3) |
 | devwiki theme | P1 colours and the Bricolage Grotesque heading font, from the devwiki brief (GemsForge/dev-wiki-api `design/DESIGN-BRIEF.md`). The rest of `tokens/themes/devwiki.json` (line-strong, control-line, hovers, tint-line, dark-mode accent text, focus, status) | Owner decided in the devwiki brief; the rest **Proposed** (#18) |
+| Prism Garden themes | Page, surface, text, border, control, primary, focus and danger colours from Aura's shipped themes (GemsForge/aura-logbook-api `aura-ui/src/theme/interfaceThemes.ts`); Cormorant Garamond headings from Aura's brief (`docs/ux/AURA-DESIGN-BRIEF.md`). The rest (line-strong, accent-hover, tint, tint-line, inverse block fills, danger-bg, ok, warn, info) is derived | Existing Aura themes; the rest **Proposed** (#175) |
+| Content and code colours | The defaults in `tokens/content.json` | Owner approved from the light and dark preview, 23 Dec 2026 (chat; recorded on PR #182) |
 | Breakpoints | `--bp-*` (600, 900, 1200px); layout templates (#10) must use these | **Proposed** (#3) |
 
 Change any of these only through the `design-brief` skill, and record the new decision here.

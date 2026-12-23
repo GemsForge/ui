@@ -3,7 +3,7 @@
 
 The same colours and type as the apps, generated from the tokens, so graphics, slides, videos and banners match the products. Open [brand-sheet.html](brand-sheet.html) to see them together.
 
-Skins: GemsForge, GemsForge Dark, devwiki, devwiki Dark, Espresso, Ivory, Onyx. Use one skin's colours together. The gem hues are for decoration and chart series only: never behind text, and never to mean success, warning or error.
+Skins: GemsForge, GemsForge Dark, Amethyst, Amethyst Dark, Aurora, Aurora Dark, devwiki, devwiki Dark, Earth, Earth Dark, Espresso, Ivory, Midnight, Midnight Dark, Ocean, Ocean Dark, Onyx, Sunset, Sunset Dark. Use one skin's colours together. The gem hues are for decoration and chart series only: never behind text, and never to mean success, warning or error.
 
 | Tool | File | How |
 |---|---|---|
@@ -57,6 +57,74 @@ Accents 3 to 6 are the gem hues, for chart series.
 | Hyperlink | `#9FCFA9` |
 | Followed hyperlink | `#A7B4AB` |
 
+### Amethyst
+
+| Slot | Hex |
+|---|---|
+| Dark 1 (text) | `#30243B` |
+| Light 1 (background) | `#FFFCFF` |
+| Dark 2 | `#21182F` |
+| Light 2 | `#F7F2FA` |
+| Accent 1 | `#70458F` |
+| Accent 2 | `#21182F` |
+| Accent 3 (gem: tide) | `#2D7180` |
+| Accent 4 (gem: leaf) | `#5E7F4E` |
+| Accent 5 (gem: orchid) | `#815F7E` |
+| Accent 6 (gem: sun) | `#E3A63B` |
+| Hyperlink | `#70458F` |
+| Followed hyperlink | `#685870` |
+
+### Amethyst Dark
+
+| Slot | Hex |
+|---|---|
+| Dark 1 (text) | `#21182F` |
+| Light 1 (background) | `#FBF5FF` |
+| Dark 2 | `#302044` |
+| Light 2 | `#FBF5FF` |
+| Accent 1 | `#D6B8E8` |
+| Accent 2 | `#47355B` |
+| Accent 3 (gem: tide) | `#2D7180` |
+| Accent 4 (gem: leaf) | `#5E7F4E` |
+| Accent 5 (gem: orchid) | `#815F7E` |
+| Accent 6 (gem: sun) | `#E3A63B` |
+| Hyperlink | `#D6B8E8` |
+| Followed hyperlink | `#D7C9E4` |
+
+### Aurora
+
+| Slot | Hex |
+|---|---|
+| Dark 1 (text) | `#352D2C` |
+| Light 1 (background) | `#FFFCF7` |
+| Dark 2 | `#170F26` |
+| Light 2 | `#FBF6EC` |
+| Accent 1 | `#7E5D7B` |
+| Accent 2 | `#170F26` |
+| Accent 3 (gem: tide) | `#2D7180` |
+| Accent 4 (gem: leaf) | `#5E7F4E` |
+| Accent 5 (gem: orchid) | `#815F7E` |
+| Accent 6 (gem: sun) | `#E3A63B` |
+| Hyperlink | `#7E5D7B` |
+| Followed hyperlink | `#665D56` |
+
+### Aurora Dark
+
+| Slot | Hex |
+|---|---|
+| Dark 1 (text) | `#170F26` |
+| Light 1 (background) | `#FBF6FF` |
+| Dark 2 | `#211640` |
+| Light 2 | `#FBF6FF` |
+| Accent 1 | `#B58BE6` |
+| Accent 2 | `#362657` |
+| Accent 3 (gem: tide) | `#2D7180` |
+| Accent 4 (gem: leaf) | `#5E7F4E` |
+| Accent 5 (gem: orchid) | `#815F7E` |
+| Accent 6 (gem: sun) | `#E3A63B` |
+| Hyperlink | `#B58BE6` |
+| Followed hyperlink | `#D2C5E0` |
+
 ### devwiki
 
 | Slot | Hex |
@@ -90,6 +158,40 @@ Accents 3 to 6 are the gem hues, for chart series.
 | Accent 6 (gem: sun) | `#E3A63B` |
 | Hyperlink | `#8FC7A9` |
 | Followed hyperlink | `#A9C2B6` |
+
+### Earth
+
+| Slot | Hex |
+|---|---|
+| Dark 1 (text) | `#26342B` |
+| Light 1 (background) | `#FCFDF8` |
+| Dark 2 | `#1C2A22` |
+| Light 2 | `#F4F5EF` |
+| Accent 1 | `#486649` |
+| Accent 2 | `#1C2A22` |
+| Accent 3 (gem: tide) | `#2D7180` |
+| Accent 4 (gem: leaf) | `#5E7F4E` |
+| Accent 5 (gem: orchid) | `#815F7E` |
+| Accent 6 (gem: sun) | `#E3A63B` |
+| Hyperlink | `#486649` |
+| Followed hyperlink | `#536257` |
+
+### Earth Dark
+
+| Slot | Hex |
+|---|---|
+| Dark 1 (text) | `#1C2A22` |
+| Light 1 (background) | `#F7F4EA` |
+| Dark 2 | `#28392F` |
+| Light 2 | `#F7F4EA` |
+| Accent 1 | `#D5C5A1` |
+| Accent 2 | `#404D3F` |
+| Accent 3 (gem: tide) | `#2D7180` |
+| Accent 4 (gem: leaf) | `#5E7F4E` |
+| Accent 5 (gem: orchid) | `#815F7E` |
+| Accent 6 (gem: sun) | `#E3A63B` |
+| Hyperlink | `#D5C5A1` |
+| Followed hyperlink | `#D3D9CB` |
 
 ### Espresso
 
@@ -125,6 +227,74 @@ Accents 3 to 6 are the gem hues, for chart series.
 | Hyperlink | `#7D5A1C` |
 | Followed hyperlink | `#55504A` |
 
+### Midnight
+
+| Slot | Hex |
+|---|---|
+| Dark 1 (text) | `#1B2539` |
+| Light 1 (background) | `#FBFCFF` |
+| Dark 2 | `#0E1529` |
+| Light 2 | `#F1F4FB` |
+| Accent 1 | `#405689` |
+| Accent 2 | `#0E1529` |
+| Accent 3 (gem: tide) | `#2D7180` |
+| Accent 4 (gem: leaf) | `#5E7F4E` |
+| Accent 5 (gem: orchid) | `#815F7E` |
+| Accent 6 (gem: sun) | `#E3A63B` |
+| Hyperlink | `#405689` |
+| Followed hyperlink | `#53617A` |
+
+### Midnight Dark
+
+| Slot | Hex |
+|---|---|
+| Dark 1 (text) | `#0E1529` |
+| Light 1 (background) | `#F3F5FF` |
+| Dark 2 | `#11182F` |
+| Light 2 | `#F3F5FF` |
+| Accent 1 | `#AAB4E6` |
+| Accent 2 | `#262E49` |
+| Accent 3 (gem: tide) | `#2D7180` |
+| Accent 4 (gem: leaf) | `#5E7F4E` |
+| Accent 5 (gem: orchid) | `#815F7E` |
+| Accent 6 (gem: sun) | `#E3A63B` |
+| Hyperlink | `#AAB4E6` |
+| Followed hyperlink | `#C5CDE5` |
+
+### Ocean
+
+| Slot | Hex |
+|---|---|
+| Dark 1 (text) | `#16313B` |
+| Light 1 (background) | `#FCFFFF` |
+| Dark 2 | `#0C2233` |
+| Light 2 | `#EFF7F8` |
+| Accent 1 | `#266B7A` |
+| Accent 2 | `#0C2233` |
+| Accent 3 (gem: tide) | `#2D7180` |
+| Accent 4 (gem: leaf) | `#5E7F4E` |
+| Accent 5 (gem: orchid) | `#815F7E` |
+| Accent 6 (gem: sun) | `#E3A63B` |
+| Hyperlink | `#266B7A` |
+| Followed hyperlink | `#4E6870` |
+
+### Ocean Dark
+
+| Slot | Hex |
+|---|---|
+| Dark 1 (text) | `#0C2233` |
+| Light 1 (background) | `#F1FAFC` |
+| Dark 2 | `#102B43` |
+| Light 2 | `#F1FAFC` |
+| Accent 1 | `#8CC8D5` |
+| Accent 2 | `#214157` |
+| Accent 3 (gem: tide) | `#2D7180` |
+| Accent 4 (gem: leaf) | `#5E7F4E` |
+| Accent 5 (gem: orchid) | `#815F7E` |
+| Accent 6 (gem: sun) | `#E3A63B` |
+| Hyperlink | `#8CC8D5` |
+| Followed hyperlink | `#C5DDE1` |
+
 ### Onyx
 
 | Slot | Hex |
@@ -141,3 +311,37 @@ Accents 3 to 6 are the gem hues, for chart series.
 | Accent 6 (gem: sun) | `#E3A63B` |
 | Hyperlink | `#7D5A1C` |
 | Followed hyperlink | `#55524D` |
+
+### Sunset
+
+| Slot | Hex |
+|---|---|
+| Dark 1 (text) | `#3B2630` |
+| Light 1 (background) | `#FFFCF8` |
+| Dark 2 | `#351E2B` |
+| Light 2 | `#FFF4ED` |
+| Accent 1 | `#985036` |
+| Accent 2 | `#351E2B` |
+| Accent 3 (gem: tide) | `#2D7180` |
+| Accent 4 (gem: leaf) | `#5E7F4E` |
+| Accent 5 (gem: orchid) | `#815F7E` |
+| Accent 6 (gem: sun) | `#E3A63B` |
+| Hyperlink | `#985036` |
+| Followed hyperlink | `#735A60` |
+
+### Sunset Dark
+
+| Slot | Hex |
+|---|---|
+| Dark 1 (text) | `#351E2B` |
+| Light 1 (background) | `#FFF7EF` |
+| Dark 2 | `#542A3A` |
+| Light 2 | `#FFF7EF` |
+| Accent 1 | `#F3C37A` |
+| Accent 2 | `#6A3F43` |
+| Accent 3 (gem: tide) | `#2D7180` |
+| Accent 4 (gem: leaf) | `#5E7F4E` |
+| Accent 5 (gem: orchid) | `#815F7E` |
+| Accent 6 (gem: sun) | `#E3A63B` |
+| Hyperlink | `#F3C37A` |
+| Followed hyperlink | `#EBD5C8` |

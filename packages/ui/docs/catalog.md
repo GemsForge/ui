@@ -30,7 +30,7 @@ The catalog shows every `@gemsforge/ui` component in every option its [contract]
 | GemsForge | GlowCard and BannerHeader |
 | Dashboard | ProcessMap and RenewalCountdown (#98); Kit parts (#120): one matrix story per part in a single file, plus a whole page built from them. Synthetic data |
 | Forms | Building blocks (Field, FieldGroup, FormActions, ErrorSummary); templates (sign-in, sign-up, settings, search) with the error and server-error flows |
-| Layouts | Dashboard, list and detail (and the detail view on a phone), settings, auth, first-run, all inside AppShell |
+| Layouts | Dashboard, list and detail (and the detail view on a phone), settings, auth, first-run, all inside AppShell; AppShell with many sections (#130): grouped navigation, page actions, the phone menu drawer and full screen |
 | Wireframes | Screens in the Wireframe theme, starting with `WireframeStarter`; see [wireframes.md](wireframes.md) |
 
 Each component has three stories:
@@ -39,7 +39,7 @@ Each component has three stories:
 - **AllOptions:** the contract matrix: every combination of variant, tone and size, then one cell per state. A state the contract lists with no cell shows a warning on the page. Hover, focus and pressed are left to the pointer and keyboard.
 - **AllThemes:** the same matrix once for every theme and mode, side by side.
 
-The **Theme** and **Mode** toolbars set `data-theme` and `data-mode` on the page, so every story, layouts included, can be seen in any theme. Their lists come from `@gemsforge/tokens/tokens.json`, so a new theme appears without a change here.
+The **Theme** and **Mode** toolbars set `data-theme` and `data-mode` on the page, so every story, layouts included, can be seen in any theme. Their lists come from `@gemsforge/tokens/tokens.json`, so a new theme appears without a change here. **Mode** starts at *Match browser*, which leaves `data-mode` off so the page follows the browser's light or dark setting; a dark screenshot of a story then renders dark. Choosing light or dark overrides the browser.
 
 Some stories run a **play function**, a scripted interaction checked as it runs: `Dialog/KeyboardFlow` (focus moves into the dialog and back to its opener), `Forms/Templates/SignUpErrors` (the error summary appears and takes focus) and `SignInServerError` (the busy state, then the server's message).
 
@@ -53,15 +53,16 @@ Some stories run a **play function**, a scripted interaction checked as it runs:
 
 ## Checks in CI
 
-The `catalog` job in `.github/workflows/test.yml` builds the catalog and runs `npm run smoke:storybook -w @gemsforge/ui`. That opens every story in light and dark mode at 1280px and 390px. Each story must:
+The `catalog` job in `.github/workflows/test.yml` builds the catalog and runs `npm run smoke:storybook -w @gemsforge/ui`. That opens every story in a light and a dark browser at 1280px and 390px. Each story must:
 
+- show that scheme's page background, with no mode in the URL
 - render with no Storybook or page error
 - pass its play function
 - pass every WCAG 2.2 A and AA axe rule
 - show no "Contract states with no story" warning
 - not scroll sideways on a phone.
 
-The smoke also presses a real Escape in the Dialog playground and checks that focus returns to the button that opened it. The job then uploads the site, even when the smoke fails, so the failure can be seen.
+The smoke also sets the Mode toolbar against the browser's setting and checks that the toolbar wins. It presses a real Escape in the Dialog playground and checks that focus returns to the button that opened it. The job then uploads the site, even when the smoke fails, so the failure can be seen.
 
 To run the smoke locally after building the catalog, install the tools first:
 

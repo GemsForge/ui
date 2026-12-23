@@ -65,10 +65,12 @@ test('v0 themes: GemsForge and grey Wireframe, each light and dark', () => {
   }
   assert.equal(theme(tokens, 'wireframe').kind, 'wireframe');
   const wire = resolveThemes(tokens).find((t) => t.name === 'wireframe');
+  // Status colours and the content and code colours (#157) keep their hue: they carry meaning, even in a wireframe.
   const status = /^(danger|ok|warn|info)(-bg)?$/;
+  const content = Object.keys(tokens.content.color);
   for (const [mode, values] of Object.entries(wire.modes)) {
     for (const [name, v] of Object.entries(values)) {
-      if (!status.test(name)) assert.match(v, /^#([0-9a-f]{2})\1\1$/i, `wireframe/${mode} --${name} is grey`);
+      if (!status.test(name) && !content.includes(name)) assert.match(v, /^#([0-9a-f]{2})\1\1$/i, `wireframe/${mode} --${name} is grey`);
     }
   }
 });

@@ -1,3 +1,4 @@
+'use client';
 // Term (GemsForge/ui#149). Contract: contracts/Term.contract.json. A word with a definition tooltip: a
 // dotted underline, and a dark box with the definition and an optional "Example:" line on hover, focus or
 // tap. The tip is linked by aria-describedby, closes on Escape, flips above the word when there is no room
