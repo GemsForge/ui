@@ -52,6 +52,14 @@ test('the theme toolbar lists every theme and mode from the tokens', () => {
   assert.match(themes, /@gemsforge\/tokens\/tokens\.json/);
 });
 
+test('the catalog follows the browser colour scheme unless the toolbar sets a mode', () => {
+  const preview = read('../.storybook/preview.tsx');
+  assert.match(preview, /initialGlobals: \{[^}]*mode: 'auto'/);
+  assert.match(preview, /if \(mode === 'auto'\) delete root\.dataset\.mode/);
+  assert.match(preview, /value: 'auto', title: 'Match browser'/);
+  assert.match(read('../scripts/smoke-storybook.mjs'), /colorScheme: mode/);
+});
+
 test('CI builds the catalog, smokes it and uploads it as an artifact', () => {
   const ci = read('../../../.github/workflows/test.yml');
   const pkg = JSON.parse(read('../package.json'));
