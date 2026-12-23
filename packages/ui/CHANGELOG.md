@@ -4,6 +4,7 @@
 
 ### Patch Changes
 
+- **Visible change through `@gemsforge/tokens` 0.7.0:** control corners (`--r-ctl`) go from 10px to 6px in every theme, client themes included, and in GemsForge dark mode the forest band, featured cards and inverse areas get a 4px `--accent` top edge. To keep the old corner, set `--r-ctl: 10px` on your theme's element.
 - 01f8099: `Checklist` keeps keyboard focus when it folds: ticking the last step from inside the list moves focus to the summary line instead of dropping it to the page body. Focus elsewhere on the page doesn't move.
 - Updated dependencies [cf38fd9]
 - Updated dependencies [73d308d]
