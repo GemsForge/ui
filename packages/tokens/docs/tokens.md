@@ -122,7 +122,7 @@ Every value and ratio is in [contrast.md](contrast.md).
 | Wireframe theme, grey palette | Values in `tokens/themes/wireframe.json` and `tokens/palettes.json` | **Proposed** (#3) |
 | devwiki theme | P1 colours and the Bricolage Grotesque heading font, from the devwiki brief (GemsForge/dev-wiki-api `design/DESIGN-BRIEF.md`). The rest of `tokens/themes/devwiki.json` (line-strong, control-line, hovers, tint-line, dark-mode accent text, focus, status) | Owner decided in the devwiki brief; the rest **Proposed** (#18) |
 | Prism Garden themes | Page, surface, text, border, control, primary, focus and danger colours from Aura's shipped themes (GemsForge/aura-logbook-api `aura-ui/src/theme/interfaceThemes.ts`); Cormorant Garamond headings from Aura's brief (`docs/ux/AURA-DESIGN-BRIEF.md`). The rest (line-strong, accent-hover, tint, tint-line, inverse block fills, danger-bg, ok, warn, info) is derived | Existing Aura themes; the rest **Proposed** (#175) |
-| Content and code colours | The defaults in `tokens/content.json` | **Proposed** (#157); the owner approves them from the light and dark preview |
+| Content and code colours | The defaults in `tokens/content.json` | Owner approved from the light and dark preview, 23 Dec 2026 (chat; recorded on PR #182) |
 | Breakpoints | `--bp-*` (600, 900, 1200px); layout templates (#10) must use these | **Proposed** (#3) |
 
 Change any of these only through the `design-brief` skill, and record the new decision here.

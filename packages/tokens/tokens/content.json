@@ -1,5 +1,5 @@
 {
-  "$description": "Content and code colours (GemsForge/ui#157). Apps save a colour name (mint, gold, ...), never its hex; the theme decides what the name looks like. Every theme mode gets these defaults (light-only themes get light); a theme overrides one by setting the same key in its own mode. The build checks the pairs below in every theme and mode. Values are **Proposed** until the owner approves them from the light and dark preview.",
+  "$description": "Content and code colours (GemsForge/ui#157). Apps save a colour name (mint, gold, ...), never its hex; the theme decides what the name looks like. Every theme mode gets these defaults (light-only themes get light); a theme overrides one by setting the same key in its own mode. The build checks the pairs below in every theme and mode. Values approved by the owner from the light and dark preview on 23 Dec 2026 (PR #182).",
   "names": ["mint", "gold", "blue", "green", "purple", "orange", "red", "gray"],
   "color": {
     "text-mint": "Mint text: coloured text and tag labels.",
