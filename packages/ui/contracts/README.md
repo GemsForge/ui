@@ -67,6 +67,7 @@ import button from '@gemsforge/ui/contracts/Button.contract.json' with { type: '
 
 | Contract | Layer | Seeded from |
 |---|---|---|
+| [`Breadcrumb`](Breadcrumb.contract.json) | base | The portfolio Studio's breadcrumb (`.studio-crumbs`); `.gf-breadcrumb` in `@gemsforge/tokens`; #189 |
 | [`Button`](Button.contract.json) | base | GemsForgeAPI `GemButton` and `COMPONENT_API.md`; `.gf-btn` in `@gemsforge/tokens` |
 | [`Card`](Card.contract.json) | base | Tax client admin `Card`; `.gf-card` in `@gemsforge/tokens` |
 | [`Dialog`](Dialog.contract.json) | base | Tax client admin `useConfirm` and `useDismissableLayer`; React Aria `ModalOverlay`/`Modal`/`Dialog`; `.gf-dialog` |
@@ -90,6 +91,7 @@ import button from '@gemsforge/ui/contracts/Button.contract.json' with { type: '
 | [`TimeBadge`](TimeBadge.contract.json) | base | Dashboard kit (`gemsforge-visuals`, GemsForge/platform#105 and catalog #156); #120 |
 | [`WhoTag`](WhoTag.contract.json) | base | Dashboard kit (`gemsforge-visuals`, GemsForge/platform#105 and catalog #156); #120 |
 | [`RenewalCountdown`](RenewalCountdown.contract.json) | base | "AI Workspace Jobs and Roles" renewal cards; dashboard kit; `.gf-renewal` |
+| [`SettingsLayout`](SettingsLayout.contract.json) | base | Layout templates (#10); `.gf-settings` in `@gemsforge/tokens`; #186 |
 
 Button, TextField, Dialog and TagGroup are built on React Aria Components (owner decision, 7 Dec 2026); their contracts name the React Aria parts in `accessibility` and `sources`.
 

@@ -67,7 +67,7 @@ test('a server component imports the package and renders Card, Tag and BannerHea
   const out = execFileSync(process.execPath, ['--conditions=react-server', '--import', here('./fixtures/rsc/register.mjs'), here('./fixtures/rsc/render.mjs')], { encoding: 'utf8' });
   const { kinds, html, values } = JSON.parse(out);
 
-  for (const name of ['Card', 'Tag', 'BannerHeader', 'GlowCard', 'Lanes', 'StatusCard', 'SlotTree', 'DashboardLayout']) assert.equal(kinds[name], 'server', name);
+  for (const name of ['Card', 'Tag', 'BannerHeader', 'GlowCard', 'Lanes', 'StatusCard', 'SlotTree', 'DashboardLayout', 'Breadcrumb']) assert.equal(kinds[name], 'server', name);
   for (const name of ['Button', 'Dialog', 'TagGroup', 'TextField', 'ThemeProvider', 'AppShell']) assert.equal(kinds[name], 'client', name);
 
   assert.match(html.card, /^<section class="gf-card" aria-labelledby="(«s\d+»)"><h2 id="\1" class="gf-card__title">Weekly numbers<\/h2>/);

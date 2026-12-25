@@ -20,12 +20,16 @@ test('every contract is imported by a story file', () => {
 });
 
 test('base and GemsForge components show their contract matrix', () => {
-  // Page and flow components (AppShell, Form) map their states to stories through parameters.contract.
-  const flows = new Set(['AppShell', 'Form']);
+  // Page and flow components map their states to stories through parameters.contract, or parameters.<name>Contract
+  // for a second one in the same file (SettingsLayout, beside AppShell in Layouts).
+  const flows = new Set(['AppShell', 'Form', 'SettingsLayout']);
   for (const [name] of contracts) {
     for (const file of importing(name)) {
       const src = sources.get(file);
-      if (flows.has(name)) assert.match(src, /parameters:\s*\{[^}]*contract:/, `${file} maps ${name} states`);
+      if (flows.has(name)) {
+        const imported = src.match(new RegExp(`import (\\w+) from '\\.\\./contracts/${name}\\.contract\\.json'`))?.[1];
+        assert.match(src, new RegExp(`[cC]ontract: \\{ name: ${imported}\\.name, states: \\{`), `${file} maps ${name} states`);
+      }
       else assert.match(src, /<Matrix\b[\s\S]*contract=/, `${file} renders ${name} through Matrix`);
     }
   }
