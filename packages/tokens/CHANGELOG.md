@@ -1,5 +1,11 @@
 # @gemsforge/tokens
 
+## 0.9.0
+
+### Minor Changes
+
+- 7d014f6: New `Breadcrumb` component (#189): the trail from the top level to the current page, in a named navigation landmark with an ordered list. The last item is marked with `aria-current="page"` and is never a link, links have 44px targets, and a long trail wraps on a phone. `renderLink` draws the links with a client router. `components.css` adds the `.gf-breadcrumb` rules.
+
 ## 0.8.0
 
 ### Minor Changes
