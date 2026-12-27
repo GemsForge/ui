@@ -110,8 +110,9 @@ export function ConversationView({ conversation, trashed, client, version, draft
     setChangeProblem('');
     try {
       await save();
-      loads.current++;
+      const load = ++loads.current;
       const next = await client.detail(key);
+      if (load !== loads.current) return true;
       setDetail(next);
       onLoaded(next.conversation);
       return true;
@@ -147,8 +148,10 @@ export function ConversationView({ conversation, trashed, client, version, draft
       if (gone !== undefined) setDetail((now) => now && { ...now, timeline: now.timeline.filter((item) => item.type !== 'message' || item.id !== gone) });
     }
     const at = document.activeElement;
-    if (!focusBar.current || (at && at !== document.body)) return;
-    focusBar.current = false;
+    if (!focusBar.current) return;
+    // Still on the message that is going: wait for it. Anywhere else, the focus is the owner's.
+    focusBar.current = Boolean(at?.closest('.msgr-timeline'));
+    if (at && at !== document.body) return;
     (bar.current?.querySelector<HTMLElement>('button') ?? bar.current)?.focus();
   }, [message, detail]);
   const still = busy || message.busy !== undefined;

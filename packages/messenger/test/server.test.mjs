@@ -765,6 +765,18 @@ test('a restored message brings back the history it left, after the rest was del
   }
 });
 
+test('undoing one click brings back the history that moved on since', async () => {
+  const s = await answered();
+  await s.call('POST', `${ADA}/notes`, { text: 'A note' });
+  const { at } = (await s.one(s.first.id, 'trash')).body;
+  await pause();
+  await s.one(s.second.id, 'trash');
+  await s.call('POST', `${ADA}/restore?at=${at}`);
+  await s.call('DELETE', `${ADA}?trash=1`);
+  assert.deepEqual(await s.said(), ['First', 'Answer']);
+  assert.ok((await s.call('GET', ADA)).body.timeline.some((i) => i.text === 'A note'));
+});
+
 test('a newer conversation in the trash keeps its own history', async () => {
   const s = full();
   const old = await s.from('ada@example.com', { text: 'Old' });

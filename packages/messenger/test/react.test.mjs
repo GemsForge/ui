@@ -855,3 +855,48 @@ test('a late answer about the open conversation does not change the counts in th
   await late.go();
   assert.deepEqual(counts(), before);
 });
+
+/** Holds the first answer that matches; later ones go through. */
+function first(match) {
+  let held = false;
+  return gate((method, path) => !held && match(method, path) && (held = true));
+}
+const setSelect = (s, value) => act(async () => {
+  const select = s.host.querySelector('.msgr-talk select');
+  Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value').set.call(select, value);
+  select.dispatchEvent(new window.Event('change', { bubbles: true }));
+});
+
+test('a late status change does not bring a deleted message back', async (t) => {
+  let changed = false;
+  const loading = first((method, path) => changed && method === 'GET' && path.endsWith('email%3Aada%40example.com'));
+  // The status is loaded before the message moves, and that answer arrives last.
+  let trash;
+  const ready = new Promise((resolve) => { trash = resolve; });
+  const s = await full(t, { people: TWICE, intercept: (_, path) => (path.includes('/messages/') ? ready.then(() => undefined) : undefined), hold: loading.hold });
+  await s.click(s.row('Ada'));
+  await s.click(bins(s)[1]);
+  changed = true;
+  await setSelect(s, 'closed');
+  await settle();
+  trash();
+  await settle();
+  assert.doesNotMatch(talk(s), /Sent by mistake/);
+  await loading.go();
+  assert.doesNotMatch(talk(s), /Sent by mistake/);
+  assert.match(s.row('Ada').textContent, /Is there room/);
+});
+
+test('the focus never jumps to Undo later, when the owner was typing', async (t) => {
+  const late = gate((_, path) => path.includes('/messages/'));
+  const s = await full(t, { people: TWICE, hold: late.hold });
+  await s.click(s.row('Ada'));
+  await s.click(bins(s)[1]);
+  s.box().focus();
+  await late.go();
+  assert.ok(document.activeElement === s.box());
+  s.box().blur();
+  await setSelect(s, 'closed');
+  await settle();
+  assert.ok(document.activeElement !== s.button('Undo'));
+});
