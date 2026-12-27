@@ -1,0 +1,27 @@
+// The shared storage tests, run against the in-memory store. A site runs the same list against its own store.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createMemoryStore, storeTests } from '../dist/testing.js';
+
+for (const { name, run } of storeTests(createMemoryStore)) test(name, run);
+
+test('the shared tests catch a store that breaks a rule', async () => {
+  const broken = {
+    'keeps the status closed': (store) => ({ ...store, setStatus: async () => {} }),
+    'moves messages to the trash and back': (store) => ({ ...store, setDeleted: async () => {} }),
+    'never stores the same email twice': (store) => ({ ...store, insertMessage: (m) => store.insertMessage({ ...m, sourceRef: null }) }),
+    'deletes a message with its replies and events, and nothing else': (store) => ({ ...store, listReplies: async () => [] }),
+  };
+  for (const [rule, damage] of Object.entries(broken)) {
+    const found = storeTests(() => damage(createMemoryStore())).find(({ name }) => name.endsWith(rule));
+    await assert.rejects(found.run(), undefined, rule);
+  }
+});
+
+test('a site can leave out what its tables do not hold', () => {
+  const names = (support) => storeTests(createMemoryStore, support).map(({ name }) => name).join('\n');
+  assert.match(names(), /phone number/);
+  assert.doesNotMatch(names({ phoneContacts: false }), /phone number/);
+  assert.doesNotMatch(names({ sourceRefs: false }), /same email twice/);
+  assert.doesNotMatch(names({ spam: false }), /status spam/);
+});

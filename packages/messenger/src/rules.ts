@@ -1,0 +1,171 @@
+/** The messenger's rules: grouping, statuses, search and sorting. Pure, so screens and servers share them. */
+import type { ContactRef, Conversation, Status, StoredEvent, StoredMessage, StoredReply, TimelineItem } from './types.js';
+
+export const STATUS_LABELS: Record<Status, string> = {
+  new: 'New',
+  'needs-reply': 'Needs reply',
+  replied: 'Replied',
+  closed: 'Closed',
+  spam: 'Spam',
+};
+
+/** Statuses that still owe the person an answer. */
+export const OPEN_STATUSES: readonly Status[] = ['new', 'needs-reply'];
+
+export const LIMITS = { name: 100, email: 254, phone: 40, topic: 200, message: 20_000, subject: 200, reply: 20_000, note: 5_000, nextAction: 280, search: 100 } as const;
+
+const EMAIL = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[A-Za-z]{2,}$/;
+const PREVIEW_LENGTH = 160;
+
+export const isEmail = (value: string): boolean => value.length <= LIMITS.email && EMAIL.test(value);
+export const normalizeEmail = (value: string | null | undefined): string => (value ?? '').trim().toLowerCase();
+export const phoneDigits = (value: string | null | undefined): string => (value ?? '').replace(/\D/g, '');
+
+/** Who a message is from: email first, then phone, then the message alone. */
+export function contactOf(message: Pick<StoredMessage, 'id' | 'email' | 'phone'>): ContactRef {
+  const email = normalizeEmail(message.email);
+  if (email) return { by: 'email', value: email };
+  const phone = phoneDigits(message.phone);
+  if (phone) return { by: 'phone', value: phone };
+  return { by: 'message', value: message.id };
+}
+
+export const contactKey = (contact: ContactRef): string => `${contact.by}:${contact.value}`;
+export const conversationKey = (message: Pick<StoredMessage, 'id' | 'email' | 'phone'>): string => contactKey(contactOf(message));
+
+/** Reads a key back into a contact; null when it isn't one this package writes. */
+export function parseKey(key: string): ContactRef | null {
+  const split = key.indexOf(':');
+  const by = key.slice(0, split);
+  const value = key.slice(split + 1);
+  if (split < 1 || !value) return null;
+  if (by === 'email') return value === normalizeEmail(value) ? { by, value } : null;
+  if (by === 'phone') return value === phoneDigits(value) ? { by, value } : null;
+  return by === 'message' ? { by, value } : null;
+}
+
+const byTime = (a: { at: string; id: string }, b: { at: string; id: string }): number => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+export const oldestFirst = <T extends { at: string; id: string }>(rows: readonly T[]): T[] => [...rows].sort(byTime);
+
+/** New while any message is new, otherwise the latest message's status. Expects oldest first. */
+export function conversationStatus(statuses: readonly Status[]): Status {
+  return statuses.includes('new') ? 'new' : (statuses[statuses.length - 1] ?? 'new');
+}
+
+/** Status of a message arriving now. Anything new needs attention, except from someone already marked as spam. */
+export const arrivalStatus = (latest: Status | undefined): Status => (latest === 'spam' ? 'spam' : 'new');
+
+/** History line for a status change, for example "New → Needs reply (opened)". */
+export const statusChange = (from: Status, to: Status, why: string): string => `${STATUS_LABELS[from]} → ${STATUS_LABELS[to]} (${why})`;
+
+const unique = (values: readonly string[]): string[] => [...new Set(values.filter(Boolean))];
+const newest = <T>(rows: readonly StoredMessage[], pick: (row: StoredMessage) => T): T | undefined => {
+  for (let i = rows.length - 1; i >= 0; i--) {
+    const value = pick(rows[i]!);
+    if (value) return value;
+  }
+  return undefined;
+};
+
+/** One conversation from its messages. `lastReplyAt` is the owner's latest email in it. */
+export function summarize(messages: readonly StoredMessage[], lastReplyAt: string | null = null): Conversation {
+  const rows = oldestFirst(messages);
+  const latest = rows[rows.length - 1];
+  if (!latest) throw new Error('A conversation needs at least one message.');
+  return {
+    key: conversationKey(latest),
+    name: latest.name,
+    email: newest(rows, (row) => row.email) ?? null,
+    phone: newest(rows, (row) => row.phone) ?? null,
+    status: conversationStatus(rows.map((row) => row.status)),
+    topic: latest.topic,
+    topics: unique(rows.map((row) => row.topic)),
+    channels: unique(rows.map((row) => row.channel)),
+    preview: latest.text.replace(/\s+/g, ' ').trim().slice(0, PREVIEW_LENGTH),
+    lastAt: lastReplyAt && lastReplyAt > latest.at ? lastReplyAt : latest.at,
+    waitingSince: rows.find((row) => OPEN_STATUSES.includes(row.status))?.at ?? null,
+    messageCount: rows.length,
+    newCount: rows.filter((row) => row.status === 'new').length,
+    nextAction: newest(rows, (row) => row.nextAction) ?? '',
+    deletedAt: latest.deletedAt,
+  };
+}
+
+export function groupMessages(messages: readonly StoredMessage[]): Map<string, StoredMessage[]> {
+  const groups = new Map<string, StoredMessage[]>();
+  for (const message of messages) {
+    const key = conversationKey(message);
+    const group = groups.get(key);
+    if (group) group.push(message);
+    else groups.set(key, [message]);
+  }
+  return groups;
+}
+
+/** True when any message in the conversation matches. A search with 3 or more digits also matches phone numbers however they were typed. */
+export function matchesSearch(messages: readonly StoredMessage[], query: string): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  const digits = /^[\d\s()+.-]+$/.test(q) ? phoneDigits(q) : '';
+  return messages.some((row) =>
+    [row.name, row.email, row.phone, row.topic, row.text, row.nextAction].some((value) => (value ?? '').toLowerCase().includes(q))
+    || (digits.length >= 3 && phoneDigits(row.phone).includes(digits)));
+}
+
+export const SORTS = ['recent', 'oldest', 'name', 'waiting'] as const;
+export type Sort = (typeof SORTS)[number];
+/** The parts of a conversation its place in the list depends on. */
+export type SortPoint = Pick<Conversation, 'key' | 'name' | 'lastAt' | 'waitingSince'>;
+
+const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+const recent = (a: SortPoint, b: SortPoint): number => compare(b.lastAt, a.lastAt) || compare(a.key, b.key);
+const COMPARE: Record<Sort, (a: SortPoint, b: SortPoint) => number> = {
+  recent,
+  oldest: (a, b) => compare(a.lastAt, b.lastAt) || compare(a.key, b.key),
+  name: (a, b) => compare(a.name.toLowerCase(), b.name.toLowerCase()) || compare(a.key, b.key),
+  // Whoever has waited longest first, then everyone else by latest activity.
+  waiting: (a, b) => {
+    if (a.waitingSince && b.waitingSince) return compare(a.waitingSince, b.waitingSince) || compare(a.key, b.key);
+    return a.waitingSince ? -1 : b.waitingSince ? 1 : recent(a, b);
+  },
+};
+export const compareConversations = (sort: Sort): ((a: SortPoint, b: SortPoint) => number) => COMPARE[sort];
+
+/** Messages, replies and history in one list, oldest first. At the same moment: message, reply, history. */
+export function buildTimeline(messages: readonly StoredMessage[], replies: readonly StoredReply[], events: readonly StoredEvent[]): TimelineItem[] {
+  const rank = { message: 0, reply: 1, event: 2 } as const;
+  const items: TimelineItem[] = [
+    ...oldestFirst(messages).map((row) => ({ type: 'message' as const, id: row.id, at: row.at, topic: row.topic, text: row.text, channel: row.channel })),
+    ...oldestFirst(replies).map((row) => ({ type: 'reply' as const, id: row.id, at: row.at, kind: row.kind, to: row.to, subject: row.subject, text: row.text })),
+    ...oldestFirst(events).map((row) => ({ type: 'event' as const, id: row.id, at: row.at, kind: row.kind, text: row.text })),
+  ];
+  return items.sort((a, b) => compare(a.at, b.at) || rank[a.type] - rank[b.type]);
+}
+
+const reSubject = (subject: string): string => (/^re:/i.test(subject) ? subject : `Re: ${subject || 'your message'}`).slice(0, LIMITS.subject);
+
+/** The thread a reply goes into and the subject that keeps it there (mail services split a thread when the subject changes). */
+export function replyThread(messages: readonly StoredMessage[], replies: readonly StoredReply[]): { threadRef: string | null; subject: string } {
+  const rows = oldestFirst(messages);
+  const emailed = rows.filter((row) => row.threadRef).pop();
+  if (emailed) return { threadRef: emailed.threadRef, subject: reSubject(emailed.topic) };
+  // A form message has no thread until the first email to that person starts one.
+  const started = oldestFirst(replies).find((row) => row.threadRef);
+  if (started) return { threadRef: started.threadRef, subject: reSubject(started.subject) };
+  return { threadRef: null, subject: reSubject(rows[rows.length - 1]?.topic ?? '') };
+}
+
+const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+export const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (char) => ESCAPES[char]!);
+
+/** Typed text as simple email HTML: blank lines make paragraphs, and nothing typed can become markup. */
+export function textToHtml(text: string): string {
+  const paragraphs = text.trim().split(/\n{2,}/).map((part) => `<p style="margin:0 0 14px">${escapeHtml(part).replace(/\n/g, '<br>')}</p>`);
+  return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55">${paragraphs.join('')}</div>`;
+}
+
+const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g;
+/** Text on one line, without control characters, cut to `limit`. */
+export const cleanLine = (value: string, limit: number): string => value.replace(/\s+/g, ' ').replace(CONTROL, '').trim().slice(0, limit).trim();
+/** Text that may span lines, without control characters. */
+export const cleanText = (value: string): string => value.replace(/\r\n?/g, '\n').replace(CONTROL, '').trim();

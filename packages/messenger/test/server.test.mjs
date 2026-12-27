@@ -1,0 +1,279 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createMessenger } from '../dist/server.js';
+import { createMemoryStore } from '../dist/testing.js';
+
+const SITE = 'https://studio.example.com';
+const ON = { replies: true, notes: true, nextActions: true, trash: true, spam: true };
+const ADA = '/conversations/email%3Aada%40example.com';
+
+function setup(over = {}) {
+  const store = over.store ?? createMemoryStore();
+  const mail = [];
+  const errors = [];
+  const messenger = createMessenger({
+    store, signIn: () => 'allowed', features: ON, onError: (e) => errors.push(e),
+    outgoing: { async send(email) { mail.push(email); return { sourceRef: `sent:${mail.length}`, threadRef: email.threadRef ?? 'thread:new' }; } },
+    ...over,
+  });
+  const call = async (method, path, body, headers = { origin: SITE }) => {
+    const response = await messenger.handle(new Request(`${SITE}/api/messenger${path}`, { method, headers, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body) }));
+    return { status: response.status, body: await response.json(), headers: response.headers };
+  };
+  const from = (email, more = {}) => messenger.receive({ name: 'Ada Example', email, topic: 'Question', text: 'Hello', channel: 'form', at: '2026-01-05T09:00:00Z', ...more });
+  return { store, mail, errors, messenger, call, from };
+}
+const statusOf = async (call, path = ADA) => (await call('GET', path)).body.conversation.status;
+
+test('paths outside the messenger are left to the site', async () => {
+  const { messenger } = setup();
+  for (const path of ['/', '/api/messengers', '/api/other']) assert.equal(await messenger.handle(new Request(SITE + path)), null);
+});
+
+test('the sign-in check comes first, on every route', async () => {
+  const touched = [];
+  const store = new Proxy(createMemoryStore(), { get: (t, k) => { touched.push(k); return t[k]; } });
+  const routes = [['GET', '/conversations'], ['GET', ADA], ['POST', `${ADA}/open`], ['PATCH', `${ADA}/status`], ['POST', `${ADA}/notes`], ['PUT', `${ADA}/next-action`],
+    ['POST', `${ADA}/replies`], ['POST', `${ADA}/trash`], ['POST', `${ADA}/restore`], ['DELETE', ADA], ['DELETE', '/trash'], ['GET', '/nothing']];
+  const cases = [[undefined, 403], [() => 'signed-out', 401], [() => 'forbidden', 403], [() => true, 403], [() => undefined, 403], [async () => { throw new Error('down'); }, 500]];
+  for (const [signIn, expected] of cases) {
+    const { call } = setup({ signIn, store });
+    for (const [method, path] of routes) assert.equal((await call(method, path, method === 'GET' ? undefined : {})).status, expected, `${method} ${path} ${signIn}`);
+  }
+  assert.deepEqual(touched, [], 'no data was read');
+});
+
+test('a change must come from the site itself', async () => {
+  const { call, from } = setup({ settings: { trustedOrigins: ['http://localhost:5173'] } });
+  await from('ada@example.com');
+  for (const headers of [{}, { origin: 'https://evil.example' }, { origin: 'null' }]) assert.equal((await call('POST', `${ADA}/trash`, {}, headers)).status, 403);
+  assert.equal((await call('POST', `${ADA}/open`, {}, { origin: 'http://localhost:5173' })).status, 200);
+  assert.equal((await call('GET', '/conversations', undefined, {})).status, 200);
+});
+
+test('a feature that is off is refused by the server', async () => {
+  const { call, from, mail, store } = setup({ features: {}, outgoing: { async send(e) { mail.push(e); } } });
+  await from('ada@example.com');
+  const refused = [['POST', `${ADA}/notes`, { text: 'x' }], ['PUT', `${ADA}/next-action`, { text: 'x' }], ['POST', `${ADA}/replies`, { text: 'x' }], ['PATCH', `${ADA}/status`, { status: 'spam' }],
+    ['POST', `${ADA}/trash`], ['POST', `${ADA}/restore`], ['DELETE', `${ADA}?trash=1`], ['DELETE', '/trash'], ['GET', '/conversations?trash=1'], ['GET', `${ADA}?trash=1`]];
+  for (const [method, path, body] of refused) {
+    const answer = await call(method, path, method === 'GET' ? undefined : body ?? {});
+    assert.equal(answer.status, 403, `${method} ${path}`);
+    assert.match(answer.body.error, /not turned on/);
+  }
+  assert.equal(mail.length, 0);
+  assert.equal((await store.listMessages({ trashed: false, limit: 9 }))[0].status, 'new');
+  assert.equal((await call('PATCH', `${ADA}/status`, { status: 'closed' })).status, 200);
+  assert.deepEqual((await call('GET', '/conversations')).body.features, { replies: false, notes: false, nextActions: false, trash: false, spam: false });
+  assert.throws(() => createMessenger({ store, signIn: () => 'allowed', features: { replies: true } }), /outgoing/);
+});
+
+test('statuses follow who wrote last', async () => {
+  const { call, from, mail } = setup();
+  await from('ada@example.com');
+  assert.equal(await statusOf(call), 'new');
+  assert.equal((await call('POST', `${ADA}/open`)).body.status, 'needs-reply');
+  assert.equal((await call('POST', `${ADA}/replies`, { text: 'Got it', kind: 'ack' })).body.status, 'needs-reply');
+  assert.equal((await call('POST', `${ADA}/replies`, { text: 'Here you go' })).body.status, 'replied');
+  await from('ada@example.com', { at: new Date(Date.now() + 1000).toISOString() });
+  assert.equal(await statusOf(call), 'new');
+  assert.equal((await call('PATCH', `${ADA}/status`, { status: 'closed' })).body.status, 'closed');
+  assert.equal((await call('POST', `${ADA}/open`)).body.status, 'closed', 'opening leaves a closed conversation closed');
+  await from('ada@example.com', { at: new Date(Date.now() + 2000).toISOString() });
+  assert.equal(await statusOf(call), 'new', 'a new message reopens it');
+  await call('PATCH', `${ADA}/status`, { status: 'spam' });
+  await from('ada@example.com', { at: new Date(Date.now() + 3000).toISOString() });
+  assert.equal(await statusOf(call), 'spam', 'spam stays spam');
+  assert.equal(mail.length, 2);
+  const history = (await call('GET', ADA)).body.timeline.filter((i) => i.type === 'event').map((i) => i.text);
+  assert.ok(history.includes('New → Needs reply (opened)') && history.includes('Needs reply → Replied (you replied)'), history.join());
+});
+
+test('spam follows the person even when their messages are in the trash', async () => {
+  const { call, from } = setup();
+  await from('ada@example.com');
+  await call('PATCH', `${ADA}/status`, { status: 'spam' });
+  await call('POST', `${ADA}/trash`);
+  assert.equal((await from('ada@example.com')).status, 'spam');
+});
+
+test('the list groups, filters, searches, counts and pages', async () => {
+  const { call, from } = setup({ settings: { pageSize: 2 } });
+  await from('ada@example.com');
+  await from('ADA@example.com', { at: '2026-01-06T09:00:00Z', topic: 'Quote', channel: 'email' });
+  await from('grace@example.com', { name: 'Grace', at: '2026-01-07T09:00:00Z', text: 'About the deposit' });
+  await from(null, { name: 'Zed', phone: '555 0100', at: '2026-01-08T09:00:00Z' });
+  await from('spam@example.com', { name: 'Spammer', at: '2026-01-09T09:00:00Z' });
+  await call('PATCH', '/conversations/email%3Aspam%40example.com/status', { status: 'spam' });
+  const names = async (query) => (await call('GET', `/conversations?${query}`)).body.conversations.map((c) => c.name);
+  const first = (await call('GET', '/conversations')).body;
+  assert.deepEqual(first.conversations.map((c) => c.name), ['Zed', 'Grace']);
+  assert.deepEqual(first.counts, { new: 3, 'needs-reply': 0, replied: 0, closed: 0, spam: 1, trash: 0 });
+  assert.deepEqual([first.topics, first.channels, first.truncated], [['Question', 'Quote'], ['email', 'form'], false]);
+  const second = (await call('GET', `/conversations?cursor=${encodeURIComponent(first.nextCursor)}`)).body;
+  assert.deepEqual([second.conversations.map((c) => [c.name, c.messageCount]), second.nextCursor], [[['Ada Example', 2]], null]);
+  assert.deepEqual(await names('q=DEPOSIT'), ['Grace']);
+  assert.deepEqual(await names('q=5550100'), ['Zed']);
+  assert.deepEqual(await names('topic=Quote'), ['Ada Example']);
+  assert.deepEqual(await names('channel=email'), ['Ada Example']);
+  assert.deepEqual(await names('status=spam'), ['Spammer']);
+  assert.deepEqual(await names('status=all'), ['Spammer', 'Zed']);
+  assert.deepEqual(await names('sort=name'), ['Ada Example', 'Grace']);
+  assert.deepEqual(await names('sort=waiting'), ['Ada Example', 'Grace']);
+  assert.deepEqual(await names('since=2026-01-07&until=2026-01-08'), ['Grace']);
+  for (const bad of ['status=nope', 'sort=nope', 'since=nope', 'cursor=nope', 'cursor=[1]', `q=${'x'.repeat(101)}`]) assert.equal((await call('GET', `/conversations?${bad}`)).status, 422, bad);
+});
+
+test('the list says when there were more messages than it read', async () => {
+  const { call, from } = setup({ settings: { scanLimit: 2 } });
+  for (const name of ['a', 'b']) await from(`${name}@example.com`);
+  assert.equal((await call('GET', '/conversations')).body.truncated, false);
+  await from('c@example.com');
+  const { body } = await call('GET', '/conversations');
+  assert.deepEqual([body.truncated, body.conversations.length, body.counts.new], [true, 2, 2]);
+});
+
+test('a reply goes only to the person, escaped, in their thread', async () => {
+  const { call, from, mail } = setup();
+  await from('ada@example.com', { threadRef: 'thread:9', topic: 'Quote' });
+  const answer = await call('POST', `${ADA}/replies`, { text: '<img src=x onerror=alert(1)>', subject: 'Hi\r\nBcc: grace@example.com', to: 'grace@example.com' });
+  assert.equal(answer.status, 201);
+  assert.deepEqual([mail[0].to, mail[0].threadRef, mail[0].subject], ['ada@example.com', 'thread:9', 'Hi Bcc: grace@example.com']);
+  assert.match(mail[0].html, /&lt;img src=x/);
+  await call('POST', `${ADA}/replies`, { text: 'Again' });
+  assert.equal(mail[1].subject, 'Re: Quote');
+  for (const body of [{ text: ' ' }, { text: 5 }, { text: 'x'.repeat(20_001) }, { text: 'x', kind: 'auto-ack' }]) assert.equal((await call('POST', `${ADA}/replies`, body)).status, 422);
+  assert.equal(mail.length, 2);
+});
+
+test('a phone-only contact can hold notes and a next action, but not get email', async () => {
+  const { call, from, mail } = setup();
+  await from(null, { phone: '(555) 010-0123' });
+  const path = '/conversations/phone%3A5550100123';
+  assert.equal((await call('POST', `${path}/notes`, { text: 'Call after 3' })).status, 201);
+  assert.equal((await call('PUT', `${path}/next-action`, { text: 'Call back' })).body.nextAction, 'Call back');
+  const refused = await call('POST', `${path}/replies`, { text: 'Hi' });
+  assert.deepEqual([refused.status, mail.length], [422, 0]);
+  assert.match(refused.body.error, /email address/);
+  const { body } = await call('GET', path);
+  assert.deepEqual([body.canReply, body.conversation.nextAction], [false, 'Call back']);
+});
+
+test('the next action stays when a new message arrives, and can be cleared', async () => {
+  const { call, from } = setup();
+  await from('ada@example.com');
+  await call('PUT', `${ADA}/next-action`, { text: 'Send quote' });
+  await from('ada@example.com', { at: '2026-01-06T09:00:00Z' });
+  assert.equal((await call('GET', ADA)).body.conversation.nextAction, 'Send quote');
+  await call('PUT', `${ADA}/next-action`, { text: '' });
+  assert.equal((await call('GET', ADA)).body.conversation.nextAction, '');
+});
+
+test('a failed send saves nothing, and a sent email that could not be saved says so', async () => {
+  const failing = setup({ outgoing: { async send() { throw new Error('secret detail'); } } });
+  await failing.from('ada@example.com');
+  const answer = await failing.call('POST', `${ADA}/replies`, { text: 'Hi' });
+  assert.equal(answer.status, 502);
+  assert.doesNotMatch(answer.body.error, /secret/);
+  assert.equal(failing.errors.length, 1);
+  assert.equal(await statusOf(failing.call), 'new');
+  const store = { ...createMemoryStore(), insertReply: async () => { throw new Error('full'); } };
+  const unsaved = setup({ store });
+  await unsaved.from('ada@example.com');
+  const sent = await unsaved.call('POST', `${ADA}/replies`, { text: 'Hi' });
+  assert.deepEqual([sent.status, unsaved.mail.length], [500, 1]);
+  assert.match(sent.body.error, /Don’t send it again/);
+});
+
+test('trash, restore and delete', async () => {
+  const { call, from } = setup();
+  await from('ada@example.com');
+  await from('grace@example.com');
+  assert.equal((await call('DELETE', ADA)).status, 409, 'never deletes what is not in the trash');
+  assert.equal((await call('POST', `${ADA}/trash`)).status, 200);
+  assert.equal((await call('GET', ADA)).status, 404);
+  assert.equal((await call('POST', `${ADA}/replies`, { text: 'Hi' })).status, 404);
+  const trash = (await call('GET', '/conversations?trash=1')).body;
+  assert.deepEqual([trash.conversations.length, trash.counts.trash, trash.counts.new], [1, 1, 1]);
+  assert.equal((await call('GET', `${ADA}?trash=1`)).body.canReply, false);
+  assert.equal((await call('POST', `${ADA}/restore`)).status, 200);
+  assert.equal((await call('GET', ADA)).status, 200);
+  await call('POST', `${ADA}/trash`);
+  assert.equal((await call('DELETE', `${ADA}?trash=1`)).status, 200);
+  assert.equal((await call('GET', `${ADA}?trash=1`)).status, 404);
+  await call('POST', '/conversations/email%3Agrace%40example.com/trash');
+  assert.equal((await call('DELETE', '/trash')).body.deleted, 1);
+});
+
+test('purging deletes only what has been in the trash long enough', async () => {
+  const { from, messenger, store } = setup({ settings: { scanLimit: 2 } });
+  const rows = [];
+  for (let i = 0; i < 6; i++) rows.push((await from(`p${i}@example.com`)).id);
+  await store.setDeleted(rows.slice(0, 4), new Date(Date.now() - 31 * 86_400_000).toISOString());
+  await store.setDeleted([rows[4]], new Date().toISOString());
+  assert.equal(await messenger.purgeTrash(), 4);
+  assert.deepEqual([(await store.listMessages({ trashed: true, limit: 9 })).length, (await store.listMessages({ trashed: false, limit: 9 })).length], [1, 1]);
+  const off = setup({ store, features: { ...ON, trash: false } });
+  assert.equal(await off.messenger.purgeTrash(), 0);
+});
+
+test('emptying the trash stops when the store deletes nothing', async () => {
+  const { call, from, errors } = setup({ settings: { scanLimit: 1 }, store: { ...createMemoryStore(), deleteMessages: async () => {} } });
+  await from('ada@example.com');
+  await call('POST', `${ADA}/trash`);
+  assert.equal((await call('DELETE', '/trash')).status, 500);
+  assert.match(errors[0].message, /did not delete/);
+});
+
+test('a store that ignores its filters can not lose live messages or mix people', async () => {
+  const base = createMemoryStore();
+  const every = () => base.listMessages({ trashed: false, limit: 99 });
+  const { call, from, messenger } = setup({ store: { ...base, findMessages: every, listMessages: every } });
+  await from('ada@example.com');
+  await from('grace@example.com');
+  assert.equal(await messenger.purgeTrash(), 0);
+  assert.equal((await call('DELETE', '/trash')).body.deleted, 0);
+  assert.equal((await call('GET', ADA)).body.conversation.messageCount, 1);
+});
+
+test('a mailbox sync stores each email once and marks what the owner answered', async () => {
+  const mailbox = {
+    received: [
+      { name: 'Ada', email: 'ada@example.com', topic: 'Quote', text: 'Second', channel: 'email', at: '2026-01-07T09:00:00Z', sourceRef: 'm2', threadRef: 't1' },
+      { name: 'Ada', email: 'ada@example.com', topic: 'Quote', text: 'First', channel: 'email', at: '2026-01-05T09:00:00Z', sourceRef: 'm1', threadRef: 't1' },
+    ],
+    sent: [{ to: 'Ada@example.com', subject: 'Re: Quote', text: 'Answer', at: '2026-01-06T09:00:00Z', sourceRef: 's1', threadRef: 't1' }, { to: 'stranger@example.com', subject: 'x', text: 'x', at: '2026-01-06T09:00:00Z', sourceRef: 's2' }],
+  };
+  const { messenger, call, store } = setup({ incoming: { fetch: async () => mailbox } });
+  assert.deepEqual(await messenger.sync(), { received: 2, sent: 1 });
+  assert.deepEqual(await messenger.sync(), { received: 0, sent: 0 });
+  const { body } = await call('GET', ADA);
+  assert.deepEqual(body.timeline.filter((i) => i.type !== 'event').map((i) => i.text), ['First', 'Answer', 'Second']);
+  assert.equal(body.conversation.status, 'new', 'the later message is still owed an answer');
+  assert.deepEqual((await store.listMessages({ trashed: false, limit: 9 })).map((r) => r.status), ['new', 'replied']);
+});
+
+test('incoming text is cleaned and capped', async () => {
+  const { from } = setup();
+  const row = await from('Ada@Example.com', { name: 'Ada\u0000\n Example', topic: 'x'.repeat(300), text: `a\r\nb\u0007${'c'.repeat(30_000)}` });
+  assert.deepEqual([row.name, row.email, row.topic.length, row.text.slice(0, 4)], ['Ada Example', 'ada@example.com', 200, 'a\nbc']);
+  assert.match(row.text, /\[Message shortened\.\]$/);
+});
+
+test('bad requests get a plain answer, and errors stay private', async () => {
+  const { call, from } = setup();
+  await from('ada@example.com');
+  assert.equal((await call('POST', `${ADA}/notes`, '{nope')).status, 400);
+  assert.equal((await call('POST', `${ADA}/notes`, '[]')).status, 400);
+  assert.equal((await call('POST', `${ADA}/notes`, { text: 'x'.repeat(250_000) })).status, 413);
+  assert.equal((await call('PATCH', `${ADA}/status`, { status: 'nope' })).status, 422);
+  assert.equal((await call('GET', '/conversations/%E0%A4%A')).status, 404);
+  assert.equal((await call('GET', '/conversations/email%3Anobody%40example.com')).status, 404);
+  assert.equal((await call('PUT', `${ADA}/open`, {})).status, 405);
+  const broken = setup({ store: { ...createMemoryStore(), listMessages: async () => { throw new Error('SQL: secret'); } } });
+  const answer = await broken.call('GET', '/conversations');
+  assert.equal(answer.status, 500);
+  assert.doesNotMatch(JSON.stringify(answer.body), /secret/);
+  assert.equal(broken.errors.length, 1);
+  assert.match(answer.headers.get('cache-control'), /no-store/);
+});
