@@ -62,13 +62,29 @@ jobs:
             echo "::error::changeset publish announced new tags but git holds none; tag the release commit by hand (README, Releasing step 5)."
             exit 1
           fi
+      # The files each GitHub release carries (#212): the published package itself, its checksum and its
+      # changelog section. They pass to the `tag` job as an artifact.
+      - id: files
+        if: ${{ !cancelled() && steps.tags.outputs.tags != '' }}
+        run: |
+          read -ra tags <<< "$TAGS"
+          node scripts/release-files.mjs "$RUNNER_TEMP/release-files" "${tags[@]}"
+        env:
+          TAGS: ${{ steps.tags.outputs.tags }}
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - if: ${{ !cancelled() && steps.files.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: ${{ runner.temp }}/release-files
+          if-no-files-found: error
 
   tag:
     needs: publish
     if: ${{ !cancelled() && needs.publish.outputs.tags != '' }}
     runs-on: ubuntu-latest
     # The only job that can write to the repository. It checks out and runs no repository code:
-    # it creates each tag on the released commit through the GitHub API.
+    # it creates each tag on the released commit through the GitHub API, then its GitHub release (#212).
     permissions:
       contents: write
     steps:
@@ -83,4 +99,19 @@ jobs:
             fi
             gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
             echo "Tagged $tag at $GITHUB_SHA"
+          done
+      # After the tags, so a problem with the files never costs a version its tag.
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAGS: ${{ needs.publish.outputs.tags }}
+        run: |
+          for tag in $TAGS; do
+            name="${tag#@}"; name="${name/\//-}"; base="${name%@*}-${name##*@}"
+            sha256sum -c "$base.tgz.sha256"
+            # gh keeps the release a draft until both files are attached.
+            gh release create "$tag" "$base.tgz" "$base.tgz.sha256" --verify-tag --title "$tag" --notes-file "$base.md" --latest=false
           done

@@ -119,9 +119,19 @@ flowchart TB
 1. **Add a changeset in each PR** that changes a published package: run `npm run changeset`, choose the packages and the bump (patch for fixes, minor for additions, major for breaking changes), write one line for the changelog, and commit the file it creates in `.changeset/`.
 2. **Open a version PR into `staging`.** From a story branch, run `npm run version-packages`, then `npm install --package-lock-only` (the lock file records each workspace's version) and `npm run verify`. It applies every pending changeset: bumps versions, writes the changelogs, deletes the used changeset files. Update the Packages table above. Review and merge as usual.
 3. **Open the release PR into `master`** from `chore/<issue>-release-<date>`, cut from `staging`. The owner approves the merge.
-4. **Run the workflow.** Actions → *Release packages* → Run workflow on `master` (it refuses other branches), or `gh api -X POST repos/GemsForge/ui/actions/workflows/release.yml/dispatches -f ref=master`. It runs every check and test, publishes any version not yet on GitHub Packages, then a separate job, the only one that can write to the repository, tags each published version (`@gemsforge/<package>@<version>`) on the released commit.
+4. **Run the workflow.** Actions → *Release packages* → Run workflow on `master` (it refuses other branches), or `gh api -X POST repos/GemsForge/ui/actions/workflows/release.yml/dispatches -f ref=master`. It runs every check and test, publishes any version not yet on GitHub Packages, then a separate job, the only one that can write to the repository, tags each published version (`@gemsforge/<package>@<version>`) on the released commit and creates its GitHub release.
 5. **Check it.** Each new version shows on [the packages page](https://github.com/GemsForge?tab=packages) and has a tag. If tagging failed (before #133 the runner had no git identity, so the 16 Dec 2026 release has no tags), the packages are still published: tag the release commit by hand with `git tag @gemsforge/<package>@<version> <commit>` for each version, then `git push origin --tags`.
 6. **First release of a new package:** give each consuming repository read access ([above](#give-a-repository-read-access-to-a-package)) before its CI needs it.
+
+**What a GitHub release holds** (#212): the published package file, its SHA-256 checksum and that version's changelog. Sites read it without a package token, and the shared [package update workflow](https://github.com/GemsForge/.github#shared-package-updates) opens their update pull requests from it. A private package gets none, because it isn't published.
+
+**Example:** `@gemsforge/tokens@0.9.0` holds `gemsforge-tokens-0.9.0.tgz` and `gemsforge-tokens-0.9.0.tgz.sha256`. Check a download with `shasum -a 256 -c gemsforge-tokens-0.9.0.tgz.sha256`.
+
+**If creating a release fails**, the version is still published and tagged. Download the `release-files` artifact from the run, then attach its files by hand:
+
+```sh
+gh release create @gemsforge/tokens@0.9.0 gemsforge-tokens-0.9.0.tgz gemsforge-tokens-0.9.0.tgz.sha256 --verify-tag --title @gemsforge/tokens@0.9.0 --notes-file gemsforge-tokens-0.9.0.md --latest=false
+```
 
 **Example:** #122 published `@gemsforge/dev-console` and `@gemsforge/dev-companion` 0.1.0 (with `tokens` 0.4.0, `ui` 0.3.0 and `ui-tamagui` 0.1.2 from the other pending changesets): version PR into `staging`, release PR `chore/124-release-2026-12-16` (#124) into `master`, then one *Release packages* run.
 
