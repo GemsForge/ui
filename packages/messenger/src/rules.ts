@@ -93,7 +93,8 @@ export function summarize(messages: readonly StoredMessage[], lastReplyAt: strin
     messageCount: rows.length,
     newCount: rows.filter((row) => row.status === 'new').length,
     nextAction: newest(rows, (row) => row.nextAction) ?? '',
-    deletedAt: latest.deletedAt,
+    // The first to go, when they were trashed at different times.
+    deletedAt: rows.reduce<string | null>((first, { deletedAt }) => (deletedAt && (!first || deletedAt < first) ? deletedAt : first), null),
   };
 }
 

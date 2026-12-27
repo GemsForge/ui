@@ -9,7 +9,7 @@ import { cleanLine, detailLabel, escapeHtml, fillDetails, LIMITS, paragraphs, pl
 import type { CompanyLook, EmailPreview, TemplateFormat } from './types.js';
 
 type Fill = (name: string, optional: boolean) => string;
-interface Clean { content: string; bodyStyle: string; text: string; removed: string[] }
+interface Clean { content: string; bodyStyle: string; /** As the owner wrote it, when it holds a detail. */ ownBodyStyle: string; text: string; removed: string[] }
 
 const set = (names: string): ReadonlySet<string> => new Set(names.split(' '));
 const TAGS = set('a abbr b blockquote br caption center code col colgroup dd del div dl dt em h1 h2 h3 h4 h5 h6 hr i img ins li ol p pre s small span strong sub sup table tbody td tfoot th thead tr u ul');
@@ -61,23 +61,30 @@ export function cleanHtml(source: string, fill: Fill = (name, optional) => `{{${
   let html = '';
   let text = '';
   let bodyStyle = '';
+  let ownBodyStyle = '';
 
-  /** An address in a link or an image. A detail inside one is encoded; only a detail that starts it can choose where it leads. */
-  const address = (value: string, image: boolean): string => {
-    const [, start = '', rest = ''] = /^\s*(\{\{\s*\w+\??\s*\}\})?(.*)$/s.exec(value) ?? [];
-    return safeUrl(fillDetails(start, fill) + fillDetails(rest, (name, optional) => encodeURIComponent(fill(name, optional))), image);
+  /**
+   * An address in a link or an image, and whether it is empty only because its first detail isn't filled in. A detail inside
+   * an address is encoded, so it can't change its kind. One that starts it, or stands in the site's name, does choose where
+   * it leads, so a template should use the site's own details there.
+   */
+  const address = (value: string, image: boolean): { url: string; waiting: boolean } => {
+    const [, detail = '', rest = ''] = /^\s*(\{\{\s*\w+\??\s*\}\})?(.*)$/s.exec(value) ?? [];
+    const start = fillDetails(detail, fill);
+    const url = safeUrl(start + fillDetails(rest, (name, optional) => encodeURIComponent(fill(name, optional))), image);
+    return { url, waiting: !url && detail !== '' && /^(?:\[|$)/.test(start.trim()) };
   };
   const was = (name: string, value: string): string => (editing && value.includes('{{') ? ` data-msgr-was-${name}="${escapeHtml(value)}"` : '');
   const attributes = (element: Tree.Element): string => element.attrs.map(({ name, value }) => {
     const isUrl = (name === 'href' && element.tagName === 'a') || (name === 'src' && element.tagName === 'img');
     if (isUrl) {
-      const url = address(value, name === 'src');
-      if (!url) removed.add(name);
-      return url && ` ${name}="${escapeHtml(url)}"${was(name, value)}`;
+      const { url, waiting } = address(value, name === 'src');
+      if (!url && !waiting) removed.add(name);
+      return url ? ` ${name}="${escapeHtml(url)}"${was(name, value)}` : waiting ? was(name, value) : '';
     }
     if (name === 'style') {
       const style = safeStyle(fillDetails(value, fill));
-      return style && ` style="${escapeHtml(style)}"${was(name, value)}`;
+      return (style && ` style="${escapeHtml(style)}"`) + was(name, value);
     }
     if (ATTRIBUTES.has(name)) return ` ${name}="${escapeHtml(fillDetails(value, fill))}"${was(name, value)}`;
     if (name.startsWith('on') || name === 'srcset' || name === 'background') removed.add(name);
@@ -100,7 +107,11 @@ export function cleanHtml(source: string, fill: Fill = (name, optional) => `{{${
         if (tag === 'head') for (const child of node.childNodes) if ('tagName' in child && !EXPECTED.has(child.tagName)) removed.add(child.tagName);
         continue;
       }
-      if (tag === 'body') bodyStyle = safeStyle(fillDetails(node.attrs.find((attr) => attr.name === 'style')?.value ?? '', fill));
+      if (tag === 'body') {
+        const own = node.attrs.find((attr) => attr.name === 'style')?.value ?? '';
+        bodyStyle = safeStyle(fillDetails(own, fill));
+        ownBodyStyle = own.includes('{{') ? own : bodyStyle;
+      }
       if (tag === 'form') removed.add(tag);
       const known = TAGS.has(tag);
       const written = known ? attributes(node) : '';
@@ -120,7 +131,7 @@ export function cleanHtml(source: string, fill: Fill = (name, optional) => `{{${
     }
   };
   walk(parse(source).childNodes, 0, false);
-  return { content: html.trim(), bodyStyle, text: text.replace(/[ \t\u00a0]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim(), removed: [...removed] };
+  return { content: html.trim(), bodyStyle, ownBodyStyle, text: text.replace(/[ \t\u00a0]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim(), removed: [...removed] };
 }
 
 const isColor = (value: string | undefined): value is string => /^#[0-9a-f]{6}$/i.test(value ?? '');
@@ -172,7 +183,7 @@ function inLook(look: CompanyLook, subject: string, content: string, details: De
     // A random mark, so nobody can move the words by typing it.
     const mark = crypto.randomUUID();
     const own = cleanHtml(look.design, (name) => (name === 'message' ? mark : details.known.get(name) ?? ''));
-    if (!own.content.includes(mark)) throw new Error('Messenger: `look.design` needs {{message}} where the words go.');
+    if (own.content.split(mark).length !== 2 || new RegExp(`<[^>]*${mark}`).test(own.content)) throw new Error('Messenger: `look.design` needs {{message}} once, where the words go.');
     return page(look, subject, own.bodyStyle, own.content.replace(mark, () => content));
   }
   const { colors = {}, logo } = look;
@@ -262,7 +273,7 @@ export function buildEmail({ subject: rawSubject, ownSubject = '', body, format,
 export function editableEmail({ body, format }: Pick<EmailSource, 'body' | 'format'>, look: CompanyLook | null, details: Details): string {
   const label: Show = (name, optional) => `<span data-msgr-detail="${name}${optional ? '?' : ''}">${escapeHtml(detailLabel(name))}</span>`;
   const clean = format === 'text' ? null : cleanHtml(body, (name) => details.known.get(name) ?? '', label, true);
-  const region = `<div data-msgr-edit="${escapeHtml(clean?.bodyStyle ?? '')}">${clean ? clean.content : fillDetails(paragraphs(body), label)}</div>`;
+  const region = `<div data-msgr-edit="${escapeHtml(clean?.ownBodyStyle ?? '')}">${clean ? clean.content : fillDetails(paragraphs(body), label)}</div>`;
   return look && format !== 'page' ? inLook(look, '', region, details) : page(look, '', clean?.bodyStyle ?? '', region);
 }
 

@@ -40,7 +40,9 @@ function plainText(node: Node): string {
 
 /** What is on screen as a template: details become `{{name}}` again. Typed words stay text until something in them needs HTML. */
 export function readEmail(region: HTMLElement, format: TemplateFormat): { body: string; format: TemplateFormat } {
-  const copy = region.cloneNode(true) as HTMLElement;
+  // In a page of its own that loads nothing: an image waiting for its detail must not ask the site for `{{name}}`.
+  const inert = region.ownerDocument.implementation.createHTMLDocument('');
+  const copy = inert.importNode(region, true);
   for (const el of copy.querySelectorAll('[data-msgr-detail]')) el.replaceChildren(`{{${el.getAttribute('data-msgr-detail')}}}`);
   if (!copy.textContent?.trim() && !copy.querySelector('img')) return { body: '', format };
   if (format === 'text' && isPlain(copy)) return { body: plainText(copy).replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim(), format };
@@ -53,7 +55,7 @@ export function readEmail(region: HTMLElement, format: TemplateFormat): { body: 
     }
   }
   if (format !== 'page') return { body: copy.innerHTML, format: 'html' };
-  const page = region.ownerDocument.createElement('div');
+  const page = inert.createElement('div');
   page.setAttribute('style', region.getAttribute('data-msgr-edit') ?? '');
   page.innerHTML = copy.innerHTML;
   // The parser drops a <body> tag inside a page, so it is written by hand around the same attributes.

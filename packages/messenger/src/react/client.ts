@@ -33,8 +33,10 @@ export interface MessengerClient {
   setNextAction(key: string, text: string): Promise<{ nextAction: string }>;
   reply(key: string, reply: ReplyRequest): Promise<{ status: Status }>;
   preview(key: string, reply: ReplyRequest): Promise<ReplyPreview>;
-  trash(key: string): Promise<unknown>;
-  restore(key: string): Promise<unknown>;
+  /** Resolves to when, for `restore` to undo just this. */
+  trash(key: string): Promise<{ at: string }>;
+  /** Everything of this person's in the trash, or only what was moved `at` that time. */
+  restore(key: string, at?: string): Promise<unknown>;
   /** For good, and only from the trash. */
   remove(key: string): Promise<unknown>;
   emptyTrash(): Promise<unknown>;
@@ -92,7 +94,7 @@ export function createClient(basePath: string, send: typeof fetch): MessengerCli
     reply: (key, reply) => request('POST', at(key, '/replies'), reply),
     preview: (key, reply) => request('POST', at(key, '/preview'), reply),
     trash: (key) => request('POST', at(key, '/trash'), {}),
-    restore: (key) => request('POST', at(key, '/restore'), {}),
+    restore: (key, when) => request('POST', at(key, `/restore${when ? `?at=${encodeURIComponent(when)}` : ''}`), {}),
     remove: (key) => request('DELETE', at(key, '?trash=1')),
     emptyTrash: () => request('DELETE', '/trash'),
     templates: () => request('GET', '/templates'),

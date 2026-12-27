@@ -485,3 +485,95 @@ test('icon buttons have a name, and show it on focus', async (t) => {
   await settle();
   assert.equal(document.querySelector('[role="tooltip"]')?.textContent, 'Back');
 });
+
+/** Holds the answers that match until `go()`. */
+function gate(match) {
+  let go;
+  const open = new Promise((resolve) => { go = resolve; });
+  return { go: async () => { go(); await settle(); }, hold: (method, path) => (match(method, path) ? open : undefined) };
+}
+
+test('a preview that fails keeps what was filled in, and can be tried again', async (t) => {
+  let down = false;
+  const s = await full(t, { intercept: (_, path) => (down && path.endsWith('/preview') ? refuse('Down for now.') : undefined) });
+  await s.click(s.row('Ada'));
+  await s.click(s.tool('Template'));
+  down = true;
+  await s.type(s.field('Visit day'), 'Monday');
+  await settle(500);
+  assert.match(s.text(), /Down for now\./);
+  assert.equal(s.field('Visit day').value, 'Monday');
+  assert.ok(off(s.button('Send')));
+  down = false;
+  await s.click(s.button('Try again'));
+  await settle(500);
+  assert.equal(document.activeElement.tagName, 'H3', 'the focus stays in the email');
+  assert.ok(!off(s.button('Send')));
+  assert.doesNotMatch(s.text(), /Down for now/);
+});
+
+test('a late delete does not close the template opened since', async (t) => {
+  const late = gate((method) => method === 'DELETE');
+  const s = await full(t, { hold: late.hold });
+  await s.click(s.button('Templates'));
+  await s.click(s.row('Visit'));
+  await s.click(s.button('Delete'));
+  await s.click([...s.host.querySelectorAll('.msgr-confirm button')].at(-1));
+  await s.click(s.row('Hours'));
+  await late.go();
+  assert.equal(s.field('Name').value, 'Hours');
+  assert.deepEqual(names(s), ['Hours']);
+});
+
+test('a new template left while it saves is saved once', async (t) => {
+  const late = gate((method, path) => method === 'POST' && path.endsWith('/templates'));
+  const s = await full(t, { hold: late.hold });
+  await s.click(s.button('Templates'));
+  await s.click(s.button('New template'));
+  await s.type(s.field('Name'), 'Once');
+  await s.click(s.button('Save'));
+  await s.click(s.row('Hours'));
+  await s.click(s.button('New template'));
+  await s.click(s.button('Save'));
+  await late.go();
+  assert.equal((await s.templates.listTemplates()).filter((row) => row.name === 'Once').length, 1);
+  assert.match(s.text(), /Saved\./);
+});
+
+test('undo leaves someone else open, and a failed move to the trash is said after moving on', async (t) => {
+  const late = gate((_, path) => path.includes('/restore'));
+  let fail = false;
+  const slow = gate((_, path) => fail && path.endsWith('/trash'));
+  const s = await full(t, {
+    hold: async (...call) => { await late.hold(...call); await slow.hold(...call); },
+    intercept: (_, path) => (fail && path.endsWith('/trash') ? refuse('Not moved.') : undefined),
+  });
+  await s.click(s.row('Ada'));
+  await s.click(s.button('Move to trash'));
+  await s.click(s.button('Undo'));
+  await s.click(s.row('Grace'));
+  await late.go();
+  assert.equal(s.host.querySelector('.msgr-title').textContent, 'Hours');
+  fail = true;
+  await s.click(s.button('Move to trash'));
+  await s.click(s.row('Lin'));
+  await slow.go();
+  assert.match(s.host.querySelector('.msgr-notice').textContent, /Not moved\./);
+});
+
+test('a failed move and a sent test are said even after looking elsewhere', async (t) => {
+  const late = gate((_, path) => path.endsWith('/trash') || path.endsWith('/test'));
+  const s = await full(t, { testTo: 'owner@example.com', hold: late.hold, intercept: (_, path) => (path.endsWith('/trash') ? refuse('Not moved.') : undefined) });
+  await s.click(s.row('Ada'));
+  await s.click(s.button('Move to trash'));
+  await s.click(s.button('Templates'));
+  await s.click(s.row('Visit'));
+  await s.click(s.button('Send a test to me'));
+  await s.click(s.row('Hours'));
+  await late.go();
+  assert.doesNotMatch(s.text(), /Sent to/);
+  await s.click(s.row('Visit'));
+  assert.match(s.text(), /Sent to owner@example\.com\./);
+  await s.click(s.button('All'));
+  assert.match(s.host.querySelector('.msgr-notice').textContent, /Not moved\./);
+});
