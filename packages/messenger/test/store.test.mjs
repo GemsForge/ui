@@ -36,6 +36,8 @@ test('the shared tests catch a store that breaks a rule', async () => {
     'moves messages to the trash and back': (store) => ({ ...store, setDeleted: async () => {} }),
     'never stores the same email twice': (store) => ({ ...store, insertMessage: (m) => store.insertMessage({ ...m, sourceRef: null }) }),
     'keeps the link to a saved draft': (store) => ({ ...store, insertEvent: (e) => store.insertEvent({ ...e, kind: 'note' }) }),
+    'gives replies and events to another message, and keeps them when the first is deleted': (store) => ({ ...store, moveHistory: async () => {} }),
+    'never stores a deleted email again': (store) => { let gone = false; return { ...store, deleteMessages: async (ids) => { gone = true; await store.deleteMessages(ids); }, insertMessage: (m) => store.insertMessage(gone ? { ...m, sourceRef: null } : m) }; },
     'deletes a message with its replies and events, and nothing else': (store) => ({ ...store, listReplies: async () => [] }),
   };
   for (const [rule, damage] of Object.entries(broken)) {

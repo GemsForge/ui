@@ -2,7 +2,7 @@
 
 **One messenger for every GemsForge site.** The rules and the API live here, so an improvement made once reaches every site that installs it. Each site keeps its own database, email service and sign-in.
 
-**Status:** core, server (#206), screens (#207), templates, quick replies, trash and branded replies (#208), drafts (#215). It is marked `private`, so it is never published yet. The whole plan is in [#205](https://github.com/GemsForge/ui/issues/205).
+**Status:** core, server (#206), screens (#207), templates, quick replies, trash and branded replies (#208), drafts (#215), deleting one message (#216). It is marked `private`, so it is never published yet. The whole plan is in [#205](https://github.com/GemsForge/ui/issues/205).
 
 ## What is in it
 
@@ -79,6 +79,16 @@ outgoing: {
 - **Still owed an answer:** a draft never marks a conversation Replied. That happens when the owner sends it and `messenger.sync()` finds it, so leave drafts out of what `incoming.fetch()` returns as `sent`.
 - **Not for quick replies,** which would count as a real answer once sent from the mailbox.
 - **When it fails,** throw, and never answer as if it worked. The shared tests can't check this for you. The typed words stay and the screen says so.
+
+## Delete one message
+
+**Each message a person sent** has its own trash button; the rest of the conversation stays. **Undo** or the trash brings it back until its time has passed.
+
+- **Stays:** replies, notes, drafts and history, also after the message is deleted for good. They move to a message that is left (`moveHistory` in the store).
+- **Worked out again:** status, preview, count and waiting time come from the messages that are left. **Example:** Ada was answered on Monday and wrote again on Tuesday. Without Tuesday's message, the conversation is Replied.
+- **Restored later:** a message fits in again. **Example:** if you closed the conversation meanwhile, the restored message is closed too.
+- **The only message:** the whole conversation moves to the trash.
+- **The mailbox is never touched.** An emailed message keeps its copy there, and the screen says so. The next sync doesn't bring it back, as long as the store remembers the `sourceRef` of what it deleted.
 
 ## Emails in the company look
 
@@ -175,6 +185,8 @@ import { Messenger } from '@gemsforge/messenger/react';
 | `POST /conversations/:key/drafts` | The same body, except a quick reply or `ack`. Saves it in the owner's mailbox and answers with `url`. Sends nothing | the same, with `outgoing.saveDraft` |
 | `POST /conversations/:key/preview` | The same body without `preview`. Answers with the exact email, what is missing and its `preview` code. Sends nothing | the same |
 | `POST /conversations/:key/trash` and `/restore` | Into the trash, and back. `trash` answers with `at`; `/restore?at=` with that time brings back only what that call moved | `trash` |
+| `POST /conversations/:key/messages/:id/trash` | One message into the trash. Answers with `at` and the `conversation` that is left, or null when it was the only one | `trash` |
+| `POST /conversations/:key/messages/:id/restore` | One message back. Answers with the `conversation`, and with `trashed`: what is left in the trash, or null | `trash` |
 | `DELETE /conversations/:key?trash=1` | Deletes one trashed conversation for good | `trash` |
 | `DELETE /trash` | Empties the trash | `trash` |
 | `GET /templates` | Every template, and the details that fill themselves in | `templates` |
@@ -193,6 +205,7 @@ import { Messenger } from '@gemsforge/messenger/react';
 
 - **Times** are ISO 8601 in UTC with milliseconds, for example `2026-01-05T09:00:00.000Z`.
 - **Lists of ids** can be long. Split them when the database limits bound values (D1 allows 100).
+- **Deleted emails** must not come back. When `deleteMessages` removes a row, keep its `sourceRef`, for example in a small table of its own that `insertMessage` and `insertReply` check.
 - **Prove it** with the shared tests, on an empty test database and never on real data:
 
 ```js

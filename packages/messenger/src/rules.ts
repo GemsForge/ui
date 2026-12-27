@@ -142,7 +142,7 @@ export const compareConversations = (sort: Sort): ((a: SortPoint, b: SortPoint) 
 export function buildTimeline(messages: readonly StoredMessage[], replies: readonly StoredReply[], events: readonly StoredEvent[]): TimelineItem[] {
   const rank = { message: 0, reply: 1, event: 2 } as const;
   const items: TimelineItem[] = [
-    ...oldestFirst(messages).map((row) => ({ type: 'message' as const, id: row.id, at: row.at, topic: row.topic, text: row.text, channel: row.channel })),
+    ...oldestFirst(messages).map((row) => ({ type: 'message' as const, id: row.id, at: row.at, topic: row.topic, text: row.text, channel: row.channel, emailed: row.threadRef !== null })),
     ...oldestFirst(replies).map((row) => ({ type: 'reply' as const, id: row.id, at: row.at, kind: row.kind, to: row.to, subject: row.subject, text: row.text })),
     ...oldestFirst(events).map((row) => ({ type: 'event' as const, id: row.id, at: row.at, kind: row.kind, text: row.text })),
   ];

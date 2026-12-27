@@ -35,7 +35,7 @@ test('the sign-in check comes first, on every route', async () => {
   const store = new Proxy(createMemoryStore(), { get: (t, k) => { touched.push(k); return t[k]; } });
   const routes = [['GET', '/conversations'], ['GET', ADA], ['POST', `${ADA}/open`], ['PATCH', `${ADA}/status`], ['POST', `${ADA}/notes`], ['PUT', `${ADA}/next-action`],
     ['POST', `${ADA}/replies`], ['POST', `${ADA}/trash`], ['POST', `${ADA}/restore`], ['DELETE', ADA], ['DELETE', '/trash'], ['GET', '/nothing'],
-    ['POST', `${ADA}/preview`], ['POST', `${ADA}/drafts`], ['GET', '/templates'], ['POST', '/templates'], ['POST', '/templates/preview'], ['POST', '/templates/test'], ['PATCH', '/templates/1'], ['DELETE', '/templates/1']];
+    ['POST', `${ADA}/preview`], ['POST', `${ADA}/drafts`], ['POST', `${ADA}/messages/1/trash`], ['POST', `${ADA}/messages/1/restore`], ['GET', '/templates'], ['POST', '/templates'], ['POST', '/templates/preview'], ['POST', '/templates/test'], ['PATCH', '/templates/1'], ['DELETE', '/templates/1']];
   const cases = [[undefined, 403], [() => 'signed-out', 401], [() => 'forbidden', 403], [() => true, 403], [() => undefined, 403], [async () => { throw new Error('down'); }, 500]];
   for (const [signIn, expected] of cases) {
     const { call } = setup({ signIn, store });
@@ -57,7 +57,7 @@ test('a feature that is off is refused by the server', async () => {
   await from('ada@example.com');
   const refused = [['POST', `${ADA}/notes`, { text: 'x' }], ['PUT', `${ADA}/next-action`, { text: 'x' }], ['POST', `${ADA}/replies`, { text: 'x' }], ['PATCH', `${ADA}/status`, { status: 'spam' }],
     ['POST', `${ADA}/trash`], ['POST', `${ADA}/restore`], ['DELETE', `${ADA}?trash=1`], ['DELETE', '/trash'], ['GET', '/conversations?trash=1'], ['GET', `${ADA}?trash=1`],
-    ['POST', `${ADA}/preview`, { text: 'x' }], ['POST', `${ADA}/drafts`, { text: 'x' }], ['GET', '/templates'], ['POST', '/templates', { name: 'x', body: 'x' }], ['POST', '/templates/preview', { body: 'x' }], ['POST', '/templates/test', { body: 'x' }], ['PATCH', '/templates/1', { status: 'on' }], ['DELETE', '/templates/1']];
+    ['POST', `${ADA}/preview`, { text: 'x' }], ['POST', `${ADA}/drafts`, { text: 'x' }], ['POST', `${ADA}/messages/000001/trash`], ['POST', `${ADA}/messages/000001/restore`], ['GET', '/templates'], ['POST', '/templates', { name: 'x', body: 'x' }], ['POST', '/templates/preview', { body: 'x' }], ['POST', '/templates/test', { body: 'x' }], ['PATCH', '/templates/1', { status: 'on' }], ['DELETE', '/templates/1']];
   for (const [method, path, body] of refused) {
     const answer = await call(method, path, method === 'GET' ? undefined : body ?? {});
     assert.equal(answer.status, 403, `${method} ${path}`);
@@ -597,4 +597,150 @@ test('a draft counts as Replied once the owner has sent it from the mailbox', as
   sent.push({ to: 'ada@example.com', subject: 'Re: Question', text: 'Hi', at: new Date().toISOString(), sourceRef: 's1' });
   await messenger.sync();
   assert.equal(await statusOf(call), 'replied');
+});
+
+// Deleting one message (GemsForge/ui#216).
+const DAY1 = '2026-01-05T09:00:00.000Z';
+const DAY3 = '2026-01-07T09:00:00.000Z';
+/** Ada wrote, was answered by email the next day, and wrote again. */
+async function answered(over = {}) {
+  const s = full(over);
+  const first = await s.from('ada@example.com', { text: 'First', topic: 'Workshop' });
+  await s.messenger.recordSentEmail({ to: 'ada@example.com', subject: 'Re: Workshop', text: 'Answer', at: '2026-01-06T09:00:00Z', sourceRef: 's1' });
+  const second = await s.from('ada@example.com', { text: 'Second', topic: 'Quote', at: DAY3, channel: 'email', threadRef: 't1' });
+  await s.call('POST', `${ADA}/open`);
+  const one = (id, action) => s.call('POST', `${ADA}/messages/${id}/${action}`);
+  const list = async (query = '') => (await s.call('GET', `/conversations${query}`)).body;
+  const said = async (query = '') => (await s.call('GET', `${ADA}${query}`)).body.timeline.filter((i) => i.type !== 'event').map((i) => i.text);
+  return { ...s, first, second, one, list, said };
+}
+
+test('deleting the newest message leaves the rest, with its status, preview and count', async () => {
+  const s = await answered();
+  await s.call('POST', `${ADA}/notes`, { text: 'A note' });
+  await s.call('PUT', `${ADA}/next-action`, { text: 'Send quote' });
+  const { status, body } = await s.one(s.second.id, 'trash');
+  assert.equal(status, 200);
+  const [row] = (await s.list()).conversations;
+  assert.deepEqual(body.conversation, row);
+  assert.deepEqual([row.status, row.preview, row.topic, row.messageCount, row.newCount, row.waitingSince, row.nextAction, row.deletedAt], ['replied', 'First', 'Workshop', 1, 0, null, 'Send quote', null]);
+  assert.equal(row.lastAt, '2026-01-06T09:00:00.000Z');
+  const { counts } = await s.list();
+  assert.deepEqual([counts.replied, counts['needs-reply'], counts.trash], [1, 0, 1]);
+  assert.deepEqual(await s.said(), ['First', 'Answer']);
+  assert.ok((await s.call('GET', ADA)).body.timeline.some((i) => i.text === 'A note'), 'the note stays');
+  const [trashed] = (await s.list('?trash=1')).conversations;
+  assert.deepEqual([trashed.preview, trashed.messageCount, trashed.deletedAt], ['Second', 1, body.at]);
+  const back = await s.one(s.second.id, 'restore');
+  assert.deepEqual([back.body.conversation.status, back.body.conversation.preview, back.body.conversation.messageCount, back.body.trashed], ['needs-reply', 'Second', 2, null]);
+  assert.deepEqual(await s.said(), ['First', 'Answer', 'Second']);
+  const history = (await s.call('GET', ADA)).body.timeline.map((i) => i.text);
+  assert.ok(history.includes('Needs reply → Replied (message deleted)') && history.includes('Replied → Needs reply (message restored)'), history.join());
+});
+
+test('replies and history outlive the message they answered', async () => {
+  const s = await answered();
+  await s.one(s.first.id, 'trash');
+  assert.deepEqual(await s.said(), ['Answer', 'Second']);
+  assert.equal(await statusOf(s.call), 'needs-reply');
+  await s.call('DELETE', `${ADA}?trash=1`);
+  assert.deepEqual(await s.said(), ['Answer', 'Second']);
+});
+
+test('a next action set before the newest message stays when the older one goes', async () => {
+  const { call, from } = full();
+  const first = await from('ada@example.com');
+  await call('PUT', `${ADA}/next-action`, { text: 'Call' });
+  await from('ada@example.com', { at: DAY3 });
+  await call('POST', `${ADA}/messages/${first.id}/trash`);
+  assert.equal((await call('GET', ADA)).body.conversation.nextAction, 'Call');
+  await call('PUT', `${ADA}/next-action`, { text: '' });
+  await call('POST', `${ADA}/messages/${first.id}/restore`);
+  assert.equal((await call('GET', ADA)).body.conversation.nextAction, '', 'a cleared one does not come back');
+});
+
+test('deleting the only message moves the whole conversation to the trash', async () => {
+  const { call, from } = full();
+  const { id } = await from('ada@example.com');
+  await call('POST', `${ADA}/notes`, { text: 'A note' });
+  const { body } = await call('POST', `${ADA}/messages/${id}/trash`);
+  assert.equal(body.conversation, null);
+  assert.equal((await call('GET', ADA)).status, 404);
+  assert.ok((await call('GET', `${ADA}?trash=1`)).body.timeline.some((i) => i.text === 'A note'), 'its notes go with it');
+  assert.equal((await call('POST', `${ADA}/restore?at=${body.at}`)).status, 200);
+  assert.ok((await call('GET', ADA)).body.timeline.some((i) => i.text === 'A note'));
+});
+
+test('a restored message follows what happened to the conversation meanwhile', async () => {
+  for (const [change, expected] of [[(s) => s.call('PATCH', `${ADA}/status`, { status: 'closed' }), 'closed'], [(s) => s.call('PATCH', `${ADA}/status`, { status: 'spam' }), 'spam'], [(s) => s.call('POST', `${ADA}/replies`, { text: 'Hi' }), 'replied'], [async () => {}, 'needs-reply']]) {
+    const s = await answered();
+    await s.one(s.second.id, 'trash');
+    await change(s);
+    assert.equal((await s.one(s.second.id, 'restore')).body.conversation.status, expected);
+  }
+  const s = await answered();
+  await s.call('PATCH', `${ADA}/status`, { status: 'spam' });
+  await s.one(s.second.id, 'trash');
+  await s.call('PATCH', `${ADA}/status`, { status: 'needs-reply' });
+  assert.equal((await s.one(s.second.id, 'restore')).body.conversation.status, 'needs-reply', 'not spam again');
+});
+
+test('one message can be restored from a conversation in the trash, with its history, until its time has passed', async () => {
+  const s = await answered({ settings: { trashDays: 7 } });
+  const { at } = (await s.call('POST', `${ADA}/trash`)).body;
+  const { body } = await s.one(s.first.id, 'restore');
+  assert.deepEqual([body.conversation.messageCount, body.trashed.messageCount, body.trashed.deletedAt], [1, 1, at]);
+  assert.deepEqual(await s.said(), ['First', 'Answer']);
+  await s.store.setDeleted([s.second.id], daysBack(7.1));
+  assert.equal((await s.one(s.second.id, 'restore')).status, 404);
+  assert.equal(await s.messenger.purgeTrash(), 1);
+  assert.deepEqual(await s.said(), ['First', 'Answer']);
+});
+
+test('restoring one message leaves an older conversation in the trash alone', async () => {
+  const s = full();
+  await s.from('ada@example.com', { text: 'Old' });
+  await s.call('POST', `${ADA}/notes`, { text: 'Old note' });
+  await s.call('POST', `${ADA}/trash`);
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  await s.from('ada@example.com', { at: DAY3 });
+  const second = await s.from('ada@example.com', { at: '2026-01-08T09:00:00Z' });
+  await s.call('POST', `${ADA}/messages/${second.id}/trash`);
+  await s.call('POST', `${ADA}/messages/${second.id}/restore`);
+  assert.ok(!(await s.call('GET', ADA)).body.timeline.some((i) => i.text === 'Old note'));
+  assert.ok((await s.call('GET', `${ADA}?trash=1`)).body.timeline.some((i) => i.text === 'Old note'));
+});
+
+test('a mailbox sync does not bring a deleted message back', async () => {
+  const received = [{ name: 'Ada', email: 'ada@example.com', topic: 'Quote', text: 'One', channel: 'email', at: DAY1, sourceRef: 'm1' }, { name: 'Ada', email: 'ada@example.com', topic: 'Quote', text: 'Two', channel: 'email', at: DAY3, sourceRef: 'm2' }];
+  const { call, messenger, store } = full({ incoming: { fetch: async () => ({ received, sent: [] }) } });
+  await messenger.sync();
+  const { id } = (await store.listMessages({ trashed: false, limit: 1 }))[0];
+  await call('POST', `${ADA}/messages/${id}/trash`);
+  assert.deepEqual(await messenger.sync(), { received: 0, sent: 0 });
+  await call('DELETE', '/trash');
+  assert.deepEqual(await messenger.sync(), { received: 0, sent: 0 });
+  assert.deepEqual((await store.listMessages({ trashed: false, limit: 9 })).map((row) => row.text), ['One']);
+});
+
+test('only this person\'s messages can be moved, once', async () => {
+  const s = await answered();
+  const other = await s.from('grace@example.com');
+  assert.equal((await s.one(other.id, 'trash')).status, 404);
+  assert.equal((await s.one('%', 'trash')).status, 404);
+  assert.equal((await s.one(s.first.id, 'delete')).status, 405);
+  assert.equal((await s.one(s.first.id, 'trash')).status, 200);
+  assert.equal((await s.one(s.first.id, 'trash')).status, 404);
+  assert.equal((await s.one(s.first.id, 'restore')).status, 200);
+  assert.equal((await s.one(s.first.id, 'restore')).status, 404);
+  assert.equal((await s.call('GET', ADA)).body.timeline.find((i) => i.text === 'Second').emailed, true);
+});
+
+test('a reply that is on its way when its message is deleted stays in the conversation', async () => {
+  let during;
+  const outgoing = { ...createMemoryMail(), send: async () => { await during(); return {}; } };
+  const s = await answered({ outgoing });
+  during = () => s.one(s.second.id, 'trash');
+  assert.equal((await s.call('POST', `${ADA}/replies`, { text: 'On its way' })).body.status, 'replied');
+  assert.deepEqual(await s.said(), ['First', 'Answer', 'On its way']);
 });
