@@ -48,15 +48,26 @@ function safeStyle(value: string): string {
   }).join(';');
 }
 
+/**
+ * Mail apps paint a link their own blue unless its tag says otherwise. One with its own color is left alone, and so is one
+ * with its own background, where the added color could be unreadable.
+ */
+function withColor(attributes: string, color: string): string {
+  const own = / style="([^"]*)"/.exec(attributes)?.[1];
+  if (own === undefined) return `${attributes} style="color:${color}"`;
+  return /(?:^|;)(?:color|background)/.test(own) ? attributes : attributes.replace(' style="', () => ` style="color:${color};`);
+}
+
 /** How a detail in the words is written as HTML. Never used inside a tag. */
 type Show = (name: string, optional: boolean) => string;
 const showFilled = (fill: Fill): Show => (name, optional) => escapeHtml(fill(name, optional)).replace(/\n/g, '<br>');
 
 /**
  * The owner's HTML, filled in and cleaned, with the same words as plain text. `editing` keeps what the owner wrote in a
- * tag beside its filled-in value, so an edited email can be saved with its details still in it.
+ * tag beside its filled-in value, so an edited email can be saved with its details still in it. `linkColor`, a checked
+ * color or "", is for links that bring no color of their own.
  */
-export function cleanHtml(source: string, fill: Fill = (name, optional) => `{{${name}${optional ? '?' : ''}}}`, show: Show = showFilled(fill), editing = false): Clean {
+export function cleanHtml(source: string, fill: Fill = (name, optional) => `{{${name}${optional ? '?' : ''}}}`, show: Show = showFilled(fill), editing = false, linkColor = ''): Clean {
   const removed = new Set<string>();
   let html = '';
   let text = '';
@@ -117,7 +128,7 @@ export function cleanHtml(source: string, fill: Fill = (name, optional) => `{{${
       const written = known ? attributes(node) : '';
       const link = tag === 'a' ? /href="([^"]*)"/.exec(written)?.[1]?.replace(/&amp;/g, '&') : undefined;
       const invisible = hidden || /display:\s*none/.test(written);
-      if (known) html += `<${tag}${written}>`;
+      if (known) html += `<${tag}${link && linkColor ? withColor(written, linkColor) : written}>`;
       if (!hidden && (tag === 'br' || BLOCKS.has(tag))) text += SPACED.has(tag) ? '\n\n' : '\n';
       const label = text.length;
       if (!VOID.has(tag)) {
@@ -149,6 +160,13 @@ function contrast(a: string, b: string): number {
 
 const WHITE = '#ffffff';
 const INK = '#222222';
+
+/** The look's color for links, dark when it would be too pale to read. A site's own design has a background only it knows, so there the accent is used as it is, or nothing. */
+function linkColorOf({ colors, design }: CompanyLook): string {
+  const accent = isColor(colors?.accent) ? colors.accent : '';
+  if (design) return accent;
+  return accent && contrast(accent, WHITE) >= 4.5 ? accent : INK;
+}
 
 /** The email's shell, for any mail app. */
 const page = (look: CompanyLook | null, subject: string, style: string, content: string): string =>
@@ -190,12 +208,11 @@ function inLook(look: CompanyLook, subject: string, content: string, details: De
   const band = isColor(colors.band) ? colors.band : INK;
   const onBand = contrast(band, WHITE) >= contrast(band, '#000000') ? WHITE : '#000000';
   const accent = isColor(colors.accent) ? colors.accent : INK;
-  const linkColor = contrast(accent, WHITE) >= 4.5 ? accent : INK;
   const font = `font-family:${escapeHtml(/^[\w\s,'"-]+$/.test(look.font ?? '') ? look.font! : 'Arial, Helvetica, sans-serif')}`;
   const size = (value: number | undefined): number => Math.min(Math.max(Math.round(Number(value) || 40), 8), 300);
   const src = safeUrl(logo?.src ?? '', true);
   const mark = src && `<td style="padding:0 14px 0 0" valign="middle"><img src="${escapeHtml(src)}" alt="" width="${size(logo!.width)}" height="${size(logo!.height)}" style="display:block;border:0;object-fit:contain"></td>`;
-  const lines = contactLines(look, linkColor).map(({ html }) => `<div>${html}</div>`).join('');
+  const lines = contactLines(look, linkColorOf(look)).map(({ html }) => `<div>${html}</div>`).join('');
   const table = 'role="presentation" cellpadding="0" cellspacing="0" border="0"';
   return page(look, subject, `background:${isColor(colors.page) ? colors.page : '#f2f2f2'}`, [
     `<table ${table} width="100%"><tr><td align="center" style="padding:24px 12px">`,
@@ -255,7 +272,7 @@ export function buildEmail({ subject: rawSubject, ownSubject = '', body, format,
     const content = typed ? paragraphs(body) : fillDetails(paragraphs(body), show);
     html = look ? inLook(look, subject, content, details) : plainLook(content);
   } else {
-    const clean = cleanHtml(body, fill, show);
+    const clean = cleanHtml(body, fill, show, false, look && format === 'html' ? linkColorOf(look) : '');
     ({ text, removed } = clean);
     html = format === 'html' && look ? inLook(look, subject, clean.content, details) : page(look, subject, clean.bodyStyle, clean.content);
   }
@@ -268,12 +285,14 @@ export function buildEmail({ subject: rawSubject, ownSubject = '', body, format,
 
 /**
  * A template to edit in place: the email as it looks, with the owner's part marked `data-msgr-edit` and each detail in it a
- * `data-msgr-detail` label. Cleaned like any other.
+ * `data-msgr-detail` label. Cleaned like any other. The color for links stands beside the owner's part, not in it, so it is
+ * never saved with the template.
  */
 export function editableEmail({ body, format }: Pick<EmailSource, 'body' | 'format'>, look: CompanyLook | null, details: Details): string {
   const label: Show = (name, optional) => `<span data-msgr-detail="${name}${optional ? '?' : ''}">${escapeHtml(detailLabel(name))}</span>`;
   const clean = format === 'text' ? null : cleanHtml(body, (name) => details.known.get(name) ?? '', label, true);
-  const region = `<div data-msgr-edit="${escapeHtml(clean?.ownBodyStyle ?? '')}">${clean ? clean.content : fillDetails(paragraphs(body), label)}</div>`;
+  const linkColor = look && format !== 'page' ? linkColorOf(look) : '';
+  const region = `<div data-msgr-edit="${escapeHtml(clean?.ownBodyStyle ?? '')}"${linkColor && ` data-msgr-link="${linkColor}"`}>${clean ? clean.content : fillDetails(paragraphs(body), label)}</div>`;
   return look && format !== 'page' ? inLook(look, '', region, details) : page(look, '', clean?.bodyStyle ?? '', region);
 }
 

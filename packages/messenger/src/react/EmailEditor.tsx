@@ -26,6 +26,7 @@ const PLAIN = new Set(['P', 'DIV', 'BR', 'SPAN']);
 const COLOURS = ['--tint', '--tint-line', '--heading'];
 const LOOK = `
   [data-msgr-edit] { outline: 1px dashed var(--tint-line); outline-offset: 6px; min-height: 5em; cursor: text }
+  [data-msgr-link] a[href]:not([style*="background"]) { color: var(--msgr-link) }
   [data-msgr-edit]:focus { outline: 2px solid currentColor }
   [data-msgr-detail] { display: inline-block; padding: 0 .45em; border: 1px solid var(--tint-line); border-radius: .4em; background: var(--tint); color: var(--heading); font-weight: bold; line-height: 1.4; user-select: all }`;
 
@@ -90,6 +91,7 @@ export function EmailEditor({ handle, email, format, label, readOnly, words, onC
     place.current = null;
     const theme = getComputedStyle(frame.current!);
     for (const name of COLOURS) doc.documentElement.style.setProperty(name, theme.getPropertyValue(name));
+    doc.documentElement.style.setProperty('--msgr-link', box.getAttribute('data-msgr-link') ?? '');
     const style = doc.createElement('style');
     style.textContent = LOOK;
     doc.head.append(style);

@@ -69,7 +69,7 @@ await messengerFor(env).receive({ name: 'Ada Example', email: 'ada@example.com',
 | Part of `look` | Example (synthetic) |
 |---|---|
 | `name`, `logo` | `'Example Studio'`, `{ src: 'https://example.com/logo.png', width: 40, height: 40 }` |
-| `colors` | `{ band: '#1f3d36', accent: '#1f5c4d', page: '#eef2ef' }`. Text on the band turns black or white, whichever reads better |
+| `colors` | `{ band: '#1f3d36', accent: '#1f5c4d', page: '#eef2ef' }`. Text on the band turns black or white, whichever reads better. Links use `accent`, or dark text when it is too pale; a link with its own color or background keeps it |
 | `font`, `lang` | `'Georgia, serif'`, `'en'` |
 | `contact` | `{ name, title, phone, email, website, address }`. Leave out what shouldn't show |
 | `design` | The site's own HTML instead of the built-in layout, with `{{message}}` once, where the words go |

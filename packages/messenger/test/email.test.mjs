@@ -85,6 +85,30 @@ test('every email gets the company look, readable whatever its colors', () => {
   assert.match(build({ body: '<Hello>', format: 'text' }, known(), null).html, /&lt;Hello&gt;/, 'without a look, it is plain');
 });
 
+test('links in the words match the links in the contact details', () => {
+  const link = (body, look, format = 'html') => /<a [^>]*href="https:\/\/example\.com\/a"[^>]*>/.exec(build({ body, format }, known(), look).html)[0];
+  const plainLink = '<p><a href="https://example.com/a">x</a></p>';
+  assert.equal(link(plainLink), '<a href="https://example.com/a" style="color:#1f5c4d">');
+  assert.equal(link('<a style="font-weight:bold" href="https://example.com/a">x</a>'), '<a style="color:#1f5c4d;font-weight:bold" href="https://example.com/a">');
+  for (const own of ['color:#aa0000', 'font-size:18px;color:#aa0000', 'background:#1f5c4d', 'background-color:#1f5c4d']) assert.equal(link(`<a href="https://example.com/a" style="${own}">x</a>`), `<a href="https://example.com/a" style="${own}">`);
+  assert.match(link('<a href="https://example.com/a" style="border-color:#aa0000">x</a>'), /style="color:#1f5c4d;border-color/);
+  assert.match(link(plainLink, { ...LOOK, colors: { accent: '#ffff00' } }), /color:#222222/, 'too pale to read');
+  assert.match(link(plainLink, { ...LOOK, colors: { accent: 'red;} x' } }), /color:#222222"/, 'not a color');
+  assert.doesNotMatch(link(plainLink, LOOK, 'page'), /style/, 'a whole design of its own is left as it is');
+  assert.doesNotMatch(link(plainLink, null), /style/);
+  assert.doesNotMatch(build({ body: '<a href="javascript:alert(1)">x</a><a>y</a>' }).html, /<a style/, 'only real links');
+  assert.match(link(plainLink, { ...LOOK, design: '<div>{{message}}</div>' }), /color:#1f5c4d/);
+  assert.doesNotMatch(link(plainLink, { ...LOOK, colors: {}, design: '<div>{{message}}</div>' }), /style/, 'a site design that names no accent');
+});
+
+test('the color for links is shown while editing, and never written into the template', () => {
+  const edit = (format, look = LOOK) => editableEmail({ body: '<a href="https://example.com/a">x</a>', format }, look, known());
+  for (const format of ['html', 'text']) assert.match(edit(format), /data-msgr-link="#1f5c4d"/);
+  assert.ok(edit('html').includes('<a href="https://example.com/a">x</a>'));
+  assert.doesNotMatch(edit('page'), /data-msgr-link/);
+  assert.doesNotMatch(edit('html', null), /data-msgr-link/);
+});
+
 test('a site can bring its own design', () => {
   const look = { ...LOOK, design: '<body style="background:#fafafa"><div style="padding:9px">{{business_name}}: {{message}}</div></body>' };
   const details = { known: new Map(lookDetails(look)) };
@@ -94,7 +118,7 @@ test('a site can bring its own design', () => {
 
 test('an email to edit marks the owner\'s part and its details, and keeps details inside a tag', () => {
   const html = editableEmail({ body: '<p title="{{note}}">Hi {{first_name}}{{note?}}</p><a href="{{website}}/x">x</a>', format: 'html' }, LOOK, known({ website: 'https://example.com' }));
-  assert.match(html, /Example &amp; Co.*<div data-msgr-edit="">/s);
+  assert.match(html, /Example &amp; Co.*<div data-msgr-edit="" data-msgr-link="#1f5c4d">/s);
   assert.ok(html.includes('<span data-msgr-detail="first_name">First name</span><span data-msgr-detail="note?">Note</span>'));
   assert.ok(html.includes('title="" data-msgr-was-title="{{note}}"'));
   assert.ok(html.includes('href="https://example.com/x" data-msgr-was-href="{{website}}/x"'));
