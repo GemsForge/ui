@@ -110,7 +110,7 @@ The current page is marked with `aria-current="page"`, which also styles it.
   <button type="button" aria-pressed="false">Dark</button>
 </div>
 ```
-For two to four mutually exclusive options that apply at once. Keep `aria-pressed` in step from script.
+For two to four mutually exclusive options that apply at once. Keep `aria-pressed` in step from script. Each button looks 36px high and has a 44px click area. In React, use [`SegmentedToggle`](../../ui/docs/components.md#segmentedtoggle).
 
 ## GemsForge signature (G1)
 `gf-prism-mark` (with `gf-icon`, sized by the element's width and height) is the small gem. `gf-accent-rule` is the thin 48px prism rule. `gf-card--glow` is the soft accent glow, and `gf-card--accent` adds a prism rule along a card's top. `gf-banner` (with `__text`, `__titlebar`, `__title`, `__lead`, `__actions`, `__art`) is the compact page introduction; `gf-banner gf-banner--band` with `gf-card--featured` is the forest band (signature S3, #66), full width and square on `--dark`, with `gf-banner__kicker` above a Georgia title (B4), and `gf-shell__banner` is the `AppShell` slot that runs it edge to edge. Gems appear only in the mark and these thin accents. Under `data-theme="wireframe"` they turn grey.
