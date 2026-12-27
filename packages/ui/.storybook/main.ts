@@ -4,7 +4,8 @@ import type { StorybookConfig } from '@storybook/react-vite';
 
 const config: StorybookConfig = {
   framework: '@storybook/react-vite',
-  stories: ['../stories/**/*.stories.tsx'],
+  // The messenger's screens (#207) live in their own package and show here with everything else.
+  stories: ['../stories/**/*.stories.tsx', '../../messenger/stories/**/*.stories.tsx'],
   core: { disableTelemetry: true },
   typescript: { reactDocgen: false },
 };

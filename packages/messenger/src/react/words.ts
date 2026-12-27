@@ -1,0 +1,87 @@
+import { STATUS_LABELS, type Sort } from '../rules.js';
+import type { Status } from '../types.js';
+
+/**
+ * Every word on the screens. Plain strings, so a server component can pass them. `{name}` becomes the person's
+ * first name and `{count}` a number.
+ */
+export const DEFAULT_WORDS = {
+  list: 'Conversations',
+  conversation: 'Conversation',
+  messages: 'Messages',
+  show: 'Show',
+  all: 'All',
+  search: 'Search',
+  filters: 'Filters',
+  clear: 'Clear',
+  sort: 'Sort',
+  topic: 'Topic',
+  channel: 'Source',
+  any: 'Any',
+  since: 'From',
+  until: 'To',
+  more: 'Show more',
+  found: '{count} shown',
+  truncated: 'Older messages aren’t shown.',
+  loading: 'Loading…',
+  empty: 'No messages yet.',
+  noMatch: 'Nothing found.',
+  choose: 'Choose a conversation.',
+  loadFailed: 'Couldn’t load messages.',
+  openFailed: 'Couldn’t open this conversation.',
+  retry: 'Try again',
+  noAnswer: 'No answer from the site. Check your connection.',
+  sendUnknown: 'No answer from the site. Check your sent email before you try again.',
+  back: 'Back',
+  opened: 'open',
+  status: 'Status',
+  close: 'Close',
+  you: 'You',
+  ack: 'Quick reply',
+  autoAck: 'Automatic reply',
+  note: 'Private note',
+  nextAction: 'Next action',
+  next: 'Next',
+  nextCleared: 'Next action cleared',
+  addNextAction: 'Add next action',
+  edit: 'Edit',
+  save: 'Save',
+  cancel: 'Cancel',
+  replyLabel: 'Your reply to {name}',
+  replyPlaceholder: 'Write your reply to {name}…',
+  notePlaceholder: 'Write a private note…',
+  subject: 'Subject',
+  send: 'Send',
+  sent: 'Sent.',
+  noteSaved: 'Note saved.',
+  notSent: 'Not sent',
+  notSaved: 'Not saved',
+  /** Shown beside Send until something is sent, for example which address it sends from. */
+  sendHint: '',
+  noEmail: 'No email address.',
+  notConnected: 'Email isn’t connected.',
+  connect: 'Connect',
+  today: 'Today',
+  yesterday: 'Yesterday',
+  statuses: STATUS_LABELS as Readonly<Record<Status, string>>,
+  sorts: { recent: 'Newest', oldest: 'Oldest', name: 'Name', waiting: 'Waiting longest' } as Readonly<Record<Sort, string>>,
+};
+
+export type MessengerWords = typeof DEFAULT_WORDS;
+/** A site's own words. Anything left out keeps its default. */
+export type OwnWords = Partial<Omit<MessengerWords, 'statuses' | 'sorts'>> & {
+  statuses?: Partial<Record<Status, string>>;
+  sorts?: Partial<Record<Sort, string>>;
+};
+
+export const withDefaults = (own: OwnWords = {}): MessengerWords => ({
+  ...DEFAULT_WORDS,
+  ...own,
+  statuses: { ...DEFAULT_WORDS.statuses, ...own.statuses },
+  sorts: { ...DEFAULT_WORDS.sorts, ...own.sorts },
+});
+
+export const fill = (text: string, values: { name?: string; count?: number }): string =>
+  text.replace(/\{(name|count)\}/g, (_, key: 'name' | 'count') => String(values[key] ?? ''));
+
+export const firstName = (name: string): string => name.trim().split(/\s+/)[0] || name;

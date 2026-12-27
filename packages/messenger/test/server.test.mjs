@@ -277,3 +277,25 @@ test('bad requests get a plain answer, and errors stay private', async () => {
   assert.equal(broken.errors.length, 1);
   assert.match(answer.headers.get('cache-control'), /no-store/);
 });
+
+test('email not connected: the answers say so and nothing is sent, until it is connected again', async () => {
+  let connected = false;
+  const { call, from, mail, errors } = setup({ emailConnected: async () => { if (connected === null) throw new Error('lookup failed'); return connected; } });
+  await from('ada@example.com');
+  assert.equal((await call('GET', '/conversations')).body.emailConnected, false);
+  const closed = (await call('GET', ADA)).body;
+  assert.deepEqual([closed.emailConnected, closed.canReply], [false, false]);
+  const refused = await call('POST', `${ADA}/replies`, { text: 'Hi' });
+  assert.deepEqual([refused.status, mail.length], [409, 0]);
+  connected = null;
+  assert.equal((await call('GET', '/conversations')).body.emailConnected, false, 'a failed check counts as not connected');
+  assert.equal(errors.length, 1);
+  connected = true;
+  assert.equal((await call('GET', ADA)).body.canReply, true);
+  assert.equal((await call('POST', `${ADA}/replies`, { text: 'Hi' })).status, 201);
+});
+
+test('a site that never loses its connection leaves the check out', async () => {
+  const { call } = setup();
+  assert.equal((await call('GET', '/conversations')).body.emailConnected, true);
+});

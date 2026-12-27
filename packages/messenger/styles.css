@@ -1,0 +1,454 @@
+/*
+ * @gemsforge/messenger screens (GemsForge/ui#207). Load after a tokens file and @gemsforge/tokens/components.css.
+ * Colours, type, space and corners are tokens, so the messenger takes on the site's theme. Everything sits in a
+ * cascade layer after the shared ones, so a site's own unlayered CSS wins.
+ *
+ * --msgr-height: how tall the messenger is. The list, the messages and the conversation scroll inside it.
+ */
+@layer gf.base, gf.components, gf.utilities, msgr;
+
+@layer msgr {
+  .msgr {
+    display: flex;
+    flex-direction: column;
+    height: var(--msgr-height, calc(100dvh - 8rem));
+    min-height: 30rem;
+    container: msgr / inline-size;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--fs-small);
+  }
+  .msgr p {
+    margin: 0;
+  }
+  /* Room for a site's header, and on a phone its bottom navigation too. */
+  @media (max-width: 899px) {
+    .msgr {
+      height: var(--msgr-height, calc(100dvh - 11rem));
+    }
+  }
+
+  /* One pane at a time, until there is room for both. The width is the messenger's own, not the window's. */
+  .msgr .gf-list-detail {
+    flex: 1;
+    min-height: 0;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    gap: 0;
+    align-items: stretch;
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-ctl);
+    background: var(--bg);
+  }
+  .msgr .gf-list-detail > .gf-list-detail__list,
+  .msgr .gf-list-detail > .gf-list-detail__detail {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  .msgr .gf-list-detail[data-view='detail'] > .gf-list-detail__list,
+  .msgr .gf-list-detail[data-view='list'] > .gf-list-detail__detail {
+    display: none;
+  }
+  @container msgr (min-width: 720px) {
+    .msgr .gf-list-detail {
+      grid-template-columns: minmax(300px, 2fr) minmax(0, 3fr);
+    }
+    .msgr .gf-list-detail[data-view] > .gf-list-detail__list,
+    .msgr .gf-list-detail[data-view] > .gf-list-detail__detail {
+      display: flex;
+    }
+    .msgr .gf-list-detail__list {
+      border-inline-end: 1px solid var(--line-strong);
+    }
+  }
+
+  /* The list pane: statuses, then search and rows. The statuses become a side rail when there is room. */
+  .msgr-list {
+    flex: 1;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
+  }
+  .msgr-views {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-3) 0;
+    background: var(--surface);
+  }
+  .msgr-view {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-width: var(--target-min);
+    min-height: var(--target-min);
+    padding: 0 var(--space-3);
+    border: 0;
+    border-radius: var(--r-ctl);
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+  }
+  .msgr-view:hover {
+    background: var(--surface-2);
+  }
+  .msgr-view[aria-pressed='true'] {
+    background: var(--tint);
+    color: var(--heading);
+    font-weight: var(--fw-strong);
+    box-shadow: inset 0 0 0 1px var(--tint-line);
+  }
+  .msgr-count {
+    font-size: var(--fs-caption);
+    font-variant-numeric: tabular-nums;
+  }
+  .msgr-inbox {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--surface);
+  }
+  @container msgr (min-width: 960px) {
+    .msgr .gf-list-detail {
+      grid-template-columns: clamp(480px, 42%, 680px) minmax(0, 1fr);
+    }
+    .msgr-list {
+      grid-template: minmax(0, 1fr) / clamp(150px, 12.5cqi, 190px) minmax(0, 1fr);
+    }
+    .msgr-views {
+      flex-flow: column nowrap;
+      padding: var(--space-3) var(--space-2);
+      overflow-y: auto;
+      background: var(--bg);
+      border-inline-end: 1px solid var(--line);
+    }
+    .msgr-view {
+      flex: none;
+    }
+  }
+
+  .msgr-connect {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    margin: var(--space-3) var(--space-3) 0;
+    padding-block: var(--space-1);
+    min-height: var(--target-min);
+  }
+  .msgr-connect a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target-min);
+    color: inherit;
+    font-weight: var(--fw-strong);
+  }
+  .msgr-find {
+    padding: var(--space-3);
+    border-bottom: 1px solid var(--line);
+  }
+  .msgr .gf-field {
+    margin: 0;
+    min-width: 0;
+  }
+  .msgr-search {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2);
+  }
+  .msgr-search .gf-btn,
+  .msgr-send .gf-btn,
+  .msgr-actions .gf-btn,
+  .msgr-next .gf-btn {
+    padding-inline: var(--space-4);
+  }
+  .msgr-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    align-items: end;
+    gap: var(--space-3) var(--space-2);
+    margin-top: var(--space-3);
+  }
+  .msgr-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .msgr-more {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+    padding: var(--space-4);
+  }
+  .msgr-state {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3);
+    padding: var(--space-7) var(--space-4);
+    color: var(--muted);
+    text-align: center;
+  }
+  .msgr-state .gf-alert {
+    text-align: start;
+  }
+
+  /* A row. The open one is marked by a bar and bold text as well as its fill. */
+  .msgr-rows:focus-visible {
+    outline: none;
+  }
+  .msgr-row {
+    display: grid;
+    gap: 2px;
+    padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+    outline: none;
+  }
+  .msgr-row [role='gridcell'] {
+    display: contents;
+  }
+  .msgr-row[data-hovered] {
+    background: var(--surface-2);
+  }
+  .msgr-row[data-open] {
+    background: var(--tint);
+    box-shadow: inset 4px 0 0 var(--accent);
+  }
+  .msgr-row[data-focus-visible] {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: calc(-1 * var(--focus-width));
+  }
+  .msgr-row__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-2);
+  }
+  .msgr-row__top time {
+    flex: none;
+    color: var(--muted);
+    font-size: var(--fs-caption);
+  }
+  .msgr-row[data-open] :is(time, .msgr-row__preview, .msgr-row__meta) {
+    color: var(--ink);
+  }
+  .msgr-row__name,
+  .msgr-row__topic,
+  .msgr-row__preview,
+  .msgr-row__next {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .msgr-row__name {
+    color: var(--heading);
+    font-weight: var(--fw-title);
+  }
+  .msgr-row[data-new] :is(.msgr-row__name, .msgr-row__topic) {
+    font-weight: var(--fw-strong);
+  }
+  .msgr-row__preview {
+    color: var(--muted);
+  }
+  .msgr-row__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    margin-top: var(--space-1);
+    color: var(--muted);
+    font-size: var(--fs-caption);
+  }
+  .msgr-row__next {
+    font-size: var(--fs-caption);
+  }
+  /* New stands out: in many themes the accent and "ok" tints look alike. */
+  .msgr-row[data-new] .gf-badge--accent {
+    background: var(--accent);
+    color: var(--on-accent);
+    box-shadow: none;
+  }
+
+  /* The conversation */
+  .msgr-talk {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .msgr-head {
+    display: grid;
+    grid-template: 'back actions' auto 'who who' auto / auto 1fr;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .msgr-back {
+    grid-area: back;
+  }
+  .msgr-back .gf-btn {
+    padding-inline: var(--space-2) var(--space-3);
+  }
+  @container msgr (min-width: 720px) {
+    .msgr-head {
+      grid-template: 'who actions' auto / minmax(0, 1fr) auto;
+    }
+    .msgr-back {
+      display: none;
+    }
+  }
+  .msgr-who {
+    grid-area: who;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .msgr-title {
+    margin: 0 0 var(--space-1);
+    outline-offset: 2px;
+    font-size: var(--fs-h3);
+    line-height: var(--lh-title);
+    letter-spacing: normal;
+  }
+  .msgr-who a {
+    display: inline-block;
+    padding-block: var(--space-3);
+    margin-block: calc(-1 * var(--space-3));
+  }
+  .msgr-actions {
+    grid-area: actions;
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+  /* Lesser actions, without a border, so Send and Close lead. */
+  .msgr .msgr-quiet {
+    border-color: transparent;
+    background: transparent;
+    color: var(--accent-text);
+  }
+  .msgr .msgr-quiet:hover {
+    background: var(--surface-2);
+  }
+  .msgr .msgr-note-bar {
+    margin: var(--space-3) var(--space-4) 0;
+  }
+  .msgr-next {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-4);
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .msgr-next > p {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .msgr-next > .gf-field {
+    flex: 1;
+  }
+  :is(.msgr-next, .msgr-send) > .msgr-quiet:first-child {
+    margin-inline-start: calc(-1 * var(--space-4));
+  }
+  .msgr-timeline {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 10rem;
+    overflow-y: auto;
+    padding: var(--space-4);
+  }
+  .msgr-timeline:focus-visible {
+    outline-offset: calc(-1 * var(--focus-width));
+  }
+  .msgr-timeline ol {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .msgr-said {
+    justify-self: start;
+    width: fit-content;
+    min-width: min(100%, 16rem);
+    max-width: min(88%, var(--layout-measure));
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-ctl);
+    background: var(--surface);
+  }
+  .msgr-said--mine {
+    justify-self: end;
+    border-color: var(--tint-line);
+    background: var(--tint);
+  }
+  .msgr-said--note {
+    border: 1px dashed var(--control-line);
+    background: var(--surface);
+  }
+  .msgr-said__top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 var(--space-4);
+  }
+  .msgr-said__top time {
+    font-size: var(--fs-caption);
+  }
+  .msgr-text {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+  .msgr-event {
+    color: var(--muted);
+    font-size: var(--fs-caption);
+    text-align: center;
+  }
+  .msgr-box {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .msgr-box textarea.gf-input {
+    min-height: 5.5rem;
+    max-height: 40vh;
+  }
+  /* On a phone the short message gets its own line, so it never pushes Send away from its place. */
+  .msgr-send {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+  .msgr-send > .msgr-quiet {
+    margin-inline-end: auto;
+  }
+  .msgr-send > [role='status'] {
+    order: -1;
+    flex: 1 0 100%;
+  }
+  .msgr-send > [role='status']:empty {
+    margin-bottom: calc(-1 * var(--space-2));
+  }
+  @container msgr (min-width: 720px) {
+    .msgr-send > .msgr-quiet {
+      margin-inline-end: 0;
+    }
+    .msgr-send > [role='status'] {
+      order: 0;
+      flex: 1;
+    }
+    .msgr-send > [role='status']:empty {
+      margin-bottom: 0;
+    }
+  }
+}

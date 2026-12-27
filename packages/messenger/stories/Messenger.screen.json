@@ -1,0 +1,46 @@
+{
+  "name": "Messenger",
+  "purpose": "The messenger every site installs (GemsForge/ui#207): read, search and answer everyone who wrote. Synthetic content.",
+  "frame": {
+    "template": "AppShell",
+    "regions": {
+      "brand": { "content": "The site's own name, linking home" },
+      "nav": { "content": "The site's own destinations; Messages is current" }
+    }
+  },
+  "template": "ListDetailLayout",
+  "regions": {
+    "title": { "content": "Messages, unless the page already has an h1" },
+    "list": {
+      "components": [
+        { "component": "TextField", "props": { "kind": "search", "showLabel": false }, "content": "Search" },
+        { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Filters: order, topic, source, dates" },
+        { "component": "Tag", "content": "Each row's status" }
+      ],
+      "content": "Statuses with counts, then one row per person: name, time, topic, first words, status, source, next action"
+    },
+    "detail": {
+      "components": [
+        { "component": "Field", "content": "Status" },
+        { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Close" },
+        { "component": "Button", "variant": "ghost", "content": "Add next action" },
+        { "component": "TextField", "props": { "multiline": true, "showLabel": false }, "content": "Reply box" },
+        { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Private note" },
+        { "component": "Button", "content": "Send" }
+      ],
+      "content": "Topic and person, everything said (oldest first, opened at the latest), then the reply box. A switched-off feature isn't shown"
+    },
+    "back": { "components": [{ "component": "Button", "variant": "outline", "tone": "neutral", "content": "Back" }] }
+  },
+  "states": {
+    "loading": { "description": "The list says Loading; search and statuses are already usable." },
+    "empty": { "description": "No messages yet. With a search or filter on: Nothing found, and Clear." },
+    "error": { "description": "The list, or the conversation, says what went wrong and offers Try again. A reply that wasn't sent keeps its text and says so." },
+    "success": { "description": "The list and the open conversation. When the site's email isn't connected, a notice above the list offers Connect and Send is not shown." }
+  },
+  "breakpoints": [
+    { "at": "base", "description": "One pane at a time: the list, or the conversation with Back at its top. It switches on the messenger's own width (720px), not the window's." },
+    { "at": "md", "description": "The list stays on the left and the open conversation is on the right; each scrolls by itself." },
+    { "at": "lg", "description": "With 960px of its own, the statuses move to a rail beside the list." }
+  ]
+}

@@ -1,5 +1,5 @@
 /** The messenger's rules: grouping, statuses, search and sorting. Pure, so screens and servers share them. */
-import type { ContactRef, Conversation, Status, StoredEvent, StoredMessage, StoredReply, TimelineItem } from './types.js';
+import { STATUSES, type ContactRef, type Conversation, type Status, type StoredEvent, type StoredMessage, type StoredReply, type TimelineItem } from './types.js';
 
 export const STATUS_LABELS: Record<Status, string> = {
   new: 'New',
@@ -57,6 +57,12 @@ export const arrivalStatus = (latest: Status | undefined): Status => (latest ===
 
 /** History line for a status change, for example "New → Needs reply (opened)". */
 export const statusChange = (from: Status, to: Status, why: string): string => `${STATUS_LABELS[from]} → ${STATUS_LABELS[to]} (${why})`;
+
+/** The status a history line says the conversation moved to, so a screen can show it in the site's words. Null for any other text. */
+export function readStatusChange(text: string): Status | null {
+  const label = / → (.+) \([^()]*\)$/.exec(text)?.[1];
+  return STATUSES.find((status) => STATUS_LABELS[status] === label) ?? null;
+}
 
 const unique = (values: readonly string[]): string[] => [...new Set(values.filter(Boolean))];
 const newest = <T>(rows: readonly StoredMessage[], pick: (row: StoredMessage) => T): T | undefined => {

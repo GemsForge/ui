@@ -57,3 +57,8 @@ test('nothing typed becomes markup in an email', () => {
   assert.doesNotMatch(html, /<b>|<script/);
   assert.match(html, /Hi &lt;b&gt;Ada&lt;\/b&gt; &amp; &quot;co&quot;<br>line two<\/p><p/);
 });
+
+test('a status change written in the history can be read back', () => {
+  for (const status of m.STATUSES) assert.equal(m.readStatusChange(m.statusChange('new', status, 'set by you')), status);
+  assert.equal(m.readStatusChange('Asked if we are closed'), null);
+});
