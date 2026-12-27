@@ -39,6 +39,15 @@ function plainText(node: Node): string {
   return node.nodeName === 'BR' ? '\n' : node.nodeName === 'P' ? `${inner}\n\n` : node.nodeName === 'DIV' ? `\n${inner}\n` : inner;
 }
 
+/** Takes `color` out of a link and what is inside it, down to where the owner chose a color or background: from there it is theirs. */
+function dropColor(el: HTMLElement, color: string): void {
+  const style = el.getAttribute('style') ?? '';
+  if (style.includes('{{') || /background(?:-color)?:/.test(style) || (el.style.color && el.style.color !== color)) return;
+  if (el.style.color) el.style.removeProperty('color');
+  if (style && !el.getAttribute('style')) el.removeAttribute('style');
+  for (const child of el.children) dropColor(child as HTMLElement, color);
+}
+
 /** What is on screen as a template: details become `{{name}}` again. Typed words stay text until something in them needs HTML. */
 export function readEmail(region: HTMLElement, format: TemplateFormat): { body: string; format: TemplateFormat } {
   // In a page of its own that loads nothing: an image waiting for its detail must not ask the site for `{{name}}`.
@@ -58,11 +67,7 @@ export function readEmail(region: HTMLElement, format: TemplateFormat): { body: 
   // A browser writes the color it shows into a link that is cut or copied. The email adds it by itself, so it isn't kept.
   const shown = inert.createElement('a');
   shown.style.color = region.getAttribute('data-msgr-link') ?? '';
-  for (const el of shown.style.color ? copy.querySelectorAll<HTMLElement>('a[style], a [style]') : []) {
-    if (el.style.color !== shown.style.color || el.getAttribute('style')!.includes('{{')) continue;
-    el.style.removeProperty('color');
-    if (!el.getAttribute('style')) el.removeAttribute('style');
-  }
+  if (shown.style.color) for (const link of copy.querySelectorAll('a')) dropColor(link, shown.style.color);
   if (format !== 'page') return { body: copy.innerHTML, format: 'html' };
   const page = inert.createElement('div');
   page.setAttribute('style', region.getAttribute('data-msgr-edit') ?? '');
