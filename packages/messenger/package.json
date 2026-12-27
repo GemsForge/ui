@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "The shared GemsForge messenger: conversation rules, an API handler for a site's Worker, and the storage adapter tests (GemsForge/ui#206). Private until its screens and templates land.",
+  "description": "The shared GemsForge messenger: conversation rules, an API handler for a site's Worker, React screens, and the storage adapter tests (GemsForge/ui#206, #207). Private until its templates land.",
   "license": "UNLICENSED",
   "repository": {
     "type": "git",
@@ -27,23 +27,39 @@
     "./testing": {
       "types": "./dist/testing.d.ts",
       "default": "./dist/testing.js"
-    }
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
+    },
+    "./styles.css": "./styles.css"
   },
   "files": [
     "dist",
     "src",
+    "styles.css",
     "README.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "check": "tsc -p tsconfig.json --noEmit",
+    "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.stories.json && node ../ui/scripts/check-screens.mjs stories ../ui/contracts",
     "prepack": "npm run build",
     "test": "node --test test/*.test.mjs"
   },
   "engines": {
     "node": ">=20"
   },
+  "dependencies": {
+    "@gemsforge/ui": "0.7.0",
+    "react-aria-components": "^1.23.0"
+  },
+  "peerDependencies": {
+    "react": "^18.2.0 || ^19.0.0",
+    "react-dom": "^18.2.0 || ^19.0.0"
+  },
   "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "typescript": "^7.0.2"
   }
 }

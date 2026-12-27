@@ -160,6 +160,11 @@ export interface MessengerConfig {
   /** Needed when `features.replies` is on. */
   outgoing?: OutgoingMail;
   incoming?: IncomingMail;
+  /**
+   * Whether the site's email account is connected right now. While it isn't, the screens say so and replies are refused.
+   * Leave it out when the connection can't be lost.
+   */
+  emailConnected?: () => boolean | Promise<boolean>;
   settings?: Partial<Settings>;
   /** Gets the real error behind a "Something went wrong" answer. Defaults to `console.error`. */
   onError?: (error: unknown) => void;
@@ -210,6 +215,8 @@ export interface ConversationList {
   topics: string[];
   channels: string[];
   truncated: boolean;
+  /** False while the site's email account needs connecting. */
+  emailConnected: boolean;
   features: Features;
 }
 
@@ -220,5 +227,7 @@ export interface ConversationDetail {
   /** The subject that keeps a reply in the same email thread. */
   replySubject: string;
   canReply: boolean;
+  /** False while the site's email account needs connecting. */
+  emailConnected: boolean;
   features: Features;
 }

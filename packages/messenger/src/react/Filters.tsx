@@ -1,0 +1,89 @@
+'use client';
+import { useId, useState, type RefObject } from 'react';
+import { Button, Field, TextField } from '@gemsforge/ui';
+import { LIMITS, SORTS, type Sort } from '../rules.js';
+import type { ConversationList, Status } from '../types.js';
+import { NO_FILTERS, type ListQuery } from './client.js';
+import type { MessengerWords } from './words.js';
+
+const VIEWS = ['new', 'needs-reply', 'replied', 'closed'] as const;
+
+export interface ViewsProps {
+  status: Status | '';
+  counts: ConversationList['counts'] | undefined;
+  spam: boolean;
+  words: MessengerWords;
+  onChange: (status: Status | '') => void;
+}
+
+/** One button per status, with how many are in it. "All" leaves spam out, as the list does. */
+export function Views({ status, counts, spam, words, onChange }: ViewsProps) {
+  const views: [Status | '', string, number | undefined][] = [
+    ['', words.all, counts && VIEWS.reduce((sum, view) => sum + counts[view], 0)],
+    ...[...VIEWS, ...(spam ? (['spam'] as const) : [])].map((view): [Status, string, number | undefined] => [view, words.statuses[view], counts?.[view]]),
+  ];
+  return (
+    <div className="msgr-views" role="group" aria-label={words.show}>
+      {views.map(([value, label, count]) => (
+        <button key={value} type="button" className="msgr-view" aria-pressed={status === value} onClick={() => onChange(value)}>
+          <span>{label}</span> {count !== undefined && <span className="msgr-count">{count}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export interface FiltersProps {
+  query: ListQuery;
+  topics: string[];
+  channels: string[];
+  channelNames: Readonly<Record<string, string>>;
+  words: MessengerWords;
+  searchBox: RefObject<HTMLInputElement | null>;
+  onChange: (change: Partial<ListQuery>) => void;
+}
+
+/** Search, and the less-used filters behind one button. */
+export function Filters({ query, topics, channels, channelNames, words, searchBox, onChange }: FiltersProps) {
+  const [shown, setShown] = useState(false);
+  const panel = useId();
+  const active = [query.topic, query.channel, query.since, query.until].filter(Boolean).length + (query.sort === NO_FILTERS.sort ? 0 : 1);
+  const picker = (label: string, name: 'topic' | 'channel', options: string[], nameOf = (value: string) => value) =>
+    (options.length > 1 || query[name]) && (
+      <Field label={label}>
+        <select className="gf-input" value={query[name]} onChange={(event) => onChange({ [name]: event.currentTarget.value })}>
+          <option value="">{words.any}</option>
+          {[...new Set([...options, query[name]])].filter(Boolean).map((value) => <option key={value} value={value}>{nameOf(value)}</option>)}
+        </select>
+      </Field>
+    );
+  const date = (label: string, name: 'since' | 'until') => (
+    <Field label={label}>
+      <input className="gf-input" type="date" value={query[name]} onChange={(event) => onChange({ [name]: event.currentTarget.value })} />
+    </Field>
+  );
+  return (
+    <div className="msgr-find" role="search">
+      <div className="msgr-search">
+        <TextField ref={searchBox as RefObject<HTMLInputElement & HTMLTextAreaElement>} kind="search" label={words.search} showLabel={false} placeholder={words.search} maxLength={LIMITS.search} value={query.q} onChange={(q) => onChange({ q })} />
+        <Button variant="outline" tone="neutral" aria-expanded={shown} aria-controls={shown ? panel : undefined} onPress={() => setShown(!shown)}>
+          {words.filters}{active > 0 && ` (${active})`}
+        </Button>
+      </div>
+      {shown && (
+        <div className="msgr-filters" id={panel} role="group" aria-label={words.filters}>
+          <Field label={words.sort}>
+            <select className="gf-input" value={query.sort} onChange={(event) => onChange({ sort: event.currentTarget.value as Sort })}>
+              {SORTS.map((sort) => <option key={sort} value={sort}>{words.sorts[sort]}</option>)}
+            </select>
+          </Field>
+          {picker(words.topic, 'topic', topics)}
+          {picker(words.channel, 'channel', channels, (value) => channelNames[value] ?? value)}
+          {date(words.since, 'since')}
+          {date(words.until, 'until')}
+          <Button variant="outline" tone="neutral" disabled={!active} focusableWhenDisabled onPress={() => onChange({ ...NO_FILTERS, status: query.status, q: query.q })}>{words.clear}</Button>
+        </div>
+      )}
+    </div>
+  );
+}

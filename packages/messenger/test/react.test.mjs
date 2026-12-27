@@ -1,0 +1,302 @@
+// The screens (GemsForge/ui#207) in jsdom, over the real API handler and an in-memory store. Layout, contrast and
+// scrolling are checked in a browser: the Storybook smoke runs every story, and KeepsYourPlace checks the scroll position.
+import '../../ui/test/dom.mjs';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { createElement as h, StrictMode, act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
+import { createMessenger } from '../dist/server.js';
+import { createMemoryStore } from '../dist/testing.js';
+import { Messenger } from '../dist/react/index.js';
+import { dayStart, fullTime, shortTime } from '../dist/react/time.js';
+import { withDefaults } from '../dist/react/words.js';
+
+const ON = { replies: true, notes: true, nextActions: true, trash: true, spam: true };
+const ORIGIN = 'https://site.example.com';
+const minutesAgo = (n) => new Date(Date.now() - n * 60_000).toISOString();
+const settle = (ms = 30) => act(async () => new Promise((resolve) => setTimeout(resolve, ms)));
+
+/** Mounts the messenger on a site with synthetic people. `intercept` may answer a request itself. */
+async function site(t, { props = {}, intercept, people, strict = false, ...config } = {}) {
+  const store = createMemoryStore();
+  const mail = [];
+  const messenger = createMessenger({ store, signIn: () => 'allowed', features: ON, onError: () => {}, outgoing: { send: async (email) => { mail.push(email); } }, ...config });
+  for (const person of people ?? [
+    { name: 'Ada Example', email: 'ada@example.com', topic: 'Workshop', text: 'Is there room?', channel: 'form', at: minutesAgo(5) },
+    { name: 'Grace Sample', email: 'grace@example.com', topic: 'Hours', text: 'Open on Saturday?', channel: 'email', at: minutesAgo(10) },
+    { name: 'Lin Placeholder', phone: '(555) 010-0123', topic: 'Call me', text: 'After three, please.', channel: 'form', at: minutesAgo(15) },
+  ]) await messenger.receive(person);
+  const calls = [];
+  const send = async (path, init = {}) => {
+    calls.push(`${init.method} ${path}`);
+    const own = await intercept?.(init.method, path, init);
+    return own ?? messenger.handle(new Request(ORIGIN + path, { method: init.method, body: init.body, headers: { origin: ORIGIN } }));
+  };
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  const app = h(Messenger, { fetch: send, ...props });
+  await act(async () => root.render(strict ? h(StrictMode, null, app) : app));
+  await settle();
+  t.after(async () => { await act(async () => root.unmount()); host.remove(); });
+  const button = (name) => [...host.querySelectorAll('button')].find((el) => (el.getAttribute('aria-label') ?? el.textContent).trim().startsWith(name));
+  const rows = () => [...host.querySelectorAll('[role="row"]')];
+  const row = (name) => rows().find((el) => el.textContent.startsWith(name));
+  const click = async (el) => { assert.ok(el, 'the control is there'); await act(async () => el.click()); await settle(); };
+  const type = async (el, value) => {
+    const proto = el.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement : el.tagName === 'SELECT' ? window.HTMLSelectElement : window.HTMLInputElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(proto.prototype, 'value').set.call(el, value);
+      el.dispatchEvent(new window.Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+    });
+    await settle();
+  };
+  const box = () => host.querySelector('.msgr-box textarea');
+  return { host, store, mail, calls, messenger, button, rows, row, click, type, box, text: () => host.textContent };
+}
+const refuse = (error, status = 500) => Response.json({ error }, { status });
+const names = (s) => s.rows().map((el) => el.querySelector('.msgr-row__name').textContent);
+
+test('lists everyone, and opening someone new marks them Needs reply without moving the list', async (t) => {
+  const s = await site(t, { strict: true, props: { channelNames: { form: 'Contact form' } } });
+  assert.deepEqual(names(s), ['Ada Example', 'Grace Sample', 'Lin Placeholder']);
+  assert.match(s.row('Ada').textContent, /New.*Contact form/);
+  assert.equal(s.button('New').textContent.trim(), 'New 3');
+  await s.click(s.button('New'));
+  await s.click(s.row('Grace'));
+  assert.deepEqual(names(s), ['Ada Example', 'Grace Sample', 'Lin Placeholder'], 'the row stays, although it is no longer New');
+  assert.match(s.row('Grace').textContent, /Needs reply/);
+  assert.equal(s.button('New').textContent.trim(), 'New 2');
+  assert.equal(s.button('Needs reply').textContent.trim(), 'Needs reply 1');
+  assert.match(s.row('Grace').getAttribute('aria-label'), /, open$/, 'the open row says so');
+  assert.equal(s.host.querySelector('h2').textContent, 'Hours');
+  assert.equal(s.calls.filter((call) => call.startsWith('POST') && call.endsWith('/open')).length, 1, 'opened once, even in strict mode');
+});
+
+test('search, statuses and filters ask the server, and Clear undoes them', async (t) => {
+  const s = await site(t);
+  await s.type(s.host.querySelector('input[type="search"]'), 'saturday');
+  await settle(300);
+  assert.deepEqual(names(s), ['Grace Sample']);
+  await s.type(s.host.querySelector('input[type="search"]'), 'zebra');
+  await settle(300);
+  assert.match(s.text(), /Nothing found/);
+  await s.click(s.button('Clear'));
+  await settle(300);
+  assert.equal(names(s).length, 3);
+  await s.click(s.button('Filters'));
+  const select = (label) => document.getElementById([...s.host.querySelectorAll('label')].find((el) => el.textContent === label).htmlFor);
+  await s.type(select('Source'), 'form');
+  await s.type(select('Sort'), 'name');
+  assert.deepEqual(names(s), ['Ada Example', 'Lin Placeholder']);
+  assert.match(s.button('Filters').textContent, /\(2\)/);
+  await s.type(select('To'), '2020-01-01');
+  assert.match(s.text(), /Nothing found/);
+});
+
+test('a reply is sent once, shows in the conversation and marks it Replied', async (t) => {
+  const s = await site(t);
+  await s.click(s.row('Ada'));
+  assert.equal(s.button('Send').getAttribute('aria-disabled'), 'true', 'nothing to send yet');
+  await s.type(s.box(), 'Yes, two places.');
+  await act(async () => { s.button('Send').click(); s.button('Send').click(); });
+  await settle();
+  assert.deepEqual(s.mail.map(({ to, subject, text }) => [to, subject, text]), [['ada@example.com', 'Re: Workshop', 'Yes, two places.']]);
+  assert.equal(s.box().value, '');
+  assert.match(s.host.querySelector('.msgr-timeline').textContent, /You.*Yes, two places\./);
+  assert.match(s.host.querySelector('.msgr-box').textContent, /Sent\./);
+  assert.match(s.row('Ada').textContent, /Replied/);
+});
+
+test('the subject can be changed, and a blank one keeps the thread', async (t) => {
+  const s = await site(t);
+  await s.click(s.row('Ada'));
+  await s.click(s.button('Subject'));
+  const subject = s.host.querySelector('.msgr-box input');
+  assert.equal(subject.value, 'Re: Workshop');
+  await s.type(subject, 'Your places');
+  await s.type(s.box(), 'Booked.');
+  await s.click(s.button('Send'));
+  await s.type(s.host.querySelector('.msgr-box input'), '');
+  assert.equal(s.host.querySelector('.msgr-box input').value, '', 'it can be emptied');
+  await s.type(s.box(), 'See you there.');
+  await s.click(s.button('Send'));
+  assert.deepEqual(s.mail.map((email) => email.subject), ['Your places', 'Re: Workshop']);
+});
+
+test('a reply that fails keeps its text and says so, also after moving to someone else', async (t) => {
+  let release;
+  const s = await site(t, { intercept: (_method, path) => (path.endsWith('/replies') ? new Promise((resolve) => { release = () => resolve(refuse('The email wasn’t sent. Please try again.', 502)); }) : undefined) });
+  await s.click(s.row('Ada'));
+  await s.type(s.box(), 'Yes.');
+  await s.click(s.button('Send'));
+  await s.click(s.row('Grace'));
+  assert.equal(s.box().value, '', 'each person has their own text');
+  await act(async () => release());
+  await settle();
+  assert.match(s.row('Ada').textContent, /Not sent/);
+  await s.click(s.row('Ada'));
+  assert.equal(s.box().value, 'Yes.');
+  assert.match(s.host.querySelector('.msgr-box [role="alert"]').textContent, /wasn’t sent/);
+});
+
+test('no answer to a reply never claims it was not sent', async (t) => {
+  const s = await site(t, { intercept: (_method, path) => { if (path.endsWith('/replies')) throw new TypeError('network'); } });
+  await s.click(s.row('Ada'));
+  await s.type(s.box(), 'Yes.');
+  await s.click(s.button('Send'));
+  assert.match(s.host.querySelector('.msgr-box [role="alert"]').textContent, /Check your sent email/);
+});
+
+test('notes, next action and status are saved', async (t) => {
+  const s = await site(t);
+  await s.click(s.row('Ada'));
+  await s.type(s.box(), 'Prefers mornings');
+  await s.click(s.button('Private note'));
+  assert.equal(s.mail.length, 0, 'a note is never emailed');
+  assert.match(s.host.querySelector('.msgr-said--note').textContent, /Private note.*Prefers mornings/);
+  await s.click(s.button('Add next action'));
+  const field = s.host.querySelector('.msgr-next input');
+  assert.equal(document.activeElement, field);
+  await s.type(field, 'Book the room');
+  await s.click(s.button('Save'));
+  assert.match(s.row('Ada').textContent, /Next: Book the room/);
+  assert.equal(document.activeElement, s.button('Edit'), 'focus comes back');
+  await s.click([...s.host.querySelectorAll('.msgr-actions button')].find((el) => el.textContent === 'Close'));
+  assert.match(s.row('Ada').textContent, /Closed/);
+  assert.equal(s.host.querySelector('.msgr-head select').value, 'closed');
+  await s.type(s.host.querySelector('.msgr-head select'), 'new');
+  assert.match(s.row('Ada').textContent, /New/, 'New can be set by hand and stays');
+});
+
+test('a switched-off feature is not shown', async (t) => {
+  const s = await site(t, { features: {} });
+  await s.store.setNextAction((await s.store.findMessages({ by: 'email', value: 'ada@example.com' }, { trashed: false })).map((row) => row.id), 'Hidden step');
+  await s.click(s.row('Ada'));
+  for (const name of ['Send', 'Private note', 'Add next action', 'Edit', 'Subject', 'Spam']) assert.equal(s.button(name), undefined, name);
+  assert.equal(s.box(), null);
+  assert.doesNotMatch(s.text(), /Hidden step/);
+  assert.ok(![...s.host.querySelectorAll('.msgr-head option')].some((el) => el.value === 'spam'));
+});
+
+test('email not connected: a notice with the way to connect, and no Send', async (t) => {
+  const s = await site(t, { emailConnected: () => false, props: { connectHref: '/connect' } });
+  assert.match(s.text(), /Email isn’t connected/);
+  assert.equal(s.host.querySelector('a[href="/connect"]').textContent, 'Connect');
+  await s.click(s.row('Ada'));
+  assert.equal(s.button('Send'), undefined);
+  assert.ok(s.button('Private note'), 'notes still work');
+});
+
+test('someone with only a phone number can be called and noted, not emailed', async (t) => {
+  const s = await site(t);
+  await s.click(s.row('Lin'));
+  assert.equal(s.host.querySelector('a[href="tel:5550100123"]').textContent, '(555) 010-0123');
+  assert.equal(s.button('Send'), undefined);
+  assert.match(s.host.querySelector('.msgr-box').textContent, /No email address/);
+});
+
+test('loading, empty and error states, and Try again', async (t) => {
+  const waiting = await site(t, { intercept: () => new Promise(() => {}) });
+  assert.match(waiting.host.querySelector('.msgr-list').textContent, /Loading/);
+  const empty = await site(t, { people: [] });
+  assert.match(empty.text(), /No messages yet/);
+  let down = true;
+  const s = await site(t, { intercept: (_method, path) => (down && !path.includes('/open') ? refuse('Sign in to read messages.', 401) : undefined) });
+  assert.match(s.host.querySelector('[role="alert"]').textContent, /Couldn’t load messages.*Sign in to read messages/);
+  down = false;
+  await s.click(s.button('Try again'));
+  assert.equal(names(s).length, 3);
+  down = true;
+  await s.click(s.row('Ada'));
+  assert.match(s.host.querySelector('.msgr-talk [role="alert"]').textContent, /Couldn’t open/);
+  down = false;
+  await s.click(s.button('Try again'));
+  assert.match(s.host.querySelector('.msgr-timeline').textContent, /Is there room/);
+});
+
+test('an answer that is not the messenger’s, like a sign-in page, is an error and not a crash', async (t) => {
+  const s = await site(t, { intercept: () => new Response('<!doctype html><title>Sign in</title>', { headers: { 'content-type': 'text/html' } }) });
+  assert.match(s.host.querySelector('[role="alert"]').textContent, /No answer from the site/);
+});
+
+test('long lists load more, once each', async (t) => {
+  const people = Array.from({ length: 7 }, (_, i) => ({ name: `Person ${i}`, email: `p${i}@example.com`, text: 'Hello', channel: 'form', at: minutesAgo(i + 1) }));
+  const s = await site(t, { people, settings: { pageSize: 3 } });
+  await s.click(s.button('Show more'));
+  await s.click(s.button('Show more'));
+  assert.deepEqual(names(s), people.map((person) => person.name));
+  assert.equal(s.button('Show more'), undefined);
+});
+
+test('the list is one Tab stop: arrows move and Enter opens', async (t) => {
+  const s = await site(t);
+  const press = (key) => act(async () => {
+    for (const type of ['keydown', 'keyup']) document.activeElement.dispatchEvent(new window.KeyboardEvent(type, { key, bubbles: true, cancelable: true }));
+  });
+  await act(async () => s.row('Ada').focus());
+  await press('ArrowDown');
+  assert.equal(document.activeElement, s.row('Grace'));
+  assert.equal(s.host.querySelector('.msgr-talk'), null, 'moving does not open or mark anything as read');
+  await press('Enter');
+  await settle();
+  assert.equal(s.host.querySelector('h2').textContent, 'Hours');
+  assert.equal(document.activeElement, s.row('Grace'), 'focus stays in the list beside it');
+});
+
+test('where only one pane fits, focus goes into the conversation and Back returns to its row', async (t) => {
+  const style = document.createElement('style');
+  style.textContent = '[data-view="detail"] > .gf-list-detail__list { display: none }';
+  document.head.append(style);
+  t.after(() => style.remove());
+  const s = await site(t);
+  await s.click(s.row('Grace'));
+  assert.equal(document.activeElement, s.host.querySelector('h2'));
+  await s.click(s.button('Back'));
+  assert.equal(document.activeElement, s.row('Grace'));
+});
+
+test('messages are text: nothing typed can become markup', async (t) => {
+  const s = await site(t, { people: [{ name: '<b>Ada</b>', email: 'ada@example.com', topic: '<i>Hi</i>', text: '<img src=x onerror=alert(1)>', channel: 'form', at: minutesAgo(1) }] });
+  await s.click(s.rows()[0]);
+  assert.equal(s.host.querySelector('img, b, i'), null);
+  assert.match(s.host.querySelector('.msgr-timeline').textContent, /<img src=x/);
+});
+
+test('a site changes the words, and history follows them', async (t) => {
+  const s = await site(t, { props: { words: { send: 'Send reply', statuses: { 'needs-reply': 'Waiting' } } } });
+  await s.click(s.row('Ada'));
+  assert.ok(s.button('Send reply'));
+  assert.match(s.host.querySelector('.msgr-event').textContent, /^Waiting · /);
+  assert.doesNotMatch(s.text(), /Needs reply/);
+});
+
+test('no brand and no fixed colours are built in', () => {
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|!important/i);
+  assert.doesNotMatch(css, /--(brand|prism)-/);
+  const dir = new URL('../src/react/', import.meta.url);
+  for (const file of readdirSync(dir)) {
+    const code = readFileSync(new URL(file, dir), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').replace(/from '@gemsforge\/ui'/g, '');
+    assert.doesNotMatch(code, /gemsforge|prism|#[0-9a-f]{6}\b/i, file);
+  }
+});
+
+test('renders on a server without a browser', () => {
+  assert.match(renderToString(h(Messenger, { title: 'Messages' })), /<h1[^>]*>Messages<\/h1>/);
+});
+
+test('times read the way people say them', () => {
+  const words = withDefaults();
+  const now = new Date(2026, 0, 5, 15, 0);
+  const at = (...parts) => new Date(...parts).toISOString();
+  const plain = (value) => value.replace(/\s/g, ' ');
+  assert.equal(plain(shortTime(at(2026, 0, 5, 9, 42), words, 'en-US', now)), '9:42 AM');
+  assert.equal(shortTime(at(2026, 0, 4, 23, 59), words, 'en-US', now), 'Yesterday');
+  assert.equal(shortTime(at(2025, 11, 4), words, 'en-US', now), 'Dec 4, 2025');
+  assert.equal(plain(fullTime(at(2026, 0, 5, 9, 42), words, 'en-US', now)), 'Today, 9:42 AM');
+  assert.equal(dayStart('2026-01-31', 1), at(2026, 1, 1));
+  assert.equal(dayStart(''), null);
+});

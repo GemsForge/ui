@@ -85,6 +85,15 @@ export function createMessenger(config: MessengerConfig): Messenger {
   const basePath = settings.basePath.replace(/\/+$/, '');
   const onError = config.onError ?? ((error: unknown) => console.error('messenger', error));
   if (features.replies && !outgoing) throw new Error('Messenger: replies are on, so set `outgoing` to send them.');
+  /** A check that fails counts as not connected, so the inbox still opens. */
+  async function emailConnected(): Promise<boolean> {
+    try {
+      return config.emailConnected ? (await config.emailConnected()) === true : true;
+    } catch (error) {
+      onError(error);
+      return false;
+    }
+  }
   const now = (): string => new Date().toISOString();
 
   function requireFeature(name: keyof Features): void {
@@ -142,7 +151,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
     const cursor = parseCursor(params.get('cursor'));
 
     const read = (inTrash: boolean) => store.listMessages({ trashed: inTrash, limit: settings.scanLimit + 1 });
-    const [active, trash, replies] = await Promise.all([read(false), features.trash ? read(true) : [], store.latestReplies({ trashed })]);
+    const [active, trash, replies, connected] = await Promise.all([read(false), features.trash ? read(true) : [], store.latestReplies({ trashed }), emailConnected()]);
     const rows = trashed ? trash : active;
     const lastReply = new Map(replies.map((row) => [row.messageId, row.at]));
     const everyone = [...groupMessages(rows.slice(0, settings.scanLimit)).values()].map((messages) => {
@@ -171,6 +180,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
       topics: values((row) => row.topics),
       channels: values((row) => row.channels),
       truncated: rows.length > settings.scanLimit,
+      emailConnected: connected,
       features,
     };
   }
@@ -178,13 +188,14 @@ export function createMessenger(config: MessengerConfig): Messenger {
   async function detail(contact: ContactRef, trashed: boolean): Promise<ConversationDetail> {
     if (trashed) requireFeature('trash');
     const messages = await existing(contact, trashed);
-    const [replies, events] = await Promise.all([store.listReplies(ids(messages)), store.listEvents(ids(messages))]);
+    const [replies, events, connected] = await Promise.all([store.listReplies(ids(messages)), store.listEvents(ids(messages)), emailConnected()]);
     const conversation = summarize(messages, oldestFirst(replies).pop()?.at ?? null);
     return {
       conversation,
       timeline: buildTimeline(messages, replies, events),
       replySubject: replyThread(messages, replies).subject,
-      canReply: features.replies && !trashed && isEmail(normalizeEmail(conversation.email)),
+      canReply: features.replies && connected && !trashed && isEmail(normalizeEmail(conversation.email)),
+      emailConnected: connected,
       features,
     };
   }
@@ -200,6 +211,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
     // Only ever to the address the conversation is with, never one from the request.
     const to = contact.by === 'email' ? contact.value : '';
     if (!isEmail(to)) throw new Refusal(422, 'This person didn’t leave an email address. Call or text them instead.');
+    if (!(await emailConnected())) throw new Refusal(409, 'Email isn’t connected, so nothing was sent.');
     const thread = replyThread(messages, await store.listReplies(ids(messages)));
     const subject = typed || thread.subject;
     let sent;
