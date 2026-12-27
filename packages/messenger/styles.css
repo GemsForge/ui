@@ -1,5 +1,5 @@
 /*
- * @gemsforge/messenger screens (GemsForge/ui#207). Load after a tokens file and @gemsforge/tokens/components.css.
+ * @gemsforge/messenger screens (GemsForge/ui#207, #208). Load after a tokens file and @gemsforge/tokens/components.css.
  * Colours, type, space and corners are tokens, so the messenger takes on the site's theme. Everything sits in a
  * cascade layer after the shared ones, so a site's own unlayered CSS wins.
  *
@@ -295,6 +295,11 @@
   .msgr-back .gf-btn {
     padding-inline: var(--space-2) var(--space-3);
   }
+  @container msgr (max-width: 719px) {
+    .msgr-actions > .gf-btn:not(.msgr-icon) {
+      padding-inline: var(--space-3);
+    }
+  }
   @container msgr (min-width: 720px) {
     .msgr-head {
       grid-template: 'who actions' auto / minmax(0, 1fr) auto;
@@ -323,6 +328,18 @@
   .msgr-actions {
     grid-area: actions;
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+  .msgr .msgr-icon {
+    min-width: var(--target-min);
+    padding-inline: var(--space-2);
+  }
+  .msgr-confirm {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     justify-content: flex-end;
     gap: var(--space-2);
   }
@@ -353,7 +370,7 @@
   .msgr-next > .gf-field {
     flex: 1;
   }
-  :is(.msgr-next, .msgr-send) > .msgr-quiet:first-child {
+  .msgr-next > .msgr-quiet:first-child {
     margin-inline-start: calc(-1 * var(--space-4));
   }
   .msgr-timeline {
@@ -429,8 +446,10 @@
     justify-content: flex-end;
     gap: var(--space-2);
   }
-  .msgr-send > .msgr-quiet {
-    margin-inline-end: auto;
+  .msgr-tools {
+    display: flex;
+    flex-wrap: wrap;
+    margin-inline: calc(-1 * var(--space-4)) auto;
   }
   .msgr-send > [role='status'] {
     order: -1;
@@ -440,7 +459,7 @@
     margin-bottom: calc(-1 * var(--space-2));
   }
   @container msgr (min-width: 720px) {
-    .msgr-send > .msgr-quiet {
+    .msgr-tools {
       margin-inline-end: 0;
     }
     .msgr-send > [role='status'] {
@@ -450,5 +469,86 @@
     .msgr-send > [role='status']:empty {
       margin-bottom: 0;
     }
+  }
+
+  /* What just happened, and the trash's own line */
+  .msgr-notice,
+  .msgr-trashbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-height: var(--target-min);
+    padding: var(--space-1) var(--space-3);
+    border-bottom: 1px solid var(--line);
+  }
+  .msgr-notice {
+    background: var(--tint);
+    color: var(--ink);
+  }
+  .msgr-notice:focus-visible {
+    outline-offset: calc(-1 * var(--focus-width));
+  }
+
+  /* Checking an email before it goes, and writing a template */
+  .msgr-quick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .msgr-check,
+  .msgr-edit {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .msgr-check__body,
+  .msgr-edit__body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--space-4);
+  }
+  .msgr-check h3,
+  .msgr-edit h3 {
+    margin: 0;
+    font-size: var(--fs-body);
+    line-height: var(--lh-title);
+    letter-spacing: normal;
+  }
+  .msgr-check__subject {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 var(--space-4);
+    overflow-wrap: anywhere;
+  }
+  .msgr-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    align-items: end;
+    gap: var(--space-3);
+  }
+  .msgr-insert {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2);
+  }
+  /* An email brings its own colours, made for white. */
+  .msgr-email {
+    flex: 1 0 22rem;
+    width: 100%;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-ctl);
+    background: Canvas;
+    color-scheme: light;
+  }
+  .msgr-email[aria-busy='true'] {
+    opacity: 0.6;
   }
 }

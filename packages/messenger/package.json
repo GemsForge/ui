@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "The shared GemsForge messenger: conversation rules, an API handler for a site's Worker, React screens, and the storage adapter tests (GemsForge/ui#206, #207). Private until its templates land.",
+  "description": "The shared GemsForge messenger: conversation rules, an API handler for a site's Worker, templates and branded email, React screens, and the storage adapter tests (GemsForge/ui#206, #207, #208). Private until its first release.",
   "license": "UNLICENSED",
   "repository": {
     "type": "git",
@@ -51,6 +51,7 @@
   },
   "dependencies": {
     "@gemsforge/ui": "0.7.0",
+    "parse5": "^8.1.1",
     "react-aria-components": "^1.23.0"
   },
   "peerDependencies": {

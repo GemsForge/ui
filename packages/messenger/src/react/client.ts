@@ -1,10 +1,12 @@
 import type { Sort } from '../rules.js';
-import type { ConversationDetail, ConversationList, Status } from '../types.js';
+import type { ConversationDetail, ConversationList, NewTemplate, ReplyPreview, ReplyRequest, Status, StoredTemplate, TemplateList, TemplatePreview } from '../types.js';
 import { dayStart } from './time.js';
 
+/** What the list shows. Empty is everything except spam and the trash. */
+export type View = Status | 'trash' | '';
+
 export interface ListQuery {
-  /** Empty shows everything except spam. */
-  status: Status | '';
+  status: View;
   q: string;
   topic: string;
   channel: string;
@@ -24,13 +26,26 @@ export class RequestError extends Error {
 
 export interface MessengerClient {
   list(query: ListQuery, cursor?: string | null): Promise<ConversationList>;
-  detail(key: string): Promise<ConversationDetail>;
+  detail(key: string, trashed?: boolean): Promise<ConversationDetail>;
   open(key: string): Promise<{ status: Status }>;
   setStatus(key: string, status: Status): Promise<{ status: Status }>;
   addNote(key: string, text: string): Promise<unknown>;
   setNextAction(key: string, text: string): Promise<{ nextAction: string }>;
-  reply(key: string, text: string, subject: string): Promise<{ status: Status }>;
+  reply(key: string, reply: ReplyRequest): Promise<{ status: Status }>;
+  preview(key: string, reply: ReplyRequest): Promise<ReplyPreview>;
+  trash(key: string): Promise<unknown>;
+  restore(key: string): Promise<unknown>;
+  /** For good, and only from the trash. */
+  remove(key: string): Promise<unknown>;
+  emptyTrash(): Promise<unknown>;
+  templates(): Promise<TemplateList>;
+  previewTemplate(template: TemplateWords): Promise<TemplatePreview>;
+  createTemplate(template: TemplateWords): Promise<{ template: StoredTemplate }>;
+  changeTemplate(id: string, change: Partial<TemplateWords & Pick<StoredTemplate, 'status'>>): Promise<{ template: StoredTemplate }>;
+  removeTemplate(id: string): Promise<unknown>;
 }
+/** The parts of a template its owner writes. */
+export type TemplateWords = Pick<NewTemplate, 'name' | 'subject' | 'body' | 'format'>;
 
 /** The messenger's API (`@gemsforge/messenger/server`), as the screens use it. */
 export function createClient(basePath: string, send: typeof fetch): MessengerClient {
@@ -62,16 +77,26 @@ export function createClient(basePath: string, send: typeof fetch): MessengerCli
   return {
     list({ status, q, topic, channel, since, until, sort }, cursor) {
       const params = new URLSearchParams();
-      const values = { status, q, topic, channel, since: dayStart(since), until: dayStart(until, 1), sort: sort === 'recent' ? '' : sort, cursor };
+      const values = { ...(status === 'trash' ? { trash: '1' } : { status }), q, topic, channel, since: dayStart(since), until: dayStart(until, 1), sort: sort === 'recent' ? '' : sort, cursor };
       for (const [name, value] of Object.entries(values)) if (value) params.set(name, value);
       const search = params.toString();
       return request('GET', `/conversations${search && `?${search}`}`);
     },
-    detail: (key) => request('GET', at(key)),
+    detail: (key, trashed = false) => request('GET', at(key, trashed ? '?trash=1' : '')),
     open: (key) => request('POST', at(key, '/open'), {}),
     setStatus: (key, status) => request('PATCH', at(key, '/status'), { status }),
     addNote: (key, text) => request('POST', at(key, '/notes'), { text }),
     setNextAction: (key, text) => request('PUT', at(key, '/next-action'), { text }),
-    reply: (key, text, subject) => request('POST', at(key, '/replies'), { text, ...(subject && { subject }) }),
+    reply: (key, reply) => request('POST', at(key, '/replies'), reply),
+    preview: (key, reply) => request('POST', at(key, '/preview'), reply),
+    trash: (key) => request('POST', at(key, '/trash'), {}),
+    restore: (key) => request('POST', at(key, '/restore'), {}),
+    remove: (key) => request('DELETE', at(key, '?trash=1')),
+    emptyTrash: () => request('DELETE', '/trash'),
+    templates: () => request('GET', '/templates'),
+    previewTemplate: (template) => request('POST', '/templates/preview', template),
+    createTemplate: (template) => request('POST', '/templates', template),
+    changeTemplate: (id, change) => request('PATCH', `/templates/${encodeURIComponent(id)}`, change),
+    removeTemplate: (id) => request('DELETE', `/templates/${encodeURIComponent(id)}`),
   };
 }

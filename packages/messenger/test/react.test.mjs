@@ -8,8 +8,9 @@ import { createElement as h, StrictMode, act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { createMessenger } from '../dist/server.js';
-import { createMemoryStore } from '../dist/testing.js';
+import { createMemoryStore, createMemoryTemplates } from '../dist/testing.js';
 import { Messenger } from '../dist/react/index.js';
+import { readEmail } from '../dist/react/EmailEditor.js';
 import { dayStart, fullTime, shortTime } from '../dist/react/time.js';
 import { withDefaults } from '../dist/react/words.js';
 
@@ -315,4 +316,152 @@ test('times read the way people say them', () => {
   assert.equal(plain(fullTime(at(2026, 0, 5, 9, 42), words, 'en-US', now)), 'Today, 9:42 AM');
   assert.equal(dayStart('2026-01-31', 1), at(2026, 1, 1));
   assert.equal(dayStart(''), null);
+});
+
+// Templates, quick replies and the trash (GemsForge/ui#208).
+const LOOK = { name: 'Example Studio' };
+async function full(t, over = {}) {
+  const templates = createMemoryTemplates();
+  const add = (more) => templates.insertTemplate({ name: 'Visit', subject: '', body: 'Hi {{first_name}}, see you {{visit_day}}.', format: 'text', status: 'on', updatedAt: minutesAgo(1), ...more });
+  await add();
+  await add({ name: 'Hours', body: 'Open all day.', status: 'off' });
+  const s = await site(t, { features: { ...ON, templates: true, quickReplies: true }, look: LOOK, templates, ...over });
+  const field = (label) => [...s.host.querySelectorAll('input, select, textarea')].find((el) => (el.labels?.[0]?.textContent ?? '').startsWith(label));
+  const tool = (name) => [...s.host.querySelectorAll('.msgr-tools button')].find((el) => el.textContent === name);
+  return { ...s, templates, field, tool, frame: () => s.host.querySelector('iframe'), sends: () => s.calls.filter((call) => call.endsWith('/replies')) };
+}
+const off = (el) => el.getAttribute('aria-disabled') === 'true';
+
+test('a template asks for what is missing, shows the email, and sends only on Send', async (t) => {
+  const s = await full(t);
+  await s.click(s.row('Ada'));
+  await s.type(s.box(), 'My own words');
+  await s.click(s.tool('Template'));
+  assert.deepEqual([...s.field('Template').options].map((option) => option.textContent), ['Choose a template.', 'Visit'], 'only templates that are on');
+  assert.ok(off(s.button('Send')));
+  assert.equal(s.frame().getAttribute('sandbox'), '');
+  assert.match(s.frame().srcdoc, /Content-Security-Policy.*Example Studio.*<mark[^>]*>\[Visit day\]/s);
+  await s.type(s.field('Visit day'), 'Monday');
+  assert.ok(off(s.button('Send')), 'the email on screen is not the latest yet');
+  await settle(450);
+  assert.match(s.frame().srcdoc, /see you Monday/);
+  assert.equal(s.sends().length, 0);
+  await s.click(s.button('Send'));
+  assert.equal(s.mail.length, 1);
+  assert.match(s.mail[0].html, /Hi Ada, see you Monday\./);
+  assert.match(s.text(), /Sent\./);
+  assert.equal(s.box().value, 'My own words', 'typed words are kept');
+});
+
+test('a quick reply is checked, sent, and leaves the conversation open', async (t) => {
+  const s = await full(t);
+  await s.click(s.row('Ada'));
+  await s.click(s.button('Got it'));
+  assert.match(s.frame().srcdoc, /Hi Ada/);
+  assert.equal(s.mail.length, 0);
+  await s.click(s.button('Cancel'));
+  assert.equal(document.activeElement, s.box());
+  await s.click(s.button('Got it'));
+  await s.click(s.button('Edit'));
+  assert.match(s.box().value, /^Hi Ada,/);
+  assert.equal(s.button('Got it'), undefined, 'not offered while something is typed');
+  await s.type(s.box(), '');
+  await s.click(s.button('Got it'));
+  await s.click(s.button('Send'));
+  assert.equal(s.mail.length, 1);
+  assert.match(s.row('Ada').textContent, /Needs reply/);
+  assert.match(s.text(), /Quick reply/);
+});
+
+test('an email that changed after it was checked is not sent, and is shown again', async (t) => {
+  const s = await full(t);
+  await s.click(s.row('Ada'));
+  await s.click(s.tool('Template'));
+  await s.type(s.field('Visit day'), 'Monday');
+  await settle(450);
+  await s.templates.updateTemplate((await s.templates.listTemplates())[0].id, { body: 'New words {{visit_day}}' });
+  await s.click(s.button('Send'));
+  assert.equal(s.mail.length, 0);
+  assert.match(s.host.querySelector('[role="alert"]').textContent, /changed/);
+  await settle(450);
+  assert.match(s.frame().srcdoc, /New words Monday/);
+  await s.click(s.button('Send'));
+  assert.equal(s.mail.length, 1);
+});
+
+test('trash: move, undo, restore and delete, each asked or undoable', async (t) => {
+  const s = await full(t);
+  await s.click(s.row('Ada'));
+  await s.click(s.button('Move to trash'));
+  assert.deepEqual(names(s), ['Grace Sample', 'Lin Placeholder']);
+  assert.equal(document.activeElement, s.button('Undo'));
+  assert.equal(s.button('Trash').textContent.trim(), 'Trash 1');
+  await s.click(s.button('Undo'));
+  assert.deepEqual(names(s), ['Ada Example', 'Grace Sample', 'Lin Placeholder']);
+  for (const name of ['Ada', 'Grace', 'Lin']) { await s.click(s.row(name)); await s.click(s.button('Move to trash')); }
+  await s.click(s.button('Trash'));
+  assert.match(s.text(), /Deleted after 30 days\./);
+  await s.click(s.row('Ada'));
+  assert.match(s.text(), /Deletes /);
+  assert.equal(s.box(), null);
+  assert.equal(s.calls.filter((call) => call.endsWith('/open')).length, 3, 'reading the trash changes nothing');
+  await s.click(s.button('Restore'));
+  assert.deepEqual(names(s), ['Grace Sample', 'Lin Placeholder']);
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Delete forever'));
+  assert.equal(document.activeElement, s.button('Cancel'), 'the safe choice has the focus');
+  await s.click(s.button('Cancel'));
+  assert.equal(document.activeElement, s.button('Delete forever'));
+  assert.equal(names(s).length, 2);
+  await s.click(s.button('Delete forever'));
+  await s.click(s.button('Delete'));
+  assert.deepEqual(names(s), ['Lin Placeholder']);
+  await s.click(s.button('Empty trash'));
+  await s.click(s.button('Delete'));
+  assert.match(s.text(), /Trash is empty\./);
+  await s.click(s.button('All'));
+  assert.deepEqual(names(s), ['Ada Example']);
+});
+
+test('templates: write, turn on, copy, archive and delete, without showing code', async (t) => {
+  const s = await full(t);
+  await s.click(s.button('Templates'));
+  assert.deepEqual(names(s), ['Visit', 'Hours']);
+  await s.click(s.button('New template'));
+  await s.type(s.field('Name'), 'Prices');
+  assert.equal(s.host.querySelector('textarea'), null, 'no code');
+  assert.match(s.frame().srcdoc, /Example Studio.*data-msgr-edit.*data-msgr-detail="first_name"/s, 'it starts in the company look');
+  assert.equal(s.frame().getAttribute('sandbox'), 'allow-same-origin', 'no scripts, forms or pop-ups');
+  await s.click(s.row('Visit'));
+  await s.click(s.button('New template'));
+  assert.equal(s.field('Name').value, 'Prices', 'unsaved words are kept');
+  await s.click(s.button('Save'));
+  assert.deepEqual(names(s), ['Visit', 'Hours', 'Prices']);
+  assert.match(s.row('Prices').textContent, /Off/);
+  await s.type(s.field('Status'), 'on');
+  assert.deepEqual(names(s), ['Prices', 'Visit', 'Hours']);
+  await s.click(s.button('Copy'));
+  assert.match(s.row('Prices copy').textContent, /Off/);
+  await s.type(s.field('Status'), 'archived');
+  assert.match(s.row('Prices copy').textContent, /Archived/);
+  await s.click(s.button('Delete'));
+  assert.equal((await s.templates.listTemplates()).length, 4, 'it asks first');
+  await s.click(s.host.querySelector('.msgr-confirm').lastElementChild);
+  assert.deepEqual(names(s), ['Prices', 'Visit', 'Hours']);
+});
+
+test('an edited email is saved as text while it can be, and keeps its details', () => {
+  const read = (html, format) => { const box = document.createElement('div'); box.setAttribute('data-msgr-edit', 'color:red'); box.innerHTML = html; return readEmail(box, format); };
+  const name = '<span data-msgr-detail="first_name" contenteditable="false">Vorname</span>';
+  assert.deepEqual(read(`<p style="margin:0">Hi ${name},</p><p>One<br>two&nbsp;</p><p><br></p>`, 'text'), { body: 'Hi {{first_name}},\n\nOne\ntwo', format: 'text' });
+  assert.deepEqual(read(`<p>Hi <b>${name}</b> &amp; co</p>`, 'text'), { body: '<p>Hi <b>{{first_name}}</b> &amp; co</p>', format: 'html' });
+  assert.deepEqual(read('<a href="https://example.com" data-msgr-was-href="{{website}}">x</a>', 'html').body, '<a href="{{website}}">x</a>');
+  assert.deepEqual(read('<p>x</p>', 'page'), { body: '<body style="color:red"><p>x</p></body>', format: 'page' });
+  assert.equal(read('<p><br></p>', 'html').body, '');
+});
+
+test('switched off, templates, quick replies and trash are not shown', async (t) => {
+  const s = await site(t, { features: { replies: true } });
+  await s.click(s.row('Ada'));
+  for (const name of ['Templates', 'Template', 'Trash', 'Move to trash', 'Got it']) assert.equal(s.button(name), undefined, name);
 });

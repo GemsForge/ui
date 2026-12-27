@@ -1,12 +1,13 @@
 /** `@gemsforge/messenger/server`: the messenger a site runs in its Worker. */
+import { buildEmail, editableEmail, lookDetails, type BuiltEmail, type Details, type EmailSource } from './email.js';
 import {
-  LIMITS, OPEN_STATUSES, SORTS, arrivalStatus, buildTimeline, cleanLine, cleanText, compareConversations, contactKey, contactOf, conversationKey, conversationStatus,
-  groupMessages, isEmail, matchesSearch, normalizeEmail, oldestFirst, parseKey, phoneDigits, replyThread, statusChange, summarize, textToHtml, type Sort, type SortPoint,
+  LIMITS, OPEN_STATUSES, QUICK_REPLIES, SORTS, arrivalStatus, buildTimeline, cleanLine, cleanText, compareConversations, contactKey, contactOf, conversationKey, conversationStatus,
+  detailLabel, groupMessages, hasBrokenDetail, isEmail, matchesSearch, normalizeEmail, oldestFirst, parseKey, phoneDigits, replyThread, safeFirstName, statusChange, summarize, type Sort, type SortPoint,
 } from './rules.js';
 import {
-  STATUSES,
-  type ContactRef, type Conversation, type ConversationDetail, type ConversationList, type Features, type IncomingMessage, type MessengerConfig, type NewReply, type SentEmail,
-  type Settings, type Status, type StoredMessage,
+  STATUSES, TEMPLATE_FORMATS, TEMPLATE_STATUSES,
+  type CompanyLook, type ContactRef, type Conversation, type ConversationDetail, type ConversationList, type Features, type IncomingMessage, type MessengerConfig, type NewReply, type NewTemplate, type ReplyKind, type ReplyPreview, type SentEmail,
+  type Settings, type Status, type StoredMessage, type StoredTemplate, type TemplateFormat, type TemplateList, type TemplatePreview,
 } from './types.js';
 
 export interface Messenger {
@@ -20,9 +21,15 @@ export interface Messenger {
   sync(): Promise<{ received: number; sent: number }>;
   /** Deletes messages that have been in the trash for `trashDays`. Call it from a scheduled job. */
   purgeTrash(): Promise<number>;
+  /**
+   * Answers someone automatically, in the company look. Call it from the contact form or a scheduled job. False, and nothing
+   * is sent, unless the owner has automatic replies on and this person is new: not spam, not opened or answered yet, and not
+   * already answered automatically in the last 24 hours. `text` may hold details, for example `Hi {{first_name}},`.
+   */
+  autoReply(reply: { to: string; text: string; subject?: string }): Promise<boolean>;
 }
 
-const FEATURES_OFF: Features = { replies: false, notes: false, nextActions: false, trash: false, spam: false };
+const FEATURES_OFF: Features = { replies: false, notes: false, nextActions: false, trash: false, spam: false, templates: false, quickReplies: false, autoReplies: false };
 const DEFAULTS: Settings = { basePath: '/api/messenger', pageSize: 100, scanLimit: 2000, trashDays: 30, trustedOrigins: [] };
 const MAX_BODY = 200_000;
 const HEADERS = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff' };
@@ -36,6 +43,10 @@ class Refusal extends Error {
 const notFound = (): Refusal => new Refusal(404, 'That conversation no longer exists.');
 const reply = (body: unknown, status = 200): Response => Response.json(body, { status, headers: HEADERS });
 
+/** Part of a path. A malformed one becomes "", which matches nothing. */
+function safeDecode(value: string): string {
+  try { return decodeURIComponent(value); } catch { return ''; }
+}
 const isStatus = (value: unknown): value is Status => (STATUSES as readonly unknown[]).includes(value);
 const ids = (messages: readonly StoredMessage[]): string[] => messages.map((message) => message.id);
 const latestOf = (messages: readonly StoredMessage[]): StoredMessage => messages[messages.length - 1]!;
@@ -84,17 +95,29 @@ export function createMessenger(config: MessengerConfig): Messenger {
   const settings: Settings = { ...DEFAULTS, ...config.settings };
   const basePath = settings.basePath.replace(/\/+$/, '');
   const onError = config.onError ?? ((error: unknown) => console.error('messenger', error));
-  if (features.replies && !outgoing) throw new Error('Messenger: replies are on, so set `outgoing` to send them.');
-  /** A check that fails counts as not connected, so the inbox still opens. */
-  async function emailConnected(): Promise<boolean> {
+  const needs = (feature: keyof Features, setting: keyof MessengerConfig): void => {
+    if (features[feature] && !config[setting]) throw new Error(`Messenger: ${feature} is on, so set \`${setting}\`.`);
+  };
+  needs('replies', 'outgoing');
+  needs('templates', 'templates');
+  needs('templates', 'look');
+  needs('autoReplies', 'outgoing');
+  needs('autoReplies', 'autoRepliesOn');
+  const quickReplies = config.quickReplies ?? QUICK_REPLIES;
+  /** The site's answer to a yes or no question. A check that fails counts as no, so the inbox still opens. */
+  async function isTrue(check: () => boolean | Promise<boolean>): Promise<boolean> {
     try {
-      return config.emailConnected ? (await config.emailConnected()) === true : true;
+      return (await check()) === true;
     } catch (error) {
       onError(error);
       return false;
     }
   }
+  const emailConnected = async (): Promise<boolean> => (config.emailConnected ? isTrue(config.emailConnected) : true);
   const now = (): string => new Date().toISOString();
+  const daysAgo = (days: number): string => new Date(Date.now() - days * 86_400_000).toISOString();
+  /** Past its time in the trash, a message is gone for the owner, even when the scheduled job hasn't deleted it yet. */
+  const inTime = (row: StoredMessage): boolean => row.deletedAt === null || row.deletedAt >= daysAgo(settings.trashDays);
 
   function requireFeature(name: keyof Features): void {
     if (features[name] !== true) throw new Refusal(403, 'This feature is not turned on for this site.');
@@ -106,7 +129,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
     return oldestFirst((await store.findMessages(contact, { trashed })).filter((row) => conversationKey(row) === key && (row.deletedAt !== null) === trashed));
   }
   async function existing(contact: ContactRef, trashed = false): Promise<StoredMessage[]> {
-    const messages = await messagesOf(contact, trashed);
+    const messages = (await messagesOf(contact, trashed)).filter(inTime);
     if (!messages.length) throw notFound();
     return messages;
   }
@@ -151,7 +174,8 @@ export function createMessenger(config: MessengerConfig): Messenger {
     const cursor = parseCursor(params.get('cursor'));
 
     const read = (inTrash: boolean) => store.listMessages({ trashed: inTrash, limit: settings.scanLimit + 1 });
-    const [active, trash, replies, connected] = await Promise.all([read(false), features.trash ? read(true) : [], store.latestReplies({ trashed }), emailConnected()]);
+    const [active, everTrashed, replies, connected] = await Promise.all([read(false), features.trash ? read(true) : [], store.latestReplies({ trashed }), emailConnected()]);
+    const trash = everTrashed.filter(inTime);
     const rows = trashed ? trash : active;
     const lastReply = new Map(replies.map((row) => [row.messageId, row.at]));
     const everyone = [...groupMessages(rows.slice(0, settings.scanLimit)).values()].map((messages) => {
@@ -181,6 +205,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
       channels: values((row) => row.channels),
       truncated: rows.length > settings.scanLimit,
       emailConnected: connected,
+      trashDays: settings.trashDays,
       features,
     };
   }
@@ -190,44 +215,197 @@ export function createMessenger(config: MessengerConfig): Messenger {
     const messages = await existing(contact, trashed);
     const [replies, events, connected] = await Promise.all([store.listReplies(ids(messages)), store.listEvents(ids(messages)), emailConnected()]);
     const conversation = summarize(messages, oldestFirst(replies).pop()?.at ?? null);
+    const canReply = features.replies && connected && !trashed && isEmail(normalizeEmail(conversation.email));
     return {
       conversation,
       timeline: buildTimeline(messages, replies, events),
       replySubject: replyThread(messages, replies).subject,
-      canReply: features.replies && connected && !trashed && isEmail(normalizeEmail(conversation.email)),
+      canReply,
+      quickReplies: features.quickReplies && canReply ? quickReplies.map(({ id, label }) => ({ id, label })) : [],
       emailConnected: connected,
+      trashDays: settings.trashDays,
       features,
     };
   }
 
-  async function sendReply(contact: ContactRef, body: Record<string, unknown>): Promise<Response> {
+  const look = async (): Promise<CompanyLook | null> => (typeof config.look === 'function' ? config.look() : config.look) ?? null;
+  const person = (name: string): [string, string][] => [['first_name', safeFirstName(name)], ['name', name]];
+  /** Everything that fills itself in. The site's own details win over the look's, and the person's over both. */
+  async function knownDetails(style: CompanyLook | null, about: [string, string][]): Promise<Map<string, string>> {
+    const own = Object.entries((await config.details?.()) ?? {}).map(([name, value]): [string, string] => [name.toLowerCase(), String(value ?? '')]);
+    return new Map([...lookDetails(style), ...own, ...about]);
+  }
+  /** What the owner filled in for a template. */
+  function givenDetails(body: Record<string, unknown>): Map<string, string> {
+    const { details = {} } = body;
+    if (typeof details !== 'object' || details === null || Array.isArray(details)) throw new Refusal(422, 'Send the details by name.');
+    return new Map(Object.keys(details).map((name) => [name.toLowerCase(), field(details as Record<string, unknown>, name, LIMITS.detail, 'A detail')]));
+  }
+
+  async function findTemplate(id: unknown): Promise<StoredTemplate> {
+    const template = (await config.templates!.listTemplates()).find((row) => row.id === id);
+    if (!template) throw new Refusal(404, 'That template no longer exists.');
+    return template;
+  }
+
+  interface Composed { messages: StoredMessage[]; to: string; threadRef: string | null; kind: 'reply' | 'ack'; saved: boolean; name: string; format: TemplateFormat; email: BuiltEmail; preview: string }
+
+  /** The email a request asks for, exactly as it would be sent: typed words, a template or a quick reply. */
+  async function compose(contact: ContactRef, body: Record<string, unknown>): Promise<Composed> {
     requireFeature('replies');
-    const text = field(body, 'text', LIMITS.reply, 'A reply');
-    const typed = cleanLine(field(body, 'subject', LIMITS.subject, 'A subject'), LIMITS.subject);
-    const kind = body.kind ?? 'reply';
+    if ([body.text, body.template, body.quickReply].filter((value) => value !== undefined).length > 1) throw new Refusal(422, 'Send one thing at a time.');
+    let source: EmailSource;
+    let kind = body.kind ?? 'reply';
+    let name = '';
+    if (body.template !== undefined) {
+      requireFeature('templates');
+      const template = await findTemplate(body.template);
+      if (template.status !== 'on') throw new Refusal(409, 'That template is turned off.');
+      source = template;
+      name = template.name;
+      kind = 'reply';
+    } else if (body.quickReply !== undefined) {
+      requireFeature('quickReplies');
+      const quick = quickReplies.find((row) => row.id === body.quickReply);
+      if (!quick) throw new Refusal(404, 'That quick reply no longer exists.');
+      source = { subject: '', body: quick.text, format: 'text' };
+      name = quick.label;
+      kind = 'ack';
+    } else {
+      source = { subject: cleanLine(field(body, 'subject', LIMITS.subject, 'A subject'), LIMITS.subject), body: field(body, 'text', LIMITS.reply, 'A reply'), format: 'text', typed: true };
+      if (!source.body) throw new Refusal(422, 'Write your reply first.');
+    }
     if (kind !== 'reply' && kind !== 'ack') throw new Refusal(422, 'Choose reply or ack.');
-    if (!text) throw new Refusal(422, 'Write your reply first.');
     const messages = await existing(contact);
     // Only ever to the address the conversation is with, never one from the request.
     const to = contact.by === 'email' ? contact.value : '';
     if (!isEmail(to)) throw new Refusal(422, 'This person didn’t leave an email address. Call or text them instead.');
-    if (!(await emailConnected())) throw new Refusal(409, 'Email isn’t connected, so nothing was sent.');
     const thread = replyThread(messages, await store.listReplies(ids(messages)));
-    const subject = typed || thread.subject;
+    const { name: who, phone, topic } = summarize(messages);
+    const style = await look();
+    const about: [string, string][] = [...person(who), ['email', to], ['phone', phone ?? ''], ['topic', topic], ['message', latestOf(messages).text]];
+    // A quick reply never stops to ask for a name.
+    if (kind === 'ack' && !about[0]![1]) about[0]![1] = 'there';
+    const details: Details = { known: await knownDetails(style, about), given: givenDetails(body) };
+    const email = buildEmail({ ...source, ownSubject: thread.subject }, style, details);
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([to, email.subject, email.html, email.plain])));
+    const preview = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+    return { messages, to, threadRef: thread.threadRef, kind, saved: !source.typed, name, format: source.format, email, preview };
+  }
+
+  async function previewReply(contact: ContactRef, body: Record<string, unknown>): Promise<ReplyPreview> {
+    const { to, format, preview, email: { plain: _, ...email } } = await compose(contact, body);
+    return { ...email, to, format, preview };
+  }
+
+  async function sendReply(contact: ContactRef, body: Record<string, unknown>): Promise<Response> {
+    const { messages, to, threadRef, kind, saved, name, email, preview } = await compose(contact, body);
+    if (email.missing.length) throw new Refusal(422, `Fill in first: ${email.missing.map(detailLabel).join(', ')}.`);
+    // A saved email goes out only as the owner saw it, so one that changed since is shown again first.
+    if (saved && body.preview === undefined) throw new Refusal(409, 'Check the email first.');
+    if (body.preview !== undefined && body.preview !== preview) throw new Refusal(409, 'This email has changed. Check it again.');
+    if (!(await emailConnected())) throw new Refusal(409, 'Email isn’t connected, so nothing was sent.');
+    return reply({ sent: true, status: await deliver(messages, { to, threadRef, kind, email, text: email.text || name }, 'you replied') }, 201);
+  }
+
+  /** Sends one email and stores it. Refuses when it wasn't sent, or was sent but not stored. */
+  async function deliver(messages: StoredMessage[], { to, threadRef, kind, email, text }: { to: string; threadRef: string | null; kind: ReplyKind; email: BuiltEmail; text: string }, why: string): Promise<Status> {
     let sent;
     try {
-      sent = await outgoing!.send({ to, subject, text, html: textToHtml(text), threadRef: thread.threadRef });
+      sent = await outgoing!.send({ to, subject: email.subject, text: email.plain, html: email.html, threadRef });
     } catch (error) {
       onError(error);
       throw new Refusal(502, 'The email wasn’t sent. Please try again.');
     }
     try {
-      const saved = await saveReply(messages, { at: now(), kind, to, subject, text, sourceRef: sent?.sourceRef ?? null, threadRef: sent?.threadRef ?? thread.threadRef }, 'you replied');
-      return reply({ sent: true, status: saved.status }, 201);
+      const { status } = await saveReply(messages, {
+        at: now(), kind, to, subject: email.subject, text: text.slice(0, LIMITS.reply), sourceRef: sent?.sourceRef ?? null, threadRef: sent?.threadRef ?? threadRef,
+      }, why);
+      return status;
     } catch (error) {
       onError(error);
       throw new Refusal(500, 'The email was sent, but it couldn’t be saved here. Don’t send it again.');
     }
+  }
+
+  async function autoReply({ to: address, text, subject = '' }: { to: string; text: string; subject?: string }): Promise<boolean> {
+    if (!features.autoReplies || !(await isTrue(config.autoRepliesOn!)) || !(await emailConnected())) return false;
+    const to = normalizeEmail(address);
+    const messages = isEmail(to) ? await messagesOf({ by: 'email', value: to }, false) : [];
+    if (!messages.length || messages.some((row) => row.status === 'spam') || conversationStatus(messages.map((row) => row.status)) !== 'new') return false;
+    const replies = await store.listReplies(ids(messages));
+    const latest = latestOf(messages);
+    if (replies.some((row) => row.at >= latest.at || (row.kind === 'auto-ack' && row.at >= daysAgo(1)))) return false;
+    const thread = replyThread(messages, replies);
+    const style = await look();
+    const known = await knownDetails(style, [['first_name', safeFirstName(latest.name) || 'there'], ['email', to]]);
+    const email = buildEmail({ subject, ownSubject: thread.subject, body: text, format: 'text' }, style, { known });
+    if (email.missing.length) throw new Error(`Messenger: an automatic reply needs ${email.missing.join(', ')}.`);
+    await deliver(messages, { to, threadRef: thread.threadRef, kind: 'auto-ack', email, text: email.text }, 'automatic reply');
+    return true;
+  }
+
+  const oneOf = <T extends string>(options: readonly T[], value: unknown, message: string): T => {
+    if (!(options as readonly unknown[]).includes(value)) throw new Refusal(422, message);
+    return value as T;
+  };
+  /** The parts of a template a request holds, checked. */
+  function readTemplate(body: Record<string, unknown>): Partial<Omit<NewTemplate, 'updatedAt'>> {
+    const change: Partial<Omit<NewTemplate, 'updatedAt'>> = {};
+    if (body.name !== undefined) {
+      change.name = cleanLine(field(body, 'name', LIMITS.templateName, 'A name'), LIMITS.templateName);
+      if (!change.name) throw new Refusal(422, 'Add a name.');
+    }
+    if (body.subject !== undefined) change.subject = cleanLine(field(body, 'subject', LIMITS.subject, 'A subject'), LIMITS.subject);
+    if (body.body !== undefined) {
+      change.body = field(body, 'body', LIMITS.templateBody, 'A template');
+      if (!change.body) throw new Refusal(422, 'Write the email first.');
+    }
+    if (body.format !== undefined) change.format = oneOf(TEMPLATE_FORMATS, body.format, 'Choose text, html or page.');
+    if (body.status !== undefined) change.status = oneOf(TEMPLATE_STATUSES, body.status, 'Choose on, off or archived.');
+    // A style sheet has its own braces, and is taken out anyway.
+    const words = (change.body ?? '').replace(/<style[\s\S]*?<\/style\s*>/gi, '');
+    if (hasBrokenDetail(change.subject ?? '') || hasBrokenDetail(words)) throw new Refusal(422, 'Write details like {{first_name}}, with no spaces.');
+    return change;
+  }
+
+  /** What a template looks like with a made-up person. */
+  async function previewTemplate(body: Record<string, unknown>): Promise<TemplatePreview> {
+    const { subject = '', format = 'text' } = readTemplate({ subject: body.subject, format: body.format });
+    const style = await look();
+    const known = await knownDetails(style, [...person('Sam Sample'), ['email', 'sam@example.com'], ['phone', '(555) 010-0123'], ['topic', 'Question'], ['message', 'Hello, I have a question.']]);
+    const words = field(body, 'body', LIMITS.templateBody, 'A template');
+    const { plain: _, ...email } = buildEmail({ subject, ownSubject: 'Re: Question', body: words, format }, style, { known });
+    return { ...email, edit: editableEmail({ body: words, format }, style, { known }) };
+  }
+
+  async function templateRoute(method: string, id: string | null, request: Request): Promise<Response> {
+    requireFeature('templates');
+    const templates = config.templates!;
+    if (id === null && method === 'GET') {
+      const list: TemplateList = { templates: await templates.listTemplates(), details: [...(await knownDetails(await look(), [...person(''), ['email', ''], ['phone', ''], ['topic', ''], ['message', '']])).keys()] };
+      return reply(list);
+    }
+    if (id === null && method === 'POST') {
+      const { name, subject = '', body, format = 'text' } = readTemplate(await readBody(request));
+      if (!name) throw new Refusal(422, 'Add a name.');
+      if (!body) throw new Refusal(422, 'Write the email first.');
+      // Always off at first, so nothing new can be sent before the owner turns it on.
+      return reply({ template: await templates.insertTemplate({ name, subject, body, format, status: 'off', updatedAt: now() }) }, 201);
+    }
+    if (id === 'preview' && method === 'POST') return reply(await previewTemplate(await readBody(request)));
+    if (id !== null && method === 'PATCH') {
+      const template = await findTemplate(id);
+      const change = { ...readTemplate(await readBody(request)), updatedAt: now() };
+      await templates.updateTemplate(id, change);
+      return reply({ template: { ...template, ...change } });
+    }
+    if (id !== null && method === 'DELETE') {
+      await findTemplate(id);
+      await templates.deleteTemplate(id);
+      return reply({ ok: true });
+    }
+    throw new Refusal(405, 'That isn’t something the messenger can do.');
   }
 
   async function change(contact: ContactRef, action: string, method: string, request: Request, params: URLSearchParams): Promise<Response> {
@@ -260,6 +438,8 @@ export function createMessenger(config: MessengerConfig): Messenger {
       }
       case 'POST replies':
         return sendReply(contact, await readBody(request));
+      case 'POST preview':
+        return reply(await previewReply(contact, await readBody(request)));
       case 'POST trash':
         requireFeature('trash');
         await store.setDeleted(ids(await existing(contact)), at);
@@ -316,9 +496,10 @@ export function createMessenger(config: MessengerConfig): Messenger {
     const path = url.pathname.slice(basePath.length);
     if (path === '/conversations' && method === 'GET') return reply(await list(url.searchParams));
     if (path === '/trash' && method === 'DELETE') return emptyTrash();
+    const template = /^\/templates(?:\/([^/]+))?$/.exec(path);
+    if (template) return templateRoute(method, template[1] === undefined ? null : safeDecode(template[1]), request);
     const match = /^\/conversations\/([^/]+)(?:\/([a-z-]+))?$/.exec(path);
-    let contact: ContactRef | null = null;
-    try { contact = match && parseKey(decodeURIComponent(match[1]!)); } catch { /* a malformed key matches nobody */ }
+    const contact = match && parseKey(safeDecode(match[1]!));
     if (!match || !contact) throw new Refusal(404, 'Not found.');
     if (method === 'GET' && !match[2]) return reply(await detail(contact, url.searchParams.get('trash') === '1'));
     return change(contact, match[2] ?? '', method, request, url.searchParams);
@@ -369,6 +550,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
     },
     receive,
     recordSentEmail,
+    autoReply,
     async sync() {
       if (!incoming) return { received: 0, sent: 0 };
       const mail = await incoming.fetch();
@@ -379,7 +561,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
       return result;
     },
     async purgeTrash() {
-      return features.trash ? deleteTrash(new Date(Date.now() - settings.trashDays * 86_400_000).toISOString()) : 0;
+      return features.trash ? deleteTrash(daysAgo(settings.trashDays)) : 0;
     },
   };
 }

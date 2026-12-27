@@ -1,9 +1,18 @@
 // The shared storage tests, run against the in-memory store. A site runs the same list against its own store.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMemoryStore, storeTests } from '../dist/testing.js';
+import { createMemoryStore, createMemoryTemplates, storeTests, templateStoreTests } from '../dist/testing.js';
 
 for (const { name, run } of storeTests(createMemoryStore)) test(name, run);
+for (const { name, run } of templateStoreTests(createMemoryTemplates)) test(name, run);
+
+test('the shared tests catch a template store that breaks a rule', async () => {
+  const broken = [(store) => ({ ...store, updateTemplate: async () => {} }), (store) => ({ ...store, deleteTemplate: async () => {} })];
+  for (const damage of broken) {
+    const failed = await Promise.all(templateStoreTests(() => damage(createMemoryTemplates())).map(({ run }) => run().then(() => 0, () => 1)));
+    assert.ok(failed.includes(1));
+  }
+});
 
 test('the shared tests catch a store that breaks a rule', async () => {
   const broken = {

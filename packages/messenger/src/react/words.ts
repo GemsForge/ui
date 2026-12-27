@@ -1,9 +1,9 @@
-import { STATUS_LABELS, type Sort } from '../rules.js';
-import type { Status } from '../types.js';
+import { STATUS_LABELS, detailLabel, type Sort } from '../rules.js';
+import type { Status, TemplateStatus } from '../types.js';
 
 /**
  * Every word on the screens. Plain strings, so a server component can pass them. `{name}` becomes the person's
- * first name and `{count}` a number.
+ * first name, `{count}` a number and `{date}` a day.
  */
 export const DEFAULT_WORDS = {
   list: 'Conversations',
@@ -61,17 +61,57 @@ export const DEFAULT_WORDS = {
   noEmail: 'No email address.',
   notConnected: 'Email isn’t connected.',
   connect: 'Connect',
+  trash: 'Trash',
+  toTrash: 'Move to trash',
+  trashed: 'Moved to trash.',
+  undo: 'Undo',
+  restore: 'Restore',
+  restored: 'Restored.',
+  deleteForever: 'Delete forever',
+  deleteQuestion: 'Delete forever?',
+  deleted: 'Deleted.',
+  emptyTrash: 'Empty trash',
+  trashEmpty: 'Trash is empty.',
+  keptFor: 'Deleted after {count} days.',
+  deletesOn: 'Deletes {date}.',
+  template: 'Template',
+  templates: 'Templates',
+  noTemplates: 'No templates yet.',
+  noneOn: 'No template is on.',
+  newTemplate: 'New template',
+  chooseTemplate: 'Choose a template.',
+  templatesFailed: 'Couldn’t load templates.',
+  templateName: 'Name',
+  templateBody: 'Email',
+  /** What a new template starts with. */
+  templateStart: 'Hi {{first_name}},\n\n',
+  addDetail: 'Add a detail',
+  insert: 'Insert',
+  copy: 'Copy',
+  copyName: '{name} copy',
+  remove: 'Delete',
+  unsaved: 'Not saved',
+  saved: 'Saved.',
+  preview: 'Preview',
+  quickReply: 'Quick replies',
+  editFirst: 'Edit',
+  sameSubject: 'Same as theirs',
+  removedCode: 'Unsafe code removed: {name}',
   today: 'Today',
   yesterday: 'Yesterday',
   statuses: STATUS_LABELS as Readonly<Record<Status, string>>,
+  templateStatuses: { on: 'On', off: 'Off', archived: 'Archived' } as Readonly<Record<TemplateStatus, string>>,
+  /** Names for details, for example `{ tax_year: 'Year' }`. One left out is made from its key. */
+  details: {} as Readonly<Record<string, string>>,
   sorts: { recent: 'Newest', oldest: 'Oldest', name: 'Name', waiting: 'Waiting longest' } as Readonly<Record<Sort, string>>,
 };
 
 export type MessengerWords = typeof DEFAULT_WORDS;
 /** A site's own words. Anything left out keeps its default. */
-export type OwnWords = Partial<Omit<MessengerWords, 'statuses' | 'sorts'>> & {
+export type OwnWords = Partial<Omit<MessengerWords, 'statuses' | 'sorts' | 'templateStatuses'>> & {
   statuses?: Partial<Record<Status, string>>;
   sorts?: Partial<Record<Sort, string>>;
+  templateStatuses?: Partial<Record<TemplateStatus, string>>;
 };
 
 export const withDefaults = (own: OwnWords = {}): MessengerWords => ({
@@ -79,9 +119,13 @@ export const withDefaults = (own: OwnWords = {}): MessengerWords => ({
   ...own,
   statuses: { ...DEFAULT_WORDS.statuses, ...own.statuses },
   sorts: { ...DEFAULT_WORDS.sorts, ...own.sorts },
+  templateStatuses: { ...DEFAULT_WORDS.templateStatuses, ...own.templateStatuses },
 });
 
-export const fill = (text: string, values: { name?: string; count?: number }): string =>
-  text.replace(/\{(name|count)\}/g, (_, key: 'name' | 'count') => String(values[key] ?? ''));
+export const fill = (text: string, values: { name?: string; count?: number; date?: string }): string =>
+  text.replace(/\{(name|count|date)\}/g, (_, key: 'name' | 'count' | 'date') => String(values[key] ?? ''));
+
+/** What the owner reads for a detail, for example "First name". */
+export const detailName = (words: MessengerWords, name: string): string => words.details[name] ?? detailLabel(name);
 
 export const firstName = (name: string): string => name.trim().split(/\s+/)[0] || name;

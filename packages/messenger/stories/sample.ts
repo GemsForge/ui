@@ -1,7 +1,7 @@
 // Synthetic people and messages for the catalog, served by the real API handler over an in-memory store.
 import { createMessenger } from '../src/server.js';
-import { createMemoryStore } from '../src/testing.js';
-import type { MessengerConfig, NewMessage, Status } from '../src/types.js';
+import { createMemoryStore, createMemoryTemplates } from '../src/testing.js';
+import type { CompanyLook, MessengerConfig, NewMessage, NewTemplate, Status } from '../src/types.js';
 
 const ago = (minutes: number): string => new Date(Date.now() - minutes * 60_000).toISOString();
 const DAY = 1440;
@@ -17,8 +17,22 @@ const PEOPLE: (Pick<NewMessage, 'name' | 'topic' | 'text' | 'channel'> & { email
   { name: 'Prize Example', email: 'prize@example.com', topic: 'You have won', text: 'Claim your prize today.', channel: 'form', minutes: 13 * DAY, status: 'spam' },
 ];
 
+/** A made-up company. Its colors belong to its emails, not to the screens. */
+export const LOOK: CompanyLook = {
+  name: 'Example Studio',
+  colors: { band: '#1f3d36', accent: '#1f5c4d', page: '#eef2ef' },
+  font: 'Georgia, serif',
+  contact: { name: 'Robin Example', title: 'Owner', phone: '(555) 010-0199', email: 'hello@example.com', website: 'https://example.com' },
+};
+const TEMPLATES: Omit<NewTemplate, 'updatedAt'>[] = [
+  { name: 'Book a visit', subject: '', body: 'Hi {{first_name}},\n\nThank you for asking about {{topic}}. You can visit us on {{visit_day}}.\n\nReply here if another day suits you better.', format: 'text', status: 'on' },
+  { name: 'Price list', subject: 'Our prices', body: '<p>Hi {{first_name}},</p><p>Here are our prices.</p><ul><li>Small sign: 80</li><li>Large sign: 140</li></ul><p><a href="{{website}}">See examples</a></p>', format: 'html', status: 'on' },
+  { name: 'Holiday hours', subject: 'We are closed this week', body: 'Hi {{first_name}},\n\nWe are back on Monday.', format: 'text', status: 'off' },
+  { name: 'Spring offer', subject: 'Spring offer', body: 'Hi {{first_name}},\n\nThe spring offer has ended.', format: 'text', status: 'archived' },
+];
+
 export interface SampleOptions extends Partial<Pick<MessengerConfig, 'features' | 'emailConnected' | 'settings'>> {
-  /** No messages at all. */
+  /** No messages and no templates at all. */
   empty?: boolean;
   /** Extra people, for a long list. */
   extra?: number;
@@ -26,14 +40,18 @@ export interface SampleOptions extends Partial<Pick<MessengerConfig, 'features' 
   intercept?: (method: string, path: string) => Response | Promise<Response> | undefined;
 }
 
-export const ALL_ON = { replies: true, notes: true, nextActions: true, trash: true, spam: true };
+export const ALL_ON = { replies: true, notes: true, nextActions: true, trash: true, spam: true, templates: true, quickReplies: true };
 
 /** A fetch that answers from sample data, so nothing leaves the page. */
 export function sampleFetch({ empty = false, extra = 0, intercept, features = ALL_ON, ...config }: SampleOptions = {}): typeof fetch {
   const store = createMemoryStore();
-  const messenger = createMessenger({ store, signIn: () => 'allowed', features, outgoing: { send: async () => ({}) }, ...config });
+  const templates = createMemoryTemplates();
+  const messenger = createMessenger({ store, signIn: () => 'allowed', features, look: LOOK, templates, outgoing: { send: async () => ({}) }, ...config });
   const ready = (async () => {
     if (empty) return;
+    for (const template of TEMPLATES) await templates.insertTemplate({ ...template, updatedAt: ago(DAY) });
+    const old = await store.insertMessage({ name: 'Kai Sampleton', email: 'kai@example.com', phone: null, topic: 'Wrong number', text: 'Sorry, this was meant for someone else.', channel: 'form', at: ago(9 * DAY), status: 'closed', sourceRef: null, threadRef: null });
+    await store.setDeleted([old!.id], ago(4 * DAY));
     for (const { minutes, email = null, phone = null, ...person } of PEOPLE) {
       const row = await store.insertMessage({ ...person, email, phone, at: ago(minutes), sourceRef: null, threadRef: null });
       if (person.name === 'Ada Example' && person.status === 'replied') {
