@@ -31,7 +31,7 @@ export interface TemplatesOptions {
 }
 
 /** The templates' list and editor, for the messenger's two panes. What is typed is kept while the owner looks elsewhere. */
-export function useTemplates({ client, active, words, reason, backButton }: TemplatesOptions): { list: ReactNode; detail: ReactNode; open: boolean } {
+export function useTemplates({ client, active, words, reason, backButton }: TemplatesOptions): { list: ReactNode; detail: ReactNode; open: boolean; unsaved: boolean } {
   const [saved, setSaved] = useState<TemplateList | null>(null);
   const [problem, setProblem] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -126,6 +126,7 @@ export function useTemplates({ client, active, words, reason, backButton }: Temp
 
   return {
     open: openId !== null,
+    unsaved: Object.keys(drafts).length > 0,
     list: (
       <div className="msgr-inbox" ref={pane}>
         <div className="msgr-find">

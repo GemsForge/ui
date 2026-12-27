@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Button, ListDetailLayout } from '@gemsforge/ui';
 import { compareConversations } from '../rules.js';
 import type { Conversation, ConversationList, ReplyRequest, Status } from '../types.js';
-import { NO_FILTERS, RequestError, createClient, type ListQuery, type View } from './client.js';
+import { NO_FILTERS, RequestError, createClient, type Access, type ListQuery, type View } from './client.js';
 import { ConversationView, type Draft, type Move, type Outcome } from './ConversationView.js';
 import { Filters, Views } from './Filters.js';
 import { Confirm, Failed, IconButton, Loading } from './parts.js';
@@ -26,6 +26,8 @@ export interface MessengerProps extends Omit<HTMLAttributes<HTMLDivElement>, 'ti
   channelNames?: Readonly<Record<string, string>>;
   /** Where the owner connects the site's email account; shown when it isn't connected. */
   connectHref?: string;
+  /** The site's sign-in page, for when the owner's sign-in ended. It opens in a new tab. Without it they can reload the page. */
+  signInHref?: string;
   /** Language for dates and times, for example "en-GB". Defaults to the browser's. */
   locale?: string;
   /** Seconds between checks for new messages while the page is visible. 0 turns them off. Each check reads the site's database. */
@@ -35,13 +37,15 @@ export interface MessengerProps extends Omit<HTMLAttributes<HTMLDivElement>, 'ti
 }
 
 const SEARCH_DELAY = 250;
+/** How often to look for a new sign-in when a site turned the checks off. */
+const SIGN_IN_SECONDS = 60;
 const NO_DRAFT: Draft = { text: '', subject: null };
 /** True when the layout is hiding this pane because there is only room for the other one. */
 const isHidden = (pane: Element | null | undefined): boolean => Boolean(pane && getComputedStyle(pane).display === 'none');
 const same = (a: Conversation, b: Conversation): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 /** The list, search, filters and open conversation for one site. */
-export function Messenger({ basePath = '/api/messenger', title, words: ownWords, channelNames = {}, connectHref, locale, refreshSeconds = 60, fetch: ownFetch, className, ...rest }: MessengerProps) {
+export function Messenger({ basePath = '/api/messenger', title, words: ownWords, channelNames = {}, connectHref, signInHref, locale, refreshSeconds = 60, fetch: ownFetch, className, ...rest }: MessengerProps) {
   const words = useMemo(() => withDefaults(ownWords), [ownWords]);
   const fetchRef = useRef(ownFetch);
   fetchRef.current = ownFetch;
@@ -51,6 +55,23 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   const known = useRef('');
   /** Goes up when a check has been shown. */
   const landed = useRef(0);
+  const [access, setAccess] = useState<Access>('ok');
+  const accessNow = useRef<Access>('ok');
+  const accessBox = useRef<HTMLDivElement>(null);
+  /** What had the focus before the sign-in notice did. */
+  const beforeNotice = useRef<HTMLElement | null>(null);
+  /** True when the notice goes away while it has the focus. */
+  const leftNotice = useRef(false);
+  const onAccess = useCallback((next: Access) => {
+    if (next === accessNow.current) return;
+    accessNow.current = next;
+    setAccess(next);
+    if (next !== 'ok') return;
+    leftNotice.current = Boolean(accessBox.current?.contains(document.activeElement));
+    // What couldn't be opened or loaded meanwhile is asked for again.
+    setMoreProblem('');
+    setArrivals((n) => n + 1);
+  }, []);
   const client = useMemo(() => createClient(basePath, async (input, init) => {
     const isChange = init?.method !== 'GET';
     if (isChange) changes.current++;
@@ -60,7 +81,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
       if (isChange) changes.current++;
       if (isChange) known.current = '';
     }
-  }), [basePath]);
+  }, onAccess), [basePath, onAccess]);
   const reason = (error: unknown, unanswered = words.noAnswer): string => (error instanceof RequestError && error.answered ? error.message : unanswered);
 
   const [query, setQuery] = useState<ListQuery>(NO_FILTERS);
@@ -112,6 +133,17 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   const shown = useRef({ list, open, behind, onTemplates });
   shown.current = { list, open, behind, onTemplates };
 
+  /** Shows a list from its start. */
+  const start = (next: ConversationList) => {
+    counted.current = new Map(next.conversations.map((row) => [row.key, row.status]));
+    setList(next);
+    setProblem('');
+    setMoreProblem('');
+    setBehind(null);
+    known.current = '';
+    say(fill(words.found, { count: next.conversations.length }));
+    if (scroller.current) scroller.current.scrollTop = 0;
+  };
   useEffect(() => {
     const id = ++request.current;
     setBusy(true);
@@ -119,15 +151,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
       searched.current = query.q;
       try {
         const next = await client.list(query);
-        if (id !== request.current) return;
-        counted.current = new Map(next.conversations.map((row) => [row.key, row.status]));
-        setList(next);
-        setProblem('');
-        setMoreProblem('');
-        setBehind(null);
-        known.current = '';
-        say(fill(words.found, { count: next.conversations.length }));
-        if (scroller.current) scroller.current.scrollTop = 0;
+        if (id === request.current) start(next);
       } catch (error) {
         if (id === request.current) setProblem(reason(error));
       }
@@ -180,8 +204,16 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     return box.scrollTop > 0 || box.contains(document.activeElement) || box.matches(':hover');
   };
   /** Asks for what changed. Rows change in place at once; the order changes only while nobody is using the list. */
-  useRefresh(refreshSeconds, async (isLatest) => {
-    if (busy || problem || !list) return;
+  useRefresh(refreshSeconds || (access === 'ok' ? 0 : SIGN_IN_SECONDS), async (isLatest) => {
+    if (busy) return;
+    if (problem || !list) {
+      // Only the sign-in was in the way, so the list that couldn't be loaded is tried again.
+      if (access === 'ok') return;
+      const id = request.current;
+      const next = await client.list(query);
+      if (isLatest() && id === request.current) start(next);
+      return;
+    }
     const [id, change] = [request.current, changes.current];
     const next = await client.refresh(query, list.conversations.length, open?.key ?? '', known.current);
     // Something newer was asked for or changed since: this answer may be older than what is on screen.
@@ -354,6 +386,17 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     returnTo.current = null;
   }, [open?.key]);
 
+  // The notice went away under the focus, so the focus goes back to where the owner was.
+  useLayoutEffect(() => {
+    if (access !== 'ok' || !leftNotice.current) return;
+    leftNotice.current = false;
+    const before = beforeNotice.current;
+    (before?.isConnected ? before : open ? heading.current : searchBox.current)?.focus();
+  }, [access]);
+  /** Whether a reload would lose something typed: a reply, a template, or a field that is open now. */
+  const hasUnsent = (): boolean => templates.unsaved || Object.values(drafts).some((draft) => draft.text.trim() || draft.subject !== null)
+    || [...(accessBox.current?.parentElement?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('.gf-list-detail__detail :is(input, textarea)') ?? [])].some((field) => field.value.trim());
+
   const backButton = (onBack: () => void) => (
     <IconButton icon="back" label={words.back} onPress={onBack} />
   );
@@ -362,7 +405,10 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   const rows = list?.conversations ?? [];
   const filtered = Object.entries(query).some(([name, value]) => name !== 'sort' && value !== '' && value !== 'trash');
   let body: ReactNode;
-  if (problem) {
+  if (problem && access !== 'ok') {
+    // The notice above says why, and the list comes back by itself.
+    body = null;
+  } else if (problem) {
     body = <Failed title={words.loadFailed} problem={problem} busy={busy} words={words} onRetry={() => setAttempt((n) => n + 1)} />;
   } else if (!list) {
     body = <Loading words={words} />;
@@ -396,9 +442,18 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     <>
     {/* Outside both panes, because one of them can be hidden. */}
     <p className="gf-visually-hidden" role="status" data-msgr-said>{!busy && !problem && <span key={said.id}>{said.text}</span>}</p>
+    <div {...rest} className={className ? `msgr ${className}` : 'msgr'}>
+    {/* Above both panes, so it also shows where only one fits. */}
+    {access !== 'ok' && (
+      <div className="gf-alert gf-alert--warn msgr-access" ref={accessBox} onFocus={(event) => { if (event.relatedTarget instanceof HTMLElement && !event.currentTarget.contains(event.relatedTarget)) beforeNotice.current = event.relatedTarget; }}>
+        <span role="alert">{access === 'refused' ? words.refused : words.signedOut}</span>
+        {access === 'signed-out' && (signInHref
+          ? <a href={signInHref} target="_blank" rel="noopener noreferrer">{words.signIn}</a>
+          : <Confirm label={words.reload} question={words.reloadQuestion} action={words.reload} needed={hasUnsent} words={words} onConfirm={() => window.location.reload()} />)}
+      </div>
+    )}
     <ListDetailLayout
-      {...rest}
-      className={className ? `msgr ${className}` : 'msgr'}
+      className="msgr-panes"
       title={title}
       listLabel={words.list}
       detailLabel={words.conversation}
@@ -457,6 +512,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
         <p className="msgr-state">{rows.length > 0 && !problem ? words.choose : ''}</p>
       )}
     />
+    </div>
     </>
   );
 }

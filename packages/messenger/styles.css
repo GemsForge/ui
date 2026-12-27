@@ -21,6 +21,12 @@
   .msgr p {
     margin: 0;
   }
+  .msgr-panes {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
   /* Room for a site's header, and on a phone its bottom navigation too. */
   @media (max-width: 899px) {
     .msgr {
@@ -146,6 +152,16 @@
     }
   }
 
+  .msgr-access {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    margin-block-end: var(--space-2);
+    padding-block: var(--space-1);
+    min-height: var(--target-min);
+  }
   .msgr-connect {
     grid-template-columns: 1fr auto;
     align-items: center;
@@ -153,6 +169,7 @@
     padding-block: var(--space-1);
     min-height: var(--target-min);
   }
+  .msgr-access a,
   .msgr-connect a {
     display: inline-flex;
     align-items: center;

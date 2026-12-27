@@ -55,10 +55,24 @@ export interface MessengerClient {
 /** The parts of a template its owner writes. */
 export type TemplateWords = Pick<NewTemplate, 'name' | 'subject' | 'body' | 'format'>;
 
-/** The messenger's API (`@gemsforge/messenger/server`), as the screens use it. */
-export function createClient(basePath: string, send: typeof fetch): MessengerClient {
+/** Whether the site still answers this owner: their sign-in ended, or their account may not read the messages. */
+export type Access = 'ok' | 'signed-out' | 'refused';
+
+/**
+ * The messenger's API (`@gemsforge/messenger/server`), as the screens use it. `onAccess` hears from every answer that
+ * tells whether the owner is signed in, except one that was asked for before the last one it heard about.
+ */
+export function createClient(basePath: string, send: typeof fetch, onAccess: (access: Access) => void = () => {}): MessengerClient {
   const base = basePath.replace(/\/+$/, '');
+  let asked = 0;
+  let told = 0;
   async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+    const id = ++asked;
+    const tell = (access: Access) => {
+      if (id < told) return;
+      told = id;
+      onAccess(access);
+    };
     let response: Response;
     let data: unknown = null;
     try {
@@ -69,6 +83,13 @@ export function createClient(basePath: string, send: typeof fetch): MessengerCli
         headers: { accept: 'application/json', ...(body !== undefined && { 'content-type': 'application/json' }) },
         ...(body !== undefined && { body: JSON.stringify(body) }),
       });
+      // The status is enough: a site's own sign-in check may answer without JSON.
+      if (response.status === 401) tell('signed-out');
+      if (response.status === 403 && method === 'GET' && /^\/conversations(\?|$)/.test(path)) {
+        // The trash is also refused when a site turned it off, so the plain list decides.
+        if (path.includes('trash=1')) void request('GET', '/conversations').catch(() => {});
+        else tell('refused');
+      }
       data = await response.json();
     } catch {
       throw new RequestError('', false);
@@ -79,6 +100,7 @@ export function createClient(basePath: string, send: typeof fetch): MessengerCli
       if (typeof error !== 'string') throw new RequestError('', false);
       throw new RequestError(error, true);
     }
+    tell('ok');
     return data as T;
   }
   const at = (key: string, action = ''): string => `/conversations/${encodeURIComponent(key)}${action}`;

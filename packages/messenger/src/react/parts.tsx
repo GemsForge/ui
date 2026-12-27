@@ -53,12 +53,14 @@ export interface ConfirmProps {
   /** The button that does it. */
   action: string;
   busy?: boolean;
+  /** Asked when it is pressed. False does it at once, because nothing would be lost. Always asks when left out. */
+  needed?: () => boolean;
   words: MessengerWords;
   onConfirm: () => void;
 }
 
 /** A button that asks once more, in place, before something that can't be undone. */
-export function Confirm({ label, icon, question, action, busy = false, words, onConfirm }: ConfirmProps) {
+export function Confirm({ label, icon, question, action, busy = false, needed, words, onConfirm }: ConfirmProps) {
   const [asking, setAsking] = useState(false);
   const cancel = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -70,7 +72,7 @@ export function Confirm({ label, icon, question, action, busy = false, words, on
     asked.current = asking;
   }, [asking]);
   if (!asking && icon) return <IconButton buttonRef={opener} icon={icon} label={label} tone="danger" loading={busy} onPress={() => setAsking(true)} />;
-  if (!asking) return <Button ref={opener} variant="outline" tone="danger" loading={busy} onPress={() => setAsking(true)}>{label}</Button>;
+  if (!asking) return <Button ref={opener} variant="outline" tone={needed ? 'neutral' : 'danger'} loading={busy} onPress={() => (!needed || needed() ? setAsking(true) : onConfirm())}>{label}</Button>;
   return (
     <div className="msgr-confirm" role="group" aria-label={question} onKeyDown={(event) => { if (event.key === 'Escape') setAsking(false); }}>
       <strong>{question}</strong>

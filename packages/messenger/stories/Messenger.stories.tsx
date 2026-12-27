@@ -165,6 +165,34 @@ export const NewMessageWhileReading: Story = {
     await expect(root.getByLabelText('Your reply to Ada')).toHaveValue('Hi Ada, the morning');
   },
 };
+const signIn: { now: 'allowed' | 'signed-out' } = { now: 'allowed' };
+/** The sign-in ends while a reply is half typed: a notice says so and nothing else moves. */
+export const SignedOut: Story = {
+  render: fullWidth({ refreshSeconds: 0.5, signInHref: '#sign-in', sample: { signIn: () => signIn.now } }),
+  play: async ({ canvasElement }) => {
+    signIn.now = 'allowed';
+    const root = within(canvasElement);
+    await openRow(canvasElement, /^Ada Example/);
+    await userEvent.type(root.getByLabelText('Your reply to Ada'), 'Hi Ada, the morning');
+    signIn.now = 'signed-out';
+    await expect(await root.findByRole('alert', {}, { timeout: 5000 })).toHaveTextContent('You’re signed out.');
+    await expect(root.getByRole('link', { name: 'Sign in (new tab)' })).toBeVisible();
+    await expect(root.getByLabelText('Your reply to Ada')).toHaveValue('Hi Ada, the morning');
+  },
+};
+/** Without a sign-in page to link to, the page can be reloaded. It asks first, because the reply would be lost. */
+export const SignedOutReload: Story = {
+  render: fullWidth({ refreshSeconds: 0.5, sample: { signIn: () => signIn.now } }),
+  play: async (context) => {
+    signIn.now = 'allowed';
+    const root = within(context.canvasElement);
+    await openRow(context.canvasElement, /^Ada Example/);
+    await userEvent.type(root.getByLabelText('Your reply to Ada'), 'Hi Ada, the morning');
+    signIn.now = 'signed-out';
+    await userEvent.click(await root.findByRole('button', { name: 'Reload page' }, { timeout: 5000 }));
+    await expect(root.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+  },
+};
 const press = async (root: HTMLElement, name: string | RegExp) => userEvent.click(await within(root).findByRole('button', { name }));
 
 /** A template with a detail nobody knows: it is asked for, and the exact email is shown before Send works. */
