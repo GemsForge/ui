@@ -152,7 +152,7 @@ import { Messenger } from '@gemsforge/messenger/react';
 - **Nothing moves:** rows change in place. New ones join the list only while it is at the top and nobody is using it; otherwise a **New messages** button shows them. **Example:** the owner is reading row 30 when Ada writes; row 30 stays where it is.
 - **The open conversation** gets the new message too. Its place and any unsent text stay, and it stays New: a check never marks anything as read.
 - **When a check fails** nothing is said, and the wait doubles, up to eight times as long. A hidden page never asks.
-- **Sorted another way?** Someone who writes from further down than what is loaded, or outside the filter, shows in the counts and is announced, but no button appears.
+- **Sorted another way?** Someone who writes from further down than what is loaded, or outside the filter, gets no button. If their conversation wasn't already New, the number of new messages goes up and it is announced. If it was, nothing says so until the list is loaded again.
 - **What it costs:** each check reads the site's database like loading the list does. Only the answer is smaller when nothing changed. Raise `refreshSeconds` to read less.
 - **Email takes longer:** it shows after the site's own `messenger.sync()` has read the mailbox.
 
