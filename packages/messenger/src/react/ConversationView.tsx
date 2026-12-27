@@ -43,6 +43,8 @@ export function ConversationView({ conversation, client, version, draft, words, 
   const [changeProblem, setChangeProblem] = useState('');
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  /** The newest load, so an older answer that arrives late is dropped. */
+  const loads = useRef(0);
   const opening = useRef<Promise<unknown> | null | undefined>(undefined);
 
   useEffect(() => {
@@ -52,8 +54,9 @@ export function ConversationView({ conversation, client, version, draft, words, 
         // Opening a new conversation marks it as read, once. If that fails it still opens, and stays New.
         if (opening.current === undefined) opening.current = status === 'new' ? client.open(key).catch(() => null) : null;
         await opening.current;
+        const load = ++loads.current;
         const next = await client.detail(key);
-        if (!current) return;
+        if (!current || load !== loads.current) return;
         setDetail(next);
         setProblem('');
         onLoaded(next.conversation);
@@ -71,6 +74,7 @@ export function ConversationView({ conversation, client, version, draft, words, 
     setChangeProblem('');
     try {
       await save();
+      loads.current++;
       const next = await client.detail(key);
       setDetail(next);
       onLoaded(next.conversation);

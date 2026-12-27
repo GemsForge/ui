@@ -18,8 +18,8 @@ const ORIGIN = 'https://site.example.com';
 const minutesAgo = (n) => new Date(Date.now() - n * 60_000).toISOString();
 const settle = (ms = 30) => act(async () => new Promise((resolve) => setTimeout(resolve, ms)));
 
-/** Mounts the messenger on a site with synthetic people. `intercept` may answer a request itself. */
-async function site(t, { props = {}, intercept, people, strict = false, ...config } = {}) {
+/** Mounts the messenger on a site with synthetic people. `intercept` may answer a request itself; `hold` delays a finished answer. */
+async function site(t, { props = {}, intercept, hold, people, strict = false, ...config } = {}) {
   const store = createMemoryStore();
   const mail = [];
   const messenger = createMessenger({ store, signIn: () => 'allowed', features: ON, onError: () => {}, outgoing: { send: async (email) => { mail.push(email); } }, ...config });
@@ -32,7 +32,9 @@ async function site(t, { props = {}, intercept, people, strict = false, ...confi
   const send = async (path, init = {}) => {
     calls.push(`${init.method} ${path}`);
     const own = await intercept?.(init.method, path, init);
-    return own ?? messenger.handle(new Request(ORIGIN + path, { method: init.method, body: init.body, headers: { origin: ORIGIN } }));
+    const answer = own ?? await messenger.handle(new Request(ORIGIN + path, { method: init.method, body: init.body, headers: { origin: ORIGIN } }));
+    await hold?.(init.method, path);
+    return answer;
   };
   const host = document.createElement('div');
   document.body.append(host);
@@ -169,6 +171,20 @@ test('notes, next action and status are saved', async (t) => {
   assert.equal(s.host.querySelector('.msgr-head select').value, 'closed');
   await s.type(s.host.querySelector('.msgr-head select'), 'new');
   assert.match(s.row('Ada').textContent, /New/, 'New can be set by hand and stays');
+});
+
+test('an older answer that arrives late does not undo a change', async (t) => {
+  let release;
+  let slow = false;
+  const s = await site(t, { hold: (method) => (slow && method === 'GET' ? new Promise((resolve) => { slow = false; release = resolve; }) : undefined) });
+  await s.click(s.row('Ada'));
+  await s.type(s.box(), 'Yes.');
+  slow = true;
+  await s.click(s.button('Send'));
+  await s.click([...s.host.querySelectorAll('.msgr-actions button')].find((el) => el.textContent === 'Close'));
+  await act(async () => release());
+  await settle();
+  assert.equal(s.host.querySelector('.msgr-head select').value, 'closed');
 });
 
 test('a switched-off feature is not shown', async (t) => {
