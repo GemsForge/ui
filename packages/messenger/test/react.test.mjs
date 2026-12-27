@@ -460,6 +460,16 @@ test('an edited email is saved as text while it can be, and keeps its details', 
   assert.equal(read('<p><br></p>', 'html').body, '');
 });
 
+test('the link color a browser adds when a link is moved is not saved, and the owner\'s own is', () => {
+  const read = (html, link = '#1f5c4d') => { const box = document.createElement('div'); if (link) box.setAttribute('data-msgr-link', link); box.innerHTML = html; return readEmail(box, 'html').body; };
+  assert.equal(read('<a href="https://example.com" style="color: rgb(31, 92, 77);">x</a>'), '<a href="https://example.com">x</a>');
+  assert.equal(read('<a href="https://example.com" style="font-size: 9px; color: rgb(31, 92, 77);"><span style="color: rgb(31, 92, 77);">x</span></a>'), '<a href="https://example.com" style="font-size: 9px;"><span>x</span></a>');
+  for (const own of ['<a href="https://example.com" style="color: rgb(170, 0, 0);">x</a>', '<p style="color: rgb(31, 92, 77);">x</p>', '<a href="https://example.com" style="background-color:#eef2ef;color:#1f5c4d">x</a>', '<a href="https://example.com" style="color:#aa0000"><span style="color:#1f5c4d">x</span></a>',
+    '<a href="https://example.com"><b style="color:#aa0000">x<i style="color:#1f5c4d">y</i></b></a>', '<a href="https://example.com" style="color:#1f5c4d;font-size:{{size}}">x</a>']) assert.equal(read(own), own);
+  const kept = '<a href="https://example.com" style="color: rgb(31, 92, 77);">x</a>';
+  assert.equal(read(kept, ''), kept, 'without a look there is nothing to add it back');
+});
+
 test('switched off, templates, quick replies and trash are not shown', async (t) => {
   const s = await site(t, { features: { replies: true } });
   await s.click(s.row('Ada'));

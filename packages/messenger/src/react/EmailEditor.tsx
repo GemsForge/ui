@@ -26,6 +26,7 @@ const PLAIN = new Set(['P', 'DIV', 'BR', 'SPAN']);
 const COLOURS = ['--tint', '--tint-line', '--heading'];
 const LOOK = `
   [data-msgr-edit] { outline: 1px dashed var(--tint-line); outline-offset: 6px; min-height: 5em; cursor: text }
+  [data-msgr-link] :is(a[href], a[${WAS}href]):not([style*="background:"], [style*="background-color:"]) { color: var(--msgr-link) }
   [data-msgr-edit]:focus { outline: 2px solid currentColor }
   [data-msgr-detail] { display: inline-block; padding: 0 .45em; border: 1px solid var(--tint-line); border-radius: .4em; background: var(--tint); color: var(--heading); font-weight: bold; line-height: 1.4; user-select: all }`;
 
@@ -36,6 +37,15 @@ function plainText(node: Node): string {
   if (node.nodeType === 3) return (node.textContent ?? '').replace(/[\s\u00a0]+/g, ' ');
   const inner = [...node.childNodes].map(plainText).join('');
   return node.nodeName === 'BR' ? '\n' : node.nodeName === 'P' ? `${inner}\n\n` : node.nodeName === 'DIV' ? `\n${inner}\n` : inner;
+}
+
+/** Takes `color` out of a link and what is inside it, down to where the owner chose a color or background: from there it is theirs. */
+function dropColor(el: HTMLElement, color: string): void {
+  const style = el.getAttribute('style') ?? '';
+  if (style.includes('{{') || /background(?:-color)?:/.test(style) || (el.style.color && el.style.color !== color)) return;
+  if (el.style.color) el.style.removeProperty('color');
+  if (style && !el.getAttribute('style')) el.removeAttribute('style');
+  for (const child of el.children) dropColor(child as HTMLElement, color);
 }
 
 /** What is on screen as a template: details become `{{name}}` again. Typed words stay text until something in them needs HTML. */
@@ -54,6 +64,10 @@ export function readEmail(region: HTMLElement, format: TemplateFormat): { body: 
       el.removeAttribute(name);
     }
   }
+  // A browser writes the color it shows into a link that is cut or copied. The email adds it by itself, so it isn't kept.
+  const shown = inert.createElement('a');
+  shown.style.color = region.getAttribute('data-msgr-link') ?? '';
+  if (shown.style.color) for (const link of copy.querySelectorAll('a')) dropColor(link, shown.style.color);
   if (format !== 'page') return { body: copy.innerHTML, format: 'html' };
   const page = inert.createElement('div');
   page.setAttribute('style', region.getAttribute('data-msgr-edit') ?? '');
@@ -90,6 +104,7 @@ export function EmailEditor({ handle, email, format, label, readOnly, words, onC
     place.current = null;
     const theme = getComputedStyle(frame.current!);
     for (const name of COLOURS) doc.documentElement.style.setProperty(name, theme.getPropertyValue(name));
+    doc.documentElement.style.setProperty('--msgr-link', box.getAttribute('data-msgr-link') ?? '');
     const style = doc.createElement('style');
     style.textContent = LOOK;
     doc.head.append(style);
