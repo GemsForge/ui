@@ -167,7 +167,7 @@ test('notes, next action and status are saved', async (t) => {
   await s.click(s.button('Save'));
   assert.match(s.row('Ada').textContent, /Next: Book the room/);
   assert.equal(document.activeElement, s.button('Edit'), 'focus comes back');
-  await s.click([...s.host.querySelectorAll('.msgr-actions button')].find((el) => el.textContent === 'Close'));
+  await s.click([...s.host.querySelectorAll('.msgr-actions button')].find((el) => el.getAttribute('aria-label') === 'Close'));
   assert.match(s.row('Ada').textContent, /Closed/);
   assert.equal(s.host.querySelector('.msgr-head select').value, 'closed');
   await s.type(s.host.querySelector('.msgr-head select'), 'new');
@@ -182,7 +182,7 @@ test('an older answer that arrives late does not undo a change', async (t) => {
   await s.type(s.box(), 'Yes.');
   slow = true;
   await s.click(s.button('Send'));
-  await s.click([...s.host.querySelectorAll('.msgr-actions button')].find((el) => el.textContent === 'Close'));
+  await s.click([...s.host.querySelectorAll('.msgr-actions button')].find((el) => el.getAttribute('aria-label') === 'Close'));
   await act(async () => release());
   await settle();
   assert.equal(s.host.querySelector('.msgr-head select').value, 'closed');
@@ -464,4 +464,24 @@ test('switched off, templates, quick replies and trash are not shown', async (t)
   const s = await site(t, { features: { replies: true } });
   await s.click(s.row('Ada'));
   for (const name of ['Templates', 'Template', 'Trash', 'Move to trash', 'Got it']) assert.equal(s.button(name), undefined, name);
+});
+
+test('the owner can send a template to themselves, saved or not', async (t) => {
+  const s = await full(t, { testTo: 'owner@example.com' });
+  await s.click(s.button('Templates'));
+  await s.click(s.button('New template'));
+  await s.click(s.button('Send a test to me'));
+  assert.deepEqual([s.mail.length, s.mail[0].to], [1, 'owner@example.com']);
+  assert.match(s.text(), /Sent to owner@example\.com\./);
+  assert.equal((await s.templates.listTemplates()).length, 2, 'nothing was saved');
+});
+
+test('icon buttons have a name, and show it on focus', async (t) => {
+  const s = await full(t);
+  await s.click(s.row('Ada'));
+  for (const el of s.host.querySelectorAll('.msgr-icon button')) assert.ok(el.getAttribute('aria-label'), el.outerHTML);
+  const back = s.button('Back');
+  await act(async () => { document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true })); back.focus(); });
+  await settle();
+  assert.equal(document.querySelector('[role="tooltip"]')?.textContent, 'Back');
 });

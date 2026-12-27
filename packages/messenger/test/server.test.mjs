@@ -35,7 +35,7 @@ test('the sign-in check comes first, on every route', async () => {
   const store = new Proxy(createMemoryStore(), { get: (t, k) => { touched.push(k); return t[k]; } });
   const routes = [['GET', '/conversations'], ['GET', ADA], ['POST', `${ADA}/open`], ['PATCH', `${ADA}/status`], ['POST', `${ADA}/notes`], ['PUT', `${ADA}/next-action`],
     ['POST', `${ADA}/replies`], ['POST', `${ADA}/trash`], ['POST', `${ADA}/restore`], ['DELETE', ADA], ['DELETE', '/trash'], ['GET', '/nothing'],
-    ['POST', `${ADA}/preview`], ['GET', '/templates'], ['POST', '/templates'], ['POST', '/templates/preview'], ['PATCH', '/templates/1'], ['DELETE', '/templates/1']];
+    ['POST', `${ADA}/preview`], ['GET', '/templates'], ['POST', '/templates'], ['POST', '/templates/preview'], ['POST', '/templates/test'], ['PATCH', '/templates/1'], ['DELETE', '/templates/1']];
   const cases = [[undefined, 403], [() => 'signed-out', 401], [() => 'forbidden', 403], [() => true, 403], [() => undefined, 403], [async () => { throw new Error('down'); }, 500]];
   for (const [signIn, expected] of cases) {
     const { call } = setup({ signIn, store });
@@ -57,7 +57,7 @@ test('a feature that is off is refused by the server', async () => {
   await from('ada@example.com');
   const refused = [['POST', `${ADA}/notes`, { text: 'x' }], ['PUT', `${ADA}/next-action`, { text: 'x' }], ['POST', `${ADA}/replies`, { text: 'x' }], ['PATCH', `${ADA}/status`, { status: 'spam' }],
     ['POST', `${ADA}/trash`], ['POST', `${ADA}/restore`], ['DELETE', `${ADA}?trash=1`], ['DELETE', '/trash'], ['GET', '/conversations?trash=1'], ['GET', `${ADA}?trash=1`],
-    ['POST', `${ADA}/preview`, { text: 'x' }], ['GET', '/templates'], ['POST', '/templates', { name: 'x', body: 'x' }], ['POST', '/templates/preview', { body: 'x' }], ['PATCH', '/templates/1', { status: 'on' }], ['DELETE', '/templates/1']];
+    ['POST', `${ADA}/preview`, { text: 'x' }], ['GET', '/templates'], ['POST', '/templates', { name: 'x', body: 'x' }], ['POST', '/templates/preview', { body: 'x' }], ['POST', '/templates/test', { body: 'x' }], ['PATCH', '/templates/1', { status: 'on' }], ['DELETE', '/templates/1']];
   for (const [method, path, body] of refused) {
     const answer = await call(method, path, method === 'GET' ? undefined : body ?? {});
     assert.equal(answer.status, 403, `${method} ${path}`);
@@ -469,4 +469,20 @@ test('a feature that is on needs its settings', () => {
   assert.throws(() => createMessenger({ ...base, features: { templates: true }, look: LOOK }), /templates/);
   assert.throws(() => createMessenger({ ...base, features: { templates: true }, templates: createMemoryTemplates() }), /look/);
   assert.throws(() => createMessenger({ ...base, features: { autoReplies: true } }), /autoRepliesOn/);
+});
+
+test('a test goes to the owner only, and to no conversation', async () => {
+  const { call, mail, from, store } = full({ testTo: async () => 'Owner@example.com' });
+  await from('ada@example.com');
+  assert.equal((await call('GET', '/templates')).body.canTest, true);
+  const sent = await call('POST', '/templates/test', { body: '<p>Hi {{first_name}}</p><script>x</script>', format: 'html', to: 'ada@example.com' });
+  assert.deepEqual([sent.status, sent.body.to, mail.length, mail[0].to, mail[0].subject], [201, 'owner@example.com', 1, 'owner@example.com', 'Test: Re: Question']);
+  assert.match(mail[0].html, /Example Studio.*Hi Sam/s);
+  assert.doesNotMatch(mail[0].html, /<script/);
+  assert.deepEqual(await store.listReplies([(await store.listMessages({ trashed: false, limit: 1 }))[0].id]), []);
+  assert.equal((await call('POST', '/templates/test', { body: ' ' })).status, 422);
+  const none = full();
+  assert.deepEqual([(await none.call('GET', '/templates')).body.canTest, (await none.call('POST', '/templates/test', { body: 'x' })).status], [false, 403]);
+  assert.equal((await full({ testTo: 'nobody' }).call('POST', '/templates/test', { body: 'x' })).status, 409);
+  assert.equal((await full({ testTo: 'o@example.com', emailConnected: () => false }).call('POST', '/templates/test', { body: 'x' })).status, 409);
 });

@@ -78,6 +78,7 @@ await messengerFor(env).receive({ name: 'Ada Example', email: 'ada@example.com',
 - **Details:** `{{first_name}}` is filled in for each person. One the site doesn't know, such as `{{visit_day}}`, is asked for before sending; `{{note?}}` may stay empty. Add your own with `details: () => ({ hours: 'Mon to Fri, 9 to 5' })`.
 - **Known everywhere:** `first_name`, `name`, `email`, `phone`, `topic`, `message`, and from the look `business_name`, `contact_name`, `contact_title`, `business_phone`, `business_email`, `website`, `address`, `logo_url`.
 - **Checked, then sent:** a template or quick reply is sent only with the `preview` code of the exact email the owner saw. If anything changed since, it is refused and shown again.
+- **Test:** set `testTo: 'owner@example.com'` (or a function) and the editor offers **Send a test to me**. It goes only to that address, with a made-up person filled in, and isn't added to any conversation.
 - **Quick replies** say "got it" and never mark a conversation Replied. Replace the built-in three with `quickReplies: [{ id, label, text }]`.
 - **Automatic replies** need `features.autoReplies` and `autoRepliesOn`, which reads the owner's own switch. The site calls `messenger.autoReply({ to, text })` after `receive()`. It goes once a day at most, and only to someone new.
 
@@ -160,6 +161,7 @@ import { Messenger } from '@gemsforge/messenger/react';
 | `GET /templates` | Every template, and the details that fill themselves in | `templates` |
 | `POST /templates` | `{ name, subject?, body, format? }`; `format` is `text`, `html` or `page` (a whole email of its own, without the look) | `templates` |
 | `POST /templates/preview` | `{ body, subject?, format? }`, shown for a made-up person | `templates` |
+| `POST /templates/test` | The same body, sent to the site's `testTo` address only | `templates`, with `testTo` |
 | `PATCH` and `DELETE /templates/:id` | Changes a template, or its `status` (`on`, `off`, `archived`); deletes it | `templates` |
 
 - **Email connection:** the list and the conversation both say `emailConnected`.

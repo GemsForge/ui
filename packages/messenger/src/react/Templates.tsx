@@ -6,7 +6,7 @@ import { LIMITS } from '../rules.js';
 import { TEMPLATE_STATUSES, type StoredTemplate, type TemplateList, type TemplateStatus } from '../types.js';
 import type { MessengerClient, TemplateWords } from './client.js';
 import { EmailEditor, type EmailEditorHandle } from './EmailEditor.js';
-import { Confirm, Failed, Head, Loading } from './parts.js';
+import { Confirm, Failed, Head, IconButton, Loading } from './parts.js';
 import { detailName, fill, type MessengerWords } from './words.js';
 
 const TONES: Record<TemplateStatus, TagTone> = { on: 'ok', off: 'neutral', archived: 'neutral' };
@@ -115,6 +115,7 @@ export function useTemplates({ client, active, words, reason, backButton }: Temp
         value={draft ?? wordsOf(template!)}
         changed={draft !== undefined}
         details={saved.details}
+        canTest={saved.canTest}
         client={client}
         words={words}
         reason={reason}
@@ -129,6 +130,7 @@ export function useTemplates({ client, active, words, reason, backButton }: Temp
           setNotice(words.saved);
           setOpenId((now) => (now === openId ? idOf(next) : now));
         }}
+        onTest={async (value) => setNotice(fill(words.testSent, { name: (await client.testTemplate(value)).to }))}
         onStatus={async (status) => put((await client.changeTemplate(template!.id, { status })).template)}
         onCopy={async (value) => {
           const { template: next } = await client.createTemplate({ ...value, name: fill(words.copyName, { name: value.name }).slice(0, LIMITS.templateName) });
@@ -153,6 +155,7 @@ interface EditorProps {
   value: TemplateWords;
   changed: boolean;
   details: string[];
+  canTest: boolean;
   client: MessengerClient;
   words: MessengerWords;
   reason: (error: unknown) => string;
@@ -161,14 +164,15 @@ interface EditorProps {
   onChange: (value: TemplateWords) => void;
   onCancel: () => void;
   onSave: (value: TemplateWords) => Promise<void>;
+  onTest: (value: TemplateWords) => Promise<void>;
   onStatus: (status: TemplateStatus) => Promise<void>;
   onCopy: (value: TemplateWords) => Promise<void>;
   onRemove: () => Promise<void>;
 }
 
 /** Name and subject on top, and under them the email as it looks, to edit in place. Its code is never shown. */
-function TemplateEditor({ template, value, changed, details, client, words, reason, notice, back, onChange, onCancel, onSave, onStatus, onCopy, onRemove }: EditorProps) {
-  const [busy, setBusy] = useState<'save' | 'other' | null>(null);
+function TemplateEditor({ template, value, changed, details, canTest, client, words, reason, notice, back, onChange, onCancel, onSave, onTest, onStatus, onCopy, onRemove }: EditorProps) {
+  const [busy, setBusy] = useState<'save' | 'test' | 'other' | null>(null);
   const [problem, setProblem] = useState('');
   /** The email to edit. A new object loads it into the editor again. */
   const [email, setEmail] = useState<{ edit: string } | null>(null);
@@ -201,7 +205,7 @@ function TemplateEditor({ template, value, changed, details, client, words, reas
     return () => { current = false; clearTimeout(timer); };
   }, [client, text, format, attempt]);
 
-  const run = async (kind: 'save' | 'other', action: () => Promise<void>) => {
+  const run = async (kind: 'save' | 'test' | 'other', action: () => Promise<void>) => {
     if (busy) return;
     setBusy(kind);
     setProblem('');
@@ -228,8 +232,8 @@ function TemplateEditor({ template, value, changed, details, client, words, reas
                 {[...TEMPLATE_STATUSES].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)).map((status) => <option key={status} value={status}>{words.templateStatuses[status]}</option>)}
               </select>
             </Field>
-            <Button variant="outline" tone="neutral" disabled={locked} focusableWhenDisabled onPress={() => void run('other', () => onCopy(value))}>{words.copy}</Button>
-            <Confirm label={words.remove} question={words.deleteQuestion} action={words.remove} busy={busy === 'other'} words={words} onConfirm={() => void run('other', onRemove)} />
+            <IconButton icon="copy" label={words.copy} disabled={locked} onPress={() => void run('other', () => onCopy(value))} />
+            <Confirm icon="trash" label={words.remove} question={words.deleteQuestion} action={words.remove} busy={busy === 'other'} words={words} onConfirm={() => void run('other', onRemove)} />
           </>
         )}
       />
@@ -256,6 +260,7 @@ function TemplateEditor({ template, value, changed, details, client, words, reas
         <div className="msgr-box">
           {problem && <p className="gf-alert gf-alert--danger" role="alert">{problem}</p>}
           <div className="msgr-send">
+            {canTest && <div className="msgr-tools"><Button variant="ghost" className="msgr-quiet" loading={busy === 'test'} disabled={locked && busy !== 'test'} focusableWhenDisabled onPress={() => void run('test', () => onTest(value))}>{words.test}</Button></div>}
             <p className="gf-hint" role="status">{notice}</p>
             {(changed || !template) && <Button variant="outline" tone="neutral" disabled={locked} focusableWhenDisabled onPress={onCancel}>{words.cancel}</Button>}
             <Button type="submit" loading={busy === 'save'} disabled={!changed && !locked} focusableWhenDisabled>{words.save}</Button>

@@ -8,7 +8,7 @@ import type { Conversation, ConversationList, ReplyRequest, Status } from '../ty
 import { NO_FILTERS, RequestError, createClient, type ListQuery, type View } from './client.js';
 import { ConversationView, type Draft, type Move } from './ConversationView.js';
 import { Filters, Views } from './Filters.js';
-import { Confirm, Failed, Loading } from './parts.js';
+import { Confirm, Failed, Loading, IconButton } from './parts.js';
 import { Rows } from './Rows.js';
 import { useTemplates } from './Templates.js';
 import { fill, withDefaults, type OwnWords } from './words.js';
@@ -225,7 +225,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   }, [open?.key]);
 
   const backButton = (onBack: () => void) => (
-    <Button variant="outline" tone="neutral" onPress={onBack} startIcon={<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 4l-6 6 6 6" /></svg>}>{words.back}</Button>
+    <IconButton icon="back" label={words.back} onPress={onBack} />
   );
   const templates = useTemplates({ client, active: onTemplates, words, reason, backButton });
 

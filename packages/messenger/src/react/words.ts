@@ -92,6 +92,9 @@ export const DEFAULT_WORDS = {
   remove: 'Delete',
   unsaved: 'Not saved',
   saved: 'Saved.',
+  test: 'Send a test to me',
+  /** `{name}` is the address. */
+  testSent: 'Sent to {name}.',
   preview: 'Preview',
   quickReply: 'Quick replies',
   editFirst: 'Edit',

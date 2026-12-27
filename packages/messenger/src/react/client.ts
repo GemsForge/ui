@@ -40,6 +40,8 @@ export interface MessengerClient {
   emptyTrash(): Promise<unknown>;
   templates(): Promise<TemplateList>;
   previewTemplate(template: TemplateWords): Promise<TemplatePreview>;
+  /** Sends it to the owner's own address. */
+  testTemplate(template: TemplateWords): Promise<{ to: string }>;
   createTemplate(template: TemplateWords): Promise<{ template: StoredTemplate }>;
   changeTemplate(id: string, change: Partial<TemplateWords & Pick<StoredTemplate, 'status'>>): Promise<{ template: StoredTemplate }>;
   removeTemplate(id: string): Promise<unknown>;
@@ -95,6 +97,7 @@ export function createClient(basePath: string, send: typeof fetch): MessengerCli
     emptyTrash: () => request('DELETE', '/trash'),
     templates: () => request('GET', '/templates'),
     previewTemplate: (template) => request('POST', '/templates/preview', template),
+    testTemplate: (template) => request('POST', '/templates/test', template),
     createTemplate: (template) => request('POST', '/templates', template),
     changeTemplate: (id, change) => request('PATCH', `/templates/${encodeURIComponent(id)}`, change),
     removeTemplate: (id) => request('DELETE', `/templates/${encodeURIComponent(id)}`),

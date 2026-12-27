@@ -46,7 +46,7 @@ export const ALL_ON = { replies: true, notes: true, nextActions: true, trash: tr
 export function sampleFetch({ empty = false, extra = 0, intercept, features = ALL_ON, ...config }: SampleOptions = {}): typeof fetch {
   const store = createMemoryStore();
   const templates = createMemoryTemplates();
-  const messenger = createMessenger({ store, signIn: () => 'allowed', features, look: LOOK, templates, outgoing: { send: async () => ({}) }, ...config });
+  const messenger = createMessenger({ store, signIn: () => 'allowed', features, look: LOOK, templates, testTo: 'owner@example.com', outgoing: { send: async () => ({}) }, ...config });
   const ready = (async () => {
     if (empty) return;
     for (const template of TEMPLATES) await templates.insertTemplate({ ...template, updatedAt: ago(DAY) });

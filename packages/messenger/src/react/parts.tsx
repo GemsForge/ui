@@ -1,7 +1,8 @@
 'use client';
 // Small parts the messenger's screens share.
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Button } from '@gemsforge/ui';
+import { Tooltip, TooltipTrigger } from 'react-aria-components';
+import { Button, type ButtonProps } from '@gemsforge/ui';
 import type { MessengerWords } from './words.js';
 
 /** Runs before anything in the email: only its own styles and pictures load, and a link does nothing. */
@@ -17,9 +18,37 @@ export function EmailFrame({ html, title, busy = false }: { html: string; title:
   return <iframe className="msgr-email" title={title} sandbox="" referrerPolicy="no-referrer" tabIndex={0} aria-busy={busy} srcDoc={locked(html)} />;
 }
 
+const ICONS = {
+  back: 'M12 4l-6 6 6 6',
+  close: 'M10 2.8a7.2 7.2 0 1 0 0 14.4 7.2 7.2 0 0 0 0-14.4M6.8 10.2l2.3 2.3 4.2-4.7',
+  copy: 'M7 7h9.5v9.5H7zM13 7V3.5H3.5V13H7',
+  restore: 'M7.5 4L4 7.5 7.5 11M4 7.5h7.5a4.25 4.25 0 0 1 0 8.5H7',
+  trash: 'M3.5 5.5h13M8 5.5v-2h4v2M5 5.5l.8 11h8.4l.8-11M8.4 8.5v5M11.6 8.5v5',
+  remove: 'M3.5 5.5h13M8 5.5v-2h4v2M5 5.5l.8 11h8.4l.8-11M8.2 9l3.6 4M11.8 9l-3.6 4',
+};
+export type IconName = keyof typeof ICONS;
+
+/** A button with an icon only. Its name is read out, and shows on hover and keyboard focus. */
+export function IconButton({ icon, label, buttonRef, ...props }: { icon: IconName; label: string; buttonRef?: RefObject<HTMLButtonElement | null> } & Pick<ButtonProps, 'tone' | 'disabled' | 'loading' | 'onPress'>) {
+  const [root, setRoot] = useState<HTMLElement | null>(null);
+  const place = useRef<HTMLSpanElement>(null);
+  // The name opens inside the messenger, so it keeps the site's theme.
+  useEffect(() => setRoot(place.current?.closest<HTMLElement>('.msgr') ?? null), []);
+  return (
+    <span className="msgr-icon" ref={place}>
+      <TooltipTrigger delay={400}>
+        <Button {...props} ref={buttonRef} variant="outline" tone={props.tone ?? 'neutral'} label={label} focusableWhenDisabled startIcon={<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><path d={ICONS[icon]} /></svg>} />
+        <Tooltip className="msgr-tip" placement="bottom" offset={6} UNSTABLE_portalContainer={root ?? undefined}>{label}</Tooltip>
+      </TooltipTrigger>
+    </span>
+  );
+}
+
 export interface ConfirmProps {
   /** The first button, for example "Delete". */
   label: string;
+  /** Shows the first button as an icon. */
+  icon?: IconName;
   question: string;
   /** The button that does it. */
   action: string;
@@ -29,7 +58,7 @@ export interface ConfirmProps {
 }
 
 /** A button that asks once more, in place, before something that can't be undone. */
-export function Confirm({ label, question, action, busy = false, words, onConfirm }: ConfirmProps) {
+export function Confirm({ label, icon, question, action, busy = false, words, onConfirm }: ConfirmProps) {
   const [asking, setAsking] = useState(false);
   const cancel = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -40,6 +69,7 @@ export function Confirm({ label, question, action, busy = false, words, onConfir
     else if (asked.current) opener.current?.focus();
     asked.current = asking;
   }, [asking]);
+  if (!asking && icon) return <IconButton buttonRef={opener} icon={icon} label={label} tone="danger" loading={busy} onPress={() => setAsking(true)} />;
   if (!asking) return <Button ref={opener} variant="outline" tone="danger" loading={busy} onPress={() => setAsking(true)}>{label}</Button>;
   return (
     <div className="msgr-confirm" role="group" aria-label={question} onKeyDown={(event) => { if (event.key === 'Escape') setAsking(false); }}>

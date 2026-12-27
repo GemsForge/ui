@@ -369,21 +369,40 @@ export function createMessenger(config: MessengerConfig): Messenger {
     return change;
   }
 
-  /** What a template looks like with a made-up person. */
-  async function previewTemplate(body: Record<string, unknown>): Promise<TemplatePreview> {
+  /** A template filled in for a made-up person. */
+  async function sampleEmail(body: Record<string, unknown>): Promise<{ email: BuiltEmail; edit: string }> {
     const { subject = '', format = 'text' } = readTemplate({ subject: body.subject, format: body.format });
     const style = await look();
     const known = await knownDetails(style, [...person('Sam Sample'), ['email', 'sam@example.com'], ['phone', '(555) 010-0123'], ['topic', 'Question'], ['message', 'Hello, I have a question.']]);
     const words = field(body, 'body', LIMITS.templateBody, 'A template');
-    const { plain: _, ...email } = buildEmail({ subject, ownSubject: 'Re: Question', body: words, format }, style, { known });
-    return { ...email, edit: editableEmail({ body: words, format }, style, { known }) };
+    return { email: buildEmail({ subject, ownSubject: 'Re: Question', body: words, format }, style, { known }), edit: editableEmail({ body: words, format }, style, { known }) };
+  }
+  async function previewTemplate(body: Record<string, unknown>): Promise<TemplatePreview> {
+    const { email: { plain: _, ...email }, edit } = await sampleEmail(body);
+    return { ...email, edit };
+  }
+  /** Sends a template to the owner, and to nobody else: a request can't choose the address. */
+  async function sendTest(body: Record<string, unknown>): Promise<Response> {
+    if (!config.testTo || !outgoing) throw new Refusal(403, 'This feature is not turned on for this site.');
+    const to = normalizeEmail(typeof config.testTo === 'function' ? await config.testTo() : config.testTo);
+    if (!isEmail(to)) throw new Refusal(409, 'This site has no address for tests.');
+    const { email } = await sampleEmail(body);
+    if (!email.text) throw new Refusal(422, 'Write the email first.');
+    if (!(await emailConnected())) throw new Refusal(409, 'Email isn’t connected, so nothing was sent.');
+    try {
+      await outgoing.send({ to, subject: `Test: ${email.subject}`, text: email.plain, html: email.html, threadRef: null });
+    } catch (error) {
+      onError(error);
+      throw new Refusal(502, 'The email wasn’t sent. Please try again.');
+    }
+    return reply({ sent: true, to }, 201);
   }
 
   async function templateRoute(method: string, id: string | null, request: Request): Promise<Response> {
     requireFeature('templates');
     const templates = config.templates!;
     if (id === null && method === 'GET') {
-      const list: TemplateList = { templates: await templates.listTemplates(), details: [...(await knownDetails(await look(), [...person(''), ['email', ''], ['phone', ''], ['topic', ''], ['message', '']])).keys()] };
+      const list: TemplateList = { templates: await templates.listTemplates(), details: [...(await knownDetails(await look(), [...person(''), ['email', ''], ['phone', ''], ['topic', ''], ['message', '']])).keys()], canTest: Boolean(config.testTo && outgoing) };
       return reply(list);
     }
     if (id === null && method === 'POST') {
@@ -394,6 +413,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
       return reply({ template: await templates.insertTemplate({ name, subject, body, format, status: 'off', updatedAt: now() }) }, 201);
     }
     if (id === 'preview' && method === 'POST') return reply(await previewTemplate(await readBody(request)));
+    if (id === 'test' && method === 'POST') return sendTest(await readBody(request));
     if (id !== null && method === 'PATCH') {
       const template = await findTemplate(id);
       const change = { ...readTemplate(await readBody(request)), updatedAt: now() };

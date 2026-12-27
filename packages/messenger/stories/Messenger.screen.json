@@ -25,7 +25,7 @@
         { "component": "Field", "content": "Status" },
         { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Close" },
         { "component": "Button", "variant": "ghost", "content": "Add next action" },
-        { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Move to trash (icon). In the trash: Restore" },
+        { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Back, Close and Move to trash, as icons with a tooltip. In the trash: Restore and Delete forever" },
         { "component": "Button", "variant": "outline", "tone": "danger", "content": "Delete forever, asked once more in place" },
         { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Quick replies, while an answer is owed and nothing is typed" },
         { "component": "Button", "variant": "ghost", "content": "Subject, Template, Preview" },
@@ -33,7 +33,7 @@
         { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Private note" },
         { "component": "Button", "content": "Send" }
       ],
-      "content": "Topic and person, everything said (oldest first, opened at the latest), then the reply box. A template, quick reply or preview takes their place: the details to fill in, the exact email in a sandboxed frame, then Cancel, Edit and Send. A template opens as its name, its subject and the email itself, edited in place with its details as labels; its code is never shown. A switched-off feature isn't shown"
+      "content": "Topic and person, everything said (oldest first, opened at the latest), then the reply box. A template, quick reply or preview takes their place: the details to fill in, the exact email in a sandboxed frame, then Cancel, Edit and Send. A template opens as its name, its subject and the email itself, edited in place with its details as labels, and Send a test to me; its code is never shown. A switched-off feature isn't shown"
     },
     "back": { "components": [{ "component": "Button", "variant": "outline", "tone": "neutral", "content": "Back" }] }
   },

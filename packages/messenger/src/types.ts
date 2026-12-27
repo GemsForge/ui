@@ -241,6 +241,8 @@ export interface MessengerConfig {
   templates?: TemplateStore;
   /** More details templates can use, for example `{ hours: 'Mon to Fri, 9 to 5' }`. */
   details?: () => Record<string, string> | Promise<Record<string, string>>;
+  /** The owner's own address. With it, the owner can send a template to themselves as a test. */
+  testTo?: string | (() => string | Promise<string>);
   /** Replaces the built-in quick replies. */
   quickReplies?: QuickReply[];
   /** Whether the owner has automatic replies switched on right now. Needed when `features.autoReplies` is on. */
@@ -360,4 +362,6 @@ export interface TemplateList {
   templates: StoredTemplate[];
   /** Details that fill themselves in. */
   details: string[];
+  /** Whether a test can be sent to the owner. */
+  canTest: boolean;
 }

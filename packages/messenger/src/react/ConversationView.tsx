@@ -4,7 +4,7 @@ import { Button, Field, TextField } from '@gemsforge/ui';
 import { LIMITS, OPEN_STATUSES, readStatusChange } from '../rules.js';
 import { STATUSES, type Conversation, type ConversationDetail, type ReplyRequest, type Status, type TimelineItem } from '../types.js';
 import type { MessengerClient } from './client.js';
-import { Confirm, Failed, Head, Loading } from './parts.js';
+import { Confirm, Failed, Head, IconButton, Loading } from './parts.js';
 import { SavedReply, type Checking } from './SavedReply.js';
 import { deletionDay, fullTime } from './time.js';
 import { fill, firstName, type MessengerWords } from './words.js';
@@ -129,8 +129,8 @@ export function ConversationView({ conversation, trashed, client, version, draft
         heading={heading}
         actions={detail && (trashed ? (
           <>
-            <Button variant="outline" tone="neutral" disabled={busy} focusableWhenDisabled onPress={() => void move('restore')}>{words.restore}</Button>
-            <Confirm label={words.deleteForever} question={words.deleteQuestion} action={words.remove} busy={busy} words={words} onConfirm={() => void move('remove')} />
+            <IconButton icon="restore" label={words.restore} disabled={busy} onPress={() => void move('restore')} />
+            <Confirm icon="remove" label={words.deleteForever} question={words.deleteQuestion} action={words.remove} busy={busy} words={words} onConfirm={() => void move('remove')} />
           </>
         ) : (
           <>
@@ -139,8 +139,8 @@ export function ConversationView({ conversation, trashed, client, version, draft
                 {statuses.map((value) => <option key={value} value={value}>{words.statuses[value]}</option>)}
               </select>
             </Field>
-            {status !== 'closed' && <Button variant="outline" tone="neutral" disabled={busy} focusableWhenDisabled onPress={() => setStatus('closed')}>{words.close}</Button>}
-            {features?.trash && <Button variant="outline" tone="neutral" className="msgr-icon" label={words.toTrash} disabled={busy} focusableWhenDisabled onPress={() => void move('trash')} startIcon={<TrashIcon />} />}
+            {status !== 'closed' && <IconButton icon="close" label={words.close} disabled={busy} onPress={() => setStatus('closed')} />}
+            {features?.trash && <IconButton icon="trash" label={words.toTrash} disabled={busy} onPress={() => void move('trash')} />}
           </>
         ))}
       >
@@ -182,8 +182,6 @@ export function ConversationView({ conversation, trashed, client, version, draft
     </div>
   );
 }
-
-const TrashIcon = () => <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M3.5 5.5h13M8 5.5v-2h4v2M5 5.5l.8 11h8.4l.8-11M8.4 8.5v5M11.6 8.5v5" /></svg>;
 
 function NextAction({ value, busy, words, onSave }: { value: string; busy: boolean; words: MessengerWords; onSave: (text: string) => Promise<boolean> }) {
   const [text, setText] = useState<string | null>(null);
