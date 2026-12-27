@@ -34,6 +34,8 @@ export interface MessageMove {
   text?: string;
   /** True when `text` says what went wrong. */
   failed?: boolean;
+  /** The message that left this conversation, so it goes from the screen before the rest loads again. */
+  gone?: string;
   /** The message Undo brings back. */
   undo?: string | undefined;
 }
@@ -136,12 +138,19 @@ export function ConversationView({ conversation, trashed, client, version, draft
   // The moved message had the focus, so the focus goes to what happened, and Undo when there is one.
   const bar = useRef<HTMLDivElement>(null);
   const told = useRef(message);
+  const focusBar = useRef(false);
   useLayoutEffect(() => {
-    if (told.current === message) return;
-    told.current = message;
+    if (told.current !== message) {
+      told.current = message;
+      focusBar.current = Boolean(message.text);
+      const { gone } = message;
+      if (gone !== undefined) setDetail((now) => now && { ...now, timeline: now.timeline.filter((item) => item.type !== 'message' || item.id !== gone) });
+    }
     const at = document.activeElement;
-    if (message.text && (!at || at === document.body)) (bar.current?.querySelector<HTMLElement>('button') ?? bar.current)?.focus();
-  }, [message]);
+    if (!focusBar.current || (at && at !== document.body)) return;
+    focusBar.current = false;
+    (bar.current?.querySelector<HTMLElement>('button') ?? bar.current)?.focus();
+  }, [message, detail]);
   const still = busy || message.busy !== undefined;
 
   // Closing a check gives the focus back to the reply box.
@@ -214,7 +223,6 @@ export function ConversationView({ conversation, trashed, client, version, draft
           {detail.features.nextActions && !trashed && <NextAction value={nextAction} busy={busy} words={words} onSave={(text) => change(() => client.setNextAction(key, text))} />}
           <Timeline
             detail={detail}
-            hidden={message.undo}
             words={words}
             channelNames={channelNames}
             locale={locale}
@@ -264,8 +272,6 @@ function NextAction({ value, busy, words, onSave }: { value: string; busy: boole
 type MessageItem = Extract<TimelineItem, { type: 'message' }>;
 interface TimelineProps {
   detail: ConversationDetail;
-  /** A message that was just moved to the trash. */
-  hidden: string | undefined;
   words: MessengerWords;
   channelNames: Readonly<Record<string, string>>;
   locale: string | undefined;
@@ -273,13 +279,10 @@ interface TimelineProps {
   moveMessage: ((item: MessageItem) => ReactNode) | undefined;
 }
 
-function Timeline({ detail, hidden, words, channelNames, locale, moveMessage }: TimelineProps) {
+function Timeline({ detail, words, channelNames, locale, moveMessage }: TimelineProps) {
   const { conversation, features } = detail;
   // A feature that is off isn't shown, even when it left something behind.
-  const timeline = detail.timeline.filter((item) => {
-    if (item.type === 'message') return item.id !== hidden;
-    return item.type !== 'event' || item.kind === 'status' || item.kind === 'draft' || (item.kind === 'note' ? features.notes : features.nextActions);
-  });
+  const timeline = detail.timeline.filter((item) => item.type !== 'event' || item.kind === 'status' || item.kind === 'draft' || (item.kind === 'note' ? features.notes : features.nextActions));
   const box = useRef<HTMLDivElement>(null);
   const latest = timeline[timeline.length - 1];
   // Starts at the latest thing said, from its first line, and goes there again when something is added.

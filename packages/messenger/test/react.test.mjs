@@ -794,3 +794,64 @@ test('without the trash, a message has no button', async (t) => {
   await s.click(s.row('Ada'));
   assert.equal(bins(s).length, 0);
 });
+
+const THRICE = [...TWICE, { name: 'Ada Example', email: 'ada@example.com', topic: 'Workshop', text: 'One more thing', channel: 'form', at: minutesAgo(3) }];
+
+test('a moved message leaves the screen at once, before the rest loads again', async (t) => {
+  let slow = false;
+  const late = gate((method, path) => slow && method === 'GET' && path.includes('email%3Aada'));
+  const s = await full(t, { people: THRICE, hold: late.hold });
+  await s.click(s.row('Ada'));
+  slow = true;
+  await s.click(bins(s)[1]);
+  await s.click(bins(s)[1]);
+  assert.equal(moves(s), 2);
+  assert.doesNotMatch(talk(s), /Sent by mistake|One more thing/);
+  assert.ok(document.activeElement === s.button('Undo'));
+  slow = false;
+  await late.go();
+  assert.match(talk(s), /Is there room/);
+  assert.doesNotMatch(talk(s), /Sent by mistake|One more thing/);
+});
+
+test('restoring one of three keeps the focus, and takes its button away at once', async (t) => {
+  let slow = false;
+  const late = gate((method, path) => slow && method === 'GET' && path.includes('email%3Aada'));
+  const s = await full(t, { people: THRICE, hold: late.hold });
+  await s.click(s.row('Ada'));
+  await s.click(s.button('Move to trash'));
+  await s.click(s.button('Trash'));
+  await s.click(s.row('Ada'));
+  slow = true;
+  const first = bins(s, 'Restore message')[0];
+  first.focus();
+  await s.click(first);
+  assert.equal(bins(s, 'Restore message').length, 2);
+  assert.ok(document.activeElement === bar(s));
+  slow = false;
+  await late.go();
+  assert.ok(document.activeElement === bar(s));
+});
+
+test('an only message that came by email says the mailbox keeps its copy', async (t) => {
+  const s = await full(t, { people: [TWICE[1], TWICE[2]] });
+  await s.click(s.row('Ada'));
+  await s.click(bins(s)[0]);
+  assert.match(s.host.querySelector('.msgr-inbox .msgr-notice').textContent, /Your mailbox keeps its copy\./);
+});
+
+test('a late answer about the open conversation does not change the counts in the trash', async (t) => {
+  const late = gate((_, path) => path.includes('/messages/'));
+  let down = false;
+  const s = await full(t, { people: TWICE, hold: late.hold, intercept: (_, path) => (down && /\/conversations(\?|$)/.test(path) ? refuse('Down for now.') : undefined) });
+  const first = (await s.store.findMessages({ by: 'email', value: 'ada@example.com' }, { trashed: false })).find((row) => row.text === 'Is there room?');
+  await s.store.setStatus([first.id], 'replied');
+  await s.click(s.row('Ada'));
+  await s.click(bins(s)[1]);
+  await s.click(s.button('Trash'));
+  const counts = () => ['New', 'Needs reply', 'Replied', 'Trash'].map((name) => s.button(name).textContent.trim());
+  const before = counts();
+  down = true;
+  await late.go();
+  assert.deepEqual(counts(), before);
+});
