@@ -26,8 +26,8 @@ export class RequestError extends Error {
 
 export interface MessengerClient {
   list(query: ListQuery, cursor?: string | null): Promise<ConversationList>;
-  /** The start of the list again, and the open conversation's row, unless both are still what `known` was. */
-  refresh(query: ListQuery, open: string, known: string): Promise<ConversationList | Unchanged>;
+  /** The first `rows` of the list again (at least a page), and the open conversation's row, unless both are still what `known` was. */
+  refresh(query: ListQuery, rows: number, open: string, known: string): Promise<ConversationList | Unchanged>;
   detail(key: string, trashed?: boolean): Promise<ConversationDetail>;
   open(key: string): Promise<{ status: Status }>;
   setStatus(key: string, status: Status): Promise<{ status: Status }>;
@@ -91,7 +91,7 @@ export function createClient(basePath: string, send: typeof fetch): MessengerCli
   };
   return {
     list: (query, cursor) => listed(query, { cursor }),
-    refresh: (query, open, known) => listed(query, { open, known }),
+    refresh: (query, rows, open, known) => listed(query, { rows: rows ? String(rows) : '', open, known }),
     detail: (key, trashed = false) => request('GET', at(key, trashed ? '?trash=1' : '')),
     open: (key) => request('POST', at(key, '/open'), {}),
     setStatus: (key, status) => request('PATCH', at(key, '/status'), { status }),

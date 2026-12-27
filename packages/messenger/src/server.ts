@@ -180,6 +180,8 @@ export function createMessenger(config: MessengerConfig): Messenger {
     const since = isoParam(params, 'since');
     const until = isoParam(params, 'until');
     const cursor = parseCursor(params.get('cursor'));
+    // A screen with more than one page loaded asks for all of it again, so nothing falls between two pages.
+    const loaded = Math.min(Math.trunc(Number(params.get('rows'))) || 0, settings.scanLimit);
 
     const read = (inTrash: boolean) => store.listMessages({ trashed: inTrash, limit: settings.scanLimit + 1 });
     const [active, everTrashed, replies, connected] = await Promise.all([read(false), features.trash ? read(true) : [], store.latestReplies({ trashed }), emailConnected()]);
@@ -203,7 +205,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
       .map(({ row }) => row)
       .filter((row) => !cursor || order(row, cursor) > 0)
       .sort(order);
-    const page = matches.slice(0, settings.pageSize);
+    const page = matches.slice(0, Math.max(settings.pageSize, loaded));
     const values = (pick: (row: Conversation) => string[]) => [...new Set(everyone.flatMap(({ row }) => pick(row)))].sort();
     const opened = params.get('open');
     const answer: Omit<ConversationList, 'version'> = {

@@ -152,6 +152,7 @@ import { Messenger } from '@gemsforge/messenger/react';
 - **Nothing moves:** rows change in place. New ones join the list only while it is at the top and nobody is using it; otherwise a **New messages** button shows them. **Example:** the owner is reading row 30 when Ada writes; row 30 stays where it is.
 - **The open conversation** gets the new message too. Its place and any unsent text stay, and it stays New: a check never marks anything as read.
 - **When a check fails** nothing is said, and the wait doubles, up to eight times as long. A hidden page never asks.
+- **Sorted another way?** Someone who writes from further down than what is loaded, or outside the filter, shows in the counts and is announced, but no button appears.
 - **What it costs:** each check reads the site's database like loading the list does. Only the answer is smaller when nothing changed. Raise `refreshSeconds` to read less.
 - **Email takes longer:** it shows after the site's own `messenger.sync()` has read the mailbox.
 
@@ -177,7 +178,7 @@ import { Messenger } from '@gemsforge/messenger/react';
 | Request | Does | Feature |
 |---|---|---|
 | `GET /conversations` | List. Filters: `status` (or `all`), `topic`, `channel`, `q`, `since`, `until`, `sort` (`recent`, `oldest`, `name`, `waiting`), `trash=1`, `cursor` | `trash` for `trash=1` |
-| `GET /conversations?open=:key&known=:version` | The same list, with the open conversation's row as `open`. Answers only `{ unchanged: true }` while its `version` is still the `known` one | |
+| `GET /conversations?rows=:n&open=:key&known=:version` | The first `rows` of the same list (at least a page), with the open conversation's row as `open`. Answers only `{ unchanged: true }` while its `version` is still the `known` one | |
 | `GET /conversations/:key` | One conversation with its timeline (`?trash=1` for one in the trash) | |
 | `POST /conversations/:key/open` | New becomes Needs reply | |
 | `PATCH /conversations/:key/status` | `{ status }` | `spam` for spam |

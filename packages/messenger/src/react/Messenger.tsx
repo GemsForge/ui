@@ -47,6 +47,10 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   fetchRef.current = ownFetch;
   /** Goes up when a change starts and when it ends, so an answer from before it is never shown after it. */
   const changes = useRef(0);
+  /** The `version` of the answer that is completely on screen. Empty after any change here. */
+  const known = useRef('');
+  /** Goes up when a check has been shown. */
+  const landed = useRef(0);
   const client = useMemo(() => createClient(basePath, async (input, init) => {
     const isChange = init?.method !== 'GET';
     if (isChange) changes.current++;
@@ -54,6 +58,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
       return await (fetchRef.current ?? fetch)(input, init);
     } finally {
       if (isChange) changes.current++;
+      if (isChange) known.current = '';
     }
   }), [basePath]);
   const reason = (error: unknown, unanswered = words.noAnswer): string => (error instanceof RequestError && error.answered ? error.message : unanswered);
@@ -99,8 +104,6 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   const sending = useRef(new Set<string>());
   /** The status each person is counted under in `list.counts`. */
   const counted = useRef(new Map<string, Status>());
-  /** The `version` of the answer that is completely on screen. */
-  const known = useRef('');
   /** The new messages already announced, by conversation. */
   const announced = useRef(new Map<string, string>());
   /** True when the owner asked for the new messages, so the focus goes to the first one. */
@@ -180,7 +183,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   useRefresh(refreshSeconds, async (isLatest) => {
     if (busy || problem || !list) return;
     const [id, change] = [request.current, changes.current];
-    const next = await client.refresh(query, open?.key ?? '', known.current);
+    const next = await client.refresh(query, list.conversations.length, open?.key ?? '', known.current);
     // Something newer was asked for or changed since: this answer may be older than what is on screen.
     if (!isLatest() || id !== request.current || change !== changes.current || 'unchanged' in next) return;
     const now = shown.current;
@@ -189,7 +192,10 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     const order = compareConversations(query.sort);
     const last = rows[rows.length - 1];
     const byKey = new Map(rows.map((row) => [row.key, row]));
-    const wrote = (row: Conversation, before: Conversation | undefined) => (before ? row.messageCount > before.messageCount : row.newCount > 0 && row.deletedAt === null);
+    // On a very long list an old message can drop out as a new one comes in, so the number alone doesn't tell.
+    const wrote = (row: Conversation, before: Conversation | undefined) => (before
+      ? row.messageCount > before.messageCount || (row.status === 'new' && row.lastAt > before.lastAt && row.preview !== before.preview)
+      : row.newCount > 0 && row.deletedAt === null && !(now.list!.nextCursor && !last));
     // A row past the last one on screen isn't new: it belongs to a page that isn't loaded.
     const moved = next.conversations.filter((row) => {
       const before = byKey.get(row.key);
@@ -201,26 +207,21 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     const news = moved.filter((row) => wrote(row, byKey.get(row.key)));
     if (reading && wrote(reading, now.open!) && !news.some((row) => row.key === reading.key)) news.push(reading);
     const mark = (row: Conversation) => `${row.messageCount} ${row.lastAt}`;
-    if (news.some((row) => announced.current.get(row.key) !== mark(row))) say(words.newMessages);
+    // Someone who wrote can also be outside this list, or further down than what is loaded: then only the count shows it.
+    const elsewhere = !news.length && next.counts.new > now.list.counts.new;
+    if (elsewhere || news.some((row) => announced.current.get(row.key) !== mark(row))) say(words.newMessages);
     for (const row of news) announced.current.set(row.key, mark(row));
 
-    // Rows from later pages stay. Without more pages, what is missing has left this list.
-    const first = new Set(next.conversations.map((row) => row.key));
-    const end = next.conversations[next.conversations.length - 1];
-    const later = next.nextCursor && end ? rows.filter((row) => !first.has(row.key) && order(row, end) > 0) : [];
     const fresh = new Map([...next.conversations, ...(reading ? [reading] : [])].map((row) => [row.key, row]));
     // Someone already at the top who writes again moves nothing, unless the top is out of sight.
-    const sorted = [...next.conversations, ...later].filter((row) => byKey.has(row.key) || moved.includes(row));
-    const kept = rows.filter((row) => first.has(row.key) || later.includes(row));
-    const moves = sorted.length !== kept.length || sorted.some((row, i) => row.key !== kept[i]!.key) || (scroller.current?.scrollTop ?? 0) > 0;
+    const listed = new Set(next.conversations.map((row) => row.key));
+    const kept = rows.filter((row) => listed.has(row.key));
+    const moves = (scroller.current?.scrollTop ?? 0) > 0 || moved.some((row) => !byKey.has(row.key)) || next.conversations.filter((row) => byKey.has(row.key)).some((row, i) => row.key !== kept[i]!.key);
     const isBehind = now.behind !== null || (moved.length > 0 && moves);
     const reorder = isBehind && (now.onTemplates || !inUse());
     for (const row of fresh.values()) counted.current.set(row.key, row.status);
-    setList({
-      ...next,
-      conversations: reorder ? [...next.conversations, ...later] : rows.map((row) => fresh.get(row.key) ?? row),
-      nextCursor: reorder && !later.length ? next.nextCursor : now.list.nextCursor,
-    });
+    landed.current++;
+    setList(reorder ? next : { ...next, conversations: rows.map((row) => fresh.get(row.key) ?? row), nextCursor: now.list.nextCursor });
     setBehind(isBehind && !reorder ? { news: Boolean(now.behind?.news) || moved.some((row) => news.includes(row)) } : null);
     if (stale) setArrivals((n) => n + 1);
     // Anything still to show is asked for in full again.
@@ -295,8 +296,8 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     say(fill(words.found, { count: shown.current.list?.conversations.filter((row) => row.key !== key).length ?? 0 }));
     setNotice(to === 'trash' ? { text: words.trashed, undo: { key, at } } : { text: to === 'restore' ? words.restored : words.deleted });
     // Only the counts, so the list doesn't jump. A failure leaves the old ones until the next load.
-    const id = request.current;
-    client.list(query).then((next) => { if (id === request.current) setList((now) => now && { ...now, counts: next.counts }); }, () => {});
+    const [id, check] = [request.current, landed.current];
+    client.list(query).then((next) => { if (id === request.current && check === landed.current) setList((now) => now && { ...now, counts: next.counts }); }, () => {});
   };
   /** `closes` says whether the conversation open by then is one this changed. */
   const fromNotice = async (action: () => Promise<unknown>, text: string, closes: (row: Conversation) => boolean) => {
@@ -392,6 +393,9 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   }
 
   return (
+    <>
+    {/* Outside both panes, because one of them can be hidden. */}
+    <p className="gf-visually-hidden" role="status" data-msgr-said>{!busy && !problem && <span key={said.id}>{said.text}</span>}</p>
     <ListDetailLayout
       {...rest}
       className={className ? `msgr ${className}` : 'msgr'}
@@ -424,7 +428,6 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
               </div>
             )}
             <div className="msgr-scroll" ref={scroller} aria-busy={busy}>{body}</div>
-            <p className="gf-visually-hidden" role="status">{!busy && !problem && <span key={said.id}>{said.text}</span>}</p>
           </div>
           )}
         </div>
@@ -454,5 +457,6 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
         <p className="msgr-state">{rows.length > 0 && !problem ? words.choose : ''}</p>
       )}
     />
+    </>
   );
 }

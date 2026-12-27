@@ -70,10 +70,21 @@ export function ConversationView({ conversation, trashed, client, version, arriv
   const opening = useRef<Promise<unknown> | null | undefined>(undefined);
 
   const arrived = useRef(arrivals);
+  /** True until the result of something the owner did is on screen. */
+  const owed = useRef(true);
+  /** Goes up with each such result, so the messages scroll to it. Nothing else may move them. */
+  const [place, setPlace] = useState(0);
+  const showDetail = (next: ConversationDetail) => {
+    setDetail(next);
+    if (owed.current) setPlace((n) => n + 1);
+    owed.current = false;
+  };
   useEffect(() => {
     let current = true;
-    const quiet = arrived.current !== arrivals && detail !== null && !problem;
+    const fromSite = arrived.current !== arrivals;
+    const quiet = fromSite && detail !== null && !problem;
     arrived.current = arrivals;
+    if (!fromSite) owed.current = true;
     void (async () => {
       try {
         // Opening a new conversation marks it as read, once. If that fails it still opens, and stays New.
@@ -82,7 +93,7 @@ export function ConversationView({ conversation, trashed, client, version, arriv
         const load = ++loads.current;
         const next = await client.detail(key, trashed);
         if (!current || load !== loads.current) return;
-        setDetail(next);
+        showDetail(next);
         setProblem('');
         onLoaded(next.conversation);
       } catch (error) {
@@ -99,10 +110,11 @@ export function ConversationView({ conversation, trashed, client, version, arriv
     setChangeProblem('');
     try {
       await save();
+      owed.current = true;
       const load = ++loads.current;
       const next = await client.detail(key);
       if (load !== loads.current) return true;
-      setDetail(next);
+      showDetail(next);
       onLoaded(next.conversation);
       return true;
     } catch (error) {
@@ -187,7 +199,7 @@ export function ConversationView({ conversation, trashed, client, version, arriv
       ) : (
         <>
           {detail.features.nextActions && !trashed && <NextAction value={nextAction} busy={busy} words={words} onSave={(text) => change(() => client.setNextAction(key, text))} />}
-          <Timeline detail={detail} words={words} channelNames={channelNames} locale={locale} />
+          <Timeline detail={detail} place={place} words={words} channelNames={channelNames} locale={locale} />
           {trashed
             ? conversation.deletedAt && <p className="msgr-box gf-hint">{fill(words.deletesOn, { date: deletionDay(conversation.deletedAt, detail.trashDays, locale) })}</p>
             : <Composer box={box} detail={detail} draft={draft} words={words} onDraft={onDraft} onSubmit={onSubmit} onCheck={setChecking} />}
@@ -226,30 +238,30 @@ function NextAction({ value, busy, words, onSave }: { value: string; busy: boole
   );
 }
 
-function Timeline({ detail, words, channelNames, locale }: { detail: ConversationDetail; words: MessengerWords; channelNames: Readonly<Record<string, string>>; locale: string | undefined }) {
+function Timeline({ detail, place, words, channelNames, locale }: { detail: ConversationDetail; place: number; words: MessengerWords; channelNames: Readonly<Record<string, string>>; locale: string | undefined }) {
   const { conversation, features } = detail;
   // A feature that is off isn't shown, even when it left something behind.
   const timeline = detail.timeline.filter((item) => item.type !== 'event' || item.kind === 'status' || item.kind === 'draft' || (item.kind === 'note' ? features.notes : features.nextActions));
   const box = useRef<HTMLDivElement>(null);
   const [fresh, setFresh] = useState(false);
-  const latest = () => [...(box.current?.querySelectorAll<HTMLElement>('[data-said]') ?? [])].pop();
+  const latest = (which = '[data-said]') => [...(box.current?.querySelectorAll<HTMLElement>(which) ?? [])].pop();
+  const received = () => latest('[data-said="message"]');
   const inView = (item: HTMLElement) => box.current!.scrollTop + box.current!.clientHeight >= item.offsetTop + Math.min(item.offsetHeight, 120);
-  const toLatest = () => {
-    const last = latest();
-    if (box.current && last) box.current.scrollTop = last.offsetTop - 16;
+  const goTo = (item: HTMLElement | undefined) => {
+    if (box.current && item) box.current.scrollTop = item.offsetTop - 16;
     setFresh(false);
   };
-  // Starts at the latest thing said, from its first line, and goes there after the owner adds something. Something they
-  // were sent never moves what they are reading.
-  const received = detail.conversation.messageCount;
-  const before = useRef<number | null>(null);
+  // Starts at the latest thing said, from its first line, and goes there after the owner adds something. What arrives by
+  // itself, a message, an automatic reply or a change made elsewhere, never moves what they are reading.
+  const before = useRef({ place: -1, length: 0, messages: 0 });
   useLayoutEffect(() => {
-    const arrived = before.current !== null && received > before.current && [...timeline].reverse().find((item) => item.type !== 'event' || item.kind === 'note')?.type === 'message';
-    before.current = received;
-    const last = latest();
-    if (!arrived) toLatest();
-    else if (last && !inView(last)) setFresh(true);
-  }, [timeline.length]);
+    const was = before.current;
+    before.current = { place, length: timeline.length, messages: detail.conversation.messageCount };
+    if (was.length === timeline.length) return;
+    if (was.place !== place) return goTo(latest());
+    const item = received();
+    if (detail.conversation.messageCount > was.messages && item && !inView(item)) setFresh(true);
+  }, [timeline.length, place]);
 
   const entry = (item: TimelineItem) => {
     const time = <time dateTime={item.at}>{fullTime(item.at, words, locale)}</time>;
@@ -263,7 +275,7 @@ function Timeline({ detail, words, channelNames, locale }: { detail: Conversatio
     const who = item.type === 'message' ? conversation.name : item.type === 'event' ? words.note : item.kind === 'reply' ? words.you : item.kind === 'ack' ? words.ack : words.autoAck;
     const about = item.type === 'message' ? [conversation.topics.length > 1 && item.topic, conversation.channels.length > 1 && (channelNames[item.channel] ?? item.channel)].filter(Boolean).join(' · ') : '';
     return (
-      <li key={`${item.type}:${item.id}`} className={`msgr-said${mine ? ' msgr-said--mine' : ''}${item.type === 'event' ? ' msgr-said--note' : ''}`} data-said>
+      <li key={`${item.type}:${item.id}`} className={`msgr-said${mine ? ' msgr-said--mine' : ''}${item.type === 'event' ? ' msgr-said--note' : ''}`} data-said={item.type}>
         <p className="msgr-said__top"><strong>{who}</strong> {time}</p>
         {about && <p className="gf-hint">{about}</p>}
         <p className="msgr-text">{item.text}</p>
@@ -271,9 +283,9 @@ function Timeline({ detail, words, channelNames, locale }: { detail: Conversatio
     );
   };
   return (
-    <div className="msgr-timeline" ref={box} role="region" aria-label={words.messages} tabIndex={0} onScroll={() => { const last = fresh && latest(); if (last && inView(last)) setFresh(false); }}>
+    <div className="msgr-timeline" ref={box} role="region" aria-label={words.messages} tabIndex={0} onScroll={() => { const item = fresh && received(); if (item && inView(item)) setFresh(false); }}>
       <ol>{timeline.map(entry)}</ol>
-      {fresh && <div className="msgr-fresh"><Button onPress={() => { toLatest(); box.current?.focus({ preventScroll: true }); }}>{words.newMessages}</Button></div>}
+      {fresh && <div className="msgr-fresh"><Button onPress={() => { goTo(received()); box.current?.focus({ preventScroll: true }); }}>{words.newMessages}</Button></div>}
     </div>
   );
 }
