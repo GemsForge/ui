@@ -29,7 +29,7 @@ const ICONS = {
 export type IconName = keyof typeof ICONS;
 
 /** A button with an icon only. Its name is read out, and shows on hover and keyboard focus. */
-export function IconButton({ icon, label, buttonRef, ...props }: { icon: IconName; label: string; buttonRef?: RefObject<HTMLButtonElement | null> } & Pick<ButtonProps, 'tone' | 'disabled' | 'loading' | 'onPress'>) {
+export function IconButton({ icon, label, quiet = false, buttonRef, ...props }: { icon: IconName; label: string; /** Without a border, for a button that repeats. */ quiet?: boolean; buttonRef?: RefObject<HTMLButtonElement | null> } & Pick<ButtonProps, 'tone' | 'disabled' | 'loading' | 'onPress'>) {
   const [root, setRoot] = useState<HTMLElement | null>(null);
   const place = useRef<HTMLSpanElement>(null);
   // The name opens inside the messenger, so it keeps the site's theme.
@@ -37,7 +37,7 @@ export function IconButton({ icon, label, buttonRef, ...props }: { icon: IconNam
   return (
     <span className="msgr-icon" ref={place}>
       <TooltipTrigger delay={400}>
-        <Button {...props} ref={buttonRef} variant="outline" tone={props.tone ?? 'neutral'} label={label} focusableWhenDisabled startIcon={<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><path d={ICONS[icon]} /></svg>} />
+        <Button {...props} ref={buttonRef} variant={quiet ? 'ghost' : 'outline'} className={quiet ? 'msgr-quiet' : undefined} tone={props.tone ?? 'neutral'} label={label} focusableWhenDisabled startIcon={<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><path d={ICONS[icon]} /></svg>} />
         <Tooltip className="msgr-tip" placement="bottom" offset={6} UNSTABLE_portalContainer={root ?? undefined}>{label}</Tooltip>
       </TooltipTrigger>
     </span>

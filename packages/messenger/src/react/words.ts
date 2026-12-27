@@ -73,6 +73,11 @@ export const DEFAULT_WORDS = {
   trash: 'Trash',
   toTrash: 'Move to trash',
   trashed: 'Moved to trash.',
+  trashMessage: 'Move message to trash',
+  messageTrashed: 'Message moved to trash.',
+  /** For a message that came by email. */
+  emailTrashed: 'Message moved to trash. Your mailbox keeps its copy.',
+  restoreMessage: 'Restore message',
   undo: 'Undo',
   restore: 'Restore',
   restored: 'Restored.',

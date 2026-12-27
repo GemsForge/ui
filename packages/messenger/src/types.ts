@@ -90,7 +90,12 @@ export interface MessengerStore {
   setNextAction(ids: string[], text: string): Promise<void>;
   /** Moves messages to the trash (a time) or back out of it (null). */
   setDeleted(ids: string[], at: string | null): Promise<void>;
-  /** Deletes messages for good, with their replies and events. */
+  /** Gives the replies and events of some messages to another one, so they stay when those messages go. */
+  moveHistory(fromIds: string[], toId: string): Promise<void>;
+  /**
+   * Deletes messages for good, with their replies and events. Keep each `sourceRef`: a mailbox still holds the email, and the
+   * next sync must not store it again.
+   */
   deleteMessages(ids: string[]): Promise<void>;
 }
 
@@ -292,7 +297,8 @@ export interface Conversation {
 }
 
 export type TimelineItem =
-  | { type: 'message'; id: string; at: string; topic: string; text: string; channel: string }
+  /** `emailed` is true when it came by email, so the site's mailbox has a copy of its own. */
+  | { type: 'message'; id: string; at: string; topic: string; text: string; channel: string; emailed: boolean }
   | { type: 'reply'; id: string; at: string; kind: ReplyKind; to: string; subject: string; text: string }
   | { type: 'event'; id: string; at: string; kind: EventKind; text: string };
 

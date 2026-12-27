@@ -56,6 +56,11 @@ export function createMemoryStore(): MessengerStore {
     async setStatus(ids, status) { update(ids, { status }); },
     async setNextAction(ids, nextAction) { update(ids, { nextAction }); },
     async setDeleted(ids, deletedAt) { update(ids, { deletedAt }); },
+    async moveHistory(fromIds, messageId) {
+      const move = <T extends { messageId: string }>(row: T): T => (fromIds.includes(row.messageId) ? { ...row, messageId } : row);
+      replies = replies.map(move);
+      events = events.map(move);
+    },
     async deleteMessages(ids) {
       messages = messages.filter((row) => !ids.includes(row.id));
       replies = replies.filter((row) => !ids.includes(row.messageId));
@@ -285,6 +290,30 @@ export function storeTests(createStore: () => MessengerStore | Promise<Messenger
       await store.setDeleted([newer.id], TIMES[2]);
       same((await store.listMessages({ trashed: true, limit: 50, deletedBefore: TIMES[1] })).map((row) => row.id), [older.id], 'messages');
     });
+    add('gives replies and events to another message, and keeps them when the first is deleted', async (store) => {
+      const [gone, kept, other] = [await insert(store), await insert(store, { at: TIMES[1] }), await insert(store, { email: 'grace@example.com' })];
+      for (const row of [gone, other]) {
+        await store.insertReply({ messageId: row.id, at: TIMES[2], kind: 'reply', to: 'ada@example.com', subject: 'Re: Question', text: 'Yes.', sourceRef: null, threadRef: null });
+        await store.insertEvent({ messageId: row.id, at: TIMES[2], kind: 'note', text: 'Note' });
+      }
+      await store.moveHistory([gone.id], kept.id);
+      const held = async (id: string): Promise<number[]> => [(await store.listReplies([id])).length, (await store.listEvents([id])).length];
+      same([await held(gone.id), await held(kept.id), await held(other.id)], [[0, 0], [1, 1], [1, 1]], 'replies and events');
+      same((await store.latestReplies({ trashed: false })).map((row) => row.messageId).sort(), [kept.id, other.id].sort(), 'latest replies');
+      await store.setDeleted([gone.id], TIMES[2]);
+      await store.deleteMessages([gone.id]);
+      same(await held(kept.id), [1, 1], 'replies and events after deleting');
+    });
+    if (can.sourceRefs) {
+      add('never stores a deleted email again', async (store) => {
+        const row = await insert(store, { sourceRef: 'mail:1' });
+        await store.setDeleted([row.id], TIMES[2]);
+        same(await store.insertMessage(example({ sourceRef: 'mail:1' })), null, 'the email while it is in the trash');
+        await store.deleteMessages([row.id]);
+        same(await store.insertMessage(example({ sourceRef: 'mail:1' })), null, 'the email after it was deleted');
+        same([(await all(store)).length, (await all(store, true)).length], [0, 0], 'stored rows');
+      });
+    }
     add('deletes a message with its replies and events, and nothing else', async (store) => {
       const [gone, kept] = [await insert(store), await insert(store)];
       for (const row of [gone, kept]) {

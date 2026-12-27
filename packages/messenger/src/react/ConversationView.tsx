@@ -27,6 +27,17 @@ export interface Draft {
   link?: string;
 }
 
+/** What happened to one message of a conversation, or is happening. */
+export interface MessageMove {
+  /** The message being moved. */
+  busy?: string | undefined;
+  text?: string;
+  /** True when `text` says what went wrong. */
+  failed?: boolean;
+  /** The message Undo brings back. */
+  undo?: string | undefined;
+}
+
 /** What can happen to a whole conversation. `remove` is for good. */
 export type Move = 'trash' | 'restore' | 'remove';
 
@@ -52,11 +63,14 @@ export interface ConversationViewProps {
   onSend: (reply: ReplyRequest, source: Checking['source'], as: Outcome) => Promise<string>;
   /** Moves the conversation out of the list. Rejects when it couldn't. */
   onMove: (move: Move) => Promise<void>;
+  /** What happened to one of its messages. */
+  message: MessageMove;
+  onMoveMessage: (id: string, to: 'trash' | 'restore' | 'undo', emailed: boolean) => void;
   onLoaded: (conversation: Conversation) => void;
 }
 
 /** One person: who they are, everything said, the next action, and the reply box. */
-export function ConversationView({ conversation, trashed, client, version, arrivals, draft, words, channelNames, locale, heading, back, reason, onDraft, onSubmit, onSend, onMove, onLoaded }: ConversationViewProps) {
+export function ConversationView({ conversation, trashed, client, version, arrivals, draft, words, channelNames, locale, heading, back, reason, onDraft, onSubmit, onSend, onMove, message, onMoveMessage, onLoaded }: ConversationViewProps) {
   const { key, name, topic, email, phone, status, nextAction } = conversation;
   const [detail, setDetail] = useState<ConversationDetail | null>(null);
   const [problem, setProblem] = useState('');
@@ -126,7 +140,7 @@ export function ConversationView({ conversation, trashed, client, version, arriv
   };
   const setStatus = (next: Status) => void change(() => client.setStatus(key, next));
   const move = async (to: Move) => {
-    if (busy) return;
+    if (still) return;
     setBusy(true);
     setChangeProblem('');
     try {
@@ -136,6 +150,17 @@ export function ConversationView({ conversation, trashed, client, version, arriv
       setBusy(false);
     }
   };
+
+  // The moved message had the focus, so the focus goes to what happened, and Undo when there is one.
+  const bar = useRef<HTMLDivElement>(null);
+  const told = useRef(message);
+  useLayoutEffect(() => {
+    if (told.current === message) return;
+    told.current = message;
+    const at = document.activeElement;
+    if (message.text && (!at || at === document.body)) (bar.current?.querySelector<HTMLElement>('button') ?? bar.current)?.focus();
+  }, [message]);
+  const still = busy || message.busy !== undefined;
 
   // Closing a check gives the focus back to the reply box.
   const wasChecking = useRef(false);
@@ -154,8 +179,8 @@ export function ConversationView({ conversation, trashed, client, version, arriv
         heading={heading}
         actions={detail && (trashed ? (
           <>
-            <IconButton icon="restore" label={words.restore} disabled={busy} onPress={() => void move('restore')} />
-            <Confirm icon="remove" label={words.deleteForever} question={words.deleteQuestion} action={words.remove} busy={busy} words={words} onConfirm={() => void move('remove')} />
+            <IconButton icon="restore" label={words.restore} disabled={still} onPress={() => void move('restore')} />
+            <Confirm icon="remove" label={words.deleteForever} question={words.deleteQuestion} action={words.remove} busy={still} words={words} onConfirm={() => void move('remove')} />
           </>
         ) : (
           <>
@@ -165,7 +190,7 @@ export function ConversationView({ conversation, trashed, client, version, arriv
               </select>
             </Field>
             {status !== 'closed' && <IconButton icon="close" label={words.close} disabled={busy} onPress={() => setStatus('closed')} />}
-            {features?.trash && <IconButton icon="trash" label={words.toTrash} disabled={busy} onPress={() => void move('trash')} />}
+            {features?.trash && <IconButton icon="trash" label={words.toTrash} disabled={still} onPress={() => void move('trash')} />}
           </>
         ))}
       >
@@ -175,6 +200,12 @@ export function ConversationView({ conversation, trashed, client, version, arriv
         </p>
       </Head>
       {changeProblem && <p className="gf-alert gf-alert--danger msgr-note-bar" role="alert">{changeProblem}</p>}
+      {message.text && (
+        <div className="msgr-notice" role={message.failed ? 'alert' : 'status'} ref={bar} tabIndex={-1} data-failed={message.failed || undefined}>
+          <span>{message.text}</span>
+          {message.undo !== undefined && <Button variant="ghost" className="msgr-quiet" disabled={still} focusableWhenDisabled onPress={() => onMoveMessage(message.undo!, 'undo', false)}>{words.undo}</Button>}
+        </div>
+      )}
       {problem ? (
         <Failed title={words.openFailed} problem={problem} words={words} onRetry={() => { setProblem(''); setAttempt((n) => n + 1); }} />
       ) : !detail ? (
@@ -199,7 +230,18 @@ export function ConversationView({ conversation, trashed, client, version, arriv
       ) : (
         <>
           {detail.features.nextActions && !trashed && <NextAction value={nextAction} busy={busy} words={words} onSave={(text) => change(() => client.setNextAction(key, text))} />}
-          <Timeline detail={detail} place={place} words={words} channelNames={channelNames} locale={locale} />
+          <Timeline
+            detail={detail}
+            place={place}
+            hidden={message.undo}
+            words={words}
+            channelNames={channelNames}
+            locale={locale}
+            // Not `loading`: that announces the button itself, which is gone once the message has moved.
+            moveMessage={detail.features.trash && (!trashed || conversation.messageCount > 1) ? (item) => (
+              <IconButton quiet icon={trashed ? 'restore' : 'trash'} label={trashed ? words.restoreMessage : words.trashMessage} disabled={still || draft.busy !== undefined} onPress={() => onMoveMessage(item.id, trashed ? 'restore' : 'trash', item.emailed)} />
+            ) : undefined}
+          />
           {trashed
             ? conversation.deletedAt && <p className="msgr-box gf-hint">{fill(words.deletesOn, { date: deletionDay(conversation.deletedAt, detail.trashDays, locale) })}</p>
             : <Composer box={box} detail={detail} draft={draft} words={words} onDraft={onDraft} onSubmit={onSubmit} onCheck={setChecking} />}
@@ -238,10 +280,27 @@ function NextAction({ value, busy, words, onSave }: { value: string; busy: boole
   );
 }
 
-function Timeline({ detail, place, words, channelNames, locale }: { detail: ConversationDetail; place: number; words: MessengerWords; channelNames: Readonly<Record<string, string>>; locale: string | undefined }) {
+type MessageItem = Extract<TimelineItem, { type: 'message' }>;
+interface TimelineProps {
+  detail: ConversationDetail;
+  /** Goes up when the result of something the owner did is on screen. */
+  place: number;
+  /** A message that was just moved to the trash. */
+  hidden: string | undefined;
+  words: MessengerWords;
+  channelNames: Readonly<Record<string, string>>;
+  locale: string | undefined;
+  /** The button that moves one message; left out when that isn't possible. */
+  moveMessage: ((item: MessageItem) => ReactNode) | undefined;
+}
+
+function Timeline({ detail, place, hidden, words, channelNames, locale, moveMessage }: TimelineProps) {
   const { conversation, features } = detail;
   // A feature that is off isn't shown, even when it left something behind.
-  const timeline = detail.timeline.filter((item) => item.type !== 'event' || item.kind === 'status' || item.kind === 'draft' || (item.kind === 'note' ? features.notes : features.nextActions));
+  const timeline = detail.timeline.filter((item) => {
+    if (item.type === 'message') return item.id !== hidden;
+    return item.type !== 'event' || item.kind === 'status' || item.kind === 'draft' || (item.kind === 'note' ? features.notes : features.nextActions);
+  });
   const box = useRef<HTMLDivElement>(null);
   const [fresh, setFresh] = useState(false);
   const latest = (which = '[data-said]') => [...(box.current?.querySelectorAll<HTMLElement>(which) ?? [])].pop();
@@ -253,15 +312,21 @@ function Timeline({ detail, place, words, channelNames, locale }: { detail: Conv
   };
   // Starts at the latest thing said, from its first line, and goes there after the owner adds something. What arrives by
   // itself, a message, an automatic reply or a change made elsewhere, never moves what they are reading.
-  const before = useRef({ place: -1, length: 0, messages: 0 });
+  const last = timeline[timeline.length - 1];
+  const lastId = last ? `${last.type}:${last.id}` : '';
+  const { messageCount } = detail.conversation;
+  const before = useRef({ place: -1, lastId: '', messageCount: 0 });
   useLayoutEffect(() => {
     const was = before.current;
-    before.current = { place, length: timeline.length, messages: detail.conversation.messageCount };
-    if (was.length === timeline.length) return;
-    if (was.place !== place) return goTo(latest());
+    before.current = { place, lastId, messageCount };
+    if (was.place !== place) {
+      // A message moved to the trash or back leaves the rest where it is.
+      if (was.lastId !== lastId) goTo(latest());
+      return;
+    }
     const item = received();
-    if (detail.conversation.messageCount > was.messages && item && !inView(item)) setFresh(true);
-  }, [timeline.length, place]);
+    if (messageCount > was.messageCount && item && !inView(item)) setFresh(true);
+  }, [lastId, messageCount, place]);
 
   const entry = (item: TimelineItem) => {
     const time = <time dateTime={item.at}>{fullTime(item.at, words, locale)}</time>;
@@ -276,7 +341,7 @@ function Timeline({ detail, place, words, channelNames, locale }: { detail: Conv
     const about = item.type === 'message' ? [conversation.topics.length > 1 && item.topic, conversation.channels.length > 1 && (channelNames[item.channel] ?? item.channel)].filter(Boolean).join(' · ') : '';
     return (
       <li key={`${item.type}:${item.id}`} className={`msgr-said${mine ? ' msgr-said--mine' : ''}${item.type === 'event' ? ' msgr-said--note' : ''}`} data-said={item.type}>
-        <p className="msgr-said__top"><strong>{who}</strong> {time}</p>
+        <div className="msgr-said__top"><strong>{who}</strong> <span>{time}{item.type === 'message' && moveMessage?.(item)}</span></div>
         {about && <p className="gf-hint">{about}</p>}
         <p className="msgr-text">{item.text}</p>
       </li>

@@ -142,6 +142,18 @@ export function createMessenger(config: MessengerConfig): Messenger {
     return messages;
   }
 
+  /**
+   * This person's messages in the trash. A status or next action belongs to the whole conversation, so these follow along,
+   * and one that is restored fits in again.
+   */
+  const inTrash = async (messages: StoredMessage[]): Promise<StoredMessage[]> => (features.trash ? messagesOf(contactOf(messages[0]!), true) : []);
+  /** Sending takes a moment. Without what went to the trash meanwhile, unless everything did. */
+  async function stillHere(messages: StoredMessage[]): Promise<StoredMessage[]> {
+    const here = new Set(ids(await messagesOf(contactOf(messages[0]!), false)));
+    const left = messages.filter((row) => here.has(row.id));
+    return left.length ? left : messages;
+  }
+
   /** Moves messages to a status and writes one line of history. Returns the conversation's status afterwards. */
   async function moveTo(messages: StoredMessage[], from: readonly Status[], to: Status, why: string): Promise<Status> {
     const before = conversationStatus(messages.map((row) => row.status));
@@ -160,6 +172,8 @@ export function createMessenger(config: MessengerConfig): Messenger {
     const saved = await store.insertReply({ ...sent, messageId: (answered[answered.length - 1] ?? messages[0]!).id });
     if (!saved) return { saved: false, status };
     if (sent.kind !== 'reply' || !answered.length) return { saved: true, status };
+    const alsoAnswered = (await inTrash(messages)).filter((row) => row.at <= sent.at && OPEN_STATUSES.includes(row.status));
+    if (alsoAnswered.length) await store.setStatus(ids(alsoAnswered), 'replied');
     // A message that arrived after the email was sent is still owed an answer, so it keeps its status.
     const later = messages.filter((row) => row.at > sent.at);
     const after = await moveTo(answered, OPEN_STATUSES, 'replied', why);
@@ -346,7 +360,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
     }
     // The draft is in the mailbox by now, so a missing history line is no reason to say it isn't.
     try {
-      await store.insertEvent({ messageId: latestOf(messages).id, at: now(), kind: 'draft', text: url });
+      await store.insertEvent({ messageId: latestOf(await stillHere(messages)).id, at: now(), kind: 'draft', text: url });
     } catch (error) {
       onError(error);
     }
@@ -363,7 +377,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
       throw new Refusal(502, 'The email wasn’t sent. Please try again.');
     }
     try {
-      const { status } = await saveReply(messages, {
+      const { status } = await saveReply(await stillHere(messages), {
         at: now(), kind, to, subject: email.subject, text: text.slice(0, LIMITS.reply), sourceRef: sent?.sourceRef ?? null, threadRef: sent?.threadRef ?? threadRef,
       }, why);
       return status;
@@ -488,7 +502,11 @@ export function createMessenger(config: MessengerConfig): Messenger {
         const { status } = await readBody(request);
         if (!isStatus(status)) throw new Refusal(422, 'Choose a valid status.');
         if (status === 'spam') requireFeature('spam');
-        return reply({ status: await moveTo(await existing(contact), STATUSES, status, 'set by you') });
+        const messages = await existing(contact);
+        const after = await moveTo(messages, STATUSES, status, 'set by you');
+        const others = (await inTrash(messages)).filter((row) => row.status !== status);
+        if (others.length) await store.setStatus(ids(others), status);
+        return reply({ status: after });
       }
       case 'POST notes': {
         requireFeature('notes');
@@ -502,7 +520,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
         const text = cleanLine(field(await readBody(request), 'text', LIMITS.nextAction, 'A next action'), LIMITS.nextAction);
         const messages = await existing(contact);
         if (text !== summarize(messages).nextAction) {
-          await store.setNextAction(ids(messages), text);
+          await store.setNextAction(ids([...messages, ...(await inTrash(messages))]), text);
           await store.insertEvent({ messageId: latestOf(messages).id, at, kind: 'next-action', text: text || '(cleared)' });
         }
         return reply({ nextAction: text });
@@ -534,6 +552,47 @@ export function createMessenger(config: MessengerConfig): Messenger {
       default:
         throw new Refusal(405, 'That isn’t something the messenger can do.');
     }
+  }
+
+  /** The conversation as the list shows it, or null when nothing is left of it there. */
+  async function summaryOf(contact: ContactRef, trashed: boolean): Promise<Conversation | null> {
+    const messages = (await messagesOf(contact, trashed)).filter(inTime);
+    return messages.length ? summarize(messages, oldestFirst(await store.listReplies(ids(messages))).pop()?.at ?? null) : null;
+  }
+
+  /** One line of history when a message that goes or comes back changes where the conversation stands. */
+  async function noteStatus(before: StoredMessage[], after: StoredMessage[], why: string): Promise<void> {
+    if (!before.length || !after.length) return;
+    const [from, to] = [before, after].map((rows) => conversationStatus(oldestFirst(rows).map((row) => row.status))) as [Status, Status];
+    if (from !== to) await store.insertEvent({ messageId: latestOf(after).id, at: now(), kind: 'status', text: statusChange(from, to, why) });
+  }
+
+  /** Moves one message to the trash, or back. The replies and history stay with what is outside the trash. */
+  async function moveMessage(contact: ContactRef, id: string, action: string): Promise<Response> {
+    if (action !== 'trash' && action !== 'restore') throw new Refusal(405, 'That isn’t something the messenger can do.');
+    requireFeature('trash');
+    const messages = await existing(contact, action === 'restore');
+    const message = messages.find((row) => row.id === id);
+    if (!message) throw new Refusal(404, 'That message isn’t here any more.');
+    const others = messages.filter((row) => row !== message);
+    if (action === 'trash') {
+      const at = now();
+      if (others.length) {
+        const { nextAction } = summarize(messages);
+        if (nextAction !== summarize(others).nextAction) await store.setNextAction(ids(others), nextAction);
+        await store.moveHistory([id], latestOf(others).id);
+      }
+      await store.setDeleted([id], at);
+      await noteStatus(messages, others, 'message deleted');
+      return reply({ at, conversation: await summaryOf(contact, false) });
+    }
+    // What went to the trash with it, in one click, may hold the conversation's history.
+    const together = others.filter((row) => row.deletedAt === message.deletedAt);
+    if (together.length) await store.moveHistory(ids(together), id);
+    const active = await messagesOf(contact, false);
+    await store.setDeleted([id], null);
+    await noteStatus(active, [...active, message], 'message restored');
+    return reply({ conversation: await summaryOf(contact, false), trashed: await summaryOf(contact, true) });
   }
 
   async function emptyTrash(): Promise<Response> {
@@ -576,6 +635,9 @@ export function createMessenger(config: MessengerConfig): Messenger {
     if (path === '/trash' && method === 'DELETE') return emptyTrash();
     const template = /^\/templates(?:\/([^/]+))?$/.exec(path);
     if (template) return templateRoute(method, template[1] === undefined ? null : safeDecode(template[1]), request);
+    const one = /^\/conversations\/([^/]+)\/messages\/([^/]+)\/([a-z-]+)$/.exec(path);
+    const from = one && parseKey(safeDecode(one[1]!));
+    if (one && from && method === 'POST') return moveMessage(from, safeDecode(one[2]!), one[3]!);
     const match = /^\/conversations\/([^/]+)(?:\/([a-z-]+))?$/.exec(path);
     const contact = match && parseKey(safeDecode(match[1]!));
     if (!match || !contact) throw new Refusal(404, 'Not found.');

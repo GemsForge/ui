@@ -1,6 +1,6 @@
 {
   "name": "Messenger",
-  "purpose": "The messenger every site installs (GemsForge/ui#207, #208, #215, #218): read, search and answer everyone who wrote. Synthetic content.",
+  "purpose": "The messenger every site installs (GemsForge/ui#207, #208, #215, #216, #218): read, search and answer everyone who wrote. Synthetic content.",
   "frame": {
     "template": "AppShell",
     "regions": {
@@ -26,6 +26,7 @@
         { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Close" },
         { "component": "Button", "variant": "ghost", "content": "Add next action" },
         { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Back, Close and Move to trash, as icons with a tooltip. In the trash: Restore and Delete forever" },
+        { "component": "Button", "variant": "ghost", "tone": "neutral", "content": "On each message they sent: Move message to trash, as an icon with a tooltip. In the trash, when there is more than one: Restore message" },
         { "component": "Button", "variant": "outline", "tone": "danger", "content": "Delete forever, asked once more in place" },
         { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Quick replies, while an answer is owed and nothing is typed" },
         { "component": "Button", "variant": "ghost", "content": "Subject, Template, Preview" },
@@ -34,7 +35,7 @@
         { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Save draft, when the site's mailbox can" },
         { "component": "Button", "content": "Send" }
       ],
-      "content": "Topic and person, everything said (oldest first, opened at the latest), then the reply box. A template, quick reply or preview takes their place: the details to fill in, the exact email in a sandboxed frame, then Cancel, Edit, Save draft and Send. A saved draft adds a line with Open draft to the history. A template opens as its name, its subject and the email itself, edited in place with its details as labels, and Send a test to me; its code is never shown. A switched-off feature isn't shown"
+      "content": "Topic and person, everything said (oldest first, opened at the latest), then the reply box. Moving one message to the trash leaves the rest, and a line above says so, with Undo. A template, quick reply or preview takes their place: the details to fill in, the exact email in a sandboxed frame, then Cancel, Edit, Save draft and Send. A saved draft adds a line with Open draft to the history. A template opens as its name, its subject and the email itself, edited in place with its details as labels, and Send a test to me; its code is never shown. A switched-off feature isn't shown"
     },
     "back": { "components": [{ "component": "Button", "variant": "outline", "tone": "neutral", "content": "Back" }] }
   },
