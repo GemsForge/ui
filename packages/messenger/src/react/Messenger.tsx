@@ -7,7 +7,7 @@ import { Button, ListDetailLayout } from '@gemsforge/ui';
 import { compareConversations } from '../rules.js';
 import type { Conversation, ConversationList, ReplyRequest, Status } from '../types.js';
 import { NO_FILTERS, RequestError, createClient, type Access, type ListQuery, type View } from './client.js';
-import { ConversationView, type Draft, type Move, type Outcome } from './ConversationView.js';
+import { ConversationView, type Draft, type MessageMove, type Move, type Outcome } from './ConversationView.js';
 import { Filters, Views } from './Filters.js';
 import { Confirm, Failed, IconButton, Loading } from './parts.js';
 import { useRefresh } from './refresh.js';
@@ -40,6 +40,9 @@ const SEARCH_DELAY = 250;
 /** How often to look for a new sign-in when a site turned the checks off. */
 const SIGN_IN_SECONDS = 60;
 const NO_DRAFT: Draft = { text: '', subject: null };
+const NO_MOVE: MessageMove = {};
+/** The same person can have one conversation in the trash and another outside it. */
+const viewOf = ({ key, deletedAt }: Conversation): string => `${deletedAt === null ? 'open' : 'trash'}:${key}`;
 /** True when the layout is hiding this pane because there is only room for the other one. */
 const isHidden = (pane: Element | null | undefined): boolean => Boolean(pane && getComputedStyle(pane).display === 'none');
 const same = (a: Conversation, b: Conversation): boolean => JSON.stringify(a) === JSON.stringify(b);
@@ -109,6 +112,10 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   const [said, setSaid] = useState({ id: 0, text: '' });
   const say = (text: string) => setSaid((now) => ({ id: now.id + 1, text }));
 
+  /** What happened to one message, by conversation. */
+  const [moves, setMoves] = useState<Readonly<Record<string, MessageMove>>>({});
+  const moving = useRef(new Set<string>());
+
   const scroller = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const searchBox = useRef<HTMLInputElement>(null);
@@ -118,10 +125,12 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   const leftNarrow = useRef(false);
   const returnTo = useRef<string | null>(null);
   /** The conversation on screen now, for an answer that comes late. */
-  const openKey = useRef<string | null>(null);
-  openKey.current = onTemplates ? null : open?.key ?? null;
+  const openView = useRef<string | null>(null);
+  openView.current = onTemplates || !open ? null : viewOf(open);
   const request = useRef(0);
   const searched = useRef(query.q);
+  const showsTrash = useRef(inTrash);
+  showsTrash.current = inTrash;
   const sending = useRef(new Set<string>());
   /** The status each person is counted under in `list.counts`. */
   const counted = useRef(new Map<string, Status>());
@@ -186,14 +195,17 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
 
   /** Shows a changed conversation in the list and the counts, without moving any row. */
   const update = useCallback((next: Conversation) => {
+    const view = viewOf(next);
+    setOpen((now) => (now && viewOf(now) === view ? next : now));
+    // An answer about the conversation outside the trash says nothing about the one in it.
+    if ((next.deletedAt !== null) !== showsTrash.current) return;
     const before = counted.current.get(next.key);
     counted.current.set(next.key, next.status);
     setList((now) => now && {
       ...now,
-      conversations: now.conversations.map((row) => (row.key === next.key ? next : row)),
+      conversations: now.conversations.map((row) => (viewOf(row) === view ? next : row)),
       counts: before && before !== next.status ? { ...now.counts, [before]: Math.max(0, now.counts[before] - 1), [next.status]: now.counts[next.status] + 1 } : now.counts,
     });
-    setOpen((now) => (now?.key === next.key ? next : now));
   }, []);
 
   /** True while the owner is somewhere in the list, so new rows would move what they are reading or about to press. */
@@ -224,10 +236,10 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     const order = compareConversations(query.sort);
     const last = rows[rows.length - 1];
     const byKey = new Map(rows.map((row) => [row.key, row]));
-    // On a very long list an old message can drop out as a new one comes in, so the number alone doesn't tell.
-    const wrote = (row: Conversation, before: Conversation | undefined) => (before
+    // Nothing in the trash is new. On a very long list an old message can drop out as a new one comes in, so the number alone doesn't tell.
+    const wrote = (row: Conversation, before: Conversation | undefined) => row.deletedAt === null && (before
       ? row.messageCount > before.messageCount || (row.status === 'new' && row.lastAt > before.lastAt && row.preview !== before.preview)
-      : row.newCount > 0 && row.deletedAt === null && !(now.list!.nextCursor && !last));
+      : row.newCount > 0 && !(now.list!.nextCursor && !last));
     // A row past the last one on screen isn't new: it belongs to a page that isn't loaded.
     const moved = next.conversations.filter((row) => {
       const before = byKey.get(row.key);
@@ -248,8 +260,8 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     // Someone already at the top who writes again moves nothing, unless the top is out of sight.
     const listed = new Set(next.conversations.map((row) => row.key));
     const kept = rows.filter((row) => listed.has(row.key));
-    const moves = (scroller.current?.scrollTop ?? 0) > 0 || moved.some((row) => !byKey.has(row.key)) || next.conversations.filter((row) => byKey.has(row.key)).some((row, i) => row.key !== kept[i]!.key);
-    const isBehind = now.behind !== null || (moved.length > 0 && moves);
+    const jumps = (scroller.current?.scrollTop ?? 0) > 0 || moved.some((row) => !byKey.has(row.key)) || next.conversations.filter((row) => byKey.has(row.key)).some((row, i) => row.key !== kept[i]!.key);
+    const isBehind = now.behind !== null || (moved.length > 0 && jumps);
     const reorder = isBehind && (now.onTemplates || !inUse());
     for (const row of fresh.values()) counted.current.set(row.key, row.status);
     landed.current++;
@@ -312,24 +324,69 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   };
 
   /** Moves a conversation to the trash, back, or deletes it. The other rows stay where they are. */
-  const move = async (key: string, to: Move) => {
+  const move = async (conversation: Conversation, to: Move) => {
+    const { key } = conversation;
     let at: string | undefined;
     try {
       if (to === 'trash') ({ at } = await client.trash(key));
       else await (to === 'restore' ? client.restore(key) : client.remove(key));
     } catch (error) {
       // The conversation says so itself, unless the owner has moved on.
-      if (openKey.current !== key) setNotice({ text: reason(error) });
+      if (openView.current !== viewOf(conversation)) setNotice({ text: reason(error) });
       throw error;
     }
+    leave(conversation, to, at);
+  };
+  /** Takes a conversation that was moved off the screen, and says so. */
+  const leave = (conversation: Conversation, to: Move, at?: string) => {
+    const { key } = conversation;
+    const view = viewOf(conversation);
     leftNarrow.current = isHidden(scroller.current?.closest('.gf-list-detail__list'));
-    setList((now) => now && { ...now, conversations: now.conversations.filter((row) => row.key !== key) });
-    setOpen((now) => (now?.key === key ? null : now));
-    say(fill(words.found, { count: shown.current.list?.conversations.filter((row) => row.key !== key).length ?? 0 }));
+    setList((now) => now && { ...now, conversations: now.conversations.filter((row) => viewOf(row) !== view) });
+    setOpen((now) => (now && viewOf(now) === view ? null : now));
+    say(fill(words.found, { count: shown.current.list?.conversations.filter((row) => viewOf(row) !== view).length ?? 0 }));
     setNotice(to === 'trash' ? { text: words.trashed, undo: { key, at } } : { text: to === 'restore' ? words.restored : words.deleted });
+    refreshCounts();
+  };
+  const refreshCounts = () => {
     // Only the counts, so the list doesn't jump. A failure leaves the old ones until the next load.
     const [id, check] = [request.current, landed.current];
     client.list(query).then((next) => { if (id === request.current && check === landed.current) setList((now) => now && { ...now, counts: next.counts }); }, () => {});
+  };
+  /** Moves one message to the trash or back. Like `submit`, it runs here, so changing conversation can't lose the answer or do it twice. */
+  const moveMessage = async (conversation: Conversation, id: string, to: 'trash' | 'restore' | 'undo', emailed: boolean) => {
+    const { key } = conversation;
+    const view = viewOf(conversation);
+    if (moving.current.has(view)) return;
+    moving.current.add(view);
+    const tell = (next: MessageMove) => setMoves((now) => ({ ...now, [view]: next }));
+    setMoves((now) => ({ ...now, [view]: { ...(to === 'undo' && now[view]), busy: id } }));
+    const reload = () => setVersions((now) => ({ ...now, [key]: (now[key] ?? 0) + 1 }));
+    try {
+      let left: Conversation | null;
+      let at: string | undefined;
+      if (to === 'trash') ({ conversation: left, at } = await client.trashMessage(key, id));
+      else {
+        const back = await client.restoreMessage(key, id);
+        left = to === 'undo' ? back.conversation : back.trashed;
+      }
+      if (left) {
+        update(left);
+        tell(to === 'trash' ? { text: emailed ? words.emailTrashed : words.messageTrashed, undo: id } : { text: words.restored });
+        reload();
+        refreshCounts();
+      } else {
+        tell(NO_MOVE);
+        leave(conversation, to === 'trash' ? 'trash' : 'restore', at);
+      }
+    } catch (error) {
+      const text = reason(error);
+      tell({ text, failed: true, ...(to === 'undo' && { undo: id }) });
+      if (openView.current !== view) setNotice({ text });
+      // It may be gone already, for example from another tab.
+      if (error instanceof RequestError && error.answered) reload();
+    }
+    moving.current.delete(view);
   };
   /** `closes` says whether the conversation open by then is one this changed. */
   const fromNotice = async (action: () => Promise<unknown>, text: string, closes: (row: Conversation) => boolean) => {
@@ -365,6 +422,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     if (!row || row.key === open?.key) return;
     listScroll.current = scroller.current?.scrollTop ?? 0;
     setNotice(null);
+    if (!moving.current.has(viewOf(row))) setMoves((now) => ({ ...now, [viewOf(row)]: NO_MOVE }));
     setOpen(row);
   };
   const back = () => {
@@ -489,7 +547,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
       )}
       detail={onTemplates ? templates.detail : open ? (
         <ConversationView
-          key={`${open.deletedAt ? 'trash' : 'open'}:${open.key}`}
+          key={viewOf(open)}
           conversation={open}
           trashed={open.deletedAt !== null}
           client={client}
@@ -505,7 +563,9 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
           onDraft={(change) => changeDraft(open.key, change)}
           onSubmit={(kind) => void submit(open, kind)}
           onSend={(reply, source, as) => send(open, reply, source === 'typed', as)}
-          onMove={(to) => move(open.key, to)}
+          onMove={(to) => move(open, to)}
+          message={moves[viewOf(open)] ?? NO_MOVE}
+          onMoveMessage={(id, to, emailed) => void moveMessage(open, id, to, emailed)}
           onLoaded={update}
         />
       ) : (

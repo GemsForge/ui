@@ -56,7 +56,7 @@ export function sampleFetch({ empty = false, extra = 0, intercept, onMessenger, 
     const old = await store.insertMessage({ name: 'Kai Sampleton', email: 'kai@example.com', phone: null, topic: 'Wrong number', text: 'Sorry, this was meant for someone else.', channel: 'form', at: ago(9 * DAY), status: 'closed', sourceRef: null, threadRef: null });
     await store.setDeleted([old!.id], ago(4 * DAY));
     for (const { minutes, email = null, phone = null, ...person } of PEOPLE) {
-      const row = await store.insertMessage({ ...person, email, phone, at: ago(minutes), sourceRef: null, threadRef: null });
+      const row = await store.insertMessage({ ...person, email, phone, at: ago(minutes), sourceRef: null, threadRef: person.channel === 'email' ? `thread:${email}` : null });
       if (person.name === 'Ada Example' && person.status === 'replied') {
         await store.insertReply({ messageId: row!.id, at: ago(2.8 * DAY), kind: 'reply', to: 'ada@example.com', subject: 'Re: Workshop dates', text: 'Hi Ada, yes, there are four places left. Morning or afternoon?', sourceRef: null, threadRef: null });
         await store.insertEvent({ messageId: row!.id, at: ago(2.8 * DAY), kind: 'status', text: 'Needs reply → Replied (you replied)' });

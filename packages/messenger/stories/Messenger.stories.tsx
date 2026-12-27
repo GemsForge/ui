@@ -236,6 +236,38 @@ export const MovedToTrash: Story = {
     await expect(await within(canvasElement).findByRole('button', { name: 'Undo' })).toHaveFocus();
   },
 };
+/** One message goes, the rest stays: the reply and the note are still there, and so is Undo. */
+export const MessageToTrash: Story = {
+  render: fullWidth(),
+  play: async ({ canvasElement }) => {
+    const root = within(canvasElement);
+    await openRow(canvasElement, /^Ada Example/);
+    await userEvent.click(root.getAllByRole('button', { name: 'Move message to trash' })[1]!);
+    await waitFor(() => expect(root.getByRole('button', { name: 'Undo' })).toHaveFocus());
+    await waitFor(() => expect(root.getAllByRole('button', { name: 'Move message to trash' })).toHaveLength(1));
+    await expect(root.getByText('Hi Ada, yes, there are four places left. Morning or afternoon?')).toBeInTheDocument();
+    await expect(root.getByRole('combobox', { name: 'Status' })).toHaveValue('replied');
+  },
+};
+export const MessageNotMoved: Story = {
+  render: fullWidth({ sample: { intercept: (_method, path) => (path.includes('/messages/') ? failure('Something went wrong. Please try again.') : undefined) } }),
+  play: async ({ canvasElement }) => {
+    await openRow(canvasElement, /^Omar Testcase/);
+    await press(canvasElement, 'Move message to trash');
+    await within(canvasElement).findByRole('alert');
+  },
+};
+/** Several messages of one person in the trash: each can be restored by itself. */
+export const MessagesInTrash: Story = {
+  render: fullWidth(),
+  play: async ({ canvasElement }) => {
+    await openRow(canvasElement, /^Ada Example/);
+    await press(canvasElement, 'Move to trash');
+    await press(canvasElement, /^Trash/);
+    await openRow(canvasElement, /^Ada Example/);
+    await expect(await within(canvasElement).findAllByRole('button', { name: 'Restore message' })).toHaveLength(2);
+  },
+};
 /** The email inside the editor's frame, once it has loaded. */
 const editor = (root: HTMLElement) => waitFor(() => {
   const email = within(root).getByTitle<HTMLIFrameElement>('Email').contentDocument?.querySelector<HTMLElement>('[contenteditable=true]');

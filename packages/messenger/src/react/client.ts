@@ -1,5 +1,5 @@
 import type { Sort } from '../rules.js';
-import type { ConversationDetail, ConversationList, NewTemplate, ReplyPreview, ReplyRequest, Status, StoredTemplate, TemplateList, TemplatePreview, Unchanged } from '../types.js';
+import type { Conversation, ConversationDetail, ConversationList, NewTemplate, ReplyPreview, ReplyRequest, Status, StoredTemplate, TemplateList, TemplatePreview, Unchanged } from '../types.js';
 import { dayStart } from './time.js';
 
 /** What the list shows. Empty is everything except spam and the trash. */
@@ -41,6 +41,10 @@ export interface MessengerClient {
   trash(key: string): Promise<{ at: string }>;
   /** Everything of this person's in the trash, or only what was moved `at` that time. */
   restore(key: string, at?: string): Promise<unknown>;
+  /** Moves one message. `conversation` is what is left outside the trash, or null when that was the only one. */
+  trashMessage(key: string, id: string): Promise<{ at: string; conversation: Conversation | null }>;
+  /** Brings one message back. `trashed` is what is left in the trash, or null. */
+  restoreMessage(key: string, id: string): Promise<{ conversation: Conversation; trashed: Conversation | null }>;
   /** For good, and only from the trash. */
   remove(key: string): Promise<unknown>;
   emptyTrash(): Promise<unknown>;
@@ -124,6 +128,8 @@ export function createClient(basePath: string, send: typeof fetch, onAccess: (ac
     preview: (key, reply) => request('POST', at(key, '/preview'), reply),
     trash: (key) => request('POST', at(key, '/trash'), {}),
     restore: (key, when) => request('POST', at(key, `/restore${when ? `?at=${encodeURIComponent(when)}` : ''}`), {}),
+    trashMessage: (key, id) => request('POST', at(key, `/messages/${encodeURIComponent(id)}/trash`), {}),
+    restoreMessage: (key, id) => request('POST', at(key, `/messages/${encodeURIComponent(id)}/restore`), {}),
     remove: (key) => request('DELETE', at(key, '?trash=1')),
     emptyTrash: () => request('DELETE', '/trash'),
     templates: () => request('GET', '/templates'),

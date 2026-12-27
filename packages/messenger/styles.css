@@ -474,8 +474,21 @@
   .msgr-said__top {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     justify-content: space-between;
     gap: 0 var(--space-4);
+  }
+  .msgr-said__top > span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .msgr-said__top .msgr-icon {
+    margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-3)) calc(-1 * var(--space-1)) 0;
+  }
+  /* Inside the button, so it never covers the words */
+  .msgr-said__top .msgr-icon .gf-btn:focus-visible {
+    outline-offset: calc(-1 * var(--focus-width));
   }
   .msgr-said__top time {
     font-size: var(--fs-caption);
@@ -548,6 +561,15 @@
   .msgr-notice {
     background: var(--tint);
     color: var(--ink);
+  }
+  /* Above the conversation: in line with its words, and Undo stays beside them */
+  .msgr-talk > .msgr-notice {
+    flex-wrap: nowrap;
+    padding-inline: var(--space-4) var(--space-3);
+  }
+  .msgr-notice[data-failed] {
+    background: var(--danger-bg);
+    color: var(--danger);
   }
   .msgr-notice:focus-visible {
     outline-offset: calc(-1 * var(--focus-width));

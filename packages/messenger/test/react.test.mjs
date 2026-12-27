@@ -935,6 +935,136 @@ test('a very long list still tells who wrote, and a page not loaded is not new',
   assert.notEqual(heard(few), 'New messages');
 });
 
+// Deleting one message (GemsForge/ui#216).
+const TWICE = [
+  { name: 'Ada Example', email: 'ada@example.com', topic: 'Workshop', text: 'Is there room?', channel: 'form', at: minutesAgo(50) },
+  { name: 'Ada Example', email: 'ada@example.com', topic: 'Workshop', text: 'Sent by mistake', channel: 'email', at: minutesAgo(5), threadRef: 't1' },
+  { name: 'Grace Sample', email: 'grace@example.com', topic: 'Hours', text: 'Open on Saturday?', channel: 'form', at: minutesAgo(10) },
+];
+const bins = (s, name = 'Move message to trash') => [...s.host.querySelectorAll('.msgr-timeline button')].filter((el) => el.getAttribute('aria-label') === name);
+const talk = (s) => s.host.querySelector('.msgr-timeline').textContent;
+const bar = (s) => s.host.querySelector('.msgr-talk .msgr-notice');
+const moves = (s) => s.calls.filter((call) => call.includes('/messages/')).length;
+
+test('one message goes to the trash once, the rest stays, and Undo brings it back', async (t) => {
+  const s = await full(t, { people: TWICE });
+  await s.click(s.row('Ada'));
+  const [, second] = bins(s);
+  second.focus();
+  await act(async () => { second.click(); second.click(); bins(s)[0].click(); });
+  await settle();
+  assert.equal(moves(s), 1);
+  assert.match(talk(s), /Is there room\?/);
+  assert.doesNotMatch(talk(s), /Sent by mistake/);
+  assert.match(bar(s).textContent, /Message moved to trash\. Your mailbox keeps its copy\./);
+  assert.equal(document.activeElement, s.button('Undo'));
+  assert.match(s.row('Ada').textContent, /Is there room\?/);
+  assert.equal(s.button('Trash').textContent.trim(), 'Trash 1');
+  await s.click(s.button('Undo'));
+  assert.match(talk(s), /Sent by mistake/);
+  assert.match(bar(s).textContent, /^Restored\.$/);
+  assert.equal(document.activeElement, bar(s));
+  assert.equal(s.button('Trash').textContent.trim(), 'Trash 0');
+});
+
+test('deleting the only message takes the conversation away, with Undo', async (t) => {
+  const s = await full(t, { people: TWICE });
+  await s.click(s.row('Grace'));
+  await s.click(bins(s)[0]);
+  assert.deepEqual(names(s), ['Ada Example']);
+  assert.equal(document.activeElement, s.button('Undo'));
+  await s.click(s.button('Undo'));
+  assert.deepEqual(names(s), ['Ada Example', 'Grace Sample']);
+});
+
+test('in the trash, one of several messages can be restored', async (t) => {
+  const s = await full(t, { people: TWICE });
+  await s.click(s.row('Ada'));
+  await s.click(s.button('Move to trash'));
+  await s.click(s.button('Trash'));
+  await s.click(s.row('Ada'));
+  assert.equal(bins(s, 'Restore message').length, 2);
+  await s.click(bins(s, 'Restore message')[0]);
+  assert.match(bar(s).textContent, /Restored\./);
+  assert.match(talk(s), /Sent by mistake/);
+  assert.doesNotMatch(talk(s), /Is there room/);
+  assert.equal(bins(s, 'Restore message').length, 0, 'the last one is restored from the header');
+  await s.click(s.button('All'));
+  assert.match(s.row('Ada').textContent, /Is there room/);
+});
+
+test('a message that could not be moved stays, and says so, also after moving on', async (t) => {
+  const late = gate((_, path) => path.includes('/messages/'));
+  const s = await full(t, { people: TWICE, hold: late.hold, intercept: (_, path) => (path.includes('/messages/') ? refuse('Not moved.') : undefined) });
+  await s.click(s.row('Ada'));
+  await s.type(s.box(), 'Typed');
+  await s.click(bins(s)[1]);
+  await s.click(s.row('Grace'));
+  await late.go();
+  assert.equal(bar(s), null, 'nothing is said on Grace');
+  assert.match(s.host.querySelector('.msgr-inbox .msgr-notice').textContent, /Not moved\./);
+  await s.click(s.row('Ada'));
+  assert.equal(s.box().value, 'Typed');
+  const again = bins(s)[1];
+  again.focus();
+  await s.click(again);
+  assert.equal(bar(s).getAttribute('role'), 'alert');
+  assert.match(talk(s), /Sent by mistake/);
+  assert.equal(document.activeElement, bins(s)[1], 'the focus stays, to try again');
+});
+
+test('a late answer changes the row it belongs to, and leaves the open conversation alone', async (t) => {
+  const late = gate((_, path) => path.includes('/messages/'));
+  const s = await full(t, { people: TWICE, hold: late.hold });
+  await s.click(s.row('Ada'));
+  await s.click(bins(s)[1]);
+  await s.click(s.row('Grace'));
+  await s.click(s.row('Ada'));
+  await s.click(bins(s)[0]);
+  await s.click(s.row('Grace'));
+  await late.go();
+  assert.equal(moves(s), 1, 'still running, so not again');
+  assert.equal(s.host.querySelector('.msgr-title').textContent, 'Hours');
+  assert.equal(bar(s), null);
+  assert.match(s.row('Ada').textContent, /Is there room/);
+});
+
+test('an Undo that fails can be tried again', async (t) => {
+  let fail = true;
+  const s = await full(t, { people: TWICE, intercept: (_, path) => (fail && path.endsWith('/restore') ? refuse('Not restored.') : undefined) });
+  await s.click(s.row('Ada'));
+  await s.click(bins(s)[1]);
+  await s.click(s.button('Undo'));
+  assert.match(bar(s).textContent, /Not restored\./);
+  assert.doesNotMatch(talk(s), /Sent by mistake/);
+  fail = false;
+  await s.click(s.button('Undo'));
+  assert.match(talk(s), /Sent by mistake/);
+});
+
+test('without the trash, a message has no button', async (t) => {
+  const s = await site(t, { features: { replies: true } });
+  await s.click(s.row('Ada'));
+  assert.equal(bins(s).length, 0);
+});
+
+test('moving one message to the trash and back keeps the place, and a check never calls it new', async (t) => {
+  const s = await full(t, { people: TWICE, props: SOON });
+  await s.click(s.row('Ada'));
+  const box = s.host.querySelector('.msgr-timeline');
+  box.scrollTop = 40;
+  await s.click(bins(s)[0]);
+  await settle(150);
+  assert.equal(box.scrollTop, 40);
+  await s.click(s.button('Undo'));
+  await settle(150);
+  assert.equal(box.scrollTop, 40);
+  assert.equal(bins(s).length, 2);
+  assert.notEqual(heard(s), 'New messages');
+  assert.equal(s.button('New messages'), undefined);
+});
+
+// An ended sign-in (GemsForge/ui#230).
 /** A site whose sign-in the test can end and start again. */
 const signedIn = async (t, options = {}) => {
   const now = { signIn: 'allowed' };
