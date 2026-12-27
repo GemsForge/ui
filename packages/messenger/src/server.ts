@@ -24,7 +24,9 @@ export interface Messenger {
   /**
    * Answers someone automatically, in the company look. Call it from the contact form or a scheduled job. False, and nothing
    * is sent, unless the owner has automatic replies on and this person is new: not spam, not opened or answered yet, and not
-   * already answered automatically in the last 24 hours. `text` may hold details, for example `Hi {{first_name}},`.
+   * already answered automatically in the last 24 hours. Also false when sending fails, which `onError` gets. `text` may hold
+   * details, for example `Hi {{first_name}},`; one the site doesn't know throws. Call it once for each message: two calls at
+   * the same moment can both send.
    */
   autoReply(reply: { to: string; text: string; subject?: string }): Promise<boolean>;
 }
@@ -341,8 +343,14 @@ export function createMessenger(config: MessengerConfig): Messenger {
     const known = await knownDetails(style, [['first_name', safeFirstName(latest.name) || 'there'], ['email', to]]);
     const email = buildEmail({ subject, ownSubject: thread.subject, body: text, format: 'text' }, style, { known });
     if (email.missing.length) throw new Error(`Messenger: an automatic reply needs ${email.missing.join(', ')}.`);
-    await deliver(messages, { to, threadRef: thread.threadRef, kind: 'auto-ack', email, text: email.text }, 'automatic reply');
-    return true;
+    try {
+      await deliver(messages, { to, threadRef: thread.threadRef, kind: 'auto-ack', email, text: email.text }, 'automatic reply');
+      return true;
+    } catch (error) {
+      // Already given to `onError`. A contact form must not fail over this; 502 means it wasn't sent.
+      if (error instanceof Refusal) return error.status !== 502;
+      throw error;
+    }
   }
 
   const oneOf = <T extends string>(options: readonly T[], value: unknown, message: string): T => {
@@ -463,11 +471,16 @@ export function createMessenger(config: MessengerConfig): Messenger {
       case 'POST trash':
         requireFeature('trash');
         await store.setDeleted(ids(await existing(contact)), at);
-        return reply({ ok: true });
-      case 'POST restore':
+        return reply({ ok: true, at });
+      case 'POST restore': {
         requireFeature('trash');
-        await store.setDeleted(ids(await existing(contact, true)), null);
+        // With the time from `trash`, only what that click moved: Undo.
+        const when = params.get('at');
+        const messages = (await existing(contact, true)).filter((row) => when === null || row.deletedAt === when);
+        if (!messages.length) throw new Refusal(404, 'That isn’t in the trash any more.');
+        await store.setDeleted(ids(messages), null);
         return reply({ ok: true });
+      }
       case 'DELETE ':
         requireFeature('trash');
         if (params.get('trash') !== '1') throw new Refusal(409, 'Move this conversation to the trash first.');

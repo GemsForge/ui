@@ -486,3 +486,24 @@ test('a test goes to the owner only, and to no conversation', async () => {
   assert.equal((await full({ testTo: 'nobody' }).call('POST', '/templates/test', { body: 'x' })).status, 409);
   assert.equal((await full({ testTo: 'o@example.com', emailConnected: () => false }).call('POST', '/templates/test', { body: 'x' })).status, 409);
 });
+
+test('undo brings back only what that click moved, and the date is the first to go', async () => {
+  const { call, from, store } = full();
+  await from('ada@example.com');
+  const at = daysBack(20);
+  await store.setDeleted((await store.listMessages({ trashed: false, limit: 5 })).map((row) => row.id), at);
+  await from('ada@example.com');
+  const path = '/conversations/email:ada%40example.com';
+  const moved = await call('POST', `${path}/trash`, {});
+  assert.equal((await call('GET', `${path}?trash=1`)).body.conversation.deletedAt, at);
+  assert.equal((await call('POST', `${path}/restore?at=${moved.body.at}`, {})).status, 200);
+  assert.deepEqual([(await store.listMessages({ trashed: false, limit: 5 })).length, (await store.listMessages({ trashed: true, limit: 5 })).length], [1, 1]);
+  assert.equal((await call('POST', `${path}/restore?at=${moved.body.at}`, {})).status, 404);
+  assert.equal((await call('POST', `${path}/restore`, {})).status, 200);
+});
+
+test('an automatic reply that could not be sent is false, so the contact form still works', async () => {
+  const { messenger, from } = full({ autoRepliesOn: () => true, outgoing: { send: async () => { throw new Error('down'); } } });
+  await from('ada@example.com');
+  assert.equal(await messenger.autoReply({ to: 'ada@example.com', text: 'Hi' }), false);
+});

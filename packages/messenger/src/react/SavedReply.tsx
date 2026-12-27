@@ -47,7 +47,7 @@ export function SavedReply({ to, checking, typed, client, words, reason, onSend,
   useEffect(() => { heading.current?.focus(); }, []);
 
   useEffect(() => {
-    if (source !== 'template') return;
+    if (source !== 'template' || templates) return;
     let current = true;
     client.templates().then(
       (list) => {
@@ -59,7 +59,7 @@ export function SavedReply({ to, checking, typed, client, words, reason, onSend,
       (error: unknown) => { if (current) setProblem(reason(error)); },
     );
     return () => { current = false; };
-  }, [client, source]);
+  }, [client, source, attempt]);
 
   const request: ReplyRequest | null = source === 'typed' ? typed : id ? { [source]: id, details } : null;
   const wanted = JSON.stringify(request);
@@ -71,7 +71,7 @@ export function SavedReply({ to, checking, typed, client, words, reason, onSend,
       first.current = false;
       client.preview(to, request).then(
         (email) => { if (current) setShown({ email, for: wanted }); },
-        (error: unknown) => { if (current) { setProblem(reason(error)); setShown(null); } },
+        (error: unknown) => { if (current) setProblem(reason(error)); },
       );
     }, first.current || !Object.keys(details).length ? 0 : TYPING_DELAY);
     return () => { current = false; clearTimeout(timer); };
@@ -81,6 +81,8 @@ export function SavedReply({ to, checking, typed, client, words, reason, onSend,
   const email = shown?.email;
   /** Only the email on screen can be sent, so Send waits while it is being filled in again. */
   const ready = email && shown.for === wanted && !email.missing.length;
+  /** What is filled in stays when the email couldn't be made or the templates didn't load. */
+  const retry = Boolean(problem) && !ready && !busy && (request !== null || !templates);
   const send = async () => {
     if (!ready || busy || !request) return;
     setBusy(true);
@@ -124,6 +126,7 @@ export function SavedReply({ to, checking, typed, client, words, reason, onSend,
       <div className="msgr-box">
         {problem && <p className="gf-alert gf-alert--danger" role="alert">{problem}</p>}
         <div className="msgr-send">
+          {retry && <Button variant="outline" onPress={() => { setProblem(''); setAttempt((n) => n + 1); }}>{words.retry}</Button>}
           <Button variant="outline" tone="neutral" disabled={busy} focusableWhenDisabled onPress={onClose}>{words.cancel}</Button>
           {onEdit && source !== 'typed' && email?.format === 'text' && <Button variant="outline" tone="neutral" disabled={!ready || busy} focusableWhenDisabled onPress={() => onEdit(email.text, email.subject)}>{words.editFirst}</Button>}
           <Button loading={busy} disabled={!ready && !busy} focusableWhenDisabled onPress={() => void send()}>{words.send}</Button>

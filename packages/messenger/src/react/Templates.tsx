@@ -17,6 +17,10 @@ const NEW = 'new';
 const idOf = (row: StoredTemplate): string => `saved:${row.id}`;
 const wordsOf = ({ name, subject, body, format }: TemplateWords): TemplateWords => ({ name, subject, body, format });
 
+type Busy = 'save' | 'test' | 'other';
+/** What is going on with one template. Kept here, so looking elsewhere can't save twice or lose an answer. */
+interface Work { busy?: Busy | undefined; problem?: string; notice?: string }
+
 export interface TemplatesOptions {
   client: MessengerClient;
   /** True while the templates are on screen. They load then. */
@@ -34,7 +38,11 @@ export function useTemplates({ client, active, words, reason, backButton }: Temp
   const [openId, setOpenId] = useState<string | null>(null);
   /** Changes not saved yet, for each template. */
   const [drafts, setDrafts] = useState<Readonly<Record<string, TemplateWords>>>({});
-  const [notice, setNotice] = useState('');
+  const [work, setWork] = useState<Readonly<Record<string, Work>>>({});
+  const working = useRef(new Set<string>());
+  /** The open template now, for an answer that comes late. */
+  const openNow = useRef<string | null>(null);
+  openNow.current = openId;
   const newButton = useRef<HTMLButtonElement>(null);
   const pane = useRef<HTMLDivElement>(null);
   const returnTo = useRef<string | null>(null);
@@ -56,11 +64,31 @@ export function useTemplates({ client, active, words, reason, backButton }: Temp
   });
   const start = (words: TemplateWords) => {
     setDraft(NEW, words);
-    setNotice('');
-    setOpenId(NEW);
+    open(NEW);
   };
-  const open = (id: string) => { setNotice(''); setOpenId(id); };
-  const close = () => { returnTo.current = openId; setOpenId(null); };
+  const note = (id: string, next: Work) => setWork((now) => ({ ...now, [id]: { ...now[id], ...next } }));
+  /** What was said about a template has been read once the owner leaves it. */
+  const leave = () => { if (openId !== null) note(openId, { problem: '', notice: '' }); };
+  const open = (id: string) => { if (id !== openId) leave(); setOpenId(id); };
+  const close = () => { leave(); returnTo.current = openId; setOpenId(null); };
+  /** One action at a time for each template. `action` resolves to what to say, and the template to say it on. */
+  const run = async (id: string, busy: Busy, action: () => Promise<{ notice: string; on?: string } | void>) => {
+    if (working.current.has(id)) return;
+    working.current.add(id);
+    note(id, { busy, problem: '', notice: '' });
+    let problem = '';
+    try {
+      const done = await action();
+      if (done && openNow.current === id) {
+        note(done.on ?? id, { notice: done.notice });
+        if (done.on) setOpenId(done.on);
+      }
+    } catch (error) {
+      problem = reason(error);
+    }
+    working.current.delete(id);
+    note(id, { busy: undefined, problem });
+  };
   // Back, Cancel and Delete return the focus to the row, or to New template when the row is gone.
   useLayoutEffect(() => {
     if (openId !== null || returnTo.current === null) return;
@@ -119,37 +147,35 @@ export function useTemplates({ client, active, words, reason, backButton }: Temp
         client={client}
         words={words}
         reason={reason}
-        notice={notice}
+        {...work[openId]}
         back={backButton(close)}
-        onChange={(value) => { setNotice(''); setDraft(openId, value); }}
+        onChange={(value) => { note(openId, { problem: '', notice: '' }); setDraft(openId, value); }}
         onCancel={() => { setDraft(openId, null); if (!template) close(); }}
-        onSave={async (value) => {
+        onSave={(value) => run(openId, 'save', async () => {
           const { template: next } = template ? await client.changeTemplate(template.id, value) : await client.createTemplate(value);
           put(next);
           setDraft(openId, null);
-          setNotice(words.saved);
-          setOpenId((now) => (now === openId ? idOf(next) : now));
-        }}
-        onTest={async (value) => setNotice(fill(words.testSent, { name: (await client.testTemplate(value)).to }))}
-        onStatus={async (status) => put((await client.changeTemplate(template!.id, { status })).template)}
-        onCopy={async (value) => {
+          return { notice: words.saved, on: idOf(next) };
+        })}
+        onTest={(value) => run(openId, 'test', async () => ({ notice: fill(words.testSent, { name: (await client.testTemplate(value)).to }) }))}
+        onStatus={(status) => run(openId, 'other', async () => put((await client.changeTemplate(template!.id, { status })).template))}
+        onCopy={(value) => run(openId, 'other', async () => {
           const { template: next } = await client.createTemplate({ ...value, name: fill(words.copyName, { name: value.name }).slice(0, LIMITS.templateName) });
           put(next);
-          setNotice(words.saved);
-          setOpenId((now) => (now === openId ? idOf(next) : now));
-        }}
-        onRemove={async () => {
+          return { notice: words.saved, on: idOf(next) };
+        })}
+        onRemove={() => run(openId, 'other', async () => {
           await client.removeTemplate(template!.id);
           setSaved((now) => now && { ...now, templates: now.templates.filter((row) => row.id !== template!.id) });
           setDraft(openId, null);
-          close();
-        }}
+          if (openNow.current === openId) close();
+        })}
       />
     ) : <p className="msgr-state">{saved && rows.length > 0 ? words.chooseTemplate : ''}</p>,
   };
 }
 
-interface EditorProps {
+interface EditorProps extends Work {
   /** Null while it has never been saved. */
   template: StoredTemplate | null;
   value: TemplateWords;
@@ -159,21 +185,18 @@ interface EditorProps {
   client: MessengerClient;
   words: MessengerWords;
   reason: (error: unknown) => string;
-  notice: string;
   back: ReactNode;
   onChange: (value: TemplateWords) => void;
   onCancel: () => void;
-  onSave: (value: TemplateWords) => Promise<void>;
-  onTest: (value: TemplateWords) => Promise<void>;
-  onStatus: (status: TemplateStatus) => Promise<void>;
-  onCopy: (value: TemplateWords) => Promise<void>;
-  onRemove: () => Promise<void>;
+  onSave: (value: TemplateWords) => void;
+  onTest: (value: TemplateWords) => void;
+  onStatus: (status: TemplateStatus) => void;
+  onCopy: (value: TemplateWords) => void;
+  onRemove: () => void;
 }
 
 /** Name and subject on top, and under them the email as it looks, to edit in place. Its code is never shown. */
-function TemplateEditor({ template, value, changed, details, canTest, client, words, reason, notice, back, onChange, onCancel, onSave, onTest, onStatus, onCopy, onRemove }: EditorProps) {
-  const [busy, setBusy] = useState<'save' | 'test' | 'other' | null>(null);
-  const [problem, setProblem] = useState('');
+function TemplateEditor({ template, value, changed, details, canTest, client, words, reason, busy, problem, notice, back, onChange, onCancel, onSave, onTest, onStatus, onCopy, onRemove }: EditorProps) {
   /** The email to edit. A new object loads it into the editor again. */
   const [email, setEmail] = useState<{ edit: string } | null>(null);
   const [removed, setRemoved] = useState<string[]>([]);
@@ -205,19 +228,8 @@ function TemplateEditor({ template, value, changed, details, canTest, client, wo
     return () => { current = false; clearTimeout(timer); };
   }, [client, text, format, attempt]);
 
-  const run = async (kind: 'save' | 'test' | 'other', action: () => Promise<void>) => {
-    if (busy) return;
-    setBusy(kind);
-    setProblem('');
-    try {
-      await action();
-    } catch (error) {
-      setProblem(reason(error));
-    }
-    setBusy(null);
-  };
-  const change = (next: Partial<TemplateWords>) => { setProblem(''); onChange({ ...value, ...next }); };
-  const locked = busy !== null;
+  const change = (next: Partial<TemplateWords>) => onChange({ ...value, ...next });
+  const locked = busy !== undefined;
 
   return (
     <div className="msgr-talk">
@@ -228,16 +240,16 @@ function TemplateEditor({ template, value, changed, details, canTest, client, wo
         actions={template && (
           <>
             <Field label={words.status} showLabel={false}>
-              <select className="gf-input" value={template.status} aria-disabled={locked || undefined} onChange={(event) => { const next = event.currentTarget.value as TemplateStatus; void run('other', () => onStatus(next)); }}>
+              <select className="gf-input" value={template.status} aria-disabled={locked || undefined} onChange={(event) => onStatus(event.currentTarget.value as TemplateStatus)}>
                 {[...TEMPLATE_STATUSES].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)).map((status) => <option key={status} value={status}>{words.templateStatuses[status]}</option>)}
               </select>
             </Field>
-            <IconButton icon="copy" label={words.copy} disabled={locked} onPress={() => void run('other', () => onCopy(value))} />
-            <Confirm icon="trash" label={words.remove} question={words.deleteQuestion} action={words.remove} busy={busy === 'other'} words={words} onConfirm={() => void run('other', onRemove)} />
+            <IconButton icon="copy" label={words.copy} disabled={locked} onPress={() => onCopy(value)} />
+            <Confirm icon="trash" label={words.remove} question={words.deleteQuestion} action={words.remove} busy={busy === 'other'} words={words} onConfirm={onRemove} />
           </>
         )}
       />
-      <form className="msgr-edit" onSubmit={(event) => { event.preventDefault(); void run('save', () => onSave(value)); }}>
+      <form className="msgr-edit" onSubmit={(event) => { event.preventDefault(); onSave(value); }}>
         <div className="msgr-edit__body">
           <div className="msgr-fields">
             <TextField ref={nameField} label={words.templateName} maxLength={LIMITS.templateName} readOnly={locked} value={value.name} onChange={(name) => change({ name })} />
@@ -260,7 +272,7 @@ function TemplateEditor({ template, value, changed, details, canTest, client, wo
         <div className="msgr-box">
           {problem && <p className="gf-alert gf-alert--danger" role="alert">{problem}</p>}
           <div className="msgr-send">
-            {canTest && <div className="msgr-tools"><Button variant="ghost" className="msgr-quiet" loading={busy === 'test'} disabled={locked && busy !== 'test'} focusableWhenDisabled onPress={() => void run('test', () => onTest(value))}>{words.test}</Button></div>}
+            {canTest && <div className="msgr-tools"><Button variant="ghost" className="msgr-quiet" loading={busy === 'test'} disabled={locked && busy !== 'test'} focusableWhenDisabled onPress={() => onTest(value)}>{words.test}</Button></div>}
             <p className="gf-hint" role="status">{notice}</p>
             {(changed || !template) && <Button variant="outline" tone="neutral" disabled={locked} focusableWhenDisabled onPress={onCancel}>{words.cancel}</Button>}
             <Button type="submit" loading={busy === 'save'} disabled={!changed && !locked} focusableWhenDisabled>{words.save}</Button>

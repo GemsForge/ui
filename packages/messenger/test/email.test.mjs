@@ -108,3 +108,17 @@ test('a detail still to fill in stands out in the preview, and a filled one does
     assert.doesNotMatch(build({ body: 'Hi {{first_name}} {{note?}}', format }).html, /<mark/);
   }
 });
+
+test('a detail the site does not know yet is kept when the email is edited, and is not called unsafe', () => {
+  const body = '<a href="{{booking_link}}">Book</a><img src="{{logo_url}}"><p style="color:{{shade}}">x</p><a href="javascript:{{x}}">y</a>';
+  const html = editableEmail({ body, format: 'html' }, LOOK, { known: new Map() });
+  for (const kept of ['data-msgr-was-href="{{booking_link}}"', 'data-msgr-was-src="{{logo_url}}"', 'data-msgr-was-style="color:{{shade}}"']) assert.ok(html.includes(kept), kept);
+  assert.doesNotMatch(html, /javascript/);
+  assert.deepEqual(build({ body: '<a href="{{booking_link}}">Book</a>' }).removed, []);
+  assert.deepEqual(build({ body }).removed, ['href']);
+  assert.ok(editableEmail({ body: '<body style="background:{{shade}}"><p>x</p></body>', format: 'page' }, LOOK, known({ shade: '#112233' })).includes('data-msgr-edit="background:{{shade}}"'));
+});
+
+test('a design holds the words exactly once, as text', () => {
+  for (const design of ['<p>{{message}}</p><p>{{message}}</p>', '<p title="{{message}}">x</p>']) assert.throws(() => build({ body: 'x' }, known(), { ...LOOK, design }), /once/);
+});

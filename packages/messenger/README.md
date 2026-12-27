@@ -72,7 +72,7 @@ await messengerFor(env).receive({ name: 'Ada Example', email: 'ada@example.com',
 | `colors` | `{ band: '#1f3d36', accent: '#1f5c4d', page: '#eef2ef' }`. Text on the band turns black or white, whichever reads better |
 | `font`, `lang` | `'Georgia, serif'`, `'en'` |
 | `contact` | `{ name, title, phone, email, website, address }`. Leave out what shouldn't show |
-| `design` | The site's own HTML instead of the built-in layout, with `{{message}}` where the words go |
+| `design` | The site's own HTML instead of the built-in layout, with `{{message}}` once, where the words go |
 
 - **Templates:** the owner edits the email itself, in its look. Its code is never shown. A new one starts as Off, and only one that is On can be sent.
 - **Details:** `{{first_name}}` is filled in for each person. One the site doesn't know, such as `{{visit_day}}`, is asked for before sending; `{{note?}}` may stay empty. Add your own with `details: () => ({ hours: 'Mon to Fri, 9 to 5' })`.
@@ -80,7 +80,7 @@ await messengerFor(env).receive({ name: 'Ada Example', email: 'ada@example.com',
 - **Checked, then sent:** a template or quick reply is sent only with the `preview` code of the exact email the owner saw. If anything changed since, it is refused and shown again.
 - **Test:** set `testTo: 'owner@example.com'` (or a function) and the editor offers **Send a test to me**. It goes only to that address, with a made-up person filled in, and isn't added to any conversation.
 - **Quick replies** say "got it" and never mark a conversation Replied. Replace the built-in three with `quickReplies: [{ id, label, text }]`.
-- **Automatic replies** need `features.autoReplies` and `autoRepliesOn`, which reads the owner's own switch. The site calls `messenger.autoReply({ to, text })` after `receive()`. It goes once a day at most, and only to someone new.
+- **Automatic replies** need `features.autoReplies` and `autoRepliesOn`, which reads the owner's own switch. The site calls `messenger.autoReply({ to, text })` after `receive()`. It answers someone new, and not again within 24 hours. Call it once for each message. It returns `false` when nothing was sent, also when sending failed.
 
 **Unsafe code:** the server reads the HTML and writes a new email from a short list of allowed tags, attributes and styles, on every preview and every send. Scripts, forms, frames, style sheets and links like `javascript:` are left out. The screens show emails in a sandboxed frame where nothing can run.
 
@@ -155,7 +155,7 @@ import { Messenger } from '@gemsforge/messenger/react';
 | `PUT /conversations/:key/next-action` | `{ text }`; empty clears it | `nextActions` |
 | `POST /conversations/:key/replies` | Typed: `{ text, subject?, kind?, preview? }`; `kind` is `reply` or `ack`. Saved: `{ template, details?, preview }` or `{ quickReply, preview }` | `replies`, and `templates` or `quickReplies` |
 | `POST /conversations/:key/preview` | The same body without `preview`. Answers with the exact email, what is missing and its `preview` code. Sends nothing | the same |
-| `POST /conversations/:key/trash` and `/restore` | Into the trash, and back | `trash` |
+| `POST /conversations/:key/trash` and `/restore` | Into the trash, and back. `trash` answers with `at`; `/restore?at=` with that time brings back only what that call moved | `trash` |
 | `DELETE /conversations/:key?trash=1` | Deletes one trashed conversation for good | `trash` |
 | `DELETE /trash` | Empties the trash | `trash` |
 | `GET /templates` | Every template, and the details that fill themselves in | `templates` |
