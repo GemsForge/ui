@@ -579,11 +579,12 @@ test('a saved draft is never called unsaved, and only an https link is kept', as
     assert.deepEqual([saved.status, saved.body.url, errors.length], [201, '', 1], String(url));
     assert.equal((await call('GET', ADA)).body.timeline.at(-1).text, '');
   }
-  const store = { ...createMemoryStore(), insertEvent: async () => { throw new Error('full'); } };
-  const { call, from, errors } = drafting({ store });
-  await from('ada@example.com');
-  assert.equal((await call('POST', `${ADA}/drafts`, { text: 'Hi' })).status, 201);
-  assert.equal(errors.length, 1);
+  for (const insertEvent of [async () => { throw new Error('full'); }, () => { throw new Error('full'); }]) {
+    const { call, from, errors } = drafting({ store: { ...createMemoryStore(), insertEvent } });
+    await from('ada@example.com');
+    assert.equal((await call('POST', `${ADA}/drafts`, { text: 'Hi' })).status, 201);
+    assert.equal(errors.length, 1);
+  }
 });
 
 test('a draft counts as Replied once the owner has sent it from the mailbox', async () => {

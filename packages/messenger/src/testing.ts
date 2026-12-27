@@ -368,6 +368,7 @@ export function draftTests(createMailbox: () => TestMailbox | Promise<TestMailbo
     ['saves an answer in its email thread', async (box) => {
       await save(box, email({ threadRef: 'thread:1' }));
       same((await box.drafts()).map(values), [values(email({ threadRef: 'thread:1' }))], 'drafts');
+      same((await box.sent()).length, 0, 'sent emails');
     }],
     ['gives each draft its own link', async (box) => {
       const [first, second] = [await save(box, email()), await save(box, email({ to: 'grace@example.com' }))];

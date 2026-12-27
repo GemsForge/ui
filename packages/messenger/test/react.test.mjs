@@ -151,6 +151,8 @@ test('no answer to a reply never claims it was not sent', async (t) => {
   await s.type(s.box(), 'Yes.');
   await s.click(s.button('Send'));
   assert.match(s.host.querySelector('.msgr-box [role="alert"]').textContent, /Check your sent email/);
+  assert.match(s.row('Ada').textContent, /No answer/);
+  assert.doesNotMatch(s.row('Ada').textContent, /Not sent/);
 });
 
 test('notes, next action and status are saved', async (t) => {
@@ -631,6 +633,8 @@ test('no answer to a draft never claims it was not saved', async (t) => {
   await s.type(s.box(), 'Yes.');
   await s.click(s.button('Save draft'));
   assert.match(s.host.querySelector('.msgr-box [role="alert"]').textContent, /Check your drafts/);
+  assert.match(s.row('Ada').textContent, /No answer/);
+  assert.doesNotMatch(s.row('Ada').textContent, /Not saved/);
 });
 
 test('a filled-in template is saved as a draft, and typed words are kept', async (t) => {

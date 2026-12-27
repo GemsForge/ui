@@ -165,7 +165,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
       setVersions((now) => ({ ...now, [key]: (now[key] ?? 0) + 1 }));
     } catch (error) {
       problem = reason(error, outcomes[kind].unknown);
-      changeDraft(key, { busy: undefined, failed: kind, problem });
+      changeDraft(key, { busy: undefined, failed: kind, unknown: !(error instanceof RequestError && error.answered), problem });
     }
     sending.current.delete(key);
     return problem;

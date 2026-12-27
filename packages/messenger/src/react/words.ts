@@ -62,6 +62,8 @@ export const DEFAULT_WORDS = {
   openDraft: 'Open draft',
   notSent: 'Not sent',
   notSaved: 'Not saved',
+  /** On a row when no answer came, so nobody knows whether it was sent or saved. */
+  notKnown: 'No answer',
   /** Shown beside Send until something is sent, for example which address it sends from. */
   sendHint: '',
   noEmail: 'No email address.',

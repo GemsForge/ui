@@ -334,7 +334,11 @@ export function createMessenger(config: MessengerConfig): Messenger {
       throw new Refusal(502, 'The draft wasn’t saved. Please try again.');
     }
     // The draft is in the mailbox by now, so a missing history line is no reason to say it isn't.
-    await store.insertEvent({ messageId: latestOf(messages).id, at: now(), kind: 'draft', text: url }).catch(onError);
+    try {
+      await store.insertEvent({ messageId: latestOf(messages).id, at: now(), kind: 'draft', text: url });
+    } catch (error) {
+      onError(error);
+    }
     return reply({ saved: true, url }, 201);
   }
 

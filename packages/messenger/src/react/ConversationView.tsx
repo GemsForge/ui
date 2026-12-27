@@ -19,6 +19,8 @@ export interface Draft {
   subject: string | null;
   busy?: Outcome | 'note' | undefined;
   failed?: Outcome | 'note' | undefined;
+  /** True when no answer came, so it may have worked after all. */
+  unknown?: boolean;
   problem?: string;
   notice?: string;
   /** Opens the draft that was just saved. */

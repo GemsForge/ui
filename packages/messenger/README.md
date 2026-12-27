@@ -75,9 +75,10 @@ outgoing: {
 
 - **Same email:** it is cleaned and gets the company look like a sent one, and goes in the same email thread when there is one.
 - **The link:** `url` must be an `https:` address that opens the draft. It stays in the conversation's history.
+- **The site's table:** the history line is an event of the kind `draft`. A table that limits its kinds must allow it, or the draft is saved without its line.
 - **Still owed an answer:** a draft never marks a conversation Replied. That happens when the owner sends it and `messenger.sync()` finds it, so leave drafts out of what `incoming.fetch()` returns as `sent`.
 - **Not for quick replies,** which would count as a real answer once sent from the mailbox.
-- **When it fails,** throw. The typed words stay and the screen says so.
+- **When it fails,** throw, and never answer as if it worked. The shared tests can't check this for you. The typed words stay and the screen says so.
 
 ## Emails in the company look
 

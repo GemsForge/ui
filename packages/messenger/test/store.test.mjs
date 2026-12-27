@@ -12,10 +12,12 @@ test('the shared tests catch a mailbox that breaks a rule', async () => {
   const broken = {
     'saves a new email as it was written, and sends nothing': (mail) => ({ ...mail, saveDraft: async (email) => { await mail.send(email); return mail.saveDraft(email); } }),
     'saves an answer in its email thread': (mail) => ({ ...mail, saveDraft: (email) => mail.saveDraft({ ...email, threadRef: null }) }),
+    // The same rule, broken another way.
+    'saves an answer in its email thread ': (mail) => ({ ...mail, saveDraft: async (email) => { if (email.threadRef) await mail.send(email); return mail.saveDraft(email); } }),
     'gives each draft its own link': (mail) => ({ ...mail, saveDraft: async () => ({ url: 'https://mail.example.com/drafts' }) }),
   };
   for (const [rule, damage] of Object.entries(broken)) {
-    const found = draftTests(() => mailbox(damage(createMemoryMail()))).find(({ name }) => name.endsWith(rule));
+    const found = draftTests(() => mailbox(damage(createMemoryMail()))).find(({ name }) => name.endsWith(rule.trim()));
     await assert.rejects(found.run(), undefined, rule);
   }
 });

@@ -29,8 +29,8 @@ export function Rows({ rows, openKey, drafts, nextActions, words, channelNames, 
     <GridList className="msgr-rows" aria-label={words.list} items={rows} dependencies={[openKey, drafts, nextActions, words, channelNames, locale]} onAction={(key) => onOpen(String(key))}>
       {(row: Conversation) => {
         const time = shortTime(row.lastAt, words, locale);
-        const failed = drafts[row.key]?.failed;
-        const failure = failed && (failed === 'reply' ? words.notSent : words.notSaved);
+        const { failed, unknown } = drafts[row.key] ?? {};
+        const failure = failed && (unknown ? words.notKnown : failed === 'reply' ? words.notSent : words.notSaved);
         const channels = row.channels.map((channel) => channelNames[channel] ?? channel).join(', ');
         const next = nextActions && row.nextAction && `${words.next}: ${row.nextAction}`;
         const isOpen = row.key === openKey;
