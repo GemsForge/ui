@@ -1,6 +1,6 @@
-/** `@gemsforge/messenger/testing`: an in-memory store, and the tests every site runs against its own store. */
-import { conversationKey, contactKey } from './rules.js';
-import type { ContactRef, MessengerStore, NewMessage, NewTemplate, StoredEvent, StoredMessage, StoredReply, StoredTemplate, TemplateStore } from './types.js';
+/** `@gemsforge/messenger/testing`: in-memory adapters, and the tests every site runs against its own. */
+import { conversationKey, contactKey, isWebLink } from './rules.js';
+import type { ContactRef, MessengerStore, NewMessage, NewTemplate, OutgoingEmail, OutgoingMail, StoredEvent, StoredMessage, StoredReply, StoredTemplate, TemplateStore } from './types.js';
 
 /** A store that keeps everything in memory, for tests and demos. Rows are copied, so callers can't change them by accident. */
 export function createMemoryStore(): MessengerStore {
@@ -80,6 +80,28 @@ export function createMemoryTemplates(): TemplateStore {
   };
 }
 
+/** An email service kept in memory, for tests and demos. Nothing leaves it. */
+export interface MemoryMail extends Required<OutgoingMail> {
+  sent: OutgoingEmail[];
+  drafts: OutgoingEmail[];
+}
+export function createMemoryMail(): MemoryMail {
+  const sent: OutgoingEmail[] = [];
+  const drafts: OutgoingEmail[] = [];
+  return {
+    sent,
+    drafts,
+    async send(email) {
+      sent.push({ ...email });
+      return { sourceRef: `sent:${sent.length}`, threadRef: email.threadRef ?? `thread:sent:${sent.length}` };
+    },
+    async saveDraft(email) {
+      drafts.push({ ...email });
+      return { url: `https://mail.example.com/drafts/${drafts.length}` };
+    },
+  };
+}
+
 /** What a site's tables can hold. Turn one off only when the site leaves the matching feature off. */
 export interface StoreSupport {
   /** Messages with a phone number and no email. */
@@ -91,6 +113,8 @@ export interface StoreSupport {
   nextActions: boolean;
   trash: boolean;
   spam: boolean;
+  /** History lines of the kind `draft`. Needed when the site's mail has `saveDraft`. */
+  drafts: boolean;
 }
 
 export interface StoreTest {
@@ -119,7 +143,7 @@ const example = (over: Partial<NewMessage> = {}): NewMessage => ({
  * `createStore` must return an empty store each time. Never point it at real data.
  */
 export function storeTests(createStore: () => MessengerStore | Promise<MessengerStore>, support: Partial<StoreSupport> = {}): StoreTest[] {
-  const can: StoreSupport = { phoneContacts: true, sourceRefs: true, threadRefs: true, nextActions: true, trash: true, spam: true, ...support };
+  const can: StoreSupport = { phoneContacts: true, sourceRefs: true, threadRefs: true, nextActions: true, trash: true, spam: true, drafts: true, ...support };
   const tests: StoreTest[] = [];
   const add = (name: string, body: (store: MessengerStore) => Promise<void>): void => {
     tests.push({ name: `messenger store: ${name}`, run: async () => body(await createStore()) });
@@ -209,6 +233,14 @@ export function storeTests(createStore: () => MessengerStore | Promise<Messenger
     const saved = (await store.listEvents([row.id])).sort((a, b) => (a.at < b.at ? -1 : 1)).map(({ at, kind, text }) => [at, kind, text]);
     same(saved, [[TIMES[1], 'note', 'Call after 3'], [TIMES[2], 'status', 'New → Closed (set by you)']], 'events');
   });
+  if (can.drafts) {
+    add('keeps the link to a saved draft', async (store) => {
+      const row = await insert(store);
+      const url = 'https://mail.example.com/mail/u/0/?authuser=owner%40example.com#drafts/abc123';
+      await store.insertEvent({ messageId: row.id, at: TIMES[1], kind: 'draft', text: url });
+      same((await store.listEvents([row.id])).map(({ at, kind, text }) => [at, kind, text]), [[TIMES[1], 'draft', url]], 'events');
+    });
+  }
   if (can.nextActions) {
     add('sets and clears the next action', async (store) => {
       const row = await insert(store);
@@ -303,4 +335,44 @@ export function templateStoreTests(createStore: () => TemplateStore | Promise<Te
     }],
   ];
   return tests.map(([name, run]) => ({ name: `messenger templates: ${name}`, run: async () => run(await createStore()) }));
+}
+
+/** A site's mail over a stand-in for its email service, and what that stand-in got. */
+export interface TestMailbox {
+  mail: OutgoingMail;
+  sent(): OutgoingEmail[] | Promise<OutgoingEmail[]>;
+  drafts(): OutgoingEmail[] | Promise<OutgoingEmail[]>;
+}
+
+/**
+ * Tests for a site's `saveDraft`, run the same way as `storeTests`. `createMailbox` must return an empty mailbox each time.
+ * Use a stand-in for the email service, never the owner's real mailbox.
+ */
+export function draftTests(createMailbox: () => TestMailbox | Promise<TestMailbox>): StoreTest[] {
+  const email = (over: Partial<OutgoingEmail> = {}): OutgoingEmail => ({
+    to: 'ada@example.com', subject: 'Re: Zoë’s question', text: 'Hi Ada,\n\nYes – “four” & more.', html: '<p>Hi Ada,</p><p>Yes – “four” &amp; more.</p>', threadRef: null, ...over,
+  });
+  const values = ({ to, subject, text, html, threadRef }: OutgoingEmail): unknown[] => [to, subject, text.replace(/\r\n/g, '\n').trim(), html.trim(), threadRef];
+  const save = async ({ mail }: TestMailbox, draft: OutgoingEmail): Promise<string> => {
+    if (!mail.saveDraft) throw new Error('This mail has no saveDraft.');
+    const { url } = await mail.saveDraft(draft);
+    same(isWebLink(url), true, `an https link, for ${url}`);
+    return url;
+  };
+  const tests: [string, (box: TestMailbox) => Promise<void>][] = [
+    ['saves a new email as it was written, and sends nothing', async (box) => {
+      await save(box, email());
+      same((await box.drafts()).map(values), [values(email())], 'drafts');
+      same((await box.sent()).length, 0, 'sent emails');
+    }],
+    ['saves an answer in its email thread', async (box) => {
+      await save(box, email({ threadRef: 'thread:1' }));
+      same((await box.drafts()).map(values), [values(email({ threadRef: 'thread:1' }))], 'drafts');
+    }],
+    ['gives each draft its own link', async (box) => {
+      const [first, second] = [await save(box, email()), await save(box, email({ to: 'grace@example.com' }))];
+      same(first === second, false, 'the same link twice');
+    }],
+  ];
+  return tests.map(([name, run]) => ({ name: `messenger drafts: ${name}`, run: async () => run(await createMailbox()) }));
 }

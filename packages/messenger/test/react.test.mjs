@@ -8,7 +8,7 @@ import { createElement as h, StrictMode, act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { createMessenger } from '../dist/server.js';
-import { createMemoryStore, createMemoryTemplates } from '../dist/testing.js';
+import { createMemoryMail, createMemoryStore, createMemoryTemplates } from '../dist/testing.js';
 import { Messenger } from '../dist/react/index.js';
 import { readEmail } from '../dist/react/EmailEditor.js';
 import { dayStart, fullTime, shortTime } from '../dist/react/time.js';
@@ -576,4 +576,94 @@ test('a failed move and a sent test are said even after looking elsewhere', asyn
   assert.match(s.text(), /Sent to owner@example\.com\./);
   await s.click(s.button('All'));
   assert.match(s.host.querySelector('.msgr-notice').textContent, /Not moved\./);
+});
+
+// Drafts in the owner's mailbox (GemsForge/ui#215).
+const draftCalls = (s) => s.calls.filter((call) => call.endsWith('/drafts')).length;
+
+test('a typed reply is saved as a draft once, with a link, and still needs a reply', async (t) => {
+  const box = createMemoryMail();
+  const late = gate((_, path) => path.endsWith('/drafts'));
+  const s = await full(t, { outgoing: box, hold: late.hold });
+  await s.click(s.row('Ada'));
+  assert.ok(off(s.button('Save draft')), 'nothing to save yet');
+  await s.type(s.box(), 'Yes, two places.');
+  s.button('Save draft').focus();
+  await act(async () => { s.button('Save draft').click(); s.button('Save draft').click(); });
+  await s.click(s.button('Send'));
+  await s.click(s.button('Private note'));
+  await late.go();
+  assert.deepEqual([draftCalls(s), box.drafts.length, box.sent.length], [1, 1, 0]);
+  assert.equal(s.box().value, '');
+  const links = [...s.host.querySelectorAll('a[target="_blank"]')];
+  assert.deepEqual(links.map((el) => [el.textContent, el.href, el.rel, Boolean(el.closest('.msgr-event'))]), [true, false].map((inHistory) => ['Open draft', 'https://mail.example.com/drafts/1', 'noopener noreferrer', inHistory]));
+  assert.match(s.row('Ada').textContent, /Needs reply/);
+  assert.equal(document.activeElement, s.button('Save draft'), 'the focus stays');
+  await s.type(s.box(), 'More');
+  assert.equal(s.host.querySelectorAll('a[target="_blank"]').length, 1, 'the history keeps the link');
+});
+
+test('a draft that fails keeps the text and says so, also after moving to someone else', async (t) => {
+  let fail = true;
+  const late = gate((_, path) => path.endsWith('/drafts'));
+  const s = await full(t, { outgoing: createMemoryMail(), hold: late.hold, intercept: (_, path) => (fail && path.endsWith('/drafts') ? refuse('The draft wasn’t saved. Please try again.', 502) : undefined) });
+  await s.click(s.row('Ada'));
+  await s.type(s.box(), 'Yes.');
+  await s.click(s.button('Save draft'));
+  await s.click(s.row('Grace'));
+  await s.type(s.box(), 'For Grace');
+  await late.go();
+  assert.equal(s.box().value, 'For Grace');
+  assert.equal(s.host.querySelector('.msgr-box [role="alert"]'), null);
+  assert.match(s.row('Ada').textContent, /Not saved/);
+  await s.click(s.row('Ada'));
+  assert.equal(s.box().value, 'Yes.');
+  assert.match(s.host.querySelector('.msgr-box [role="alert"]').textContent, /wasn’t saved/);
+  fail = false;
+  await s.click(s.button('Save draft'));
+  assert.match(s.host.querySelector('.msgr-box').textContent, /Draft saved\. Open draft/);
+  assert.doesNotMatch(s.row('Ada').textContent, /Not saved/);
+});
+
+test('no answer to a draft never claims it was not saved', async (t) => {
+  const s = await full(t, { outgoing: createMemoryMail(), intercept: (_, path) => { if (path.endsWith('/drafts')) throw new TypeError('network'); } });
+  await s.click(s.row('Ada'));
+  await s.type(s.box(), 'Yes.');
+  await s.click(s.button('Save draft'));
+  assert.match(s.host.querySelector('.msgr-box [role="alert"]').textContent, /Check your drafts/);
+});
+
+test('a filled-in template is saved as a draft, and typed words are kept', async (t) => {
+  const box = createMemoryMail();
+  let fail = true;
+  const s = await full(t, { outgoing: box, intercept: (_, path) => (fail && path.endsWith('/drafts') ? refuse('The draft wasn’t saved. Please try again.', 502) : undefined) });
+  await s.click(s.row('Ada'));
+  await s.type(s.box(), 'My own words');
+  await s.click(s.tool('Template'));
+  assert.ok(off(s.button('Save draft')), 'a detail is missing');
+  await s.type(s.field('Visit day'), 'Monday');
+  await settle(450);
+  await s.click(s.button('Save draft'));
+  assert.match(s.host.querySelector('[role="alert"]').textContent, /wasn’t saved/);
+  assert.equal(s.field('Visit day').value, 'Monday');
+  fail = false;
+  await settle(450);
+  await s.click(s.button('Save draft'));
+  assert.match(box.drafts[0].html, /see you Monday/);
+  assert.equal(box.sent.length, 0);
+  assert.equal(s.box().value, 'My own words');
+  assert.equal(document.activeElement, s.box());
+  assert.match(s.text(), /Draft saved\. Open draft/);
+});
+
+test('Save draft is not shown for a quick reply, or where the mailbox can not do it', async (t) => {
+  const s = await full(t, { outgoing: createMemoryMail() });
+  await s.click(s.row('Ada'));
+  await s.click(s.button('Got it'));
+  assert.equal(s.button('Save draft'), undefined);
+  const without = await full(t);
+  await without.click(without.row('Ada'));
+  assert.equal(without.button('Save draft'), undefined);
+  await without.click(without.tool('Template'));
+  assert.equal(without.button('Save draft'), undefined);
 });

@@ -2,7 +2,7 @@
 import { buildEmail, editableEmail, lookDetails, type BuiltEmail, type Details, type EmailSource } from './email.js';
 import {
   LIMITS, OPEN_STATUSES, QUICK_REPLIES, SORTS, arrivalStatus, buildTimeline, cleanLine, cleanText, compareConversations, contactKey, contactOf, conversationKey, conversationStatus,
-  detailLabel, groupMessages, hasBrokenDetail, isEmail, matchesSearch, normalizeEmail, oldestFirst, parseKey, phoneDigits, replyThread, safeFirstName, statusChange, summarize, type Sort, type SortPoint,
+  detailLabel, groupMessages, hasBrokenDetail, isEmail, isWebLink, matchesSearch, normalizeEmail, oldestFirst, parseKey, phoneDigits, replyThread, safeFirstName, statusChange, summarize, type Sort, type SortPoint,
 } from './rules.js';
 import {
   STATUSES, TEMPLATE_FORMATS, TEMPLATE_STATUSES,
@@ -223,6 +223,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
       timeline: buildTimeline(messages, replies, events),
       replySubject: replyThread(messages, replies).subject,
       canReply,
+      canDraft: canReply && Boolean(outgoing?.saveDraft),
       quickReplies: features.quickReplies && canReply ? quickReplies.map(({ id, label }) => ({ id, label })) : [],
       emailConnected: connected,
       trashDays: settings.trashDays,
@@ -300,14 +301,41 @@ export function createMessenger(config: MessengerConfig): Messenger {
     return { ...email, to, format, preview };
   }
 
-  async function sendReply(contact: ContactRef, body: Record<string, unknown>): Promise<Response> {
-    const { messages, to, threadRef, kind, saved, name, email, preview } = await compose(contact, body);
+  /** An email ready to leave: filled in, just as the owner saw it, with somewhere to go. `undone` says what didn't happen. */
+  async function composeFinal(contact: ContactRef, body: Record<string, unknown>, undone: string): Promise<Composed> {
+    const composed = await compose(contact, body);
+    const { saved, email, preview } = composed;
     if (email.missing.length) throw new Refusal(422, `Fill in first: ${email.missing.map(detailLabel).join(', ')}.`);
     // A saved email goes out only as the owner saw it, so one that changed since is shown again first.
     if (saved && body.preview === undefined) throw new Refusal(409, 'Check the email first.');
     if (body.preview !== undefined && body.preview !== preview) throw new Refusal(409, 'This email has changed. Check it again.');
-    if (!(await emailConnected())) throw new Refusal(409, 'Email isn’t connected, so nothing was sent.');
+    if (!(await emailConnected())) throw new Refusal(409, `Email isn’t connected, so nothing was ${undone}.`);
+    return composed;
+  }
+
+  async function sendReply(contact: ContactRef, body: Record<string, unknown>): Promise<Response> {
+    const { messages, to, threadRef, kind, name, email } = await composeFinal(contact, body, 'sent');
     return reply({ sent: true, status: await deliver(messages, { to, threadRef, kind, email, text: email.text || name }, 'you replied') }, 201);
+  }
+
+  /** Puts the email in the owner's mailbox as a draft. Nothing was answered yet, so no status changes. */
+  async function saveDraft(contact: ContactRef, body: Record<string, unknown>): Promise<Response> {
+    if (!outgoing?.saveDraft) throw new Refusal(403, 'This feature is not turned on for this site.');
+    const { messages, to, threadRef, kind, email } = await composeFinal(contact, body, 'saved');
+    // Sent from the mailbox later, it would count as a real answer.
+    if (kind !== 'reply') throw new Refusal(422, 'A quick reply can’t be saved as a draft.');
+    let url = '';
+    try {
+      const draft = await outgoing.saveDraft({ to, subject: email.subject, text: email.plain, html: email.html, threadRef });
+      if (isWebLink(draft?.url)) url = draft.url;
+      else onError(new Error('Messenger: `saveDraft` must return an https link in `url`.'));
+    } catch (error) {
+      onError(error);
+      throw new Refusal(502, 'The draft wasn’t saved. Please try again.');
+    }
+    // The draft is in the mailbox by now, so a missing history line is no reason to say it isn't.
+    await store.insertEvent({ messageId: latestOf(messages).id, at: now(), kind: 'draft', text: url }).catch(onError);
+    return reply({ saved: true, url }, 201);
   }
 
   /** Sends one email and stores it. Refuses when it wasn't sent, or was sent but not stored. */
@@ -466,6 +494,8 @@ export function createMessenger(config: MessengerConfig): Messenger {
       }
       case 'POST replies':
         return sendReply(contact, await readBody(request));
+      case 'POST drafts':
+        return saveDraft(contact, await readBody(request));
       case 'POST preview':
         return reply(await previewReply(contact, await readBody(request)));
       case 'POST trash':

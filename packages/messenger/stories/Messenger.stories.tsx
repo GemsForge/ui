@@ -72,6 +72,26 @@ export const ReplyNotSent: Story = {
     await within(canvasElement).findByRole('alert');
   },
 };
+/** A reply saved in the owner's own mailbox: the link opens it, and the conversation still needs a reply. */
+export const DraftSaved: Story = {
+  render: fullWidth(),
+  play: async ({ canvasElement }) => {
+    await openRow(canvasElement, /^Omar Testcase/);
+    await userEvent.type(within(canvasElement).getByLabelText('Your reply to Omar'), 'A sign that size is 140.');
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Save draft' }));
+    await expect((await within(canvasElement).findAllByRole('link', { name: 'Open draft' }))[0]).toHaveAttribute('href', 'https://mail.example.com/drafts/1');
+    await expect(within(canvasElement).getByRole('combobox', { name: 'Status' })).toHaveValue('needs-reply');
+  },
+};
+export const DraftNotSaved: Story = {
+  render: fullWidth({ sample: { intercept: (_method, path) => (path.endsWith('/drafts') ? failure('The draft wasn’t saved. Please try again.', 502) : undefined) } }),
+  play: async ({ canvasElement }) => {
+    await openRow(canvasElement, /^Omar Testcase/);
+    await userEvent.type(within(canvasElement).getByLabelText('Your reply to Omar'), 'A sign that size is 140.');
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Save draft' }));
+    await within(canvasElement).findByRole('alert');
+  },
+};
 /** Someone who left only a phone number: notes and a next action, but no Send. */
 export const PhoneOnly: Story = {
   render: fullWidth(),

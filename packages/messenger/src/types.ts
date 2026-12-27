@@ -14,7 +14,7 @@ export type Status = (typeof STATUSES)[number];
 export const REPLY_KINDS = ['reply', 'ack', 'auto-ack'] as const;
 export type ReplyKind = (typeof REPLY_KINDS)[number];
 
-export type EventKind = 'note' | 'status' | 'next-action';
+export type EventKind = 'note' | 'status' | 'next-action' | 'draft';
 
 /** One message someone sent to the site. */
 export interface StoredMessage {
@@ -52,7 +52,7 @@ export interface StoredReply {
 }
 export type NewReply = Omit<StoredReply, 'id'> & { sourceRef: string | null };
 
-/** A private note, or a line of history. */
+/** A private note, or a line of history. The text of a `draft` is the link that opens it, or empty when there is none. */
 export interface StoredEvent {
   id: string;
   messageId: string;
@@ -168,9 +168,15 @@ export interface OutgoingEmail {
   threadRef: string | null;
 }
 
-/** A site's way to send email. Throw when it was not sent. */
+/** A site's way to send email. */
 export interface OutgoingMail {
+  /** Throw when it was not sent. */
   send(email: OutgoingEmail): Promise<{ sourceRef?: string | null; threadRef?: string | null } | void>;
+  /**
+   * Saves the email as a draft in the owner's own mailbox, in its thread, and sends nothing. `url` is an `https:` link that
+   * opens it. Throw when it was not saved. Leave it out when the mailbox can't save drafts, and the screens don't offer it.
+   */
+  saveDraft?(email: OutgoingEmail): Promise<{ url: string }>;
 }
 
 /** A message arriving from a form or a mailbox. */
@@ -197,7 +203,7 @@ export interface SentEmail {
   threadRef?: string | null;
 }
 
-/** A site's mailbox, read on a schedule by `messenger.sync()`. */
+/** A site's mailbox, read on a schedule by `messenger.sync()`. Leave drafts out of `sent`: one counts once the owner sends it. */
 export interface IncomingMail {
   fetch(): Promise<{ received: IncomingMessage[]; sent: SentEmail[] }>;
 }
@@ -311,6 +317,8 @@ export interface ConversationDetail {
   /** The subject that keeps a reply in the same email thread. */
   replySubject: string;
   canReply: boolean;
+  /** Whether a reply can be saved as a draft in the owner's mailbox now. */
+  canDraft: boolean;
   /** Quick replies that can be sent now. */
   quickReplies: Pick<QuickReply, 'id' | 'label'>[];
   /** False while the site's email account needs connecting. */
@@ -320,7 +328,7 @@ export interface ConversationDetail {
   features: Features;
 }
 
-/** What to send: typed `text`, a `template` or a `quickReply`, never more than one. */
+/** What to send, or save as a draft: typed `text`, a `template` or a `quickReply`, never more than one. */
 export interface ReplyRequest {
   text?: string;
   subject?: string;

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMessenger } from '../dist/server.js';
-import { createMemoryStore, createMemoryTemplates } from '../dist/testing.js';
+import { createMemoryMail, createMemoryStore, createMemoryTemplates } from '../dist/testing.js';
 
 const SITE = 'https://studio.example.com';
 const ON = { replies: true, notes: true, nextActions: true, trash: true, spam: true };
@@ -35,7 +35,7 @@ test('the sign-in check comes first, on every route', async () => {
   const store = new Proxy(createMemoryStore(), { get: (t, k) => { touched.push(k); return t[k]; } });
   const routes = [['GET', '/conversations'], ['GET', ADA], ['POST', `${ADA}/open`], ['PATCH', `${ADA}/status`], ['POST', `${ADA}/notes`], ['PUT', `${ADA}/next-action`],
     ['POST', `${ADA}/replies`], ['POST', `${ADA}/trash`], ['POST', `${ADA}/restore`], ['DELETE', ADA], ['DELETE', '/trash'], ['GET', '/nothing'],
-    ['POST', `${ADA}/preview`], ['GET', '/templates'], ['POST', '/templates'], ['POST', '/templates/preview'], ['POST', '/templates/test'], ['PATCH', '/templates/1'], ['DELETE', '/templates/1']];
+    ['POST', `${ADA}/preview`], ['POST', `${ADA}/drafts`], ['GET', '/templates'], ['POST', '/templates'], ['POST', '/templates/preview'], ['POST', '/templates/test'], ['PATCH', '/templates/1'], ['DELETE', '/templates/1']];
   const cases = [[undefined, 403], [() => 'signed-out', 401], [() => 'forbidden', 403], [() => true, 403], [() => undefined, 403], [async () => { throw new Error('down'); }, 500]];
   for (const [signIn, expected] of cases) {
     const { call } = setup({ signIn, store });
@@ -57,7 +57,7 @@ test('a feature that is off is refused by the server', async () => {
   await from('ada@example.com');
   const refused = [['POST', `${ADA}/notes`, { text: 'x' }], ['PUT', `${ADA}/next-action`, { text: 'x' }], ['POST', `${ADA}/replies`, { text: 'x' }], ['PATCH', `${ADA}/status`, { status: 'spam' }],
     ['POST', `${ADA}/trash`], ['POST', `${ADA}/restore`], ['DELETE', `${ADA}?trash=1`], ['DELETE', '/trash'], ['GET', '/conversations?trash=1'], ['GET', `${ADA}?trash=1`],
-    ['POST', `${ADA}/preview`, { text: 'x' }], ['GET', '/templates'], ['POST', '/templates', { name: 'x', body: 'x' }], ['POST', '/templates/preview', { body: 'x' }], ['POST', '/templates/test', { body: 'x' }], ['PATCH', '/templates/1', { status: 'on' }], ['DELETE', '/templates/1']];
+    ['POST', `${ADA}/preview`, { text: 'x' }], ['POST', `${ADA}/drafts`, { text: 'x' }], ['GET', '/templates'], ['POST', '/templates', { name: 'x', body: 'x' }], ['POST', '/templates/preview', { body: 'x' }], ['POST', '/templates/test', { body: 'x' }], ['PATCH', '/templates/1', { status: 'on' }], ['DELETE', '/templates/1']];
   for (const [method, path, body] of refused) {
     const answer = await call(method, path, method === 'GET' ? undefined : body ?? {});
     assert.equal(answer.status, 403, `${method} ${path}`);
@@ -506,4 +506,94 @@ test('an automatic reply that could not be sent is false, so the contact form st
   const { messenger, from } = full({ autoRepliesOn: () => true, outgoing: { send: async () => { throw new Error('down'); } } });
   await from('ada@example.com');
   assert.equal(await messenger.autoReply({ to: 'ada@example.com', text: 'Hi' }), false);
+});
+
+// Drafts in the owner's mailbox (GemsForge/ui#215).
+const drafting = (over = {}) => { const box = createMemoryMail(); return { box, ...full({ outgoing: box, ...over }) }; };
+
+test('a typed reply is saved as a draft: same look, same thread, a link, and never Replied', async () => {
+  const { box, call, from } = drafting();
+  await from('ada@example.com', { threadRef: 'thread:9', topic: 'Quote' });
+  await call('POST', `${ADA}/open`);
+  assert.equal((await call('GET', ADA)).body.canDraft, true);
+  const typed = { text: 'Use <b> & more', to: 'grace@example.com' };
+  const { html } = (await call('POST', `${ADA}/preview`, typed)).body;
+  const saved = await call('POST', `${ADA}/drafts`, typed);
+  assert.deepEqual([saved.status, saved.body], [201, { saved: true, url: 'https://mail.example.com/drafts/1' }]);
+  assert.deepEqual([box.sent.length, box.drafts.length], [0, 1]);
+  const [draft] = box.drafts;
+  assert.deepEqual([draft.to, draft.subject, draft.threadRef, draft.html], ['ada@example.com', 'Re: Quote', 'thread:9', html]);
+  assert.match(draft.html, /Example Studio.*Use &lt;b&gt; &amp; more/s);
+  const { body } = await call('GET', ADA);
+  assert.equal(body.conversation.status, 'needs-reply');
+  assert.ok(body.conversation.waitingSince, 'an answer is still owed');
+  assert.deepEqual(body.timeline.filter((i) => i.type === 'reply'), []);
+  const line = body.timeline.at(-1);
+  assert.deepEqual([line.type, line.kind, line.text], ['event', 'draft', 'https://mail.example.com/drafts/1']);
+});
+
+test('a filled-in template is saved as a draft, as it was checked, and starts a thread when there is none', async () => {
+  const { box, call, from } = drafting();
+  await from('ada@example.com');
+  const template = await turnedOn(call);
+  const empty = (await call('POST', `${ADA}/preview`, { template })).body;
+  assert.equal((await call('POST', `${ADA}/drafts`, { template, preview: empty.preview })).status, 422, 'a detail is missing');
+  const details = { visit_day: 'Monday' };
+  assert.equal((await call('POST', `${ADA}/drafts`, { template, details })).status, 409, 'not without a preview');
+  const { preview, html } = (await call('POST', `${ADA}/preview`, { template, details })).body;
+  assert.equal((await call('POST', `${ADA}/drafts`, { template, details, preview })).status, 201);
+  assert.deepEqual([box.drafts.length, box.drafts[0].html, box.drafts[0].threadRef], [1, html, null]);
+  assert.equal(await statusOf(call), 'new', 'a draft changes no status');
+  const quick = (await call('POST', `${ADA}/preview`, { quickReply: 'received' })).body;
+  assert.equal((await call('POST', `${ADA}/drafts`, { quickReply: 'received', preview: quick.preview })).status, 422);
+  assert.equal((await call('POST', `${ADA}/drafts`, { text: 'Got it', kind: 'ack' })).status, 422);
+  assert.equal(box.drafts.length, 1);
+});
+
+test('a draft that was not saved says so, and leaves no line', async () => {
+  const box = { ...createMemoryMail(), saveDraft: async () => { throw new Error('secret detail'); } };
+  const { call, from, errors } = full({ outgoing: box });
+  await from('ada@example.com');
+  const answer = await call('POST', `${ADA}/drafts`, { text: 'Hi' });
+  assert.deepEqual([answer.status, answer.body.error], [502, 'The draft wasn’t saved. Please try again.']);
+  assert.equal(errors.length, 1);
+  assert.equal((await call('GET', ADA)).body.timeline.length, 1);
+  const away = drafting({ emailConnected: () => false });
+  await away.from('ada@example.com');
+  assert.equal((await away.call('GET', ADA)).body.canDraft, false);
+  const refused = await away.call('POST', `${ADA}/drafts`, { text: 'Hi' });
+  assert.deepEqual([refused.status, refused.body.error, away.box.drafts.length], [409, 'Email isn’t connected, so nothing was saved.', 0]);
+});
+
+test('a site whose mailbox can not save drafts does not offer it', async () => {
+  const { call, from } = full();
+  await from('ada@example.com');
+  assert.deepEqual([(await call('GET', ADA)).body.canDraft, (await call('POST', `${ADA}/drafts`, { text: 'Hi' })).status], [false, 403]);
+});
+
+test('a saved draft is never called unsaved, and only an https link is kept', async () => {
+  for (const url of ['javascript:alert(1)', 'http://mail.example.com/1', 'https://', undefined]) {
+    const { call, from, errors } = full({ outgoing: { ...createMemoryMail(), saveDraft: async () => ({ url }) } });
+    await from('ada@example.com');
+    const saved = await call('POST', `${ADA}/drafts`, { text: 'Hi' });
+    assert.deepEqual([saved.status, saved.body.url, errors.length], [201, '', 1], String(url));
+    assert.equal((await call('GET', ADA)).body.timeline.at(-1).text, '');
+  }
+  const store = { ...createMemoryStore(), insertEvent: async () => { throw new Error('full'); } };
+  const { call, from, errors } = drafting({ store });
+  await from('ada@example.com');
+  assert.equal((await call('POST', `${ADA}/drafts`, { text: 'Hi' })).status, 201);
+  assert.equal(errors.length, 1);
+});
+
+test('a draft counts as Replied once the owner has sent it from the mailbox', async () => {
+  const sent = [];
+  const { call, from, messenger } = drafting({ incoming: { fetch: async () => ({ received: [], sent }) } });
+  await from('ada@example.com');
+  await call('POST', `${ADA}/drafts`, { text: 'Hi' });
+  await messenger.sync();
+  assert.equal(await statusOf(call), 'new');
+  sent.push({ to: 'ada@example.com', subject: 'Re: Question', text: 'Hi', at: new Date().toISOString(), sourceRef: 's1' });
+  await messenger.sync();
+  assert.equal(await statusOf(call), 'replied');
 });

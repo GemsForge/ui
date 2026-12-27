@@ -1,6 +1,6 @@
 // Synthetic people and messages for the catalog, served by the real API handler over an in-memory store.
 import { createMessenger } from '../src/server.js';
-import { createMemoryStore, createMemoryTemplates } from '../src/testing.js';
+import { createMemoryMail, createMemoryStore, createMemoryTemplates } from '../src/testing.js';
 import type { CompanyLook, MessengerConfig, NewMessage, NewTemplate, Status } from '../src/types.js';
 
 const ago = (minutes: number): string => new Date(Date.now() - minutes * 60_000).toISOString();
@@ -31,7 +31,7 @@ const TEMPLATES: Omit<NewTemplate, 'updatedAt'>[] = [
   { name: 'Spring offer', subject: 'Spring offer', body: 'Hi {{first_name}},\n\nThe spring offer has ended.', format: 'text', status: 'archived' },
 ];
 
-export interface SampleOptions extends Partial<Pick<MessengerConfig, 'features' | 'emailConnected' | 'settings'>> {
+export interface SampleOptions extends Partial<Pick<MessengerConfig, 'features' | 'emailConnected' | 'settings' | 'outgoing'>> {
   /** No messages and no templates at all. */
   empty?: boolean;
   /** Extra people, for a long list. */
@@ -46,7 +46,7 @@ export const ALL_ON = { replies: true, notes: true, nextActions: true, trash: tr
 export function sampleFetch({ empty = false, extra = 0, intercept, features = ALL_ON, ...config }: SampleOptions = {}): typeof fetch {
   const store = createMemoryStore();
   const templates = createMemoryTemplates();
-  const messenger = createMessenger({ store, signIn: () => 'allowed', features, look: LOOK, templates, testTo: 'owner@example.com', outgoing: { send: async () => ({}) }, ...config });
+  const messenger = createMessenger({ store, signIn: () => 'allowed', features, look: LOOK, templates, testTo: 'owner@example.com', outgoing: createMemoryMail(), ...config });
   const ready = (async () => {
     if (empty) return;
     for (const template of TEMPLATES) await templates.insertTemplate({ ...template, updatedAt: ago(DAY) });
