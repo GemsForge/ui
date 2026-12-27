@@ -2,30 +2,32 @@
 import { useId, useState, type RefObject } from 'react';
 import { Button, Field, TextField } from '@gemsforge/ui';
 import { LIMITS, SORTS, type Sort } from '../rules.js';
-import type { ConversationList, Status } from '../types.js';
-import { NO_FILTERS, type ListQuery } from './client.js';
+import type { ConversationList, Features } from '../types.js';
+import { NO_FILTERS, type ListQuery, type View } from './client.js';
 import type { MessengerWords } from './words.js';
 
 const VIEWS = ['new', 'needs-reply', 'replied', 'closed'] as const;
 
 export interface ViewsProps {
-  status: Status | '';
+  view: View | 'templates';
   counts: ConversationList['counts'] | undefined;
-  spam: boolean;
+  features: Features | undefined;
   words: MessengerWords;
-  onChange: (status: Status | '') => void;
+  onChange: (view: View | 'templates') => void;
 }
 
-/** One button per status, with how many are in it. "All" leaves spam out, as the list does. */
-export function Views({ status, counts, spam, words, onChange }: ViewsProps) {
-  const views: [Status | '', string, number | undefined][] = [
+/** One button per status, with how many are in it, then the trash and the templates. "All" leaves spam out, as the list does. */
+export function Views({ view: shown, counts, features, words, onChange }: ViewsProps) {
+  const views: [View | 'templates', string, number | undefined][] = [
     ['', words.all, counts && VIEWS.reduce((sum, view) => sum + counts[view], 0)],
-    ...[...VIEWS, ...(spam ? (['spam'] as const) : [])].map((view): [Status, string, number | undefined] => [view, words.statuses[view], counts?.[view]]),
+    ...[...VIEWS, ...(features?.spam ? (['spam'] as const) : [])].map((view): [View, string, number | undefined] => [view, words.statuses[view], counts?.[view]]),
+    ...(features?.trash ? [['trash', words.trash, counts?.trash] as [View, string, number | undefined]] : []),
+    ...(features?.templates ? [['templates', words.templates, undefined] as ['templates', string, undefined]] : []),
   ];
   return (
     <div className="msgr-views" role="group" aria-label={words.show}>
       {views.map(([value, label, count]) => (
-        <button key={value} type="button" className="msgr-view" aria-pressed={status === value} onClick={() => onChange(value)}>
+        <button key={value} type="button" className="msgr-view" aria-pressed={shown === value} onClick={() => onChange(value)}>
           <span>{label}</span> {count !== undefined && <span className="msgr-count">{count}</span>}
         </button>
       ))}

@@ -6,7 +6,7 @@ import { Messenger, type MessengerProps } from '../src/react/index.js';
 import { ALL_ON, sampleFetch, type SampleOptions } from './sample.js';
 import '../styles.css';
 
-// The shared messenger (GemsForge/ui#207). Contract: Messenger.screen.json beside this file. Every story runs the real
+// The shared messenger (GemsForge/ui#207, #208). Contract: Messenger.screen.json beside this file. Every story runs the real
 // API handler over an in-memory store with synthetic people, so replies, notes and statuses work and nothing is sent.
 const meta = { title: 'Messenger', parameters: { layout: 'fullscreen' } } satisfies Meta;
 export default meta;
@@ -100,6 +100,79 @@ export const KeepsYourPlace: Story = {
       await waitFor(() => expect(within(canvasElement).getByRole('row', { name: /^Person 30 Example/ })).toHaveFocus());
     }
     await expect(scroller.scrollTop).toBe(place);
+  },
+};
+const press = async (root: HTMLElement, name: string | RegExp) => userEvent.click(await within(root).findByRole('button', { name }));
+
+/** A template with a detail nobody knows: it is asked for, and the exact email is shown before Send works. */
+export const SendTemplate: Story = {
+  render: fullWidth(),
+  play: async ({ canvasElement }) => {
+    const root = within(canvasElement);
+    await openRow(canvasElement, /^Ada Example/);
+    await press(canvasElement, 'Template');
+    await userEvent.selectOptions(await root.findByRole('combobox', { name: 'Template' }), 'Book a visit');
+    await expect(root.getByRole('button', { name: 'Send' })).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.type(await root.findByRole('textbox', { name: /Visit day/ }), 'Thursday at ten');
+    await waitFor(() => expect(root.getByRole('button', { name: 'Send' })).not.toHaveAttribute('aria-disabled', 'true'));
+    await expect(root.getByTitle('Preview')).toHaveAttribute('sandbox', '');
+  },
+};
+/** One press shows the acknowledgment; Send sends it, and the conversation still needs a reply. */
+export const QuickReply: Story = {
+  render: fullWidth(),
+  play: async ({ canvasElement }) => {
+    await openRow(canvasElement, /^Grace Sample/);
+    await press(canvasElement, 'Got it');
+    await within(canvasElement).findByTitle('Preview');
+  },
+};
+export const Trash: Story = {
+  render: fullWidth(),
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByRole('row', { name: /^Ada Example/ });
+    await press(canvasElement, /^Trash/);
+    await openRow(canvasElement, /^Kai Sampleton/);
+    await within(canvasElement).findByRole('button', { name: 'Restore' });
+  },
+};
+/** Moving someone to the trash can be undone from the same place. */
+export const MovedToTrash: Story = {
+  render: fullWidth(),
+  play: async ({ canvasElement }) => {
+    await openRow(canvasElement, /^Grace Sample/);
+    await press(canvasElement, 'Move to trash');
+    await expect(await within(canvasElement).findByRole('button', { name: 'Undo' })).toHaveFocus();
+  },
+};
+/** The email inside the editor's frame, once it has loaded. */
+const editor = (root: HTMLElement) => waitFor(() => {
+  const email = within(root).getByTitle<HTMLIFrameElement>('Email').contentDocument?.querySelector<HTMLElement>('[contenteditable=true]');
+  if (!email) throw new Error('The email has not loaded yet.');
+  return email;
+});
+/** The email is edited where it is read; its code is never shown. */
+export const EditTemplate: Story = {
+  render: fullWidth(),
+  play: async ({ canvasElement }) => {
+    await press(canvasElement, 'Templates');
+    await userEvent.click(await within(canvasElement).findByRole('row', { name: /^Price list/ }));
+    const email = await editor(canvasElement);
+    await expect(email.querySelector('[data-msgr-detail]')).toHaveTextContent('First name');
+  },
+};
+/** A new template is already in the company look. */
+export const NewTemplate: Story = {
+  render: fullWidth(),
+  play: async ({ canvasElement }) => {
+    await press(canvasElement, 'Templates');
+    await waitFor(() => expect(within(canvasElement).getByRole('button', { name: 'New template' })).not.toHaveAttribute('aria-disabled', 'true'));
+    await press(canvasElement, 'New template');
+    const email = await editor(canvasElement);
+    await expect(email.ownerDocument.body).toHaveTextContent('Example Studio');
+    await userEvent.selectOptions(within(canvasElement).getByRole('combobox', { name: 'Add a detail' }), 'topic');
+    await press(canvasElement, 'Insert');
+    await expect(email).toHaveTextContent('Hi First name,Topic');
   },
 };
 /** A client site: its own theme and its own words, with nothing changed in the package. */

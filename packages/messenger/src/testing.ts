@@ -1,6 +1,6 @@
 /** `@gemsforge/messenger/testing`: an in-memory store, and the tests every site runs against its own store. */
 import { conversationKey, contactKey } from './rules.js';
-import type { ContactRef, MessengerStore, NewMessage, StoredEvent, StoredMessage, StoredReply } from './types.js';
+import type { ContactRef, MessengerStore, NewMessage, NewTemplate, StoredEvent, StoredMessage, StoredReply, StoredTemplate, TemplateStore } from './types.js';
 
 /** A store that keeps everything in memory, for tests and demos. Rows are copied, so callers can't change them by accident. */
 export function createMemoryStore(): MessengerStore {
@@ -61,6 +61,22 @@ export function createMemoryStore(): MessengerStore {
       replies = replies.filter((row) => !ids.includes(row.messageId));
       events = events.filter((row) => !ids.includes(row.messageId));
     },
+  };
+}
+
+/** Templates kept in memory, for tests and demos. */
+export function createMemoryTemplates(): TemplateStore {
+  let rows: StoredTemplate[] = [];
+  let next = 0;
+  return {
+    async listTemplates() { return rows.map((row) => ({ ...row })); },
+    async insertTemplate(template) {
+      const row = { ...template, id: String(++next) };
+      rows.push(row);
+      return { ...row };
+    },
+    async updateTemplate(id, change) { rows = rows.map((row) => (row.id === id ? { ...row, ...change } : row)); },
+    async deleteTemplate(id) { rows = rows.filter((row) => row.id !== id); },
   };
 }
 
@@ -250,4 +266,41 @@ export function storeTests(createStore: () => MessengerStore | Promise<Messenger
     });
   }
   return tests;
+}
+
+/** Tests for a site's template store, run the same way as `storeTests`. `createStore` must return an empty store each time. */
+export function templateStoreTests(createStore: () => TemplateStore | Promise<TemplateStore>): StoreTest[] {
+  const template = (over: Partial<NewTemplate> = {}): NewTemplate => ({
+    name: 'Thank you', subject: 'Thank you, {{first_name}}', body: '<p>Hi {{first_name}},</p>\n<p>“Thanks” & more</p>', format: 'html', status: 'off', updatedAt: TIMES[0], ...over,
+  });
+  const values = ({ name, subject, body, format, status, updatedAt }: NewTemplate): unknown[] => [name, subject, body, format, status, updatedAt];
+  const tests: [string, (store: TemplateStore) => Promise<void>][] = [
+    ['starts empty', async (store) => same(await store.listTemplates(), [], 'templates')],
+    ['returns a template as it was stored', async (store) => {
+      for (const format of ['text', 'html', 'page'] as const) {
+        const saved = await store.insertTemplate(template({ format }));
+        const row = (await store.listTemplates()).find((each) => each.id === saved.id);
+        for (const from of [saved, row]) same(from && values(from), values(template({ format })), `${format} template`);
+        same(typeof saved.id, 'string', 'id type');
+      }
+    }],
+    ['changes only the parts it is given, on one template', async (store) => {
+      const [first, second] = [await store.insertTemplate(template()), await store.insertTemplate(template())];
+      same(first.id === second.id, false, 'the same id twice');
+      for (const status of ['on', 'archived', 'off'] as const) {
+        await store.updateTemplate(first.id, { status, updatedAt: TIMES[1] });
+        const rows = await store.listTemplates();
+        same(values(rows.find((row) => row.id === first.id)!), values(template({ status, updatedAt: TIMES[1] })), 'changed template');
+        same(values(rows.find((row) => row.id === second.id)!), values(template()), 'another template');
+      }
+      await store.updateTemplate(first.id, { name: 'Welcome', subject: '', body: 'Hi', format: 'text' });
+      same(values((await store.listTemplates()).find((row) => row.id === first.id)!), ['Welcome', '', 'Hi', 'text', 'off', TIMES[1]], 'new words');
+    }],
+    ['deletes one template', async (store) => {
+      const [gone, kept] = [await store.insertTemplate(template()), await store.insertTemplate(template())];
+      await store.deleteTemplate(gone.id);
+      same((await store.listTemplates()).map((row) => row.id), [kept.id], 'templates');
+    }],
+  ];
+  return tests.map(([name, run]) => ({ name: `messenger templates: ${name}`, run: async () => run(await createStore()) }));
 }

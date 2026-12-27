@@ -94,7 +94,71 @@ export interface MessengerStore {
   deleteMessages(ids: string[]): Promise<void>;
 }
 
-/** An email ready to send. `html` is already escaped. */
+/** `text` is typed words, `html` is the owner's own code inside the company look, and `page` is a whole email of their own. */
+export const TEMPLATE_FORMATS = ['text', 'html', 'page'] as const;
+export type TemplateFormat = (typeof TEMPLATE_FORMATS)[number];
+/** Only a template that is on can be sent. */
+export const TEMPLATE_STATUSES = ['off', 'on', 'archived'] as const;
+export type TemplateStatus = (typeof TEMPLATE_STATUSES)[number];
+
+/**
+ * A saved email. `{{first_name}}` is filled in when it is sent; a detail nobody knows is asked for first, and one written
+ * `{{note?}}` may stay empty.
+ */
+export interface StoredTemplate {
+  id: string;
+  name: string;
+  /** Empty keeps the conversation's own subject. */
+  subject: string;
+  /** As the owner wrote it. HTML in it is unsafe until the server has cleaned it, which it does on every preview and send. */
+  body: string;
+  format: TemplateFormat;
+  status: TemplateStatus;
+  updatedAt: string;
+}
+export type NewTemplate = Omit<StoredTemplate, 'id'>;
+
+/** A site's saved templates. Each site has its own store, so a change on one site can't reach another. */
+export interface TemplateStore {
+  listTemplates(): Promise<StoredTemplate[]>;
+  insertTemplate(template: NewTemplate): Promise<StoredTemplate>;
+  updateTemplate(id: string, change: Partial<NewTemplate>): Promise<void>;
+  deleteTemplate(id: string): Promise<void>;
+}
+
+/** A short "got it", sent in one step. It never marks a conversation Replied. */
+export interface QuickReply {
+  id: string;
+  label: string;
+  /** May hold details, for example `Hi {{first_name}},`. */
+  text: string;
+}
+
+/** How a site's emails look. Colors are `#rrggbb`; one that isn't is ignored. */
+export interface CompanyLook {
+  /** The business name, shown in the band at the top. */
+  name: string;
+  /** A small mark shown beside the name. `src` is an `https:` address, or `cid:` for an image the site attaches itself. */
+  logo?: { src: string; width?: number; height?: number } | null;
+  colors?: {
+    /** Behind the name and logo. Its text turns black or white, whichever reads better. */
+    band?: string;
+    /** Links, and the line above the contact details. */
+    accent?: string;
+    /** Behind the email. */
+    page?: string;
+  };
+  /** A CSS font list, for example `Georgia, serif`. */
+  font?: string;
+  /** Contact details under every email. Leave out what shouldn't show. */
+  contact?: { name?: string; title?: string; phone?: string; email?: string; website?: string; address?: string };
+  /** Language of the emails, for example `en`. */
+  lang?: string;
+  /** The site's own HTML instead of the built-in layout. `{{message}}` marks where the words go. */
+  design?: string;
+}
+
+/** An email ready to send. `html` is already escaped and cleaned. */
 export interface OutgoingEmail {
   to: string;
   subject: string;
@@ -150,6 +214,12 @@ export interface Features {
   /** Trash, restore and delete. */
   trash: boolean;
   spam: boolean;
+  /** Saved emails, and the screen to write them. */
+  templates: boolean;
+  /** Short acknowledgments. */
+  quickReplies: boolean;
+  /** `messenger.autoReply()`. */
+  autoReplies: boolean;
 }
 
 export interface MessengerConfig {
@@ -165,6 +235,18 @@ export interface MessengerConfig {
    * Leave it out when the connection can't be lost.
    */
   emailConnected?: () => boolean | Promise<boolean>;
+  /** The site's look for every email it sends. Needed when `features.templates` is on; without it, replies are plain. */
+  look?: CompanyLook | (() => CompanyLook | Promise<CompanyLook>);
+  /** Needed when `features.templates` is on. */
+  templates?: TemplateStore;
+  /** More details templates can use, for example `{ hours: 'Mon to Fri, 9 to 5' }`. */
+  details?: () => Record<string, string> | Promise<Record<string, string>>;
+  /** The owner's own address. With it, the owner can send a template to themselves as a test. */
+  testTo?: string | (() => string | Promise<string>);
+  /** Replaces the built-in quick replies. */
+  quickReplies?: QuickReply[];
+  /** Whether the owner has automatic replies switched on right now. Needed when `features.autoReplies` is on. */
+  autoRepliesOn?: () => boolean | Promise<boolean>;
   settings?: Partial<Settings>;
   /** Gets the real error behind a "Something went wrong" answer. Defaults to `console.error`. */
   onError?: (error: unknown) => void;
@@ -177,7 +259,7 @@ export interface Settings {
   pageSize: number;
   /** Most messages read to build the list. The answer says `truncated: true` when there were more. */
   scanLimit: number;
-  /** Days before `purgeTrash()` deletes a trashed message. */
+  /** Days a trashed message can be restored. `purgeTrash()` deletes it after that. */
   trashDays: number;
   /** Other origins allowed to make changes, for example a local dev server. The API's own origin always is. */
   trustedOrigins: string[];
@@ -217,6 +299,8 @@ export interface ConversationList {
   truncated: boolean;
   /** False while the site's email account needs connecting. */
   emailConnected: boolean;
+  /** Days before something in the trash is deleted. */
+  trashDays: number;
   features: Features;
 }
 
@@ -227,7 +311,57 @@ export interface ConversationDetail {
   /** The subject that keeps a reply in the same email thread. */
   replySubject: string;
   canReply: boolean;
+  /** Quick replies that can be sent now. */
+  quickReplies: Pick<QuickReply, 'id' | 'label'>[];
   /** False while the site's email account needs connecting. */
   emailConnected: boolean;
+  /** Days before something in the trash is deleted. */
+  trashDays: number;
   features: Features;
+}
+
+/** What to send: typed `text`, a `template` or a `quickReply`, never more than one. */
+export interface ReplyRequest {
+  text?: string;
+  subject?: string;
+  kind?: 'reply' | 'ack';
+  template?: string;
+  quickReply?: string;
+  /** What the owner filled in for the details nobody knew. */
+  details?: Record<string, string>;
+  /** The `preview` of the email the owner checked. Needed for a template or a quick reply. */
+  preview?: string;
+}
+
+/** An email exactly as it would be sent. */
+export interface EmailPreview {
+  subject: string;
+  /** Cleaned. Still show it in a sandboxed frame. */
+  html: string;
+  /** The words alone, without the look. */
+  text: string;
+  /** Details to ask the owner for. */
+  fields: { name: string; required: boolean }[];
+  /** Required details still empty. The email can't be sent until they are filled. */
+  missing: string[];
+  /** Unsafe code that was taken out, by name, for example `script`. */
+  removed: string[];
+}
+export interface TemplatePreview extends EmailPreview {
+  /** The same email to edit in place: the owner's part is marked `data-msgr-edit`, and each detail in it `data-msgr-detail`. */
+  edit: string;
+}
+export interface ReplyPreview extends EmailPreview {
+  to: string;
+  format: TemplateFormat;
+  /** Identifies this exact email. Send it back, so what goes out is what was checked. */
+  preview: string;
+}
+
+export interface TemplateList {
+  templates: StoredTemplate[];
+  /** Details that fill themselves in. */
+  details: string[];
+  /** Whether a test can be sent to the owner. */
+  canTest: boolean;
 }

@@ -1,5 +1,5 @@
 /** The messenger's rules: grouping, statuses, search and sorting. Pure, so screens and servers share them. */
-import { STATUSES, type ContactRef, type Conversation, type Status, type StoredEvent, type StoredMessage, type StoredReply, type TimelineItem } from './types.js';
+import { STATUSES, type ContactRef, type Conversation, type QuickReply, type Status, type StoredEvent, type StoredMessage, type StoredReply, type TimelineItem } from './types.js';
 
 export const STATUS_LABELS: Record<Status, string> = {
   new: 'New',
@@ -12,7 +12,7 @@ export const STATUS_LABELS: Record<Status, string> = {
 /** Statuses that still owe the person an answer. */
 export const OPEN_STATUSES: readonly Status[] = ['new', 'needs-reply'];
 
-export const LIMITS = { name: 100, email: 254, phone: 40, topic: 200, message: 20_000, subject: 200, reply: 20_000, note: 5_000, nextAction: 280, search: 100 } as const;
+export const LIMITS = { name: 100, email: 254, phone: 40, topic: 200, message: 20_000, subject: 200, reply: 20_000, note: 5_000, nextAction: 280, search: 100, templateName: 80, templateBody: 50_000, detail: 2_000 } as const;
 
 const EMAIL = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[A-Za-z]{2,}$/;
 const PREVIEW_LENGTH = 160;
@@ -164,11 +164,49 @@ export function replyThread(messages: readonly StoredMessage[], replies: readonl
 const ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (char) => ESCAPES[char]!);
 
-/** Typed text as simple email HTML: blank lines make paragraphs, and nothing typed can become markup. */
-export function textToHtml(text: string): string {
-  const paragraphs = text.trim().split(/\n{2,}/).map((part) => `<p style="margin:0 0 14px">${escapeHtml(part).replace(/\n/g, '<br>')}</p>`);
-  return `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55">${paragraphs.join('')}</div>`;
+/** Typed text as paragraphs: blank lines split them, and nothing typed can become markup. */
+export const paragraphs = (text: string): string =>
+  text.trim().split(/\n{2,}/).map((part) => `<p style="margin:0 0 14px">${escapeHtml(part).replace(/\n/g, '<br>')}</p>`).join('');
+
+/** Paragraphs as simple email HTML, for a site without a company look. */
+export const plainLook = (content: string): string => `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55">${content}</div>`;
+export const textToHtml = (text: string): string => plainLook(paragraphs(text));
+
+/** A detail in a template: `{{first_name}}`, or `{{note?}}` when it may stay empty. */
+const DETAIL = /\{\{\s*(\w+)(\?)?\s*\}\}/g;
+
+/** Replaces every detail in a text. `literal` gets the text between them. */
+export function fillDetails(text: string, value: (name: string, optional: boolean) => string, literal: (part: string) => string = (part) => part): string {
+  let filled = '';
+  let from = 0;
+  for (const match of text.matchAll(DETAIL)) {
+    filled += literal(text.slice(from, match.index)) + value(match[1]!.toLowerCase(), match[2] === '?');
+    from = match.index + match[0].length;
+  }
+  return filled + literal(text.slice(from));
 }
+
+/** True when a detail is written in a way that can't be filled in, like `{{first name}}`, and would reach the person as it is. */
+export const hasBrokenDetail = (text: string): boolean => /\{\{|\}\}/.test(fillDetails(text, () => ''));
+
+/** A readable name for a detail: "First name" for `first_name`. */
+export function detailLabel(name: string): string {
+  const words = name.replace(/_/g, ' ').trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** The first name, when it looks like a name. Names are typed by strangers, so a link or any other text gives "". */
+export function safeFirstName(name: string): string {
+  const first = name.trim().split(/\s+/)[0] ?? '';
+  return /^\p{L}[\p{L}\p{M}'’-]{0,29}$/u.test(first) ? first : '';
+}
+
+/** Used unless the site sets its own. */
+export const QUICK_REPLIES: readonly QuickReply[] = [
+  { id: 'received', label: 'Got it', text: 'Hi {{first_name}},\n\nThank you for your message. I’ve received it and will reply soon.' },
+  { id: 'today', label: 'Reply today', text: 'Hi {{first_name}},\n\nThank you for your message. I’ll reply by the end of the day.' },
+  { id: 'reviewing', label: 'Reviewing now', text: 'Hi {{first_name}},\n\nThank you for sending this. I’m looking at it now and will follow up shortly.' },
+];
 
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g;
 /** Text on one line, without control characters, cut to `limit`. */

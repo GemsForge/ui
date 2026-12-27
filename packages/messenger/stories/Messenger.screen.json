@@ -1,6 +1,6 @@
 {
   "name": "Messenger",
-  "purpose": "The messenger every site installs (GemsForge/ui#207): read, search and answer everyone who wrote. Synthetic content.",
+  "purpose": "The messenger every site installs (GemsForge/ui#207, #208): read, search and answer everyone who wrote. Synthetic content.",
   "frame": {
     "template": "AppShell",
     "regions": {
@@ -15,27 +15,32 @@
       "components": [
         { "component": "TextField", "props": { "kind": "search", "showLabel": false }, "content": "Search" },
         { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Filters: order, topic, source, dates" },
-        { "component": "Tag", "content": "Each row's status" }
+        { "component": "Tag", "content": "Each row's status, or a template's On, Off or Archived" },
+        { "component": "Button", "content": "Templates: New template" }
       ],
-      "content": "Statuses with counts, then one row per person: name, time, topic, first words, status, source, next action"
+      "content": "Statuses with counts, then one row per person: name, time, topic, first words, status, source, next action. Trash and Templates come after the statuses. Trash adds how long things are kept and Empty trash; Templates replaces the search and rows with its own"
     },
     "detail": {
       "components": [
         { "component": "Field", "content": "Status" },
         { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Close" },
         { "component": "Button", "variant": "ghost", "content": "Add next action" },
+        { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Back, Close and Move to trash, as icons with a tooltip. In the trash: Restore and Delete forever" },
+        { "component": "Button", "variant": "outline", "tone": "danger", "content": "Delete forever, asked once more in place" },
+        { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Quick replies, while an answer is owed and nothing is typed" },
+        { "component": "Button", "variant": "ghost", "content": "Subject, Template, Preview" },
         { "component": "TextField", "props": { "multiline": true, "showLabel": false }, "content": "Reply box" },
         { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Private note" },
         { "component": "Button", "content": "Send" }
       ],
-      "content": "Topic and person, everything said (oldest first, opened at the latest), then the reply box. A switched-off feature isn't shown"
+      "content": "Topic and person, everything said (oldest first, opened at the latest), then the reply box. A template, quick reply or preview takes their place: the details to fill in, the exact email in a sandboxed frame, then Cancel, Edit and Send. A template opens as its name, its subject and the email itself, edited in place with its details as labels, and Send a test to me; its code is never shown. A switched-off feature isn't shown"
     },
     "back": { "components": [{ "component": "Button", "variant": "outline", "tone": "neutral", "content": "Back" }] }
   },
   "states": {
     "loading": { "description": "The list says Loading; search and statuses are already usable." },
-    "empty": { "description": "No messages yet. With a search or filter on: Nothing found, and Clear." },
-    "error": { "description": "The list, or the conversation, says what went wrong and offers Try again. A reply that wasn't sent keeps its text and says so." },
+    "empty": { "description": "No messages yet. With a search or filter on: Nothing found, and Clear. No templates yet and Trash is empty say so." },
+    "error": { "description": "The list, or the conversation, says what went wrong and offers Try again. A reply that wasn't sent keeps its text and says so. An email that changed since it was checked is shown again." },
     "success": { "description": "The list and the open conversation. When the site's email isn't connected, a notice above the list offers Connect and Send is not shown." }
   },
   "breakpoints": [

@@ -22,6 +22,9 @@ export function fullTime(iso: string, words: MessengerWords, locale?: string, no
   return `${days === 0 ? words.today : days === 1 ? words.yesterday : day(date, now, locale)}, ${clock(date, locale)}`;
 }
 
+/** The day something in the trash is deleted: "Jan 26". */
+export const deletionDay = (deletedAt: string, trashDays: number, locale?: string, now = new Date()): string => day(new Date(Date.parse(deletedAt) + trashDays * 86_400_000), now, locale);
+
 /** The start of a day picked in a date field ("2026-01-05"), in the reader's time zone, moved by `plus` days. */
 export function dayStart(value: string, plus = 0): string | null {
   const [year, month, date] = value.split('-').map(Number);

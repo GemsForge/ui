@@ -1,14 +1,16 @@
 'use client';
-// The messenger's screens (GemsForge/ui#207). Contract: stories/Messenger.screen.json. Built from @gemsforge/ui parts
+// The messenger's screens (GemsForge/ui#207, #208). Contract: stories/Messenger.screen.json. Built from @gemsforge/ui parts
 // inside its ListDetailLayout: the list stays on the left and the open conversation is on the right, or one at a time
 // when there isn't room for both. Styled by ../../styles.css, through @gemsforge/tokens only.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { Button, ListDetailLayout } from '@gemsforge/ui';
-import type { Conversation, ConversationList, Status } from '../types.js';
-import { NO_FILTERS, RequestError, createClient, type ListQuery } from './client.js';
-import { ConversationView, type Draft } from './ConversationView.js';
+import type { Conversation, ConversationList, ReplyRequest, Status } from '../types.js';
+import { NO_FILTERS, RequestError, createClient, type ListQuery, type View } from './client.js';
+import { ConversationView, type Draft, type Move } from './ConversationView.js';
 import { Filters, Views } from './Filters.js';
+import { Confirm, Failed, Loading, IconButton } from './parts.js';
 import { Rows } from './Rows.js';
+import { useTemplates } from './Templates.js';
 import { fill, withDefaults, type OwnWords } from './words.js';
 
 export interface MessengerProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title' | 'children'> {
@@ -47,7 +49,13 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   const [problem, setProblem] = useState('');
   const [moreProblem, setMoreProblem] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const inTrash = query.status === 'trash';
   const [open, setOpen] = useState<Conversation | null>(null);
+  /** True while the templates are shown instead of the conversations. */
+  const [onTemplates, setOnTemplates] = useState(false);
+  /** What just happened to a conversation that left the list. `undo` is its key, when it can come back. */
+  const [notice, setNotice] = useState<{ text: string; undo?: string } | null>(null);
+  const [noticeBusy, setNoticeBusy] = useState(false);
   /** What is typed for each person, kept while the owner reads other conversations. */
   const [drafts, setDrafts] = useState<Readonly<Record<string, Draft>>>({});
   /** Goes up when a conversation changed here, so an open one loads again. */
@@ -56,7 +64,10 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   const scroller = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const searchBox = useRef<HTMLInputElement>(null);
+  const noticeBox = useRef<HTMLDivElement>(null);
   const listScroll = useRef(0);
+  /** True when a conversation left the list while the list was hidden, so its place needs putting back. */
+  const leftNarrow = useRef(false);
   const returnTo = useRef<string | null>(null);
   const request = useRef(0);
   const searched = useRef(query.q);
@@ -122,27 +133,76 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   const changeDraft = (key: string, change: Partial<Draft>) => setDrafts((now) => ({ ...now, [key]: { ...NO_DRAFT, ...now[key], ...change } }));
 
   /** Sends a reply or saves a note. It runs here, so changing conversation can't lose the answer or send twice. */
-  const submit = async (conversation: Conversation, kind: 'reply' | 'note') => {
+  const submit = async (conversation: Conversation, kind: 'reply' | 'note'): Promise<string> => {
     const { key } = conversation;
     const draft = drafts[key];
-    if (!draft?.text.trim() || sending.current.has(key)) return;
+    if (!draft?.text.trim()) return '';
+    if (kind === 'reply') return send(conversation, { text: draft.text, ...(draft.subject && { subject: draft.subject }) }, true);
+    return deliver(key, kind, () => client.addNote(key, draft.text), true);
+  };
+  const send = (conversation: Conversation, reply: ReplyRequest, typed: boolean): Promise<string> =>
+    deliver(conversation.key, 'reply', async () => update({ ...conversation, status: (await client.reply(conversation.key, reply)).status }), typed);
+  /** Resolves to what went wrong, or "". `typed` empties the reply box afterwards. */
+  const deliver = async (key: string, kind: 'reply' | 'note', save: () => Promise<unknown>, typed: boolean): Promise<string> => {
+    if (sending.current.has(key)) return '';
     sending.current.add(key);
     changeDraft(key, { busy: kind, failed: undefined, problem: '', notice: '' });
+    let problem = '';
     try {
-      if (kind === 'reply') update({ ...conversation, status: (await client.reply(key, draft.text, draft.subject ?? '')).status });
-      else await client.addNote(key, draft.text);
-      changeDraft(key, { ...NO_DRAFT, busy: undefined, notice: kind === 'reply' ? words.sent : words.noteSaved });
+      await save();
+      changeDraft(key, { ...(typed && NO_DRAFT), busy: undefined, notice: kind === 'reply' ? words.sent : words.noteSaved });
       setVersions((now) => ({ ...now, [key]: (now[key] ?? 0) + 1 }));
     } catch (error) {
-      changeDraft(key, { busy: undefined, failed: kind, problem: reason(error, kind === 'reply' ? words.sendUnknown : words.noAnswer) });
+      problem = reason(error, kind === 'reply' ? words.sendUnknown : words.noAnswer);
+      changeDraft(key, { busy: undefined, failed: kind, problem });
     }
     sending.current.delete(key);
+    return problem;
+  };
+
+  /** Moves a conversation to the trash, back, or deletes it. The other rows stay where they are. */
+  const move = async (key: string, to: Move) => {
+    await (to === 'trash' ? client.trash(key) : to === 'restore' ? client.restore(key) : client.remove(key));
+    leftNarrow.current = isHidden(scroller.current?.closest('.gf-list-detail__list'));
+    setList((now) => now && { ...now, conversations: now.conversations.filter((row) => row.key !== key) });
+    setOpen((now) => (now?.key === key ? null : now));
+    setNotice(to === 'trash' ? { text: words.trashed, undo: key } : { text: to === 'restore' ? words.restored : words.deleted });
+    // Only the counts, so the list doesn't jump. A failure leaves the old ones until the next load.
+    const id = request.current;
+    client.list(query).then((next) => { if (id === request.current) setList((now) => now && { ...now, counts: next.counts }); }, () => {});
+  };
+  const fromNotice = async (action: () => Promise<unknown>, text: string) => {
+    setNoticeBusy(true);
+    try {
+      await action();
+      setOpen(null);
+      setNotice({ text });
+      setAttempt((n) => n + 1);
+    } catch (error) {
+      setNotice((now) => ({ ...now, text: reason(error) }));
+    }
+    setNoticeBusy(false);
+  };
+  // What had the focus is gone, so the focus goes to what happened, and Undo when there is one. Someone already doing something else keeps theirs.
+  useLayoutEffect(() => {
+    const at = document.activeElement;
+    if (notice && (!at || at === document.body || at.closest('.msgr-trashbar'))) (noticeBox.current?.querySelector<HTMLElement>('button') ?? noticeBox.current)?.focus();
+  }, [notice]);
+
+  const changeView = (view: View | 'templates') => {
+    setNotice(null);
+    setOnTemplates(view === 'templates');
+    if (view === 'templates') return;
+    // The same person can have one conversation in the trash and another outside it.
+    if ((view === 'trash') !== inTrash) setOpen(null);
+    if (view !== query.status) setQuery((now) => ({ ...now, status: view }));
   };
 
   const show = (key: string) => {
     const row = list?.conversations.find((item) => item.key === key);
     if (!row || row.key === open?.key) return;
     listScroll.current = scroller.current?.scrollTop ?? 0;
+    setNotice(null);
     setOpen(row);
   };
   const back = () => {
@@ -155,6 +215,8 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
       if (isHidden(scroller.current?.closest('.gf-list-detail__list'))) heading.current?.focus();
       return;
     }
+    if (leftNarrow.current && scroller.current) scroller.current.scrollTop = listScroll.current;
+    leftNarrow.current = false;
     if (returnTo.current === null) return;
     if (scroller.current) scroller.current.scrollTop = listScroll.current;
     const row = scroller.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(returnTo.current)}"]`);
@@ -162,26 +224,23 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     returnTo.current = null;
   }, [open?.key]);
 
+  const backButton = (onBack: () => void) => (
+    <IconButton icon="back" label={words.back} onPress={onBack} />
+  );
+  const templates = useTemplates({ client, active: onTemplates, words, reason, backButton });
+
   const rows = list?.conversations ?? [];
-  const filtered = Object.entries(query).some(([name, value]) => name !== 'sort' && value !== '');
+  const filtered = Object.entries(query).some(([name, value]) => name !== 'sort' && value !== '' && value !== 'trash');
   let body: ReactNode;
   if (problem) {
-    body = (
-      <div className="msgr-state">
-        <div className="gf-alert gf-alert--danger" role="alert">
-          <strong>{words.loadFailed}</strong>
-          <span>{problem}</span>
-        </div>
-        <Button variant="outline" loading={busy} onPress={() => setAttempt((n) => n + 1)}>{words.retry}</Button>
-      </div>
-    );
+    body = <Failed title={words.loadFailed} problem={problem} busy={busy} words={words} onRetry={() => setAttempt((n) => n + 1)} />;
   } else if (!list) {
-    body = <p className="msgr-state" role="status"><span className="gf-spinner" aria-hidden="true" /> {words.loading}</p>;
+    body = <Loading words={words} />;
   } else if (!rows.length) {
     body = (
       <div className="msgr-state">
-        <p>{filtered ? words.noMatch : words.empty}</p>
-        {filtered && <Button variant="outline" onPress={() => { setQuery(NO_FILTERS); searchBox.current?.focus(); }}>{words.clear}</Button>}
+        <p>{filtered ? words.noMatch : inTrash ? words.trashEmpty : words.empty}</p>
+        {filtered && <Button variant="outline" onPress={() => { setQuery({ ...NO_FILTERS, status: inTrash ? 'trash' : '' }); searchBox.current?.focus(); }}>{words.clear}</Button>}
       </div>
     );
   } else {
@@ -205,10 +264,11 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
       title={title}
       listLabel={words.list}
       detailLabel={words.conversation}
-      showDetail={open !== null}
+      showDetail={onTemplates ? templates.open : open !== null}
       list={(
         <div className="msgr-list">
-          <Views status={query.status} counts={list?.counts} spam={list?.features.spam ?? false} words={words} onChange={(status) => setQuery((now) => ({ ...now, status }))} />
+          <Views view={onTemplates ? 'templates' : query.status} counts={list?.counts} features={list?.features} words={words} onChange={changeView} />
+          {onTemplates ? templates.list : (
           <div className="msgr-inbox">
             {list?.emailConnected === false && (
               <div className="gf-alert gf-alert--warn msgr-connect" role="status">
@@ -217,15 +277,29 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
               </div>
             )}
             <Filters query={query} topics={list?.topics ?? []} channels={list?.channels ?? []} channelNames={channelNames} words={words} searchBox={searchBox} onChange={(change) => setQuery((now) => ({ ...now, ...change }))} />
+            {notice && (
+              <div className="msgr-notice" role="status" ref={noticeBox} tabIndex={-1}>
+                <span>{notice.text}</span>
+                {notice.undo !== undefined && <Button variant="ghost" className="msgr-quiet" loading={noticeBusy} onPress={() => void fromNotice(() => client.restore(notice.undo!), words.restored)}>{words.undo}</Button>}
+              </div>
+            )}
+            {inTrash && list && rows.length > 0 && !problem && (
+              <div className="msgr-trashbar">
+                <span className="gf-hint">{fill(words.keptFor, { count: list.trashDays })}</span>
+                <Confirm label={words.emptyTrash} question={words.deleteQuestion} action={words.remove} busy={noticeBusy} words={words} onConfirm={() => void fromNotice(() => client.emptyTrash(), words.deleted)} />
+              </div>
+            )}
             <div className="msgr-scroll" ref={scroller} aria-busy={busy}>{body}</div>
             <p className="gf-visually-hidden" role="status">{list && !busy && !problem ? fill(words.found, { count: rows.length }) : ''}</p>
           </div>
+          )}
         </div>
       )}
-      detail={open ? (
+      detail={onTemplates ? templates.detail : open ? (
         <ConversationView
-          key={open.key}
+          key={`${open.deletedAt ? 'trash' : 'open'}:${open.key}`}
           conversation={open}
+          trashed={open.deletedAt !== null}
           client={client}
           version={versions[open.key] ?? 0}
           draft={drafts[open.key] ?? NO_DRAFT}
@@ -233,10 +307,12 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
           channelNames={channelNames}
           locale={locale}
           heading={heading}
-          back={<Button variant="outline" tone="neutral" onPress={back} startIcon={<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 4l-6 6 6 6" /></svg>}>{words.back}</Button>}
+          back={backButton(back)}
           reason={reason}
           onDraft={(change) => changeDraft(open.key, change)}
           onSubmit={(kind) => void submit(open, kind)}
+          onSend={(reply, source) => send(open, reply, source === 'typed')}
+          onMove={(to) => move(open.key, to)}
           onLoaded={update}
         />
       ) : (
