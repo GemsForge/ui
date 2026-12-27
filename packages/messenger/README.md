@@ -170,7 +170,7 @@ import { Messenger } from '@gemsforge/messenger/react';
 
 ## When the sign-in ends
 
-**A notice above the messages** says the owner is signed out, at the next check or as soon as they do something. **Example:** Robin's sign-in ends at noon with a reply half typed. By 12:01 the notice shows; Robin signs in in the new tab, comes back, and the notice is gone with the reply still there.
+**A notice above the messages** says the owner is signed out, at the next check or as soon as they do something. The next check is within a minute, or later while earlier ones failed. With `refreshSeconds` at `0` it shows only when they do something. **Example:** Robin's sign-in ends at noon with a reply half typed. By 12:01 the notice shows; Robin signs in in the new tab, comes back, and the notice is gone with the reply still there.
 
 - **What stays:** the list, the open conversation and anything typed. Choosing another list while signed out shows only the notice until the sign-in is back.
 - **What goes away by itself:** the notice, at the first check that works. One runs at once when the owner comes back to the page. This also runs where `refreshSeconds` is `0`, but only while signed out.

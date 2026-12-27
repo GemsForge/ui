@@ -60,17 +60,23 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   const landed = useRef(0);
   const [access, setAccess] = useState<Access>('ok');
   const accessNow = useRef<Access>('ok');
+  const accessRoot = useRef<HTMLDivElement>(null);
   const accessBox = useRef<HTMLDivElement>(null);
   /** What had the focus before the sign-in notice did. */
   const beforeNotice = useRef<HTMLElement | null>(null);
   /** True when the notice goes away while it has the focus. */
   const leftNotice = useRef(false);
+  /** Goes up when the sign-in is back. What failed before that is asked for again, so it isn't shown as an error. */
+  const [returns, setReturns] = useState(0);
+  const returnsNow = useRef(0);
   const onAccess = useCallback((next: Access) => {
     if (next === accessNow.current) return;
     accessNow.current = next;
     setAccess(next);
-    if (next !== 'ok') return;
     leftNotice.current = Boolean(accessBox.current?.contains(document.activeElement));
+    if (next !== 'ok') return;
+    setReturns(++returnsNow.current);
+    if (!shown.current.busy && (shown.current.problem || !shown.current.list)) setAttempt((n) => n + 1);
     // What couldn't be opened or loaded meanwhile is asked for again.
     setMoreProblem('');
     setArrivals((n) => n + 1);
@@ -91,6 +97,10 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   const [list, setList] = useState<ConversationList | null>(null);
   const [busy, setBusy] = useState(true);
   const [problem, setProblem] = useState('');
+  /** `returns` when that went wrong. */
+  const [problemAt, setProblemAt] = useState(0);
+  /** What the list on screen was asked for. */
+  const listed = useRef('');
   const [moreProblem, setMoreProblem] = useState('');
   const [attempt, setAttempt] = useState(0);
   const inTrash = query.status === 'trash';
@@ -139,20 +149,9 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   /** True when the owner asked for the new messages, so the focus goes to the first one. */
   const toFirst = useRef(false);
   /** What is on screen now, for an answer that comes late. */
-  const shown = useRef({ list, open, behind, onTemplates });
-  shown.current = { list, open, behind, onTemplates };
+  const shown = useRef({ list, open, behind, onTemplates, busy, problem });
+  shown.current = { list, open, behind, onTemplates, busy, problem };
 
-  /** Shows a list from its start. */
-  const start = (next: ConversationList) => {
-    counted.current = new Map(next.conversations.map((row) => [row.key, row.status]));
-    setList(next);
-    setProblem('');
-    setMoreProblem('');
-    setBehind(null);
-    known.current = '';
-    say(fill(words.found, { count: next.conversations.length }));
-    if (scroller.current) scroller.current.scrollTop = 0;
-  };
   useEffect(() => {
     const id = ++request.current;
     setBusy(true);
@@ -160,9 +159,22 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
       searched.current = query.q;
       try {
         const next = await client.list(query);
-        if (id === request.current) start(next);
+        if (id !== request.current) return;
+        counted.current = new Map(next.conversations.map((row) => [row.key, row.status]));
+        listed.current = JSON.stringify(query);
+        setList(next);
+        setProblem('');
+        setMoreProblem('');
+        setBehind(null);
+        known.current = '';
+        say(fill(words.found, { count: next.conversations.length }));
+        if (scroller.current) scroller.current.scrollTop = 0;
       } catch (error) {
-        if (id === request.current) setProblem(reason(error));
+        if (id === request.current) {
+          // The notice says why. The list it was about to replace stays, when it is still the one that was asked for.
+          setProblem(accessNow.current !== 'ok' && listed.current === JSON.stringify(query) ? '' : reason(error));
+          setProblemAt(returnsNow.current);
+        }
       }
       if (id === request.current) setBusy(false);
     }, query.q === searched.current ? 0 : SEARCH_DELAY);
@@ -219,11 +231,8 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   useRefresh(refreshSeconds || (access === 'ok' ? 0 : SIGN_IN_SECONDS), async (isLatest) => {
     if (busy) return;
     if (problem || !list) {
-      // Only the sign-in was in the way, so the list that couldn't be loaded is tried again.
-      if (access === 'ok') return;
-      const id = request.current;
-      const next = await client.list(query);
-      if (isLatest() && id === request.current) start(next);
+      // Only to see whether the sign-in is back: then `onAccess` loads the list.
+      if (access !== 'ok') await client.list(query);
       return;
     }
     const [id, change] = [request.current, changes.current];
@@ -446,19 +455,23 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
 
   // The notice went away under the focus, so the focus goes back to where the owner was.
   useLayoutEffect(() => {
-    if (access !== 'ok' || !leftNotice.current) return;
+    if (!leftNotice.current) return;
     leftNotice.current = false;
-    const before = beforeNotice.current;
-    (before?.isConnected ? before : open ? heading.current : searchBox.current)?.focus();
+    const root = accessRoot.current;
+    for (const place of [beforeNotice.current, heading.current, searchBox.current, root?.querySelector<HTMLElement>('.msgr-title'), root?.querySelector<HTMLElement>('.msgr-view[aria-pressed="true"]')]) {
+      if (!place?.isConnected) continue;
+      place.focus();
+      if (document.activeElement === place) return;
+    }
   }, [access]);
   /** Whether a reload would lose something typed: a reply, a template, or a field that is open now. */
   const hasUnsent = (): boolean => templates.unsaved || Object.values(drafts).some((draft) => draft.text.trim() || draft.subject !== null)
-    || [...(accessBox.current?.parentElement?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('.gf-list-detail__detail :is(input, textarea)') ?? [])].some((field) => field.value.trim());
+    || !onTemplates && [...(accessRoot.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('.gf-list-detail__detail :is(input, textarea)') ?? [])].some((field) => field.value.trim());
 
   const backButton = (onBack: () => void) => (
     <IconButton icon="back" label={words.back} onPress={onBack} />
   );
-  const templates = useTemplates({ client, active: onTemplates, words, reason, backButton });
+  const templates = useTemplates({ client, active: onTemplates, access, returns, words, reason, backButton });
 
   const rows = list?.conversations ?? [];
   const filtered = Object.entries(query).some(([name, value]) => name !== 'sort' && value !== '' && value !== 'trash');
@@ -466,6 +479,8 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   if (problem && access !== 'ok') {
     // The notice above says why, and the list comes back by itself.
     body = null;
+  } else if (problem && problemAt !== returns) {
+    body = <Loading words={words} />;
   } else if (problem) {
     body = <Failed title={words.loadFailed} problem={problem} busy={busy} words={words} onRetry={() => setAttempt((n) => n + 1)} />;
   } else if (!list) {
@@ -500,7 +515,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     <>
     {/* Outside both panes, because one of them can be hidden. */}
     <p className="gf-visually-hidden" role="status" data-msgr-said>{!busy && !problem && <span key={said.id}>{said.text}</span>}</p>
-    <div {...rest} className={className ? `msgr ${className}` : 'msgr'}>
+    <div {...rest} ref={accessRoot} className={className ? `msgr ${className}` : 'msgr'}>
     {/* Above both panes, so it also shows where only one fits. */}
     {access !== 'ok' && (
       <div className="gf-alert gf-alert--warn msgr-access" ref={accessBox} onFocus={(event) => { if (event.relatedTarget instanceof HTMLElement && !event.currentTarget.contains(event.relatedTarget)) beforeNotice.current = event.relatedTarget; }}>

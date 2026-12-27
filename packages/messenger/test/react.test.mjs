@@ -1071,7 +1071,8 @@ const signedIn = async (t, options = {}) => {
   const s = await site(t, { signIn: () => now.signIn, ...options, props: { refreshSeconds: 0.05, signInHref: '/sign-in', ...options.props } });
   return Object.assign(s, { now, alerts: () => [...s.host.querySelectorAll('[role="alert"]')].map((el) => el.textContent) });
 };
-const comesBack = async () => { await act(async () => document.dispatchEvent(new window.Event('visibilitychange'))); await settle(60); };
+const comesBack = async () => { await act(async () => document.dispatchEvent(new window.Event('visibilitychange'))); await settle(60); await settle(); };
+// Two waits, because `act` shows what the first answer changed only when it ends.
 
 test('an ended sign-in is said once, keeps everything, and goes away after signing in', async (t) => {
   const s = await signedIn(t);
@@ -1194,4 +1195,58 @@ test('without a sign-in page the page can be reloaded, and it asks first when te
   await settle(150);
   await none.click(none.button('Reload page'));
   assert.doesNotMatch(none.text(), /Unsent text/);
+});
+
+test('a list that failed while signed out comes back, whichever answer shows the sign-in is back', async (t) => {
+  const s = await signedIn(t, { props: { refreshSeconds: 0 } });
+  await s.click(s.row('Ada'));
+  await s.type(s.box(), 'Booked.');
+  s.now.signIn = 'signed-out';
+  await s.click(s.button('Needs reply'));
+  assert.equal(names(s).length, 0);
+  s.now.signIn = 'allowed';
+  await s.click(s.button('Send'));
+  await settle(60);
+  assert.deepEqual(s.alerts(), []);
+  assert.doesNotMatch(s.text(), /Couldn’t load|Loading/);
+});
+
+test('templates chosen while signed out show only the notice, then load', async (t) => {
+  const now = { signIn: 'allowed' };
+  const s = await full(t, { signIn: () => now.signIn, props: { refreshSeconds: 0.05 } });
+  now.signIn = 'signed-out';
+  await s.click(s.button('Templates'));
+  assert.equal(s.host.querySelectorAll('[role="alert"]').length, 1);
+  assert.doesNotMatch(s.text(), /Couldn’t load templates/);
+  now.signIn = 'allowed';
+  await comesBack();
+  assert.equal(s.host.querySelector('[role="alert"]'), null);
+  assert.ok(s.host.querySelector('.msgr-inbox [role="row"]'));
+});
+
+test('New messages pressed while signed out keeps the rows', async (t) => {
+  const s = await signedIn(t);
+  await act(async () => s.row('Ada').focus());
+  await s.messenger.receive({ name: 'Noor Newcomer', email: 'noor@example.com', text: 'Hello', channel: 'form' });
+  await settle(150);
+  s.now.signIn = 'signed-out';
+  await s.click(s.button('New messages'));
+  assert.equal(names(s).length, 3);
+  assert.deepEqual(s.alerts(), ['You’re signed out.']);
+  await s.click(s.button('Closed'));
+  assert.equal(names(s).length, 0);
+  await s.click(s.button('All'));
+  assert.equal(names(s).length, 3, 'back to the list that is still here');
+});
+
+test('the focus is never lost with the notice', async (t) => {
+  const s = await signedIn(t);
+  await s.click(s.button('Trash'));
+  s.now.signIn = 'signed-out';
+  await settle(150);
+  await act(async () => { document.activeElement.blur(); s.host.querySelector('.msgr-access a').focus(); });
+  s.now.signIn = 'refused';
+  await comesBack();
+  assert.deepEqual(s.alerts(), ['This account can’t read these messages.']);
+  assert.notEqual(document.activeElement, document.body);
 });

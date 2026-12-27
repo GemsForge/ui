@@ -169,6 +169,13 @@
     padding-block: var(--space-1);
     min-height: var(--target-min);
   }
+  /* On a phone the question has its own line, above its two buttons. */
+  @container msgr (max-width: 719px) {
+    .msgr-access .msgr-confirm,
+    .msgr-access .msgr-confirm strong {
+      flex: 1 0 100%;
+    }
+  }
   .msgr-access a,
   .msgr-connect a {
     display: inline-flex;
