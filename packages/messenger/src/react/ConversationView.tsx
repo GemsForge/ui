@@ -67,10 +67,14 @@ export interface ConversationViewProps {
   message: MessageMove;
   onMoveMessage: (id: string, to: 'trash' | 'restore' | 'undo', emailed: boolean) => void;
   onLoaded: (conversation: Conversation) => void;
+  /** Someone wrote since it was opened, and a load just showed it. */
+  onNews: (conversation: Conversation) => void;
+  /** True when the last `version` moved a message, so nothing scrolls. */
+  stays: boolean;
 }
 
 /** One person: who they are, everything said, the next action, and the reply box. */
-export function ConversationView({ conversation, trashed, client, version, arrivals, draft, words, channelNames, locale, heading, back, reason, onDraft, onSubmit, onSend, onMove, message, onMoveMessage, onLoaded }: ConversationViewProps) {
+export function ConversationView({ conversation, trashed, client, version, stays, arrivals, onNews, draft, words, channelNames, locale, heading, back, reason, onDraft, onSubmit, onSend, onMove, message, onMoveMessage, onLoaded }: ConversationViewProps) {
   const { key, name, topic, email, phone, status, nextAction } = conversation;
   const [detail, setDetail] = useState<ConversationDetail | null>(null);
   const [problem, setProblem] = useState('');
@@ -84,21 +88,31 @@ export function ConversationView({ conversation, trashed, client, version, arriv
   const opening = useRef<Promise<unknown> | null | undefined>(undefined);
 
   const arrived = useRef(arrivals);
-  /** True until the result of something the owner did is on screen. */
-  const owed = useRef(true);
+  const loadedVersion = useRef(version);
+  /** Set until the result of something the owner did is on screen. `sent` when it added what they typed. */
+  const owed = useRef<'' | 'done' | 'sent'>('done');
+  /** Every message shown here since it was opened. */
+  const seen = useRef<Set<string> | null>(null);
   /** Goes up with each such result, so the messages scroll to it. Nothing else may move them. */
-  const [place, setPlace] = useState(0);
+  const [place, setPlace] = useState({ id: 0, sent: false });
   const showDetail = (next: ConversationDetail) => {
     setDetail(next);
-    if (owed.current) setPlace((n) => n + 1);
-    owed.current = false;
+    const sent = owed.current === 'sent';
+    if (owed.current) setPlace(({ id }) => ({ id: id + 1, sent }));
+    owed.current = '';
+    const ids = next.timeline.filter((item) => item.type === 'message').map((item) => item.id);
+    if (seen.current && !trashed && ids.some((id) => !seen.current!.has(id))) onNews(next.conversation);
+    seen.current = new Set([...(seen.current ?? []), ...ids]);
   };
   useEffect(() => {
     let current = true;
     const fromSite = arrived.current !== arrivals;
-    const quiet = fromSite && detail !== null && !problem;
+    const changed = loadedVersion.current !== version;
+    loadedVersion.current = version;
+    const quiet = fromSite && !changed && detail !== null && !problem;
     arrived.current = arrivals;
-    if (!fromSite) owed.current = true;
+    if (changed) owed.current = stays ? owed.current : 'sent';
+    else if (!fromSite) owed.current ||= 'done';
     void (async () => {
       try {
         // Opening a new conversation marks it as read, once. If that fails it still opens, and stays New.
@@ -124,7 +138,7 @@ export function ConversationView({ conversation, trashed, client, version, arriv
     setChangeProblem('');
     try {
       await save();
-      owed.current = true;
+      owed.current ||= 'done';
       const load = ++loads.current;
       const next = await client.detail(key);
       if (load !== loads.current) return true;
@@ -160,6 +174,10 @@ export function ConversationView({ conversation, trashed, client, version, arriv
     const at = document.activeElement;
     if (message.text && (!at || at === document.body)) (bar.current?.querySelector<HTMLElement>('button') ?? bar.current)?.focus();
   }, [message]);
+  // Only until the load after the move: from then on the site says which messages there are.
+  const moved = useRef({ id: message.undo, detail });
+  if (moved.current.id !== message.undo) moved.current = { id: message.undo, detail };
+  const hidden = moved.current.detail === detail ? message.undo : undefined;
   const still = busy || message.busy !== undefined;
 
   // Closing a check gives the focus back to the reply box.
@@ -233,7 +251,7 @@ export function ConversationView({ conversation, trashed, client, version, arriv
           <Timeline
             detail={detail}
             place={place}
-            hidden={message.undo}
+            hidden={hidden}
             words={words}
             channelNames={channelNames}
             locale={locale}
@@ -283,8 +301,8 @@ function NextAction({ value, busy, words, onSave }: { value: string; busy: boole
 type MessageItem = Extract<TimelineItem, { type: 'message' }>;
 interface TimelineProps {
   detail: ConversationDetail;
-  /** Goes up when the result of something the owner did is on screen. */
-  place: number;
+  /** Changes when the result of something the owner did is on screen. */
+  place: { id: number; sent: boolean };
   /** A message that was just moved to the trash. */
   hidden: string | undefined;
   words: MessengerWords;
@@ -314,19 +332,22 @@ function Timeline({ detail, place, hidden, words, channelNames, locale, moveMess
   // itself, a message, an automatic reply or a change made elsewhere, never moves what they are reading.
   const last = timeline[timeline.length - 1];
   const lastId = last ? `${last.type}:${last.id}` : '';
-  const { messageCount } = detail.conversation;
-  const before = useRef({ place: -1, lastId: '', messageCount: 0 });
+  const messages = timeline.filter((item) => item.type === 'message').map((item) => item.id);
+  const before = useRef({ place: -1, lastId: '' });
+  const known = useRef(new Set<string>());
   useLayoutEffect(() => {
     const was = before.current;
-    before.current = { place, lastId, messageCount };
-    if (was.place !== place) {
-      // A message moved to the trash or back leaves the rest where it is.
-      if (was.lastId !== lastId) goTo(latest());
+    before.current = { place: place.id, lastId };
+    const wrote = messages.some((id) => !known.current.has(id));
+    for (const id of messages) known.current.add(id);
+    // What they sent may be here already, from a check that came before its answer.
+    if (was.place !== place.id && (place.sent || was.lastId !== lastId)) {
+      goTo(latest());
       return;
     }
     const item = received();
-    if (messageCount > was.messageCount && item && !inView(item)) setFresh(true);
-  }, [lastId, messageCount, place]);
+    if (wrote && item && !inView(item)) setFresh(true);
+  }, [lastId, messages.join(), place]);
 
   const entry = (item: TimelineItem) => {
     const time = <time dateTime={item.at}>{fullTime(item.at, words, locale)}</time>;
