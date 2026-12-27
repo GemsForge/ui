@@ -233,7 +233,7 @@ function Timeline({ detail, words, channelNames, locale }: { detail: Conversatio
   const box = useRef<HTMLDivElement>(null);
   const [fresh, setFresh] = useState(false);
   const latest = () => [...(box.current?.querySelectorAll<HTMLElement>('[data-said]') ?? [])].pop();
-  const inView = (item: HTMLElement) => box.current!.scrollTop + box.current!.clientHeight >= item.offsetTop + Math.min(item.offsetHeight, 48);
+  const inView = (item: HTMLElement) => box.current!.scrollTop + box.current!.clientHeight >= item.offsetTop + Math.min(item.offsetHeight, 120);
   const toLatest = () => {
     const last = latest();
     if (box.current && last) box.current.scrollTop = last.offsetTop - 16;
