@@ -1,6 +1,6 @@
 {
   "name": "Messenger",
-  "purpose": "The messenger every site installs (GemsForge/ui#207, #208): read, search and answer everyone who wrote. Synthetic content.",
+  "purpose": "The messenger every site installs (GemsForge/ui#207, #208, #215): read, search and answer everyone who wrote. Synthetic content.",
   "frame": {
     "template": "AppShell",
     "regions": {
@@ -31,16 +31,17 @@
         { "component": "Button", "variant": "ghost", "content": "Subject, Template, Preview" },
         { "component": "TextField", "props": { "multiline": true, "showLabel": false }, "content": "Reply box" },
         { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Private note" },
+        { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Save draft, when the site's mailbox can" },
         { "component": "Button", "content": "Send" }
       ],
-      "content": "Topic and person, everything said (oldest first, opened at the latest), then the reply box. A template, quick reply or preview takes their place: the details to fill in, the exact email in a sandboxed frame, then Cancel, Edit and Send. A template opens as its name, its subject and the email itself, edited in place with its details as labels, and Send a test to me; its code is never shown. A switched-off feature isn't shown"
+      "content": "Topic and person, everything said (oldest first, opened at the latest), then the reply box. A template, quick reply or preview takes their place: the details to fill in, the exact email in a sandboxed frame, then Cancel, Edit, Save draft and Send. A saved draft adds a line with Open draft to the history. A template opens as its name, its subject and the email itself, edited in place with its details as labels, and Send a test to me; its code is never shown. A switched-off feature isn't shown"
     },
     "back": { "components": [{ "component": "Button", "variant": "outline", "tone": "neutral", "content": "Back" }] }
   },
   "states": {
     "loading": { "description": "The list says Loading; search and statuses are already usable." },
     "empty": { "description": "No messages yet. With a search or filter on: Nothing found, and Clear. No templates yet and Trash is empty say so." },
-    "error": { "description": "The list, or the conversation, says what went wrong and offers Try again. A reply that wasn't sent keeps its text and says so. An email that changed since it was checked is shown again." },
+    "error": { "description": "The list, or the conversation, says what went wrong and offers Try again. A reply that wasn't sent, or a draft that wasn't saved, keeps its text and says so. An email that changed since it was checked is shown again." },
     "success": { "description": "The list and the open conversation. When the site's email isn't connected, a notice above the list offers Connect and Send is not shown." }
   },
   "breakpoints": [

@@ -32,6 +32,8 @@ export interface MessengerClient {
   addNote(key: string, text: string): Promise<unknown>;
   setNextAction(key: string, text: string): Promise<{ nextAction: string }>;
   reply(key: string, reply: ReplyRequest): Promise<{ status: Status }>;
+  /** Saves it in the owner's mailbox. `url` opens it, and is empty when the site gave no link. */
+  saveDraft(key: string, reply: ReplyRequest): Promise<{ url: string }>;
   preview(key: string, reply: ReplyRequest): Promise<ReplyPreview>;
   /** Resolves to when, for `restore` to undo just this. */
   trash(key: string): Promise<{ at: string }>;
@@ -92,6 +94,7 @@ export function createClient(basePath: string, send: typeof fetch): MessengerCli
     addNote: (key, text) => request('POST', at(key, '/notes'), { text }),
     setNextAction: (key, text) => request('PUT', at(key, '/next-action'), { text }),
     reply: (key, reply) => request('POST', at(key, '/replies'), reply),
+    saveDraft: (key, reply) => request('POST', at(key, '/drafts'), reply),
     preview: (key, reply) => request('POST', at(key, '/preview'), reply),
     trash: (key) => request('POST', at(key, '/trash'), {}),
     restore: (key, when) => request('POST', at(key, `/restore${when ? `?at=${encodeURIComponent(when)}` : ''}`), {}),

@@ -1,23 +1,30 @@
 'use client';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Button, Field, TextField } from '@gemsforge/ui';
-import { LIMITS, OPEN_STATUSES, readStatusChange } from '../rules.js';
+import { LIMITS, OPEN_STATUSES, isWebLink, readStatusChange } from '../rules.js';
 import { STATUSES, type Conversation, type ConversationDetail, type ReplyRequest, type Status, type TimelineItem } from '../types.js';
 import type { MessengerClient } from './client.js';
-import { Confirm, Failed, Head, IconButton, Loading } from './parts.js';
+import { Confirm, DraftLink, Failed, Head, IconButton, Loading } from './parts.js';
 import { SavedReply, type Checking } from './SavedReply.js';
 import { deletionDay, fullTime } from './time.js';
 import { fill, firstName, type MessengerWords } from './words.js';
+
+/** What an email can become: sent now, or a draft in the owner's mailbox. */
+export type Outcome = 'reply' | 'draft';
 
 /** What is typed for one person, and what happened to it. */
 export interface Draft {
   text: string;
   /** Null, or blank, keeps the subject that holds the email thread together. */
   subject: string | null;
-  busy?: 'reply' | 'note' | undefined;
-  failed?: 'reply' | 'note' | undefined;
+  busy?: Outcome | 'note' | undefined;
+  failed?: Outcome | 'note' | undefined;
+  /** True when no answer came, so it may have worked after all. */
+  unknown?: boolean;
   problem?: string;
   notice?: string;
+  /** Opens the draft that was just saved. */
+  link?: string;
 }
 
 /** What can happen to a whole conversation. `remove` is for good. */
@@ -38,9 +45,9 @@ export interface ConversationViewProps {
   back: ReactNode;
   reason: (error: unknown) => string;
   onDraft: (change: Partial<Draft>) => void;
-  onSubmit: (kind: 'reply' | 'note') => void;
-  /** Sends an email that was checked first; resolves to what went wrong, or "". */
-  onSend: (reply: ReplyRequest, source: Checking['source']) => Promise<string>;
+  onSubmit: (kind: Outcome | 'note') => void;
+  /** Sends an email that was checked first, or saves it as a draft; resolves to what went wrong, or "". */
+  onSend: (reply: ReplyRequest, source: Checking['source'], as: Outcome) => Promise<string>;
   /** Moves the conversation out of the list. Rejects when it couldn't. */
   onMove: (move: Move) => Promise<void>;
   onLoaded: (conversation: Conversation) => void;
@@ -162,12 +169,13 @@ export function ConversationView({ conversation, trashed, client, version, draft
           client={client}
           words={words}
           reason={reason}
-          onSend={async (reply, source) => {
-            const failure = await onSend(reply, source);
+          canDraft={detail.canDraft}
+          onSend={async (reply, source, as) => {
+            const failure = await onSend(reply, source, as);
             if (!failure) setChecking(null);
             return failure;
           }}
-          onEdit={draft.text.trim() ? undefined : (text, subject) => { onDraft({ text, subject, notice: '' }); setChecking(null); }}
+          onEdit={draft.text.trim() ? undefined : (text, subject) => { onDraft({ text, subject, notice: '', link: '' }); setChecking(null); }}
           onClose={() => setChecking(null)}
         />
       ) : (
@@ -215,7 +223,7 @@ function NextAction({ value, busy, words, onSave }: { value: string; busy: boole
 function Timeline({ detail, words, channelNames, locale }: { detail: ConversationDetail; words: MessengerWords; channelNames: Readonly<Record<string, string>>; locale: string | undefined }) {
   const { conversation, features } = detail;
   // A feature that is off isn't shown, even when it left something behind.
-  const timeline = detail.timeline.filter((item) => item.type !== 'event' || item.kind === 'status' || (item.kind === 'note' ? features.notes : features.nextActions));
+  const timeline = detail.timeline.filter((item) => item.type !== 'event' || item.kind === 'status' || item.kind === 'draft' || (item.kind === 'note' ? features.notes : features.nextActions));
   const box = useRef<HTMLDivElement>(null);
   // Starts at the latest thing said, from its first line.
   useLayoutEffect(() => {
@@ -227,6 +235,7 @@ function Timeline({ detail, words, channelNames, locale }: { detail: Conversatio
   const entry = (item: TimelineItem) => {
     const time = <time dateTime={item.at}>{fullTime(item.at, words, locale)}</time>;
     if (item.type === 'event' && item.kind !== 'note') {
+      if (item.kind === 'draft') return <li key={`event:${item.id}`} className="msgr-event">{words.draftLine} · {isWebLink(item.text) && <><DraftLink url={item.text} words={words} /> · </>}{time}</li>;
       const moved = item.kind === 'status' ? readStatusChange(item.text) : null;
       const text = item.kind === 'next-action' ? (item.text === '(cleared)' ? words.nextCleared : `${words.next}: ${item.text}`) : moved ? words.statuses[moved] : item.text;
       return <li key={`event:${item.id}`} className="msgr-event">{text} · {time}</li>;
@@ -255,17 +264,17 @@ interface ComposerProps {
   draft: Draft;
   words: MessengerWords;
   onDraft: (change: Partial<Draft>) => void;
-  onSubmit: (kind: 'reply' | 'note') => void;
+  onSubmit: (kind: Outcome | 'note') => void;
   onCheck: (checking: Checking) => void;
 }
 
 function Composer({ box, detail, draft, words, onDraft, onSubmit, onCheck }: ComposerProps) {
-  const { canReply, features, emailConnected, replySubject, quickReplies, conversation } = detail;
+  const { canReply, canDraft, features, emailConnected, replySubject, quickReplies, conversation } = detail;
   const [subjectShown, setSubjectShown] = useState(draft.subject !== null);
   const name = firstName(conversation.name);
   const cannot = features.replies && !canReply ? (conversation.email && !emailConnected ? words.notConnected : words.noEmail) : '';
   if (!canReply && !features.notes) return cannot ? <p className="msgr-box gf-hint">{cannot}</p> : null;
-  const edit = (change: Partial<Draft>) => onDraft({ ...change, failed: undefined, problem: '', notice: '' });
+  const edit = (change: Partial<Draft>) => onDraft({ ...change, failed: undefined, problem: '', notice: '', link: '' });
   const working = draft.busy !== undefined;
   const blocked = working || !draft.text.trim();
   // A quick reply only says "got it", so it is offered while an answer is owed and nothing is typed.
@@ -298,8 +307,9 @@ function Composer({ box, detail, draft, words, onDraft, onSubmit, onCheck }: Com
             <Button variant="ghost" className="msgr-quiet" disabled={blocked} focusableWhenDisabled onPress={() => onCheck({ source: 'typed', id: '', title: words.preview })}>{words.preview}</Button>
           </div>
         )}
-        <p className="gf-hint" role="status">{draft.notice || cannot || (canReply ? words.sendHint : '')}</p>
+        <p className="gf-hint" role="status">{draft.notice || cannot || (canReply ? words.sendHint : '')}{draft.link && isWebLink(draft.link) && <>{' '}<DraftLink url={draft.link} words={words} /></>}</p>
         {features.notes && <Button variant={canReply ? 'outline' : 'solid'} tone={canReply ? 'neutral' : 'primary'} loading={draft.busy === 'note'} disabled={blocked && draft.busy !== 'note'} focusableWhenDisabled onPress={() => onSubmit('note')}>{words.note}</Button>}
+        {canDraft && <Button variant="outline" tone="neutral" loading={draft.busy === 'draft'} disabled={blocked && draft.busy !== 'draft'} focusableWhenDisabled onPress={() => onSubmit('draft')}>{words.saveDraft}</Button>}
         {canReply && <Button loading={draft.busy === 'reply'} disabled={blocked && draft.busy !== 'reply'} focusableWhenDisabled onPress={() => onSubmit('reply')}>{words.send}</Button>}
       </div>
     </div>

@@ -80,6 +80,9 @@ export function Confirm({ label, icon, question, action, busy = false, words, on
   );
 }
 
+/** Opens a saved draft in the owner's mailbox. */
+export const DraftLink = ({ url, words }: { url: string; words: MessengerWords }) => <a href={url} target="_blank" rel="noopener noreferrer">{words.openDraft}</a>;
+
 export const Loading = ({ words }: { words: MessengerWords }) => <p className="msgr-state" role="status"><span className="gf-spinner" aria-hidden="true" /> {words.loading}</p>;
 
 /** Something didn't load, with a way to try again. */

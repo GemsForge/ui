@@ -32,6 +32,7 @@ export const DEFAULT_WORDS = {
   retry: 'Try again',
   noAnswer: 'No answer from the site. Check your connection.',
   sendUnknown: 'No answer from the site. Check your sent email before you try again.',
+  draftUnknown: 'No answer from the site. Check your drafts before you try again.',
   back: 'Back',
   opened: 'open',
   status: 'Status',
@@ -54,8 +55,15 @@ export const DEFAULT_WORDS = {
   send: 'Send',
   sent: 'Sent.',
   noteSaved: 'Note saved.',
+  saveDraft: 'Save draft',
+  draftSaved: 'Draft saved.',
+  /** The same, as a line in the history. */
+  draftLine: 'Draft saved',
+  openDraft: 'Open draft',
   notSent: 'Not sent',
   notSaved: 'Not saved',
+  /** On a row when no answer came, so nobody knows whether it was sent or saved. */
+  notKnown: 'No answer',
   /** Shown beside Send until something is sent, for example which address it sends from. */
   sendHint: '',
   noEmail: 'No email address.',

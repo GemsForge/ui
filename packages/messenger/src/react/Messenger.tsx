@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Button, ListDetailLayout } from '@gemsforge/ui';
 import type { Conversation, ConversationList, ReplyRequest, Status } from '../types.js';
 import { NO_FILTERS, RequestError, createClient, type ListQuery, type View } from './client.js';
-import { ConversationView, type Draft, type Move } from './ConversationView.js';
+import { ConversationView, type Draft, type Move, type Outcome } from './ConversationView.js';
 import { Filters, Views } from './Filters.js';
 import { Confirm, Failed, IconButton, Loading } from './parts.js';
 import { Rows } from './Rows.js';
@@ -135,29 +135,37 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
 
   const changeDraft = (key: string, change: Partial<Draft>) => setDrafts((now) => ({ ...now, [key]: { ...NO_DRAFT, ...now[key], ...change } }));
 
-  /** Sends a reply or saves a note. It runs here, so changing conversation can't lose the answer or send twice. */
-  const submit = async (conversation: Conversation, kind: 'reply' | 'note'): Promise<string> => {
+  /** Sends a reply, or saves it as a draft or a note. It runs here, so changing conversation can't lose the answer or send twice. */
+  const submit = async (conversation: Conversation, kind: Outcome | 'note'): Promise<string> => {
     const { key } = conversation;
     const draft = drafts[key];
     if (!draft?.text.trim()) return '';
-    if (kind === 'reply') return send(conversation, { text: draft.text, ...(draft.subject && { subject: draft.subject }) }, true);
+    if (kind !== 'note') return send(conversation, { text: draft.text, ...(draft.subject && { subject: draft.subject }) }, true, kind);
     return deliver(key, kind, () => client.addNote(key, draft.text), true);
   };
-  const send = (conversation: Conversation, reply: ReplyRequest, typed: boolean): Promise<string> =>
-    deliver(conversation.key, 'reply', async () => update({ ...conversation, status: (await client.reply(conversation.key, reply)).status }), typed);
+  const send = (conversation: Conversation, reply: ReplyRequest, typed: boolean, as: Outcome): Promise<string> =>
+    deliver(conversation.key, as, async () => {
+      if (as === 'draft') return (await client.saveDraft(conversation.key, reply)).url;
+      update({ ...conversation, status: (await client.reply(conversation.key, reply)).status });
+    }, typed);
+  const outcomes = {
+    reply: { done: words.sent, unknown: words.sendUnknown },
+    draft: { done: words.draftSaved, unknown: words.draftUnknown },
+    note: { done: words.noteSaved, unknown: words.noAnswer },
+  };
   /** Resolves to what went wrong, or "". `typed` empties the reply box afterwards. */
-  const deliver = async (key: string, kind: 'reply' | 'note', save: () => Promise<unknown>, typed: boolean): Promise<string> => {
+  const deliver = async (key: string, kind: Outcome | 'note', save: () => Promise<unknown>, typed: boolean): Promise<string> => {
     if (sending.current.has(key)) return '';
     sending.current.add(key);
-    changeDraft(key, { busy: kind, failed: undefined, problem: '', notice: '' });
+    changeDraft(key, { busy: kind, failed: undefined, problem: '', notice: '', link: '' });
     let problem = '';
     try {
-      await save();
-      changeDraft(key, { ...(typed && NO_DRAFT), busy: undefined, notice: kind === 'reply' ? words.sent : words.noteSaved });
+      const link = await save();
+      changeDraft(key, { ...(typed && NO_DRAFT), busy: undefined, notice: outcomes[kind].done, ...(typeof link === 'string' && { link }) });
       setVersions((now) => ({ ...now, [key]: (now[key] ?? 0) + 1 }));
     } catch (error) {
-      problem = reason(error, kind === 'reply' ? words.sendUnknown : words.noAnswer);
-      changeDraft(key, { busy: undefined, failed: kind, problem });
+      problem = reason(error, outcomes[kind].unknown);
+      changeDraft(key, { busy: undefined, failed: kind, unknown: !(error instanceof RequestError && error.answered), problem });
     }
     sending.current.delete(key);
     return problem;
@@ -324,7 +332,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
           reason={reason}
           onDraft={(change) => changeDraft(open.key, change)}
           onSubmit={(kind) => void submit(open, kind)}
-          onSend={(reply, source) => send(open, reply, source === 'typed')}
+          onSend={(reply, source, as) => send(open, reply, source === 'typed', as)}
           onMove={(to) => move(open.key, to)}
           onLoaded={update}
         />

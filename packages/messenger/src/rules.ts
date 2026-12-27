@@ -209,6 +209,12 @@ export const QUICK_REPLIES: readonly QuickReply[] = [
   { id: 'reviewing', label: 'Reviewing now', text: 'Hi {{first_name}},\n\nThank you for sending this. I’m looking at it now and will follow up shortly.' },
 ];
 
+/** A link the screens may open: `https:` only, so nothing stored can run code. */
+export function isWebLink(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^https:\/\/\S+$/i.test(value)) return false;
+  try { return Boolean(new URL(value).hostname); } catch { return false; }
+}
+
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g;
 /** Text on one line, without control characters, cut to `limit`. */
 export const cleanLine = (value: string, limit: number): string => value.replace(/\s+/g, ' ').replace(CONTROL, '').trim().slice(0, limit).trim();

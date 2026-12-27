@@ -4,6 +4,7 @@ import { Button, Field, TextField } from '@gemsforge/ui';
 import { LIMITS } from '../rules.js';
 import type { ReplyPreview, ReplyRequest, StoredTemplate } from '../types.js';
 import type { MessengerClient } from './client.js';
+import type { Outcome } from './ConversationView.js';
 import { EmailFrame } from './parts.js';
 import { detailName, fill, type MessengerWords } from './words.js';
 
@@ -24,8 +25,10 @@ export interface SavedReplyProps {
   client: MessengerClient;
   words: MessengerWords;
   reason: (error: unknown) => string;
-  /** Sends it; resolves to what went wrong, or "". */
-  onSend: (reply: ReplyRequest, source: Checking['source']) => Promise<string>;
+  /** Offers to save it in the owner's mailbox instead. */
+  canDraft: boolean;
+  /** Sends it, or saves it as a draft; resolves to what went wrong, or "". */
+  onSend: (reply: ReplyRequest, source: Checking['source'], as: Outcome) => Promise<string>;
   /** Puts the words in the reply box instead. Left out while the box already holds something. */
   onEdit?: ((text: string, subject: string) => void) | undefined;
   onClose: () => void;
@@ -34,14 +37,14 @@ export interface SavedReplyProps {
 const TYPING_DELAY = 400;
 
 /** Pick a template, fill in what is missing, see the exact email, then send it. */
-export function SavedReply({ to, checking, typed, client, words, reason, onSend, onEdit, onClose }: SavedReplyProps) {
+export function SavedReply({ to, checking, typed, client, words, reason, canDraft, onSend, onEdit, onClose }: SavedReplyProps) {
   const { source } = checking;
   const [id, setId] = useState(checking.id);
   const [templates, setTemplates] = useState<StoredTemplate[] | null>(null);
   const [details, setDetails] = useState<Readonly<Record<string, string>>>({});
   const [shown, setShown] = useState<{ email: ReplyPreview; for: string } | null>(null);
   const [problem, setProblem] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<Outcome | false>(false);
   const [attempt, setAttempt] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, []);
@@ -83,11 +86,11 @@ export function SavedReply({ to, checking, typed, client, words, reason, onSend,
   const ready = email && shown.for === wanted && !email.missing.length;
   /** What is filled in stays when the email couldn't be made or the templates didn't load. */
   const retry = Boolean(problem) && !ready && !busy && (request !== null || !templates);
-  const send = async () => {
+  const send = async (as: Outcome) => {
     if (!ready || busy || !request) return;
-    setBusy(true);
+    setBusy(as);
     setProblem('');
-    const failure = await onSend({ ...request, preview: email.preview }, source);
+    const failure = await onSend({ ...request, preview: email.preview }, source, as);
     // When it worked, this has already closed.
     if (!failure) return;
     setProblem(failure);
@@ -102,7 +105,7 @@ export function SavedReply({ to, checking, typed, client, words, reason, onSend,
         <h3 ref={heading} tabIndex={-1}>{checking.title}</h3>
         {source === 'template' && templates && (templates.length ? (
           <Field label={words.template} showLabel={false}>
-            <select className="gf-input" value={id} disabled={busy} onChange={(event) => { setId(event.currentTarget.value); setShown(null); change({}); }}>
+            <select className="gf-input" value={id} disabled={busy !== false} onChange={(event) => { setId(event.currentTarget.value); setShown(null); change({}); }}>
               <option value="" disabled>{words.chooseTemplate}</option>
               {templates.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
             </select>
@@ -111,7 +114,7 @@ export function SavedReply({ to, checking, typed, client, words, reason, onSend,
         {email && email.fields.length > 0 && (
           <div className="msgr-fields">
             {email.fields.map(({ name, required }) => (
-              <TextField key={name} label={detailName(words, name)} required={required} readOnly={busy} maxLength={LIMITS.detail} value={details[name] ?? ''} onChange={(value) => change({ ...details, [name]: value })} />
+              <TextField key={name} label={detailName(words, name)} required={required} readOnly={busy !== false} maxLength={LIMITS.detail} value={details[name] ?? ''} onChange={(value) => change({ ...details, [name]: value })} />
             ))}
           </div>
         )}
@@ -127,9 +130,10 @@ export function SavedReply({ to, checking, typed, client, words, reason, onSend,
         {problem && <p className="gf-alert gf-alert--danger" role="alert">{problem}</p>}
         <div className="msgr-send">
           {retry && <Button variant="outline" onPress={() => { heading.current?.focus(); setProblem(''); setAttempt((n) => n + 1); }}>{words.retry}</Button>}
-          <Button variant="outline" tone="neutral" disabled={busy} focusableWhenDisabled onPress={onClose}>{words.cancel}</Button>
-          {onEdit && source !== 'typed' && email?.format === 'text' && <Button variant="outline" tone="neutral" disabled={!ready || busy} focusableWhenDisabled onPress={() => onEdit(email.text, email.subject)}>{words.editFirst}</Button>}
-          <Button loading={busy} disabled={!ready && !busy} focusableWhenDisabled onPress={() => void send()}>{words.send}</Button>
+          <Button variant="outline" tone="neutral" disabled={busy !== false} focusableWhenDisabled onPress={onClose}>{words.cancel}</Button>
+          {onEdit && source !== 'typed' && email?.format === 'text' && <Button variant="outline" tone="neutral" disabled={!ready || busy !== false} focusableWhenDisabled onPress={() => onEdit(email.text, email.subject)}>{words.editFirst}</Button>}
+          {canDraft && source !== 'quickReply' && <Button variant="outline" tone="neutral" loading={busy === 'draft'} disabled={busy ? busy !== 'draft' : !ready} focusableWhenDisabled onPress={() => void send('draft')}>{words.saveDraft}</Button>}
+          <Button loading={busy === 'reply'} disabled={busy ? busy !== 'reply' : !ready} focusableWhenDisabled onPress={() => void send('reply')}>{words.send}</Button>
         </div>
       </div>
     </section>

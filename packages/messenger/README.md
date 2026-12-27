@@ -2,7 +2,7 @@
 
 **One messenger for every GemsForge site.** The rules and the API live here, so an improvement made once reaches every site that installs it. Each site keeps its own database, email service and sign-in.
 
-**Status:** core, server (#206), screens (#207), templates, quick replies, trash and branded replies (#208). It is marked `private`, so it is never published yet. The whole plan is in [#205](https://github.com/GemsForge/ui/issues/205).
+**Status:** core, server (#206), screens (#207), templates, quick replies, trash and branded replies (#208), drafts (#215). It is marked `private`, so it is never published yet. The whole plan is in [#205](https://github.com/GemsForge/ui/issues/205).
 
 ## What is in it
 
@@ -12,7 +12,7 @@
 | `@gemsforge/messenger/server` | `createMessenger()`: the API, incoming messages, mailbox sync, branded emails, automatic replies and trash clean-up. Runs in a Cloudflare Worker, with no framework |
 | `@gemsforge/messenger/react` | `<Messenger>`: the list, search, filters, conversation, notes, next action, reply box, templates and trash. React 18 or 19 |
 | `@gemsforge/messenger/styles.css` | The screens' styles, made from `@gemsforge/tokens` only |
-| `@gemsforge/messenger/testing` | In-memory stores, and the tests every site runs against its own stores |
+| `@gemsforge/messenger/testing` | In-memory stores and mail, and the tests every site runs against its own |
 
 ## How it connects
 
@@ -61,6 +61,24 @@ await messengerFor(env).receive({ name: 'Ada Example', email: 'ada@example.com',
 - **Changes:** a write must come from the site's own origin. Add a local dev server with `settings.trustedOrigins`.
 - **Email connection:** if the owner can lose the email account's connection, pass `emailConnected: async () => boolean`. While it is false the screens say so and the server refuses replies. Leave it out when email is always connected.
 - **Scheduled jobs:** call `messenger.sync()` to read the mailbox, and `messenger.purgeTrash()` to delete what has been in the trash for 30 days (`settings.trashDays`). Nothing does this by itself. After that time a conversation can't be restored, even if the job hasn't run yet.
+
+## Drafts in the owner's mailbox
+
+**Save draft** puts a typed reply or a filled-in template in the owner's own mailbox, to finish or send from there. The screens show it when the site's `outgoing` has a `saveDraft`. **Example** (synthetic):
+
+```js
+outgoing: {
+  send,
+  saveDraft: async ({ to, subject, text, html, threadRef }) => ({ url: await createDraft(env, { to, subject, text, html, threadRef }) }),
+},
+```
+
+- **Same email:** it is cleaned and gets the company look like a sent one, and goes in the same email thread when there is one.
+- **The link:** `url` must be an `https:` address that opens the draft. It stays in the conversation's history.
+- **The site's table:** the history line is an event of the kind `draft`. A table that limits its kinds must allow it, or the draft is saved without its line.
+- **Still owed an answer:** a draft never marks a conversation Replied. That happens when the owner sends it and `messenger.sync()` finds it, so leave drafts out of what `incoming.fetch()` returns as `sent`.
+- **Not for quick replies,** which would count as a real answer once sent from the mailbox.
+- **When it fails,** throw, and never answer as if it worked. The shared tests can't check this for you. The typed words stay and the screen says so.
 
 ## Emails in the company look
 
@@ -154,6 +172,7 @@ import { Messenger } from '@gemsforge/messenger/react';
 | `POST /conversations/:key/notes` | `{ text }` | `notes` |
 | `PUT /conversations/:key/next-action` | `{ text }`; empty clears it | `nextActions` |
 | `POST /conversations/:key/replies` | Typed: `{ text, subject?, kind?, preview? }`; `kind` is `reply` or `ack`. Saved: `{ template, details?, preview }` or `{ quickReply, preview }` | `replies`, and `templates` or `quickReplies` |
+| `POST /conversations/:key/drafts` | The same body, except a quick reply or `ack`. Saves it in the owner's mailbox and answers with `url`. Sends nothing | the same, with `outgoing.saveDraft` |
 | `POST /conversations/:key/preview` | The same body without `preview`. Answers with the exact email, what is missing and its `preview` code. Sends nothing | the same |
 | `POST /conversations/:key/trash` and `/restore` | Into the trash, and back. `trash` answers with `at`; `/restore?at=` with that time brings back only what that call moved | `trash` |
 | `DELETE /conversations/:key?trash=1` | Deletes one trashed conversation for good | `trash` |
@@ -184,7 +203,8 @@ for (const { name, run } of storeTests(() => createSiteStore(emptyTestDatabase()
 ```
 
 - **Templates** have their own small contract, `TemplateStore`, and their own tests: `templateStoreTests(() => createSiteTemplates(emptyTestDatabase()))`. Keep one table per site, so a change on one site can't reach another.
-- **Tables without phone numbers, or without a next action?** Say so, and leave the feature off: `storeTests(createStore, { phoneContacts: false, nextActions: false })`.
+- **Drafts** have their own tests too: `draftTests(() => ({ mail, sent, drafts }))`, over a stand-in for the email service. `sent()` and `drafts()` return what it got. Never point it at a real mailbox.
+- **Tables without phone numbers, or without a next action?** Say so, and leave the feature off: `storeTests(createStore, { phoneContacts: false, nextActions: false })`. Use `drafts: false` when there is no `saveDraft`.
 
 ## Develop
 
