@@ -26,7 +26,7 @@ const PLAIN = new Set(['P', 'DIV', 'BR', 'SPAN']);
 const COLOURS = ['--tint', '--tint-line', '--heading'];
 const LOOK = `
   [data-msgr-edit] { outline: 1px dashed var(--tint-line); outline-offset: 6px; min-height: 5em; cursor: text }
-  [data-msgr-link] a[href]:not([style*="background"]) { color: var(--msgr-link) }
+  [data-msgr-link] :is(a[href], a[${WAS}href]):not([style*="background:"], [style*="background-color:"]) { color: var(--msgr-link) }
   [data-msgr-edit]:focus { outline: 2px solid currentColor }
   [data-msgr-detail] { display: inline-block; padding: 0 .45em; border: 1px solid var(--tint-line); border-radius: .4em; background: var(--tint); color: var(--heading); font-weight: bold; line-height: 1.4; user-select: all }`;
 
@@ -54,6 +54,14 @@ export function readEmail(region: HTMLElement, format: TemplateFormat): { body: 
       el.setAttribute(name.slice(WAS.length), value);
       el.removeAttribute(name);
     }
+  }
+  // A browser writes the color it shows into a link that is cut or copied. The email adds it by itself, so it isn't kept.
+  const shown = inert.createElement('a');
+  shown.style.color = region.getAttribute('data-msgr-link') ?? '';
+  for (const el of shown.style.color ? copy.querySelectorAll<HTMLElement>('a[style], a [style]') : []) {
+    if (el.style.color !== shown.style.color || el.getAttribute('style')!.includes('{{')) continue;
+    el.style.removeProperty('color');
+    if (!el.getAttribute('style')) el.removeAttribute('style');
   }
   if (format !== 'page') return { body: copy.innerHTML, format: 'html' };
   const page = inert.createElement('div');

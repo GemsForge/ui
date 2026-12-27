@@ -53,9 +53,15 @@ function safeStyle(value: string): string {
  * with its own background, where the added color could be unreadable.
  */
 function withColor(attributes: string, color: string): string {
-  const own = / style="([^"]*)"/.exec(attributes)?.[1];
-  if (own === undefined) return `${attributes} style="color:${color}"`;
-  return /(?:^|;)(?:color|background)/.test(own) ? attributes : attributes.replace(' style="', () => ` style="color:${color};`);
+  const own = written(attributes, 'style');
+  if (!own) return `${attributes} style="color:${color}"`;
+  return /(?:^|;)(?:color|background(?:-color)?):/.test(own.value) ? attributes : `${attributes.slice(0, own.at)}color:${color};${attributes.slice(own.at)}`;
+}
+
+/** One attribute in a tag this file wrote, and where its value starts. Reads whole attributes, so a title that says ` style=` is not one. */
+function written(attributes: string, name: string): { value: string; at: number } | undefined {
+  const found = new RegExp(`^((?: [\\w-]+="[^"]*")*? ${name}=")([^"]*)"`).exec(attributes);
+  return found ? { value: found[2]!, at: found[1]!.length } : undefined;
 }
 
 /** How a detail in the words is written as HTML. Never used inside a tag. */
@@ -125,10 +131,10 @@ export function cleanHtml(source: string, fill: Fill = (name, optional) => `{{${
       }
       if (tag === 'form') removed.add(tag);
       const known = TAGS.has(tag);
-      const written = known ? attributes(node) : '';
-      const link = tag === 'a' ? /href="([^"]*)"/.exec(written)?.[1]?.replace(/&amp;/g, '&') : undefined;
-      const invisible = hidden || /display:\s*none/.test(written);
-      if (known) html += `<${tag}${link && linkColor ? withColor(written, linkColor) : written}>`;
+      const own = known ? attributes(node) : '';
+      const link = tag === 'a' ? written(own, 'href')?.value.replace(/&amp;/g, '&') : undefined;
+      const invisible = hidden || /display:\s*none/.test(own);
+      if (known) html += `<${tag}${link && linkColor ? withColor(own, linkColor) : own}>`;
       if (!hidden && (tag === 'br' || BLOCKS.has(tag))) text += SPACED.has(tag) ? '\n\n' : '\n';
       const label = text.length;
       if (!VOID.has(tag)) {

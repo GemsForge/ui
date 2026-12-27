@@ -91,6 +91,7 @@ test('links in the words match the links in the contact details', () => {
   assert.equal(link(plainLink), '<a href="https://example.com/a" style="color:#1f5c4d">');
   assert.equal(link('<a style="font-weight:bold" href="https://example.com/a">x</a>'), '<a style="color:#1f5c4d;font-weight:bold" href="https://example.com/a">');
   for (const own of ['color:#aa0000', 'font-size:18px;color:#aa0000', 'background:#1f5c4d', 'background-color:#1f5c4d']) assert.equal(link(`<a href="https://example.com/a" style="${own}">x</a>`), `<a href="https://example.com/a" style="${own}">`);
+  assert.equal(link('<a title=" style=" href="https://example.com/a" style="font-size:9px">x</a>'), '<a title=" style=" href="https://example.com/a" style="color:#1f5c4d;font-size:9px">', 'words that look like an attribute');
   assert.match(link('<a href="https://example.com/a" style="border-color:#aa0000">x</a>'), /style="color:#1f5c4d;border-color/);
   assert.match(link(plainLink, { ...LOOK, colors: { accent: '#ffff00' } }), /color:#222222/, 'too pale to read');
   assert.match(link(plainLink, { ...LOOK, colors: { accent: 'red;} x' } }), /color:#222222"/, 'not a color');
