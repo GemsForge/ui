@@ -1,6 +1,6 @@
 'use client';
 // React theme system (GemsForge/ui#4): ThemeProvider, useTheme, ThemeScript, ModeSwitch and ThemeSelect.
-// Markup and styles come from @gemsforge/tokens components.css (gf-segmented, gf-field, gf-label, gf-input).
+// Markup and styles come from @gemsforge/tokens components.css (gf-field, gf-label, gf-input).
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   BRAND_THEMES,
@@ -17,6 +17,7 @@ import {
   type ThemeScriptOptions,
   type ThemeState,
 } from './script.js';
+import { SegmentedToggle } from '../components/SegmentedToggle/index.js';
 
 export interface ThemeContextValue {
   /** The theme name; undefined only when the theme list is empty. */
@@ -139,10 +140,14 @@ export function useTheme(): ThemeContextValue {
   return value;
 }
 
-const MODE_LABELS: Record<Mode, string> = { light: 'Light', dark: 'Dark', system: 'System' };
+const MODE_OPTIONS: readonly { value: Mode; label: string }[] = [
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+  { value: 'system', label: 'System' },
+];
 
 /**
- * Light, Dark and System as a segmented control: one button each, aria-pressed on the current one.
+ * Light, Dark and System as a SegmentedToggle.
  * For a theme with a light mode only, it says so instead of offering choices that change nothing.
  */
 export function ModeSwitch({ label = 'Colour mode' }: { label?: string }) {
@@ -156,15 +161,7 @@ export function ModeSwitch({ label = 'Colour mode' }: { label?: string }) {
       </p>
     );
   }
-  return (
-    <div className="gf-segmented" role="group" aria-label={label}>
-      {(['light', 'dark', 'system'] as const).map((m) => (
-        <button key={m} type="button" aria-pressed={mode === m ? 'true' : 'false'} onClick={() => setMode(m)}>
-          {MODE_LABELS[m]}
-        </button>
-      ))}
-    </div>
-  );
+  return <SegmentedToggle label={label} options={MODE_OPTIONS} value={mode} onChange={setMode} />;
 }
 
 /** A labelled native select of the provider's themes. */

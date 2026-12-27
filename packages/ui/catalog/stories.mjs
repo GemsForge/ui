@@ -6,7 +6,7 @@ import { createElement as h, Fragment } from 'react';
 import {
   AppShell, AuthLayout, BannerHeader, Breadcrumb, Button, Card, DashboardLayout, Dialog, ErrorSummary, Field, FieldGroup,
   FirstRunLayout, FormActions, GlowCard, Icon, ListDetailLayout, PrismMark, ProcessMap, RenewalCountdown, SettingsLayout, Tag, TagGroup, TextField,
-  BarList, DayRail, DayTimeline, SectionHeading, StageBoard, SectionNav, StatTile, StatusCard, StatusKey, StatusPill, StepList, TimeBadge, WhoTag,
+  BarList, DayRail, DayTimeline, SectionHeading, StageBoard, SectionNav, SegmentedToggle, StatTile, StatusCard, StatusKey, StatusPill, StepList, TimeBadge, WhoTag,
   SlotTree, StatusTable, Term,
   Lanes, MeterCard, QAGrid, Recap,
   Checklist,
@@ -117,6 +117,13 @@ export const stories = [
       h(Breadcrumb, { items: [{ href: '#studio', label: 'Studio' }, { href: '#content', label: 'Content and media' }, { href: '#guides', label: 'Guides for new clients' }, { label: 'How to prepare your brand files' }] }),
       h(DashboardLayout, { title: 'How to prepare your brand files' }, h(Card, { title: 'Outline' }, h('p', null, 'Logos, colours and fonts.'))),
       h('div', { className: 'gf-inverse', style: { padding: 24 } }, h(Breadcrumb, { label: 'Trail on a dark surface', items: [{ href: '#studio', label: 'Studio' }, { label: 'Pages' }] }))),
+  },
+  {
+    name: 'segmented-toggle',
+    components: ['SegmentedToggle'],
+    render: () => page(
+      h(SegmentedToggle, { label: 'Insights period', value: 'week', onChange: noop, options: [{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }] }),
+      h('div', { className: 'gf-inverse', style: { padding: 24 } }, h(SegmentedToggle, { label: 'Entries filter', value: 'notes', onChange: noop, options: [{ value: 'all', label: 'All' }, { value: 'notes', label: 'Notes' }, { value: 'guided', label: 'Guided reflections' }] }))),
   },
   {
     // GemsForge/ui#130: twelve grouped destinations (a Menu drawer below 900px) and a full-screen toggle. Page
