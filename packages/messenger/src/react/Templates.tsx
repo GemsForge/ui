@@ -79,10 +79,8 @@ export function useTemplates({ client, active, words, reason, backButton }: Temp
     let problem = '';
     try {
       const done = await action();
-      if (done && openNow.current === id) {
-        note(done.on ?? id, { notice: done.notice });
-        if (done.on) setOpenId(done.on);
-      }
+      if (done) note(done.on ?? id, { notice: done.notice });
+      if (done?.on && openNow.current === id) setOpenId(done.on);
     } catch (error) {
       problem = reason(error);
     }

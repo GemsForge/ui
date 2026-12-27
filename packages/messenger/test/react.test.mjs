@@ -507,6 +507,7 @@ test('a preview that fails keeps what was filled in, and can be tried again', as
   down = false;
   await s.click(s.button('Try again'));
   await settle(500);
+  assert.equal(document.activeElement.tagName, 'H3', 'the focus stays in the email');
   assert.ok(!off(s.button('Send')));
   assert.doesNotMatch(s.text(), /Down for now/);
 });
@@ -557,5 +558,22 @@ test('undo leaves someone else open, and a failed move to the trash is said afte
   await s.click(s.button('Move to trash'));
   await s.click(s.row('Lin'));
   await slow.go();
+  assert.match(s.host.querySelector('.msgr-notice').textContent, /Not moved\./);
+});
+
+test('a failed move and a sent test are said even after looking elsewhere', async (t) => {
+  const late = gate((_, path) => path.endsWith('/trash') || path.endsWith('/test'));
+  const s = await full(t, { testTo: 'owner@example.com', hold: late.hold, intercept: (_, path) => (path.endsWith('/trash') ? refuse('Not moved.') : undefined) });
+  await s.click(s.row('Ada'));
+  await s.click(s.button('Move to trash'));
+  await s.click(s.button('Templates'));
+  await s.click(s.row('Visit'));
+  await s.click(s.button('Send a test to me'));
+  await s.click(s.row('Hours'));
+  await late.go();
+  assert.doesNotMatch(s.text(), /Sent to/);
+  await s.click(s.row('Visit'));
+  assert.match(s.text(), /Sent to owner@example\.com\./);
+  await s.click(s.button('All'));
   assert.match(s.host.querySelector('.msgr-notice').textContent, /Not moved\./);
 });

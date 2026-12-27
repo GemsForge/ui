@@ -69,9 +69,9 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   /** True when a conversation left the list while the list was hidden, so its place needs putting back. */
   const leftNarrow = useRef(false);
   const returnTo = useRef<string | null>(null);
-  /** The open conversation now, for an answer that comes late. */
+  /** The conversation on screen now, for an answer that comes late. */
   const openKey = useRef<string | null>(null);
-  openKey.current = open?.key ?? null;
+  openKey.current = onTemplates ? null : open?.key ?? null;
   const request = useRef(0);
   const searched = useRef(query.q);
   const sending = useRef(new Set<string>());
@@ -202,7 +202,8 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   }, [notice]);
 
   const changeView = (view: View | 'templates') => {
-    setNotice(null);
+    // What arrived while the templates were open hasn't been seen yet.
+    if (!onTemplates) setNotice(null);
     setOnTemplates(view === 'templates');
     if (view === 'templates') return;
     // The same person can have one conversation in the trash and another outside it.

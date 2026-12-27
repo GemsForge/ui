@@ -126,7 +126,7 @@ export function SavedReply({ to, checking, typed, client, words, reason, onSend,
       <div className="msgr-box">
         {problem && <p className="gf-alert gf-alert--danger" role="alert">{problem}</p>}
         <div className="msgr-send">
-          {retry && <Button variant="outline" onPress={() => { setProblem(''); setAttempt((n) => n + 1); }}>{words.retry}</Button>}
+          {retry && <Button variant="outline" onPress={() => { heading.current?.focus(); setProblem(''); setAttempt((n) => n + 1); }}>{words.retry}</Button>}
           <Button variant="outline" tone="neutral" disabled={busy} focusableWhenDisabled onPress={onClose}>{words.cancel}</Button>
           {onEdit && source !== 'typed' && email?.format === 'text' && <Button variant="outline" tone="neutral" disabled={!ready || busy} focusableWhenDisabled onPress={() => onEdit(email.text, email.subject)}>{words.editFirst}</Button>}
           <Button loading={busy} disabled={!ready && !busy} focusableWhenDisabled onPress={() => void send()}>{words.send}</Button>
