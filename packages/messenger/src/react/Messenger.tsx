@@ -4,11 +4,13 @@
 // when there isn't room for both. Styled by ../../styles.css, through @gemsforge/tokens only.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { Button, ListDetailLayout } from '@gemsforge/ui';
+import { compareConversations } from '../rules.js';
 import type { Conversation, ConversationList, ReplyRequest, Status } from '../types.js';
 import { NO_FILTERS, RequestError, createClient, type ListQuery, type View } from './client.js';
 import { ConversationView, type Draft, type Move, type Outcome } from './ConversationView.js';
 import { Filters, Views } from './Filters.js';
 import { Confirm, Failed, IconButton, Loading } from './parts.js';
+import { useRefresh } from './refresh.js';
 import { Rows } from './Rows.js';
 import { useTemplates } from './Templates.js';
 import { fill, withDefaults, type OwnWords } from './words.js';
@@ -26,6 +28,8 @@ export interface MessengerProps extends Omit<HTMLAttributes<HTMLDivElement>, 'ti
   connectHref?: string;
   /** Language for dates and times, for example "en-GB". Defaults to the browser's. */
   locale?: string;
+  /** Seconds between checks for new messages while the page is visible. 0 turns them off. Each check reads the site's database. */
+  refreshSeconds?: number;
   /** Replaces the browser's fetch, for demos and tests. */
   fetch?: typeof fetch;
 }
@@ -34,13 +38,24 @@ const SEARCH_DELAY = 250;
 const NO_DRAFT: Draft = { text: '', subject: null };
 /** True when the layout is hiding this pane because there is only room for the other one. */
 const isHidden = (pane: Element | null | undefined): boolean => Boolean(pane && getComputedStyle(pane).display === 'none');
+const same = (a: Conversation, b: Conversation): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 /** The list, search, filters and open conversation for one site. */
-export function Messenger({ basePath = '/api/messenger', title, words: ownWords, channelNames = {}, connectHref, locale, fetch: ownFetch, className, ...rest }: MessengerProps) {
+export function Messenger({ basePath = '/api/messenger', title, words: ownWords, channelNames = {}, connectHref, locale, refreshSeconds = 60, fetch: ownFetch, className, ...rest }: MessengerProps) {
   const words = useMemo(() => withDefaults(ownWords), [ownWords]);
   const fetchRef = useRef(ownFetch);
   fetchRef.current = ownFetch;
-  const client = useMemo(() => createClient(basePath, (...args) => (fetchRef.current ?? fetch)(...args)), [basePath]);
+  /** Goes up when a change starts and when it ends, so an answer from before it is never shown after it. */
+  const changes = useRef(0);
+  const client = useMemo(() => createClient(basePath, async (input, init) => {
+    const isChange = init?.method !== 'GET';
+    if (isChange) changes.current++;
+    try {
+      return await (fetchRef.current ?? fetch)(input, init);
+    } finally {
+      if (isChange) changes.current++;
+    }
+  }), [basePath]);
   const reason = (error: unknown, unanswered = words.noAnswer): string => (error instanceof RequestError && error.answered ? error.message : unanswered);
 
   const [query, setQuery] = useState<ListQuery>(NO_FILTERS);
@@ -60,6 +75,13 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   const [drafts, setDrafts] = useState<Readonly<Record<string, Draft>>>({});
   /** Goes up when a conversation changed here, so an open one loads again. */
   const [versions, setVersions] = useState<Readonly<Record<string, number>>>({});
+  /** Goes up when the open conversation changed on the site, so it loads again without a word if that fails. */
+  const [arrivals, setArrivals] = useState(0);
+  /** Set while the list on screen is out of order, because showing the new one would move it. `news` when someone wrote. */
+  const [behind, setBehind] = useState<{ news: boolean } | null>(null);
+  /** What a screen reader hears. A new `id` says the same words again. */
+  const [said, setSaid] = useState({ id: 0, text: '' });
+  const say = (text: string) => setSaid((now) => ({ id: now.id + 1, text }));
 
   const scroller = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -77,6 +99,15 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   const sending = useRef(new Set<string>());
   /** The status each person is counted under in `list.counts`. */
   const counted = useRef(new Map<string, Status>());
+  /** The `version` of the answer that is completely on screen. */
+  const known = useRef('');
+  /** The new messages already announced, by conversation. */
+  const announced = useRef(new Map<string, string>());
+  /** True when the owner asked for the new messages, so the focus goes to the first one. */
+  const toFirst = useRef(false);
+  /** What is on screen now, for an answer that comes late. */
+  const shown = useRef({ list, open, behind, onTemplates });
+  shown.current = { list, open, behind, onTemplates };
 
   useEffect(() => {
     const id = ++request.current;
@@ -90,6 +121,9 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
         setList(next);
         setProblem('');
         setMoreProblem('');
+        setBehind(null);
+        known.current = '';
+        say(fill(words.found, { count: next.conversations.length }));
         if (scroller.current) scroller.current.scrollTop = 0;
       } catch (error) {
         if (id === request.current) setProblem(reason(error));
@@ -115,6 +149,8 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
       for (const row of added) counted.current.set(row.key, row.status);
       setList({ ...next, conversations: [...list.conversations, ...added] });
       setMoreProblem('');
+      known.current = '';
+      say(fill(words.found, { count: list.conversations.length + added.length }));
     } catch (error) {
       if (id === request.current) setMoreProblem(reason(error));
     }
@@ -132,6 +168,77 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     });
     setOpen((now) => (now?.key === next.key ? next : now));
   }, []);
+
+  /** True while the owner is somewhere in the list, so new rows would move what they are reading or about to press. */
+  const inUse = (): boolean => {
+    const box = scroller.current;
+    if (!box || !shown.current.list?.conversations.length) return false;
+    if (isHidden(box.closest('.gf-list-detail__list'))) return listScroll.current > 0;
+    return box.scrollTop > 0 || box.contains(document.activeElement) || box.matches(':hover');
+  };
+  /** Asks for what changed. Rows change in place at once; the order changes only while nobody is using the list. */
+  useRefresh(refreshSeconds, async (isLatest) => {
+    if (busy || problem || !list) return;
+    const [id, change] = [request.current, changes.current];
+    const next = await client.refresh(query, open?.key ?? '', known.current);
+    // Something newer was asked for or changed since: this answer may be older than what is on screen.
+    if (!isLatest() || id !== request.current || change !== changes.current || 'unchanged' in next) return;
+    const now = shown.current;
+    if (!now.list) return;
+    const rows = now.list.conversations;
+    const order = compareConversations(query.sort);
+    const last = rows[rows.length - 1];
+    const byKey = new Map(rows.map((row) => [row.key, row]));
+    const wrote = (row: Conversation, before: Conversation | undefined) => (before ? row.messageCount > before.messageCount : row.newCount > 0 && row.deletedAt === null);
+    // A row past the last one on screen isn't new: it belongs to a page that isn't loaded.
+    const moved = next.conversations.filter((row) => {
+      const before = byKey.get(row.key);
+      return before ? wrote(row, before) : !(now.list!.nextCursor && last && order(row, last) > 0);
+    });
+    const reading = next.open && next.open.key === now.open?.key ? next.open : null;
+    const stale = Boolean(reading && !same(reading, now.open!));
+
+    const news = moved.filter((row) => wrote(row, byKey.get(row.key)));
+    if (reading && wrote(reading, now.open!) && !news.some((row) => row.key === reading.key)) news.push(reading);
+    const mark = (row: Conversation) => `${row.messageCount} ${row.lastAt}`;
+    if (news.some((row) => announced.current.get(row.key) !== mark(row))) say(words.newMessages);
+    for (const row of news) announced.current.set(row.key, mark(row));
+
+    // Rows from later pages stay. Without more pages, what is missing has left this list.
+    const first = new Set(next.conversations.map((row) => row.key));
+    const end = next.conversations[next.conversations.length - 1];
+    const later = next.nextCursor && end ? rows.filter((row) => !first.has(row.key) && order(row, end) > 0) : [];
+    const fresh = new Map([...next.conversations, ...(reading ? [reading] : [])].map((row) => [row.key, row]));
+    // Someone already at the top who writes again moves nothing, unless the top is out of sight.
+    const sorted = [...next.conversations, ...later].filter((row) => byKey.has(row.key) || moved.includes(row));
+    const kept = rows.filter((row) => first.has(row.key) || later.includes(row));
+    const moves = sorted.length !== kept.length || sorted.some((row, i) => row.key !== kept[i]!.key) || (scroller.current?.scrollTop ?? 0) > 0;
+    const isBehind = now.behind !== null || (moved.length > 0 && moves);
+    const reorder = isBehind && (now.onTemplates || !inUse());
+    for (const row of fresh.values()) counted.current.set(row.key, row.status);
+    setList({
+      ...next,
+      conversations: reorder ? [...next.conversations, ...later] : rows.map((row) => fresh.get(row.key) ?? row),
+      nextCursor: reorder && !later.length ? next.nextCursor : now.list.nextCursor,
+    });
+    setBehind(isBehind && !reorder ? { news: Boolean(now.behind?.news) || moved.some((row) => news.includes(row)) } : null);
+    if (stale) setArrivals((n) => n + 1);
+    // Anything still to show is asked for in full again.
+    known.current = stale || (isBehind && !reorder) ? '' : next.version;
+  });
+  // The button that asked for them is gone by now, and the focus with it.
+  useLayoutEffect(() => {
+    if (!toFirst.current || busy) return;
+    toFirst.current = false;
+    const key = list?.conversations[0]?.key;
+    // The list draws its rows a moment after this.
+    const frame = requestAnimationFrame(() => {
+      if (document.activeElement && document.activeElement !== document.body) return;
+      const row = key && scroller.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`);
+      (row || searchBox.current)?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [list, busy]);
 
   const changeDraft = (key: string, change: Partial<Draft>) => setDrafts((now) => ({ ...now, [key]: { ...NO_DRAFT, ...now[key], ...change } }));
 
@@ -185,6 +292,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     leftNarrow.current = isHidden(scroller.current?.closest('.gf-list-detail__list'));
     setList((now) => now && { ...now, conversations: now.conversations.filter((row) => row.key !== key) });
     setOpen((now) => (now?.key === key ? null : now));
+    say(fill(words.found, { count: shown.current.list?.conversations.filter((row) => row.key !== key).length ?? 0 }));
     setNotice(to === 'trash' ? { text: words.trashed, undo: { key, at } } : { text: to === 'restore' ? words.restored : words.deleted });
     // Only the counts, so the list doesn't jump. A failure leaves the old ones until the next load.
     const id = request.current;
@@ -267,6 +375,11 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   } else {
     body = (
       <>
+        {behind?.news && (
+          <div className="msgr-fresh msgr-fresh--top">
+            <Button onPress={() => { toFirst.current = true; setAttempt((n) => n + 1); }}>{words.newMessages}</Button>
+          </div>
+        )}
         <Rows rows={rows} openKey={open?.key ?? null} drafts={drafts} nextActions={list.features.nextActions} words={words} channelNames={channelNames} locale={locale} onOpen={show} />
         {(list.nextCursor || list.truncated) && (
           <div className="msgr-more">
@@ -311,7 +424,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
               </div>
             )}
             <div className="msgr-scroll" ref={scroller} aria-busy={busy}>{body}</div>
-            <p className="gf-visually-hidden" role="status">{list && !busy && !problem ? fill(words.found, { count: rows.length }) : ''}</p>
+            <p className="gf-visually-hidden" role="status">{!busy && !problem && <span key={said.id}>{said.text}</span>}</p>
           </div>
           )}
         </div>
@@ -323,6 +436,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
           trashed={open.deletedAt !== null}
           client={client}
           version={versions[open.key] ?? 0}
+          arrivals={arrivals}
           draft={drafts[open.key] ?? NO_DRAFT}
           words={words}
           channelNames={channelNames}

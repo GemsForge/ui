@@ -126,6 +126,22 @@ test('the list groups, filters, searches, counts and pages', async () => {
   for (const bad of ['status=nope', 'sort=nope', 'since=nope', 'cursor=nope', 'cursor=[1]', `q=${'x'.repeat(101)}`]) assert.equal((await call('GET', `/conversations?${bad}`)).status, 422, bad);
 });
 
+test('the list answers "unchanged" to someone who has the latest, and follows the open conversation', async () => {
+  const { call, from } = setup();
+  await from('ada@example.com');
+  await from('grace@example.com', { name: 'Grace' });
+  await call('PATCH', `${ADA}/status`, { status: 'closed' });
+  const ask = async (known, open = 'email:ada@example.com') => (await call('GET', `/conversations?status=new&open=${encodeURIComponent(open)}&known=${known}`)).body;
+  const first = await ask('');
+  assert.deepEqual([first.conversations.map((row) => row.name), first.open.status], [['Grace'], 'closed'], 'the open one is told apart from the filter');
+  assert.deepEqual(await ask(first.version), { unchanged: true });
+  assert.equal((await ask(first.version, 'email:nobody@example.com')).open, null);
+  await call('PATCH', `${ADA}/status`, { status: 'replied' });
+  const second = await ask(first.version);
+  assert.deepEqual([second.open.status, second.counts.replied], ['replied', 1]);
+  assert.notEqual(second.version, first.version);
+});
+
 test('the list says when there were more messages than it read', async () => {
   const { call, from } = setup({ settings: { scanLimit: 2 } });
   for (const name of ['a', 'b']) await from(`${name}@example.com`);

@@ -191,6 +191,27 @@
     min-height: 0;
     overflow-y: auto;
   }
+  /* "New messages" floats over the list or the conversation, so showing it moves nothing. */
+  .msgr-fresh {
+    position: sticky;
+    bottom: var(--space-2);
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    height: 0;
+    pointer-events: none;
+  }
+  .msgr-fresh--top {
+    top: var(--space-2);
+    bottom: auto;
+    align-items: flex-start;
+  }
+  .msgr-fresh > * {
+    flex: none;
+    pointer-events: auto;
+    box-shadow: var(--sh-2);
+  }
   .msgr-more {
     display: grid;
     justify-items: center;

@@ -298,6 +298,8 @@ export type TimelineItem =
 
 export interface ConversationList {
   conversations: Conversation[];
+  /** The conversation asked for with `open=`, even when a filter leaves it out of the list. */
+  open: Conversation | null;
   nextCursor: string | null;
   counts: Record<Status, number> & { trash: number };
   topics: string[];
@@ -308,6 +310,12 @@ export interface ConversationList {
   /** Days before something in the trash is deleted. */
   trashDays: number;
   features: Features;
+  /** Identifies this exact answer. Send it back as `known=` to hear only whether something changed. */
+  version: string;
+}
+/** The list's whole answer when nothing changed since the `known` one. */
+export interface Unchanged {
+  unchanged: true;
 }
 
 export interface ConversationDetail {

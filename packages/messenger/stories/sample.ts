@@ -1,5 +1,5 @@
 // Synthetic people and messages for the catalog, served by the real API handler over an in-memory store.
-import { createMessenger } from '../src/server.js';
+import { createMessenger, type Messenger } from '../src/server.js';
 import { createMemoryMail, createMemoryStore, createMemoryTemplates } from '../src/testing.js';
 import type { CompanyLook, MessengerConfig, NewMessage, NewTemplate, Status } from '../src/types.js';
 
@@ -36,6 +36,8 @@ export interface SampleOptions extends Partial<Pick<MessengerConfig, 'features' 
   empty?: boolean;
   /** Extra people, for a long list. */
   extra?: number;
+  /** Gets the messenger behind the screens, for example to receive a message while they are open. */
+  onMessenger?: (messenger: Messenger) => void;
   /** Return a Response, or a promise, to replace the answer to one request. */
   intercept?: (method: string, path: string) => Response | Promise<Response> | undefined;
 }
@@ -43,10 +45,11 @@ export interface SampleOptions extends Partial<Pick<MessengerConfig, 'features' 
 export const ALL_ON = { replies: true, notes: true, nextActions: true, trash: true, spam: true, templates: true, quickReplies: true };
 
 /** A fetch that answers from sample data, so nothing leaves the page. */
-export function sampleFetch({ empty = false, extra = 0, intercept, features = ALL_ON, ...config }: SampleOptions = {}): typeof fetch {
+export function sampleFetch({ empty = false, extra = 0, intercept, onMessenger, features = ALL_ON, ...config }: SampleOptions = {}): typeof fetch {
   const store = createMemoryStore();
   const templates = createMemoryTemplates();
   const messenger = createMessenger({ store, signIn: () => 'allowed', features, look: LOOK, templates, testTo: 'owner@example.com', outgoing: createMemoryMail(), ...config });
+  onMessenger?.(messenger);
   const ready = (async () => {
     if (empty) return;
     for (const template of TEMPLATES) await templates.insertTemplate({ ...template, updatedAt: ago(DAY) });

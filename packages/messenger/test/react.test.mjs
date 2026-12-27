@@ -681,3 +681,164 @@ test('Save draft is not shown for a quick reply, or where the mailbox can not do
   await without.click(without.tool('Template'));
   assert.equal(without.button('Save draft'), undefined);
 });
+
+// New messages without reloading (GemsForge/ui#218). Scroll positions are checked in the browser by the NewMessages stories.
+const SOON = { refreshSeconds: 0.05 };
+const checks = (s) => s.calls.filter((call) => /^GET \/api\/messenger\/conversations(\?|$)/.test(call)).length;
+const wrote = (s, name, text = 'One more thing.') => s.messenger.receive({ name, email: `${name.split(' ')[0].toLowerCase()}@example.com`, topic: 'News', text, channel: 'email' });
+const heard = (s) => s.host.querySelector('.msgr-inbox > [role="status"].gf-visually-hidden').textContent;
+function visible(t, state) {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state.now });
+  t.after(() => delete document.visibilityState);
+  return async (now) => { state.now = now; await act(async () => document.dispatchEvent(new window.Event('visibilitychange'))); await settle(); };
+}
+
+test('a new message appears by itself, is counted, and is announced once', async (t) => {
+  const s = await site(t, { props: SOON });
+  await wrote(s, 'Noor Newcomer');
+  await settle(120);
+  assert.deepEqual(names(s), ['Noor Newcomer', 'Ada Example', 'Grace Sample', 'Lin Placeholder']);
+  assert.equal(s.button('New').textContent.trim(), 'New 4');
+  assert.equal(heard(s), 'New messages');
+  const region = s.host.querySelector('.msgr-inbox > [role="status"].gf-visually-hidden').firstChild;
+  await settle(150);
+  assert.equal(s.host.querySelector('.msgr-inbox > [role="status"].gf-visually-hidden').firstChild, region, 'not said again');
+  await wrote(s, 'Grace Sample');
+  await settle(120);
+  assert.equal(names(s)[0], 'Grace Sample');
+  assert.notEqual(s.host.querySelector('.msgr-inbox > [role="status"].gf-visually-hidden').firstChild, region, 'the next one is said again');
+});
+
+test('while the list is in use its order stays, and New messages shows them', async (t) => {
+  const s = await site(t, { props: SOON });
+  await act(async () => s.row('Grace').focus());
+  await wrote(s, 'Lin Newcomer');
+  await wrote(s, 'Grace Sample', 'Are you there?');
+  await settle(200);
+  assert.deepEqual(names(s), ['Ada Example', 'Grace Sample', 'Lin Placeholder']);
+  assert.match(s.row('Grace').textContent, /Are you there/, 'a row changes in place');
+  assert.equal(document.activeElement, s.row('Grace'));
+  await act(async () => s.button('New messages').focus());
+  await s.click(s.button('New messages'));
+  assert.deepEqual(names(s), ['Grace Sample', 'Lin Newcomer', 'Ada Example', 'Lin Placeholder']);
+  assert.equal(s.button('New messages'), undefined);
+  await settle();
+  assert.ok(document.activeElement === s.rows()[0], 'the focus goes to the first one');
+});
+
+test('a new message in the open conversation shows there, keeps unsent text, and stays New', async (t) => {
+  const s = await site(t, { props: SOON });
+  await s.click(s.row('Ada'));
+  await s.type(s.box(), 'Half a sent');
+  await act(async () => s.box().focus());
+  const box = s.box();
+  await wrote(s, 'Ada Example', 'Actually, three of us.');
+  await settle(200);
+  assert.match(s.host.querySelector('.msgr-timeline').textContent, /Actually, three of us/);
+  assert.equal(s.box(), box);
+  assert.equal(box.value, 'Half a sent');
+  assert.equal(document.activeElement, box);
+  assert.equal(s.host.querySelector('.msgr-head select').value, 'new');
+  assert.equal(s.button('New').textContent.trim(), 'New 3');
+  assert.equal(s.calls.filter((call) => call.endsWith('/open')).length, 1, 'nothing is marked as read by a check');
+});
+
+test('an open conversation that a filter hides is followed too', async (t) => {
+  const s = await site(t, { props: SOON });
+  await s.click(s.row('Ada'));
+  await s.click(s.button('Needs reply'));
+  assert.deepEqual(names(s), ['Ada Example']);
+  await wrote(s, 'Ada Example', 'Still me.');
+  await settle(200);
+  assert.match(s.host.querySelector('.msgr-timeline').textContent, /Still me/);
+  assert.match(s.row('Ada').textContent, /Still me/, 'its row stays until the list is loaded again');
+});
+
+test('a check that fails changes nothing, and checks slow down', async (t) => {
+  let down = false;
+  const s = await site(t, { props: SOON, intercept: (method) => (down && method === 'GET' ? refuse('Down for now.') : undefined) });
+  await s.click(s.row('Ada'));
+  down = true;
+  const before = checks(s);
+  await settle(900);
+  assert.ok(checks(s) - before <= 5, `${checks(s) - before} checks while down`);
+  assert.ok(checks(s) > before);
+  assert.doesNotMatch(s.text(), /Down for now/);
+  assert.equal(names(s).length, 3);
+  await wrote(s, 'Noor Newcomer');
+  down = false;
+  await settle(600);
+  assert.ok(s.button('New messages'), 'the row pressed before still has the focus');
+});
+
+test('an open conversation that fails to load again stays on screen and is tried again', async (t) => {
+  let down = false;
+  const s = await site(t, { props: SOON, intercept: (method, path) => (down && method === 'GET' && path.includes('/conversations/') ? refuse('Down for now.') : undefined) });
+  await s.click(s.row('Ada'));
+  down = true;
+  await wrote(s, 'Ada Example', 'Hello again.');
+  await settle(200);
+  assert.ok(s.box());
+  assert.doesNotMatch(s.text(), /Down for now/);
+  down = false;
+  await settle(200);
+  assert.match(s.host.querySelector('.msgr-timeline').textContent, /Hello again/);
+});
+
+test('no checks while the page is hidden, and one on coming back', async (t) => {
+  const state = { now: 'visible' };
+  const show = visible(t, state);
+  const s = await site(t, { props: { refreshSeconds: 0.2 } });
+  await show('hidden');
+  await wrote(s, 'Noor Newcomer');
+  const before = checks(s);
+  await settle(500);
+  assert.equal(checks(s), before);
+  await show('visible');
+  assert.equal(checks(s), before + 1);
+  assert.equal(names(s)[0], 'Noor Newcomer');
+});
+
+test('a slow check never undoes a newer change', async (t) => {
+  const late = gate((method, path) => method === 'GET' && path.includes('open='));
+  const s = await site(t, { props: { refreshSeconds: 0.3 }, hold: late.hold });
+  await s.click(s.row('Ada'));
+  await settle(400);
+  assert.ok(s.calls.at(-1).includes('open='), 'a check is waiting');
+  await s.click([...s.host.querySelectorAll('.msgr-actions button')].find((el) => el.getAttribute('aria-label') === 'Close'));
+  await late.go();
+  assert.match(s.row('Ada').textContent, /Closed/);
+  assert.equal(s.host.querySelector('.msgr-head select').value, 'closed');
+  assert.equal(s.button('Closed').textContent.trim(), 'Closed 1');
+});
+
+test('loaded pages stay loaded, and a row from a page not loaded is not called new', async (t) => {
+  const people = Array.from({ length: 7 }, (_, i) => ({ name: `Person ${i}`, email: `p${i}@example.com`, text: 'Hello', channel: 'form', at: minutesAgo(i + 1) }));
+  const s = await site(t, { people, props: SOON, settings: { pageSize: 3 } });
+  await s.click(s.button('Show more'));
+  await s.click(s.row('Person 0'));
+  await s.click(s.button('Move to trash'));
+  await settle(120);
+  assert.deepEqual(names(s), [1, 2, 3, 4, 5].map((i) => `Person ${i}`));
+  await wrote(s, 'Noor Newcomer');
+  await settle(120);
+  assert.deepEqual(names(s), ['Noor Newcomer', ...[1, 2, 3, 4, 5].map((i) => `Person ${i}`)]);
+  await s.click(s.button('Show more'));
+  assert.deepEqual(names(s).slice(-2), ['Person 5', 'Person 6']);
+});
+
+test('checks can be turned off', async (t) => {
+  const s = await site(t, { props: { refreshSeconds: 0 } });
+  const before = checks(s);
+  await settle(200);
+  assert.equal(checks(s), before);
+});
+
+test('someone moved to the trash elsewhere joins it without being called new', async (t) => {
+  const s = await site(t, { props: SOON });
+  await s.click(s.button('Trash'));
+  await s.store.setDeleted((await s.store.findMessages({ by: 'email', value: 'ada@example.com' }, { trashed: false })).map((row) => row.id), minutesAgo(0));
+  await settle(200);
+  assert.deepEqual(names(s), ['Ada Example']);
+  assert.notEqual(heard(s), 'New messages');
+});

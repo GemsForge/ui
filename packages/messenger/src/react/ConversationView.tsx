@@ -36,6 +36,8 @@ export interface ConversationViewProps {
   trashed: boolean;
   client: MessengerClient;
   version: number;
+  /** Goes up when the site has something new here. That load never replaces what is on screen with an error. */
+  arrivals: number;
   draft: Draft;
   words: MessengerWords;
   channelNames: Readonly<Record<string, string>>;
@@ -54,7 +56,7 @@ export interface ConversationViewProps {
 }
 
 /** One person: who they are, everything said, the next action, and the reply box. */
-export function ConversationView({ conversation, trashed, client, version, draft, words, channelNames, locale, heading, back, reason, onDraft, onSubmit, onSend, onMove, onLoaded }: ConversationViewProps) {
+export function ConversationView({ conversation, trashed, client, version, arrivals, draft, words, channelNames, locale, heading, back, reason, onDraft, onSubmit, onSend, onMove, onLoaded }: ConversationViewProps) {
   const { key, name, topic, email, phone, status, nextAction } = conversation;
   const [detail, setDetail] = useState<ConversationDetail | null>(null);
   const [problem, setProblem] = useState('');
@@ -67,8 +69,11 @@ export function ConversationView({ conversation, trashed, client, version, draft
   const loads = useRef(0);
   const opening = useRef<Promise<unknown> | null | undefined>(undefined);
 
+  const arrived = useRef(arrivals);
   useEffect(() => {
     let current = true;
+    const quiet = arrived.current !== arrivals && detail !== null && !problem;
+    arrived.current = arrivals;
     void (async () => {
       try {
         // Opening a new conversation marks it as read, once. If that fails it still opens, and stays New.
@@ -81,12 +86,12 @@ export function ConversationView({ conversation, trashed, client, version, draft
         setProblem('');
         onLoaded(next.conversation);
       } catch (error) {
-        if (current) setProblem(reason(error));
+        if (current && !quiet) setProblem(reason(error));
       }
     })();
     return () => { current = false; };
     // Only these load it again: `status` changes because of the load itself.
-  }, [client, key, version, attempt]);
+  }, [client, key, version, attempt, arrivals]);
 
   /** Saves a change to the conversation, then loads what the site now holds. */
   const change = async (save: () => Promise<unknown>): Promise<boolean> => {
@@ -94,8 +99,9 @@ export function ConversationView({ conversation, trashed, client, version, draft
     setChangeProblem('');
     try {
       await save();
-      loads.current++;
+      const load = ++loads.current;
       const next = await client.detail(key);
+      if (load !== loads.current) return true;
       setDetail(next);
       onLoaded(next.conversation);
       return true;
@@ -225,11 +231,24 @@ function Timeline({ detail, words, channelNames, locale }: { detail: Conversatio
   // A feature that is off isn't shown, even when it left something behind.
   const timeline = detail.timeline.filter((item) => item.type !== 'event' || item.kind === 'status' || item.kind === 'draft' || (item.kind === 'note' ? features.notes : features.nextActions));
   const box = useRef<HTMLDivElement>(null);
-  // Starts at the latest thing said, from its first line.
-  useLayoutEffect(() => {
-    const said = box.current?.querySelectorAll<HTMLElement>('[data-said]');
-    const last = said?.[said.length - 1];
+  const [fresh, setFresh] = useState(false);
+  const latest = () => [...(box.current?.querySelectorAll<HTMLElement>('[data-said]') ?? [])].pop();
+  const inView = (item: HTMLElement) => box.current!.scrollTop + box.current!.clientHeight >= item.offsetTop + Math.min(item.offsetHeight, 48);
+  const toLatest = () => {
+    const last = latest();
     if (box.current && last) box.current.scrollTop = last.offsetTop - 16;
+    setFresh(false);
+  };
+  // Starts at the latest thing said, from its first line, and goes there after the owner adds something. Something they
+  // were sent never moves what they are reading.
+  const received = detail.conversation.messageCount;
+  const before = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const arrived = before.current !== null && received > before.current && [...timeline].reverse().find((item) => item.type !== 'event' || item.kind === 'note')?.type === 'message';
+    before.current = received;
+    const last = latest();
+    if (!arrived) toLatest();
+    else if (last && !inView(last)) setFresh(true);
   }, [timeline.length]);
 
   const entry = (item: TimelineItem) => {
@@ -252,8 +271,9 @@ function Timeline({ detail, words, channelNames, locale }: { detail: Conversatio
     );
   };
   return (
-    <div className="msgr-timeline" ref={box} role="region" aria-label={words.messages} tabIndex={0}>
+    <div className="msgr-timeline" ref={box} role="region" aria-label={words.messages} tabIndex={0} onScroll={() => { const last = fresh && latest(); if (last && inView(last)) setFresh(false); }}>
       <ol>{timeline.map(entry)}</ol>
+      {fresh && <div className="msgr-fresh"><Button onPress={() => { toLatest(); box.current?.focus({ preventScroll: true }); }}>{words.newMessages}</Button></div>}
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 **One messenger for every GemsForge site.** The rules and the API live here, so an improvement made once reaches every site that installs it. Each site keeps its own database, email service and sign-in.
 
-**Status:** core, server (#206), screens (#207), templates, quick replies, trash and branded replies (#208), drafts (#215). It is marked `private`, so it is never published yet. The whole plan is in [#205](https://github.com/GemsForge/ui/issues/205).
+**Status:** core, server (#206), screens (#207), templates, quick replies, trash and branded replies (#208), drafts (#215), new messages without reloading (#218). It is marked `private`, so it is never published yet. The whole plan is in [#205](https://github.com/GemsForge/ui/issues/205).
 
 ## What is in it
 
@@ -130,6 +130,7 @@ import { Messenger } from '@gemsforge/messenger/react';
 | `channelNames` | Names for the site's channels |
 | `connectHref` | Where the owner connects email |
 | `locale` | Language for dates, for example `en-GB` |
+| `refreshSeconds` | Seconds between checks for new messages (default 60). `0` turns them off |
 
 - **Colors and fonts** come from the site's theme. No name, logo or brand color is built in. **Example:** put `data-theme="espresso"` on the page, or on `<Messenger>` itself.
 - **Features** come from the server's `features`, so nothing is set twice. One that is off isn't shown.
@@ -143,6 +144,16 @@ import { Messenger } from '@gemsforge/messenger/react';
 - **Has its own tokens file** made from `@gemsforge/tokens`? Keep it and skip `tokens.css`. Loading both changes the site's colors and sizes.
 - **Load the site's CSS last.** The shared styles sit in cascade layers, so the site's own rules win wherever it has one.
 - **Check plain paragraphs.** `components.css` removes the space above a `<p>` that has no rule of its own. **Example:** add `p { margin-block: 1em }` to the site's CSS to keep it as it was.
+
+## New messages appear by themselves
+
+**Every 60 seconds** while the page is visible, and at once when the owner comes back to it, the screens ask the site what changed.
+
+- **Nothing moves:** rows change in place. New ones join the list only while it is at the top and nobody is using it; otherwise a **New messages** button shows them. **Example:** the owner is reading row 30 when Ada writes; row 30 stays where it is.
+- **The open conversation** gets the new message too. Its place and any unsent text stay, and it stays New: a check never marks anything as read.
+- **When a check fails** nothing is said, and the wait doubles, up to eight times as long. A hidden page never asks.
+- **What it costs:** each check reads the site's database like loading the list does. Only the answer is smaller when nothing changed. Raise `refreshSeconds` to read less.
+- **Email takes longer:** it shows after the site's own `messenger.sync()` has read the mailbox.
 
 ## The rules
 
@@ -166,6 +177,7 @@ import { Messenger } from '@gemsforge/messenger/react';
 | Request | Does | Feature |
 |---|---|---|
 | `GET /conversations` | List. Filters: `status` (or `all`), `topic`, `channel`, `q`, `since`, `until`, `sort` (`recent`, `oldest`, `name`, `waiting`), `trash=1`, `cursor` | `trash` for `trash=1` |
+| `GET /conversations?open=:key&known=:version` | The same list, with the open conversation's row as `open`. Answers only `{ unchanged: true }` while its `version` is still the `known` one | |
 | `GET /conversations/:key` | One conversation with its timeline (`?trash=1` for one in the trash) | |
 | `POST /conversations/:key/open` | New becomes Needs reply | |
 | `PATCH /conversations/:key/status` | `{ status }` | `spam` for spam |
