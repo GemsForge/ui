@@ -287,7 +287,7 @@ import { Messenger } from '@gemsforge/messenger/react';
 | `PUT /conversations/:key/next-action` | `{ text }`; empty clears it | `nextActions` |
 | `PATCH /conversations/:key/labels` | `{ add, remove }`, lists of label ids. Changes the mailbox first. Answers with the `conversation` | `labels` |
 | `POST /batch` | `{ keys, status }`, `{ keys, trash: true }` or `{ keys, labels: { add, remove } }`, for up to 50 conversations. Answers 200 with `done`, `failed` (`key` and `error` of each that did not change) and `undo` | `batch`, and `trash`, `labels` or `spam` |
-| `POST /batch/undo` | `{ undo }` from that answer, whole or in part. The same answer, with in `undo` what can be tried again | the same |
+| `POST /batch/undo` | `{ undo }` from that answer, whole or in part. The same answer, with an empty `undo`. What is in `failed` can be sent again | the same |
 | `POST /labels` | `{ name }`. Makes a label in the mailbox, or answers with the one that has this name | `labels` |
 | `POST /conversations/:key/replies` | Typed: `{ text, subject?, kind?, preview? }`; `kind` is `reply` or `ack`. Saved: `{ template, details?, preview }` or `{ quickReply, preview }` | `replies`, and `templates` or `quickReplies` |
 | `POST /conversations/:key/drafts` | The same body, except a quick reply or `ack`. Saves it in the owner's mailbox and answers with `url`. Sends nothing | the same, with `outgoing.saveDraft` |
