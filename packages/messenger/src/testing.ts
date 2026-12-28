@@ -1,6 +1,6 @@
 /** `@gemsforge/messenger/testing`: in-memory adapters, and the tests every site runs against its own. */
 import { conversationKey, contactKey, isWebLink } from './rules.js';
-import type { ContactRef, MessengerStore, NewMessage, NewTemplate, OutgoingEmail, OutgoingMail, StoredEvent, StoredMessage, StoredReply, StoredTemplate, TemplateStore } from './types.js';
+import type { ContactRef, MessengerStore, NewMessage, NewReply, NewTemplate, OutgoingEmail, OutgoingMail, StoredEvent, StoredMessage, StoredReply, StoredTemplate, TemplateStore } from './types.js';
 
 /** A store that keeps everything in memory, for tests and demos. Rows are copied, so callers can't change them by accident. */
 export function createMemoryStore(): MessengerStore {
@@ -312,6 +312,14 @@ export function storeTests(createStore: () => MessengerStore | Promise<Messenger
         await store.deleteMessages([row.id]);
         same(await store.insertMessage(example({ sourceRef: 'mail:1' })), null, 'the email after it was deleted');
         same([(await all(store)).length, (await all(store, true)).length], [0, 0], 'stored rows');
+      });
+      add('never stores a deleted reply again', async (store) => {
+        const [gone, kept] = [await insert(store), await insert(store)];
+        const sent = (messageId: string): NewReply => ({ messageId, at: TIMES[1], kind: 'reply', to: 'ada@example.com', subject: 'Re: Question', text: 'Yes.', sourceRef: 'mail:sent-1', threadRef: null });
+        await store.insertReply(sent(gone.id));
+        await store.deleteMessages([gone.id]);
+        same(await store.insertReply(sent(kept.id)), null, 'the reply after it was deleted');
+        same((await store.listReplies([kept.id])).length, 0, 'stored replies');
       });
     }
     add('deletes a message with its replies and events, and nothing else', async (store) => {

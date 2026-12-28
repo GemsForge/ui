@@ -530,6 +530,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
         const when = params.get('at');
         const messages = (await existing(contact, true)).filter((row) => when === null || row.deletedAt === when);
         if (!messages.length) throw new Refusal(404, 'That isn’t in the trash any more.');
+        await bringHistory(messages, await messagesOf(contact, true));
         await store.setDeleted(ids(messages), null);
         return reply({ ok: true });
       }
@@ -553,7 +554,27 @@ export function createMessenger(config: MessengerConfig): Messenger {
   async function noteStatus(before: StoredMessage[], after: StoredMessage[], why: string): Promise<void> {
     if (!before.length || !after.length) return;
     const [from, to] = [before, after].map((rows) => conversationStatus(oldestFirst(rows).map((row) => row.status))) as [Status, Status];
-    if (from !== to) await store.insertEvent({ messageId: latestOf(after).id, at: now(), kind: 'status', text: statusChange(from, to, why) });
+    if (from === to) return;
+    // The message has moved by now, so a missing history line is no reason to say it hasn't.
+    try {
+      await store.insertEvent({ messageId: latestOf(after).id, at: now(), kind: 'status', text: statusChange(from, to, why) });
+    } catch (error) {
+      onError(error);
+    }
+  }
+
+  /**
+   * Gives messages that leave the trash the history they left behind. It moved to a message that was there when they were deleted,
+   * and on again when that one was deleted later. An older or newer conversation in the trash keeps its own.
+   */
+  async function bringHistory(restored: StoredMessage[], trashed: StoredMessage[]): Promise<void> {
+    const holders = [...restored];
+    const others = trashed.filter((row) => !restored.some((one) => one.id === row.id)).sort((a, b) => (a.deletedAt! < b.deletedAt! ? -1 : a.deletedAt! > b.deletedAt! ? 1 : 0));
+    for (const row of others) {
+      if (holders.some((one) => row.deletedAt === one.deletedAt || (row.deletedAt! > one.deletedAt! && row.at <= one.deletedAt!))) holders.push(row);
+    }
+    const from = holders.slice(restored.length);
+    if (from.length) await store.moveHistory(ids(from), latestOf(restored).id);
   }
 
   /** Moves one message to the trash, or back. The replies and history stay with what is outside the trash. */
@@ -575,9 +596,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
       await noteStatus(messages, others, 'message deleted');
       return reply({ at, conversation: await summaryOf(contact, false) });
     }
-    // What went to the trash with it, in one click, may hold the conversation's history.
-    const together = others.filter((row) => row.deletedAt === message.deletedAt);
-    if (together.length) await store.moveHistory(ids(together), id);
+    await bringHistory([message], await messagesOf(contact, true));
     const active = await messagesOf(contact, false);
     await store.setDeleted([id], null);
     await noteStatus(active, [...active, message], 'message restored');

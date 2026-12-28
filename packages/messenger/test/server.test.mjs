@@ -744,3 +744,74 @@ test('a reply that is on its way when its message is deleted stays in the conver
   assert.equal((await s.call('POST', `${ADA}/replies`, { text: 'On its way' })).body.status, 'replied');
   assert.deepEqual(await s.said(), ['First', 'Answer', 'On its way']);
 });
+
+const pause = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+test('a restored message brings back the history it left, after the rest was deleted too', async () => {
+  for (const whole of [false, true]) {
+    const s = await answered();
+    await s.call('POST', `${ADA}/notes`, { text: 'A note' });
+    await s.one(s.first.id, 'trash');
+    await pause();
+    // It moves on to a message that came later, too.
+    const third = await s.from('ada@example.com', { text: 'Third', at: new Date().toISOString() });
+    await s.one(s.second.id, 'trash');
+    await pause();
+    await (whole ? s.call('POST', `${ADA}/trash`) : s.one(third.id, 'trash'));
+    await s.one(s.first.id, 'restore');
+    await s.call('DELETE', `${ADA}?trash=1`);
+    assert.deepEqual(await s.said(), ['First', 'Answer']);
+    assert.ok((await s.call('GET', ADA)).body.timeline.some((i) => i.text === 'A note'));
+  }
+});
+
+test('undoing one click brings back the history that moved on since', async () => {
+  const s = await answered();
+  await s.call('POST', `${ADA}/notes`, { text: 'A note' });
+  const { at } = (await s.one(s.first.id, 'trash')).body;
+  await pause();
+  await s.one(s.second.id, 'trash');
+  await s.call('POST', `${ADA}/restore?at=${at}`);
+  await s.call('DELETE', `${ADA}?trash=1`);
+  assert.deepEqual(await s.said(), ['First', 'Answer']);
+  assert.ok((await s.call('GET', ADA)).body.timeline.some((i) => i.text === 'A note'));
+});
+
+test('a newer conversation in the trash keeps its own history', async () => {
+  const s = full();
+  const old = await s.from('ada@example.com', { text: 'Old' });
+  await s.call('POST', `${ADA}/trash`);
+  await pause();
+  await s.from('ada@example.com', { text: 'New', at: new Date().toISOString() });
+  await s.call('POST', `${ADA}/notes`, { text: 'New note' });
+  await s.call('POST', `${ADA}/trash`);
+  await s.call('POST', `${ADA}/messages/${old.id}/restore`);
+  assert.ok((await s.call('GET', `${ADA}?trash=1`)).body.timeline.some((i) => i.text === 'New note'));
+});
+
+test('messages deleted in one click share their history when one is restored', async () => {
+  const s = await answered();
+  await s.call('POST', `${ADA}/notes`, { text: 'A note' });
+  await s.call('POST', `${ADA}/trash`);
+  await s.one(s.first.id, 'restore');
+  assert.ok((await s.call('GET', ADA)).body.timeline.some((i) => i.text === 'A note'), 'the note was on the other message');
+});
+
+test('a message that moved is not reported as failed when only the history line fails', async () => {
+  const errors = [];
+  const store = createMemoryStore();
+  const s = await answered({ store, onError: (error) => errors.push(error.message) });
+  store.insertEvent = async () => { throw new Error('no line'); };
+  assert.equal((await s.one(s.second.id, 'trash')).status, 200);
+  assert.equal((await s.one(s.second.id, 'restore')).status, 200);
+  assert.deepEqual(errors, ['no line', 'no line']);
+});
+
+test('a draft that is being saved when its message is deleted stays in the conversation', async () => {
+  let during;
+  const outgoing = { ...createMemoryMail(), saveDraft: async () => { await during(); return { url: 'https://mail.example.com/d/1' }; } };
+  const s = await answered({ outgoing });
+  during = () => s.one(s.second.id, 'trash');
+  assert.equal((await s.call('POST', `${ADA}/drafts`, { text: 'Later' })).status, 201);
+  assert.ok((await s.call('GET', ADA)).body.timeline.some((i) => i.kind === 'draft'));
+});
