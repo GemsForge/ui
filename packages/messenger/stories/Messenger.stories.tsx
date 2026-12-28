@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { AppShell, type AppShellNavItem } from '@gemsforge/ui';
 import { Messenger, type MessengerProps } from '../src/react/index.js';
+import type { Messenger as Server } from '../src/server.js';
 import { ALL_ON, sampleFetch, type SampleOptions } from './sample.js';
 import '../styles.css';
 
@@ -120,6 +121,48 @@ export const KeepsYourPlace: Story = {
       await waitFor(() => expect(within(canvasElement).getByRole('row', { name: /^Person 30 Example/ })).toHaveFocus());
     }
     await expect(scroller.scrollTop).toBe(place);
+  },
+};
+/** The messenger behind each story below, so a message can arrive while it is open. */
+const server: { now?: Server } = {};
+const live = (sample: SampleOptions = {}) => fullWidth({ refreshSeconds: 0.5, sample: { ...sample, onMessenger: (messenger) => { server.now = messenger; } } });
+const writes = (name: string, topic: string, text: string) => server.now!.receive({ name, email: `${name.split(' ')[0]!.toLowerCase()}@example.com`, topic, text, channel: 'email' });
+
+/** Someone writes while the owner is far down the list: nothing moves, and one button shows the new message. */
+export const NewMessages: Story = {
+  render: live({ extra: 60 }),
+  play: async ({ canvasElement }) => {
+    const root = within(canvasElement);
+    const row = await root.findByRole('row', { name: /^Person 30 Example/ });
+    const scroller = canvasElement.querySelector<HTMLElement>('.msgr-scroll')!;
+    row.scrollIntoView({ block: 'center' });
+    const place = scroller.scrollTop;
+    await writes('Noor Newcomer', 'Opening hours', 'Are you open on Sunday?');
+    const button = await root.findByRole('button', { name: 'New messages' }, { timeout: 5000 });
+    await expect(scroller.scrollTop).toBe(place);
+    await expect(root.queryByRole('row', { name: /^Noor/ })).toBeNull();
+    await userEvent.click(button);
+    await waitFor(() => expect(root.getByRole('row', { name: /^Noor Newcomer/ })).toHaveFocus());
+    await expect(scroller.scrollTop).toBe(0);
+    row.scrollIntoView({ block: 'center' });
+    await writes('Pat Newcomer', 'Parking', 'Is there parking nearby?');
+    await root.findByRole('button', { name: 'New messages' }, { timeout: 5000 });
+  },
+};
+/** The open person writes again while the owner reads an earlier message and has a reply half typed. */
+export const NewMessageWhileReading: Story = {
+  render: live(),
+  play: async ({ canvasElement }) => {
+    const root = within(canvasElement);
+    await writes('Ada Example', 'Workshop dates', Array.from({ length: 30 }, (_, i) => `Question ${i + 1}: does this work for you?`).join('\n'));
+    await openRow(canvasElement, /^Ada Example/);
+    const timeline = root.getByRole('region', { name: 'Messages' });
+    await userEvent.type(root.getByLabelText('Your reply to Ada'), 'Hi Ada, the morning');
+    timeline.scrollTop = 40;
+    await writes('Ada Example', 'Workshop dates', 'One more: can I bring a friend?');
+    await within(timeline).findByRole('button', { name: 'New messages' }, { timeout: 5000 });
+    await expect(timeline.scrollTop).toBe(40);
+    await expect(root.getByLabelText('Your reply to Ada')).toHaveValue('Hi Ada, the morning');
   },
 };
 const press = async (root: HTMLElement, name: string | RegExp) => userEvent.click(await within(root).findByRole('button', { name }));

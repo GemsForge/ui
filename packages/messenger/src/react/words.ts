@@ -22,6 +22,7 @@ export const DEFAULT_WORDS = {
   until: 'To',
   more: 'Show more',
   found: '{count} shown',
+  newMessages: 'New messages',
   truncated: 'Older messages aren’t shown.',
   loading: 'Loading…',
   empty: 'No messages yet.',

@@ -1,5 +1,5 @@
 import type { Sort } from '../rules.js';
-import type { Conversation, ConversationDetail, ConversationList, NewTemplate, ReplyPreview, ReplyRequest, Status, StoredTemplate, TemplateList, TemplatePreview } from '../types.js';
+import type { Conversation, ConversationDetail, ConversationList, NewTemplate, ReplyPreview, ReplyRequest, Status, StoredTemplate, TemplateList, TemplatePreview, Unchanged } from '../types.js';
 import { dayStart } from './time.js';
 
 /** What the list shows. Empty is everything except spam and the trash. */
@@ -26,6 +26,8 @@ export class RequestError extends Error {
 
 export interface MessengerClient {
   list(query: ListQuery, cursor?: string | null): Promise<ConversationList>;
+  /** The first `rows` of the list again (at least a page), and the open conversation's row, unless both are still what `known` was. */
+  refresh(query: ListQuery, rows: number, open: string, known: string): Promise<ConversationList | Unchanged>;
   detail(key: string, trashed?: boolean): Promise<ConversationDetail>;
   open(key: string): Promise<{ status: Status }>;
   setStatus(key: string, status: Status): Promise<{ status: Status }>;
@@ -84,14 +86,16 @@ export function createClient(basePath: string, send: typeof fetch): MessengerCli
     return data as T;
   }
   const at = (key: string, action = ''): string => `/conversations/${encodeURIComponent(key)}${action}`;
+  const listed = <T>({ status, q, topic, channel, since, until, sort }: ListQuery, more: Record<string, string | null | undefined>): Promise<T> => {
+    const params = new URLSearchParams();
+    const values = { ...(status === 'trash' ? { trash: '1' } : { status }), q, topic, channel, since: dayStart(since), until: dayStart(until, 1), sort: sort === 'recent' ? '' : sort, ...more };
+    for (const [name, value] of Object.entries(values)) if (value) params.set(name, value);
+    const search = params.toString();
+    return request('GET', `/conversations${search && `?${search}`}`);
+  };
   return {
-    list({ status, q, topic, channel, since, until, sort }, cursor) {
-      const params = new URLSearchParams();
-      const values = { ...(status === 'trash' ? { trash: '1' } : { status }), q, topic, channel, since: dayStart(since), until: dayStart(until, 1), sort: sort === 'recent' ? '' : sort, cursor };
-      for (const [name, value] of Object.entries(values)) if (value) params.set(name, value);
-      const search = params.toString();
-      return request('GET', `/conversations${search && `?${search}`}`);
-    },
+    list: (query, cursor) => listed(query, { cursor }),
+    refresh: (query, rows, open, known) => listed(query, { rows: rows ? String(rows) : '', open, known }),
     detail: (key, trashed = false) => request('GET', at(key, trashed ? '?trash=1' : '')),
     open: (key) => request('POST', at(key, '/open'), {}),
     setStatus: (key, status) => request('PATCH', at(key, '/status'), { status }),
