@@ -3,11 +3,11 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefO
 import { Button, Field, TextField } from '@gemsforge/ui';
 import { LIMITS, OPEN_STATUSES, isWebLink, readStatusChange } from '../rules.js';
 import { STATUSES, type Conversation, type ConversationDetail, type ReplyRequest, type Status, type TimelineItem } from '../types.js';
-import type { MessengerClient } from './client.js';
+import { RequestError, type MessengerClient } from './client.js';
 import { Confirm, DraftLink, Failed, Head, IconButton, Loading } from './parts.js';
 import { SavedReply, type Checking } from './SavedReply.js';
 import { deletionDay, fullTime } from './time.js';
-import { fill, firstName, type MessengerWords } from './words.js';
+import { fill, firstName, reasonName, type MessengerWords } from './words.js';
 
 /** What an email can become: sent now, or a draft in the owner's mailbox. */
 export type Outcome = 'reply' | 'draft';
@@ -136,7 +136,9 @@ export function ConversationView({ conversation, trashed, client, version, stays
         setProblem('');
         onLoaded(next.conversation);
       } catch (error) {
-        if (current && !quiet) setProblem(reason(error));
+        // Without a sign-in the notice says what is wrong, and what is on screen stays, with everything typed in it.
+        const keep = error instanceof RequestError && error.refused && detail && !problem;
+        if (current && !quiet && !keep) setProblem(reason(error));
       }
     })();
     return () => { current = false; };
@@ -367,7 +369,7 @@ function Timeline({ detail, place, words, channelNames, locale, moveMessage }: T
     if (item.type === 'event' && item.kind !== 'note') {
       if (item.kind === 'draft') return <li key={`event:${item.id}`} className="msgr-event">{words.draftLine} · {isWebLink(item.text) && <><DraftLink url={item.text} words={words} /> · </>}{time}</li>;
       const moved = item.kind === 'status' ? readStatusChange(item.text) : null;
-      const text = item.kind === 'next-action' ? (item.text === '(cleared)' ? words.nextCleared : `${words.next}: ${item.text}`) : moved ? words.statuses[moved] : item.text;
+      const text = item.kind === 'next-action' ? (item.text === '(cleared)' ? words.nextCleared : `${words.next}: ${item.text}`) : moved ? [words.statuses[moved.status], reasonName(words, moved.why)].filter(Boolean).join(' · ') : item.text;
       return <li key={`event:${item.id}`} className="msgr-event">{text} · {time}</li>;
     }
     const mine = item.type !== 'message';

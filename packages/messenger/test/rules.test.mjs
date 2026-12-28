@@ -59,6 +59,6 @@ test('nothing typed becomes markup in an email', () => {
 });
 
 test('a status change written in the history can be read back', () => {
-  for (const status of m.STATUSES) assert.equal(m.readStatusChange(m.statusChange('new', status, 'set by you')), status);
+  for (const status of m.STATUSES) assert.deepEqual(m.readStatusChange(m.statusChange('new', status, 'set by you')), { status, why: 'set by you' });
   assert.equal(m.readStatusChange('Asked if we are closed'), null);
 });

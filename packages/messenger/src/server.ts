@@ -2,7 +2,7 @@
 import { buildEmail, editableEmail, lookDetails, type BuiltEmail, type Details, type EmailSource } from './email.js';
 import {
   LIMITS, OPEN_STATUSES, QUICK_REPLIES, SORTS, arrivalStatus, buildTimeline, cleanLine, cleanText, compareConversations, contactKey, contactOf, conversationKey, conversationStatus,
-  detailLabel, groupMessages, hasBrokenDetail, isEmail, isWebLink, matchesSearch, normalizeEmail, oldestFirst, parseKey, phoneDigits, replyThread, safeFirstName, statusChange, summarize, type Sort, type SortPoint,
+  detailLabel, groupMessages, hasBrokenDetail, isEmail, isWebLink, matchesSearch, normalizeEmail, oldestFirst, parseKey, phoneDigits, replyThread, safeFirstName, statusChange, summarize, type Sort, type SortPoint, type StatusReason,
 } from './rules.js';
 import {
   STATUSES, TEMPLATE_FORMATS, TEMPLATE_STATUSES,
@@ -155,7 +155,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
   }
 
   /** Moves messages to a status and writes one line of history. Returns the conversation's status afterwards. */
-  async function moveTo(messages: StoredMessage[], from: readonly Status[], to: Status, why: string): Promise<Status> {
+  async function moveTo(messages: StoredMessage[], from: readonly Status[], to: Status, why: StatusReason): Promise<Status> {
     const before = conversationStatus(messages.map((row) => row.status));
     const moving = messages.filter((row) => from.includes(row.status) && row.status !== to);
     if (!moving.length) return before;
@@ -166,7 +166,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
   }
 
   /** Stores a sent email and, for a real reply, marks what it answers as Replied. */
-  async function saveReply(messages: StoredMessage[], sent: Omit<NewReply, 'messageId'>, why: string): Promise<{ saved: boolean; status: Status }> {
+  async function saveReply(messages: StoredMessage[], sent: Omit<NewReply, 'messageId'>, why: StatusReason): Promise<{ saved: boolean; status: Status }> {
     const status = conversationStatus(messages.map((row) => row.status));
     const answered = messages.filter((row) => row.at <= sent.at);
     const saved = await store.insertReply({ ...sent, messageId: (answered[answered.length - 1] ?? messages[0]!).id });
@@ -368,7 +368,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
   }
 
   /** Sends one email and stores it. Refuses when it wasn't sent, or was sent but not stored. */
-  async function deliver(messages: StoredMessage[], { to, threadRef, kind, email, text }: { to: string; threadRef: string | null; kind: ReplyKind; email: BuiltEmail; text: string }, why: string): Promise<Status> {
+  async function deliver(messages: StoredMessage[], { to, threadRef, kind, email, text }: { to: string; threadRef: string | null; kind: ReplyKind; email: BuiltEmail; text: string }, why: StatusReason): Promise<Status> {
     let sent;
     try {
       sent = await outgoing!.send({ to, subject: email.subject, text: email.plain, html: email.html, threadRef });
@@ -562,7 +562,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
   }
 
   /** One line of history when a message that goes or comes back changes where the conversation stands. */
-  async function noteStatus(before: StoredMessage[], after: StoredMessage[], why: string): Promise<void> {
+  async function noteStatus(before: StoredMessage[], after: StoredMessage[], why: StatusReason): Promise<void> {
     if (!before.length || !after.length) return;
     const [from, to] = [before, after].map((rows) => conversationStatus(oldestFirst(rows).map((row) => row.status))) as [Status, Status];
     if (from === to) return;
