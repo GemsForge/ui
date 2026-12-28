@@ -46,6 +46,7 @@ export const DEFAULT_WORDS = {
   opened: 'open',
   status: 'Status',
   close: 'Close',
+  dismiss: 'Dismiss',
   you: 'You',
   ack: 'Quick reply',
   autoAck: 'Automatic reply',

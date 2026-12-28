@@ -652,6 +652,16 @@ export function mailboxTests(createInbox: () => TestInbox | Promise<TestInbox>):
       const answer = await owner.send({ threadRef, to: 'ada@example.com', at: TIMES[2] });
       same((await mailbox.answers([threadRef, threads.get(other)!])).map(({ sourceRef, to, at }) => [sourceRef, to, at]), [[answer, 'ada@example.com', TIMES[2]]], 'answers');
       same((await mailbox.answers([threads.get(other)!])).length, 0, 'answers in another thread');
+      await owner.deleteEmail(other);
+      same((await mailbox.answers([threads.get(other)!, threadRef])).length, 1, 'answers when a thread is gone');
+    }],
+    ['finds answers in more than 100 threads', async ({ mailbox, owner }) => {
+      const refs: string[] = [];
+      for (let i = 0; i < 120; i++) refs.push(await owner.receive({ threadRef: `thread:many-${i}` }));
+      const { emails } = await readAll(mailbox, null);
+      const threads = refs.map((ref) => emails.get(ref)!.threadRef!);
+      const answer = await owner.send({ threadRef: threads[119]! });
+      same((await mailbox.answers(threads)).map(({ sourceRef }) => sourceRef), [answer], 'answers');
     }],
     ['reports email the owner sent, once, and never a draft', async ({ mailbox, owner }) => {
       await owner.draft({ text: 'Not yet' });
@@ -708,12 +718,14 @@ export function mailboxTests(createInbox: () => TestInbox | Promise<TestInbox>):
     ['throws when the mailbox does not answer, and works again after', async (box) => {
       const { mailbox, owner } = box;
       const [label, ref] = [await owner.addLabel('Invoices'), await owner.receive()];
-      const { cursor } = await readAll(mailbox, null);
+      const { cursor, emails } = await readAll(mailbox, null);
+      const threadRef = emails.get(ref)!.threadRef!;
       await owner.goDown(true);
       await rejects(() => mailbox.changeLabels([ref], { add: [label.id], remove: [] }), 'changeLabels');
       await rejects(() => mailbox.createLabel('Family'), 'createLabel');
       await rejects(() => mailbox.listLabels(), 'listLabels');
       await rejects(() => mailbox.readLabels([ref]), 'readLabels');
+      await rejects(() => mailbox.answers([threadRef]), 'answers');
       await rejects(() => mailbox.changes(cursor), 'changes');
       await owner.goDown(false);
       same(await owner.labelsOf(ref), [], 'labels after a failed change');

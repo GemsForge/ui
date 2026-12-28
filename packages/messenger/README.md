@@ -96,7 +96,7 @@ sequenceDiagram
 - **A label belongs to the conversation.** Ticking one puts it on every message of that person, also those in the trash, and on each of their emails in the mailbox; unticking takes it off all of them. A later email arrives with only the labels it has in the mailbox. **Example:** Ada wrote twice by email and once by the form. Ticking *Invoices* labels both emails there, and the form message only here.
 - **Its look:** an outline and a tag in one of eight colors made from the site's accent, while a status is filled. The name is always there too. The messenger picks the color, and a label keeps it. It isn't the color the label has in the mailbox.
 - **Changed on both sides?** Only the ticked label is sent, so one the owner added in the mailbox meanwhile stays. If both sides changed the same label, the mailbox decides.
-- **When it fails,** the screen says so and offers **Try again**, also after you opened someone else. The messenger then reads what the mailbox really holds. If that fails too, the next sync puts it right.
+- **When it fails,** the screen says so and offers **Try again** and **Dismiss**, also after you opened someone else. The messenger then reads what the mailbox really holds. If that fails too, the next sync puts it right.
 - **New names and deleted labels** come over with the next sync, also on form messages.
 - **Automatic replies** go only to form messages and to email with the picked label, never to email that shows because the inbox is connected. One to a form message starts its own email thread.
 - **Picked after you answered it?** An email that shows only later arrives as Replied, with your answer, when you answered it in the same email thread.

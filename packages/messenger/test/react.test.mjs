@@ -1530,7 +1530,7 @@ async function labeled(t, over = {}) {
   const s = await site(t, { mailbox, features: { ...ON, labels: true }, people: [{ name: 'Ada Example', email: 'ada@example.com', topic: 'Workshop', text: 'Is there room?', channel: 'form', at: minutesAgo(5) }], ready: (messenger) => messenger.sync(), ...over });
   const boxFor = (name) => [...s.host.querySelectorAll('.msgr-picker label')].find((el) => el.textContent === name)?.querySelector('input');
   const chips = () => [...s.host.querySelectorAll('.msgr-labels .msgr-label')].map((el) => el.textContent);
-  return { ...s, owner, invoices, family, ref, boxFor, chips, find: () => s.host.querySelector('.msgr-picker input:not([type=checkbox])') };
+  return { ...s, owner, mailbox, invoices, family, ref, boxFor, chips, find: () => s.host.querySelector('.msgr-picker input:not([type=checkbox])') };
 }
 
 test('labels show on the row and the conversation, and a checkbox changes them in the mailbox too', async (t) => {
@@ -1709,4 +1709,20 @@ test('an answer from before a label change does not bring the old labels back', 
 
 test('labels whose ids count up never have the color of the one before', () => {
   for (let i = 1; i < 1200; i++) assert.notEqual(hueOf(`Label_${i}`), hueOf(`Label_${i + 1}`), String(i));
+});
+
+test('a label that failed can be dismissed, and is not made after all', async (t) => {
+  const s = await labeled(t);
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Labels'));
+  await s.owner.goDown(true);
+  await s.type(s.find(), 'Websit');
+  await s.click(s.button('Create'));
+  await s.owner.goDown(false);
+  s.button('Dismiss').focus();
+  await s.click(s.button('Dismiss'));
+  assert.equal(s.host.querySelector('.msgr-talk [role="alert"]'), null);
+  assert.doesNotMatch(s.row('Grace').getAttribute('aria-label'), /Label not changed/);
+  assert.equal(document.activeElement, s.find());
+  assert.ok(!(await s.mailbox.listLabels()).some(({ name }) => name === 'Websit'));
 });

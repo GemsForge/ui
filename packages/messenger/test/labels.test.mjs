@@ -432,3 +432,56 @@ for (const pageSize of [1, 50]) test(`two syncs at the same moment leave no old 
   await s.messenger.sync();
   assert.deepEqual(await s.labelsOf(), []);
 });
+
+test('only saying "got it" never makes a waiting message Replied', async () => {
+  const s = setup();
+  const picked = await s.owner.addLabel('Messenger');
+  await s.owner.receive({ threadRef: 'thread:a', labels: [picked.id] });
+  await s.messenger.sync();
+  assert.equal(await s.messenger.autoReply({ to: 'ada@example.com', text: 'Got it.' }), true);
+  // The mailbox reports the messenger's own email too, as Gmail does.
+  const own = { sourceRef: 'sent:1', to: 'ada@example.com', subject: 'Re: Question', text: 'Got it.', at: new Date().toISOString(), threadRef: 'thread:a' };
+  const { changes } = s.mailbox;
+  s.mailbox.changes = async (since) => { const page = await changes(since); return { ...page, sent: [...page.sent, own] }; };
+  s.mailbox.answers = async () => [own];
+  await s.owner.receive({ threadRef: 'thread:a', at: '2026-01-07T09:00:00.000Z', text: 'And one more thing.' });
+  assert.deepEqual(await s.messenger.sync(), { received: 1, sent: 0 });
+  assert.equal((await s.list()).conversations[0].status, 'new');
+});
+
+test('an old email picked late stays New when the answer was about something else', async () => {
+  const s = setup();
+  const picked = await s.owner.addLabel('Messenger');
+  await s.owner.receive({ threadRef: 'thread:b', at: '2026-01-04T09:00:00.000Z' });
+  const ref = await s.owner.receive({ category: 'updates', threadRef: 'thread:old', at: '2026-01-03T09:00:00.000Z' });
+  await s.owner.send({ threadRef: 'thread:b', at: '2026-01-05T09:00:00.000Z' });
+  await s.messenger.sync();
+  assert.equal((await s.list()).conversations[0].status, 'replied');
+  await s.owner.changeLabels(ref, { add: [picked.id] });
+  await s.messenger.sync();
+  assert.equal((await s.list()).conversations[0].status, 'new');
+});
+
+test('a label is not missed when another sync stored the email and stopped', async () => {
+  const s = setup();
+  const label = await s.owner.addLabel('Invoices');
+  const ref = await s.owner.receive({ labels: [label.id] });
+  const { findBySource } = s.store.labels;
+  let first = true;
+  // The other sync stores it right after this one looked.
+  s.store.labels.findBySource = async (refs) => {
+    const found = await findBySource(refs);
+    if (first) { first = false; await s.messenger.receive({ name: 'Ada Example', email: 'ada@example.com', topic: 'Question', text: 'Hello', channel: 'email', at: '2026-01-05T09:00:00.000Z', sourceRef: ref }); }
+    return found;
+  };
+  await s.messenger.sync();
+  assert.deepEqual(await s.labelsOf(), ['Invoices']);
+});
+
+test('a store that never saves where a sync stopped says so instead of going on for ever', async () => {
+  const s = setup({ pageSize: 1 });
+  await s.owner.receive();
+  await s.owner.receive();
+  s.store.labels.saveCursor = async () => false;
+  await assert.rejects(s.messenger.sync(), /saveCursor/);
+});

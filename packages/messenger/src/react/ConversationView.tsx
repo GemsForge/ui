@@ -71,6 +71,8 @@ export interface ConversationViewProps {
   /** Resolves to whether it was made. */
   onCreateLabel: (name: string) => Promise<boolean>;
   onRetryLabels: () => void;
+  /** Leaves what failed as it is. */
+  onDropLabels: () => void;
   words: MessengerWords;
   channelNames: Readonly<Record<string, string>>;
   locale: string | undefined;
@@ -96,7 +98,7 @@ export interface ConversationViewProps {
 }
 
 /** One person: who they are, everything said, the next action, and the reply box. */
-export function ConversationView({ conversation, trashed, client, version, stays, arrivals, onNews, draft, labels, labelWork, onLabel, onCreateLabel, onRetryLabels, words, channelNames, locale, heading, back, reason, onDraft, onSubmit, onSend, onMove, message, onMoveMessage, onLoaded }: ConversationViewProps) {
+export function ConversationView({ conversation, trashed, client, version, stays, arrivals, onNews, draft, labels, labelWork, onLabel, onCreateLabel, onRetryLabels, onDropLabels, words, channelNames, locale, heading, back, reason, onDraft, onSubmit, onSend, onMove, message, onMoveMessage, onLoaded }: ConversationViewProps) {
   const { key, name, topic, email, phone, status, nextAction } = conversation;
   const [detail, setDetail] = useState<ConversationDetail | null>(null);
   const [problem, setProblem] = useState('');
@@ -189,7 +191,7 @@ export function ConversationView({ conversation, trashed, client, version, stays
   const pickerId = useId();
   const labelButton = useRef<HTMLButtonElement>(null);
   const labelBox = useRef<HTMLDivElement>(null);
-  // The button to try again goes away when it is pressed, and the focus with it.
+  // Either button goes away when it is pressed, and the focus with it.
   const triedAgain = useRef(false);
   useLayoutEffect(() => {
     if (!triedAgain.current || labelWork.failed) return;
@@ -286,6 +288,7 @@ export function ConversationView({ conversation, trashed, client, version, stays
         <div className="gf-alert gf-alert--danger msgr-note-bar" role="alert">
           <span>{labelWork.failed.text}</span>
           {canRetry && <Button variant="outline" tone="neutral" onPress={() => { triedAgain.current = true; onRetryLabels(); }}>{words.retry}</Button>}
+          <Button variant="ghost" className="msgr-quiet" onPress={() => { triedAgain.current = true; onDropLabels(); }}>{words.dismiss}</Button>
         </div>
       )}
       {changeProblem && <p className="gf-alert gf-alert--danger msgr-note-bar" role="alert">{changeProblem}</p>}

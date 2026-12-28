@@ -513,6 +513,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
         every = every.filter((row) => !emails.includes(row));
       }
     }
+    // When the owner undoes this in the mailbox and a sync ends, all before this line, the old label shows until that email changes again.
     if (every.length) await store.labels!.changeLabels(ids(every), { add, remove });
     return reply({ conversation: await summaryOf(contact, false) });
   }
@@ -539,8 +540,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
       if (restarted) await recheckLabels(known);
       const picked = labelNamed(known, settings.pickedLabel);
       const refs = emails.map((email) => email.sourceRef);
-      const stored = emails.length ? await labels.findBySource(refs) : [];
-      const isStored = new Set(stored.map((row) => row.sourceRef));
+      const isStored = new Set((refs.length ? await labels.findBySource(refs) : []).map((row) => row.sourceRef));
       const shows = emails.filter((email) => isStored.has(email.sourceRef) || showsEmail(email, picked));
       // An email can show long after the owner answered it, for example once it is picked. Its thread knows.
       const answers = shows.length ? await mailbox!.answers([...new Set(shows.map((email) => email.threadRef))]) : [];
@@ -549,20 +549,20 @@ export function createMessenger(config: MessengerConfig): Messenger {
       for (const email of byTime(shows)) {
         if (isStored.has(email.sourceRef)) continue;
         const { labels: _, place: __, category: ___, ...message } = email;
-        const row = await take({ ...message, name: senderName(message.name, message.email) }, [...answered.values()]);
-        if (!row) continue;
-        result.received++;
-        stored.push({ ...row, sourceRef: email.sourceRef });
+        const row = await take({ ...message, name: senderName(message.name, message.email) }, true);
+        if (row) result.received++;
       }
-      await takeLabels(stored, emails, known);
+      // Looked up again: another sync may have stored one of them, and stopped before its labels.
+      if (refs.length) await takeLabels(await labels.findBySource(refs), emails, known);
       for (const email of byTime([...answered.values()])) if (await recordSentEmail(email)) result.sent++;
       // Last, so a sync that failed halfway does the same part again.
       const isFirst = await labels.saveCursor(cursor, since);
       // Another sync got further meanwhile, so what was read here may be old by now.
       if (!isFirst) await readAgain(restarted ? null : refs);
       if (!more) return;
-      if (isFirst && cursor === since) throw new Error('Messenger: `mailbox.changes` says there is more, but its cursor didn’t move.');
-      since = isFirst ? cursor : await labels.readCursor();
+      const next = isFirst ? cursor : await labels.readCursor();
+      if (next === since) throw new Error(isFirst ? 'Messenger: `mailbox.changes` says there is more, but its cursor didn’t move.' : 'Messenger: `labels.saveCursor` saved nothing, and no other sync did.');
+      since = next;
     }
   }
   /** Makes these emails, or all with null, hold the labels they have now, also when yet another sync gets in between. */
@@ -844,8 +844,8 @@ export function createMessenger(config: MessengerConfig): Messenger {
   }
 
   const receive = (input: IncomingMessage): Promise<StoredMessage | null> => take(input);
-  /** With `answers`, a message the owner has answered since arrives as Replied: by one of these, or by a reply stored earlier. */
-  async function take(input: IncomingMessage, answers?: SentEmail[]): Promise<StoredMessage | null> {
+  /** With `late`, a message arrives as Replied when a stored answer in its own thread is newer. Only saying "got it" is no answer. */
+  async function take(input: IncomingMessage, late = false): Promise<StoredMessage | null> {
     const email = normalizeEmail(input.email).slice(0, LIMITS.email) || null;
     const phone = cleanLine(input.phone ?? '', LIMITS.phone) || null;
     let text = cleanText(input.text);
@@ -856,9 +856,9 @@ export function createMessenger(config: MessengerConfig): Messenger {
       const contact = contactOf({ id: '', email, phone });
       const earlier = oldestFirst([...(await messagesOf(contact, false)), ...(await messagesOf(contact, true))]);
       status = arrivalStatus(earlier[earlier.length - 1]?.status);
-      if (answers && input.at && status === 'new') {
-        const replies = [...answers.filter((row) => normalizeEmail(row.to) === email).map((row) => ({ kind: 'reply', ...row })), ...(earlier.length ? await store.listReplies(ids(earlier)) : [])];
-        if (replies.some((row) => row.kind === 'reply' && Date.parse(row.at) >= Date.parse(input.at!))) status = 'replied';
+      if (late && input.at && input.threadRef && status === 'new' && earlier.length) {
+        const replies = await store.listReplies(ids(earlier));
+        if (replies.some((row) => row.kind === 'reply' && row.threadRef === input.threadRef && Date.parse(row.at) >= Date.parse(input.at!))) status = 'replied';
       }
     }
     return store.insertMessage({

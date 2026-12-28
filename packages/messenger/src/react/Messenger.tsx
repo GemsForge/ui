@@ -673,6 +673,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
           onLabel={(id, on) => label(open.key, { [id]: on })}
           onCreateLabel={(name) => createLabel(open.key, name)}
           onRetryLabels={() => void retryLabels(open.key)}
+          onDropLabels={() => setWork(open.key, { wanted: workOn(open.key).wanted })}
           words={words}
           channelNames={channelNames}
           locale={locale}
