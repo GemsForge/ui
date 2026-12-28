@@ -1,0 +1,715 @@
+/** `@gemsforge/messenger/server`: the messenger a site runs in its Worker. */
+import { buildEmail, editableEmail, lookDetails, type BuiltEmail, type Details, type EmailSource } from './email.js';
+import {
+  LIMITS, OPEN_STATUSES, QUICK_REPLIES, SORTS, arrivalStatus, buildTimeline, cleanLine, cleanText, compareConversations, contactKey, contactOf, conversationKey, conversationStatus,
+  detailLabel, groupMessages, hasBrokenDetail, isEmail, isWebLink, matchesSearch, normalizeEmail, oldestFirst, parseKey, phoneDigits, replyThread, safeFirstName, statusChange, summarize, type Sort, type SortPoint,
+} from './rules.js';
+import {
+  STATUSES, TEMPLATE_FORMATS, TEMPLATE_STATUSES,
+  type CompanyLook, type ContactRef, type Conversation, type ConversationDetail, type ConversationList, type Features, type IncomingMessage, type MessengerConfig, type NewReply, type NewTemplate, type ReplyKind, type ReplyPreview, type SentEmail,
+  type Settings, type Status, type StoredMessage, type StoredTemplate, type TemplateFormat, type TemplateList, type TemplatePreview,
+} from './types.js';
+
+export interface Messenger {
+  /** Answers a request under `basePath`; null for any other path, so the site can carry on routing. */
+  handle(request: Request): Promise<Response | null>;
+  /** Stores a message from a form or mailbox. Returns null when its `sourceRef` is already stored. */
+  receive(message: IncomingMessage): Promise<StoredMessage | null>;
+  /** Stores an email the owner sent elsewhere. False when it is already stored or the person has no conversation. */
+  recordSentEmail(email: SentEmail): Promise<boolean>;
+  /** Reads the site's mailbox. Call it from a scheduled job. */
+  sync(): Promise<{ received: number; sent: number }>;
+  /** Deletes messages that have been in the trash for `trashDays`. Call it from a scheduled job. */
+  purgeTrash(): Promise<number>;
+  /**
+   * Answers someone automatically, in the company look. Call it from the contact form or a scheduled job. False, and nothing
+   * is sent, unless the owner has automatic replies on and this person is new: not spam, not opened or answered yet, and not
+   * already answered automatically in the last 24 hours. Also false when sending fails, which `onError` gets. `text` may hold
+   * details, for example `Hi {{first_name}},`; one the site doesn't know throws. Call it once for each message: two calls at
+   * the same moment can both send.
+   */
+  autoReply(reply: { to: string; text: string; subject?: string }): Promise<boolean>;
+}
+
+const FEATURES_OFF: Features = { replies: false, notes: false, nextActions: false, trash: false, spam: false, templates: false, quickReplies: false, autoReplies: false };
+const DEFAULTS: Settings = { basePath: '/api/messenger', pageSize: 100, scanLimit: 2000, trashDays: 30, trustedOrigins: [] };
+const MAX_BODY = 200_000;
+const HEADERS = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff' };
+
+/** An answer the person can act on. Anything else thrown becomes a plain "Something went wrong". */
+class Refusal extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
+const notFound = (): Refusal => new Refusal(404, 'That conversation no longer exists.');
+const reply = (body: unknown, status = 200): Response => Response.json(body, { status, headers: HEADERS });
+
+/** Part of a path. A malformed one becomes "", which matches nothing. */
+function safeDecode(value: string): string {
+  try { return decodeURIComponent(value); } catch { return ''; }
+}
+const isStatus = (value: unknown): value is Status => (STATUSES as readonly unknown[]).includes(value);
+const ids = (messages: readonly StoredMessage[]): string[] => messages.map((message) => message.id);
+const latestOf = (messages: readonly StoredMessage[]): StoredMessage => messages[messages.length - 1]!;
+
+async function readBody(request: Request): Promise<Record<string, unknown>> {
+  const text = await request.text();
+  if (text.length > MAX_BODY) throw new Refusal(413, 'That is too long.');
+  let body: unknown = null;
+  try { body = JSON.parse(text); } catch { /* refused below */ }
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) throw new Refusal(400, 'Send the change as JSON.');
+  return body as Record<string, unknown>;
+}
+
+/** A text field from a request: cleaned, and refused rather than cut when it is too long. */
+function field(body: Record<string, unknown>, name: string, limit: number, label: string): string {
+  const value = body[name] ?? '';
+  if (typeof value !== 'string') throw new Refusal(422, `${label} must be text.`);
+  const text = cleanText(value);
+  if (text.length > limit) throw new Refusal(422, `${label} can be up to ${limit} characters.`);
+  return text;
+}
+
+function isoParam(params: URLSearchParams, name: string): string | null {
+  const value = params.get(name);
+  if (!value) return null;
+  const time = Date.parse(value);
+  if (Number.isNaN(time)) throw new Refusal(422, `${name} must be a date.`);
+  return new Date(time).toISOString();
+}
+
+function parseCursor(value: string | null): SortPoint | null {
+  if (!value) return null;
+  try {
+    const [key, name, lastAt, waitingSince] = JSON.parse(value) as unknown[];
+    if (typeof key === 'string' && typeof name === 'string' && typeof lastAt === 'string' && (waitingSince === null || typeof waitingSince === 'string')) {
+      return { key, name, lastAt, waitingSince };
+    }
+  } catch { /* refused below */ }
+  throw new Refusal(422, 'That page link is not valid. Load the list again.');
+}
+const writeCursor = (row: Conversation): string => JSON.stringify([row.key, row.name, row.lastAt, row.waitingSince]);
+
+export function createMessenger(config: MessengerConfig): Messenger {
+  const { store, signIn, outgoing, incoming } = config;
+  const features: Features = { ...FEATURES_OFF, ...config.features };
+  const settings: Settings = { ...DEFAULTS, ...config.settings };
+  const basePath = settings.basePath.replace(/\/+$/, '');
+  const onError = config.onError ?? ((error: unknown) => console.error('messenger', error));
+  const needs = (feature: keyof Features, setting: keyof MessengerConfig): void => {
+    if (features[feature] && !config[setting]) throw new Error(`Messenger: ${feature} is on, so set \`${setting}\`.`);
+  };
+  needs('replies', 'outgoing');
+  needs('templates', 'templates');
+  needs('templates', 'look');
+  needs('autoReplies', 'outgoing');
+  needs('autoReplies', 'autoRepliesOn');
+  const quickReplies = config.quickReplies ?? QUICK_REPLIES;
+  /** The site's answer to a yes or no question. A check that fails counts as no, so the inbox still opens. */
+  async function isTrue(check: () => boolean | Promise<boolean>): Promise<boolean> {
+    try {
+      return (await check()) === true;
+    } catch (error) {
+      onError(error);
+      return false;
+    }
+  }
+  const emailConnected = async (): Promise<boolean> => (config.emailConnected ? isTrue(config.emailConnected) : true);
+  const now = (): string => new Date().toISOString();
+  const daysAgo = (days: number): string => new Date(Date.now() - days * 86_400_000).toISOString();
+  /** Past its time in the trash, a message is gone for the owner, even when the scheduled job hasn't deleted it yet. */
+  const inTime = (row: StoredMessage): boolean => row.deletedAt === null || row.deletedAt >= daysAgo(settings.trashDays);
+
+  function requireFeature(name: keyof Features): void {
+    if (features[name] !== true) throw new Refusal(403, 'This feature is not turned on for this site.');
+  }
+
+  /** One contact's messages, oldest first. The key is checked again here, so an adapter that matches loosely can't mix people. */
+  async function messagesOf(contact: ContactRef, trashed: boolean): Promise<StoredMessage[]> {
+    const key = contactKey(contact);
+    return oldestFirst((await store.findMessages(contact, { trashed })).filter((row) => conversationKey(row) === key && (row.deletedAt !== null) === trashed));
+  }
+  async function existing(contact: ContactRef, trashed = false): Promise<StoredMessage[]> {
+    const messages = (await messagesOf(contact, trashed)).filter(inTime);
+    if (!messages.length) throw notFound();
+    return messages;
+  }
+
+  /**
+   * This person's messages in the trash. A status or next action belongs to the whole conversation, so these follow along,
+   * and one that is restored fits in again.
+   */
+  const inTrash = async (messages: StoredMessage[]): Promise<StoredMessage[]> => (features.trash ? messagesOf(contactOf(messages[0]!), true) : []);
+  /** Sending takes a moment. Without what went to the trash meanwhile, unless everything did. */
+  async function stillHere(messages: StoredMessage[]): Promise<StoredMessage[]> {
+    const here = new Set(ids(await messagesOf(contactOf(messages[0]!), false)));
+    const left = messages.filter((row) => here.has(row.id));
+    return left.length ? left : messages;
+  }
+
+  /** Moves messages to a status and writes one line of history. Returns the conversation's status afterwards. */
+  async function moveTo(messages: StoredMessage[], from: readonly Status[], to: Status, why: string): Promise<Status> {
+    const before = conversationStatus(messages.map((row) => row.status));
+    const moving = messages.filter((row) => from.includes(row.status) && row.status !== to);
+    if (!moving.length) return before;
+    await store.setStatus(ids(moving), to);
+    const after = conversationStatus(messages.map((row) => (moving.includes(row) ? to : row.status)));
+    if (after !== before) await store.insertEvent({ messageId: latestOf(messages).id, at: now(), kind: 'status', text: statusChange(before, after, why) });
+    return after;
+  }
+
+  /** Stores a sent email and, for a real reply, marks what it answers as Replied. */
+  async function saveReply(messages: StoredMessage[], sent: Omit<NewReply, 'messageId'>, why: string): Promise<{ saved: boolean; status: Status }> {
+    const status = conversationStatus(messages.map((row) => row.status));
+    const answered = messages.filter((row) => row.at <= sent.at);
+    const saved = await store.insertReply({ ...sent, messageId: (answered[answered.length - 1] ?? messages[0]!).id });
+    if (!saved) return { saved: false, status };
+    if (sent.kind !== 'reply' || !answered.length) return { saved: true, status };
+    const alsoAnswered = (await inTrash(messages)).filter((row) => row.at <= sent.at && OPEN_STATUSES.includes(row.status));
+    if (alsoAnswered.length) await store.setStatus(ids(alsoAnswered), 'replied');
+    // A message that arrived after the email was sent is still owed an answer, so it keeps its status.
+    const later = messages.filter((row) => row.at > sent.at);
+    const after = await moveTo(answered, OPEN_STATUSES, 'replied', why);
+    return { saved: true, status: later.length ? conversationStatus([after, ...later.map((row) => row.status)]) : after };
+  }
+
+  async function list(params: URLSearchParams): Promise<ConversationList> {
+    const trashed = params.get('trash') === '1';
+    if (trashed) requireFeature('trash');
+    const status = params.get('status') || '';
+    if (status && status !== 'all' && !isStatus(status)) throw new Refusal(422, 'Choose a valid status.');
+    const sort = (params.get('sort') || 'recent') as Sort;
+    if (!SORTS.includes(sort)) throw new Refusal(422, 'Choose a valid order.');
+    const query = params.get('q') ?? '';
+    if (query.length > LIMITS.search) throw new Refusal(422, `Search for up to ${LIMITS.search} characters.`);
+    const topic = params.get('topic');
+    const channel = params.get('channel');
+    const since = isoParam(params, 'since');
+    const until = isoParam(params, 'until');
+    const cursor = parseCursor(params.get('cursor'));
+
+    const read = (inTrash: boolean) => store.listMessages({ trashed: inTrash, limit: settings.scanLimit + 1 });
+    const [active, everTrashed, replies, connected] = await Promise.all([read(false), features.trash ? read(true) : [], store.latestReplies({ trashed }), emailConnected()]);
+    const trash = everTrashed.filter(inTime);
+    const rows = trashed ? trash : active;
+    const lastReply = new Map(replies.map((row) => [row.messageId, row.at]));
+    const everyone = [...groupMessages(rows.slice(0, settings.scanLimit)).values()].map((messages) => {
+      const at = messages.map((row) => lastReply.get(row.id) ?? '').sort().pop();
+      return { messages, row: summarize(messages, at || null) };
+    });
+
+    const counts = { new: 0, 'needs-reply': 0, replied: 0, closed: 0, spam: 0, trash: groupMessages(trash.slice(0, settings.scanLimit)).size };
+    for (const messages of groupMessages(active.slice(0, settings.scanLimit)).values()) counts[conversationStatus(oldestFirst(messages).map((row) => row.status))]++;
+
+    const order = compareConversations(sort);
+    const matches = everyone
+      .filter(({ row }) => (isStatus(status) ? row.status === status : status === 'all' || trashed || row.status !== 'spam'))
+      .filter(({ row }) => (!topic || row.topics.includes(topic)) && (!channel || row.channels.includes(channel)))
+      .filter(({ row }) => (!since || row.lastAt >= since) && (!until || row.lastAt < until))
+      .filter(({ messages }) => matchesSearch(messages, query))
+      .map(({ row }) => row)
+      .filter((row) => !cursor || order(row, cursor) > 0)
+      .sort(order);
+    const page = matches.slice(0, settings.pageSize);
+    const values = (pick: (row: Conversation) => string[]) => [...new Set(everyone.flatMap(({ row }) => pick(row)))].sort();
+    return {
+      conversations: page,
+      nextCursor: matches.length > page.length ? writeCursor(page[page.length - 1]!) : null,
+      counts,
+      topics: values((row) => row.topics),
+      channels: values((row) => row.channels),
+      truncated: rows.length > settings.scanLimit,
+      emailConnected: connected,
+      trashDays: settings.trashDays,
+      features,
+    };
+  }
+
+  async function detail(contact: ContactRef, trashed: boolean): Promise<ConversationDetail> {
+    if (trashed) requireFeature('trash');
+    const messages = await existing(contact, trashed);
+    const [replies, events, connected] = await Promise.all([store.listReplies(ids(messages)), store.listEvents(ids(messages)), emailConnected()]);
+    const conversation = summarize(messages, oldestFirst(replies).pop()?.at ?? null);
+    const canReply = features.replies && connected && !trashed && isEmail(normalizeEmail(conversation.email));
+    return {
+      conversation,
+      timeline: buildTimeline(messages, replies, events),
+      replySubject: replyThread(messages, replies).subject,
+      canReply,
+      canDraft: canReply && Boolean(outgoing?.saveDraft),
+      quickReplies: features.quickReplies && canReply ? quickReplies.map(({ id, label }) => ({ id, label })) : [],
+      emailConnected: connected,
+      trashDays: settings.trashDays,
+      features,
+    };
+  }
+
+  const look = async (): Promise<CompanyLook | null> => (typeof config.look === 'function' ? config.look() : config.look) ?? null;
+  const person = (name: string): [string, string][] => [['first_name', safeFirstName(name)], ['name', name]];
+  /** Everything that fills itself in. The site's own details win over the look's, and the person's over both. */
+  async function knownDetails(style: CompanyLook | null, about: [string, string][]): Promise<Map<string, string>> {
+    const own = Object.entries((await config.details?.()) ?? {}).map(([name, value]): [string, string] => [name.toLowerCase(), String(value ?? '')]);
+    return new Map([...lookDetails(style), ...own, ...about]);
+  }
+  /** What the owner filled in for a template. */
+  function givenDetails(body: Record<string, unknown>): Map<string, string> {
+    const { details = {} } = body;
+    if (typeof details !== 'object' || details === null || Array.isArray(details)) throw new Refusal(422, 'Send the details by name.');
+    return new Map(Object.keys(details).map((name) => [name.toLowerCase(), field(details as Record<string, unknown>, name, LIMITS.detail, 'A detail')]));
+  }
+
+  async function findTemplate(id: unknown): Promise<StoredTemplate> {
+    const template = (await config.templates!.listTemplates()).find((row) => row.id === id);
+    if (!template) throw new Refusal(404, 'That template no longer exists.');
+    return template;
+  }
+
+  interface Composed { messages: StoredMessage[]; to: string; threadRef: string | null; kind: 'reply' | 'ack'; saved: boolean; name: string; format: TemplateFormat; email: BuiltEmail; preview: string }
+
+  /** The email a request asks for, exactly as it would be sent: typed words, a template or a quick reply. */
+  async function compose(contact: ContactRef, body: Record<string, unknown>): Promise<Composed> {
+    requireFeature('replies');
+    if ([body.text, body.template, body.quickReply].filter((value) => value !== undefined).length > 1) throw new Refusal(422, 'Send one thing at a time.');
+    let source: EmailSource;
+    let kind = body.kind ?? 'reply';
+    let name = '';
+    if (body.template !== undefined) {
+      requireFeature('templates');
+      const template = await findTemplate(body.template);
+      if (template.status !== 'on') throw new Refusal(409, 'That template is turned off.');
+      source = template;
+      name = template.name;
+      kind = 'reply';
+    } else if (body.quickReply !== undefined) {
+      requireFeature('quickReplies');
+      const quick = quickReplies.find((row) => row.id === body.quickReply);
+      if (!quick) throw new Refusal(404, 'That quick reply no longer exists.');
+      source = { subject: '', body: quick.text, format: 'text' };
+      name = quick.label;
+      kind = 'ack';
+    } else {
+      source = { subject: cleanLine(field(body, 'subject', LIMITS.subject, 'A subject'), LIMITS.subject), body: field(body, 'text', LIMITS.reply, 'A reply'), format: 'text', typed: true };
+      if (!source.body) throw new Refusal(422, 'Write your reply first.');
+    }
+    if (kind !== 'reply' && kind !== 'ack') throw new Refusal(422, 'Choose reply or ack.');
+    const messages = await existing(contact);
+    // Only ever to the address the conversation is with, never one from the request.
+    const to = contact.by === 'email' ? contact.value : '';
+    if (!isEmail(to)) throw new Refusal(422, 'This person didn’t leave an email address. Call or text them instead.');
+    const thread = replyThread(messages, await store.listReplies(ids(messages)));
+    const { name: who, phone, topic } = summarize(messages);
+    const style = await look();
+    const about: [string, string][] = [...person(who), ['email', to], ['phone', phone ?? ''], ['topic', topic], ['message', latestOf(messages).text]];
+    // A quick reply never stops to ask for a name.
+    if (kind === 'ack' && !about[0]![1]) about[0]![1] = 'there';
+    const details: Details = { known: await knownDetails(style, about), given: givenDetails(body) };
+    const email = buildEmail({ ...source, ownSubject: thread.subject }, style, details);
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([to, email.subject, email.html, email.plain])));
+    const preview = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+    return { messages, to, threadRef: thread.threadRef, kind, saved: !source.typed, name, format: source.format, email, preview };
+  }
+
+  async function previewReply(contact: ContactRef, body: Record<string, unknown>): Promise<ReplyPreview> {
+    const { to, format, preview, email: { plain: _, ...email } } = await compose(contact, body);
+    return { ...email, to, format, preview };
+  }
+
+  /** An email ready to leave: filled in, just as the owner saw it, with somewhere to go. `undone` says what didn't happen. */
+  async function composeFinal(contact: ContactRef, body: Record<string, unknown>, undone: string): Promise<Composed> {
+    const composed = await compose(contact, body);
+    const { saved, email, preview } = composed;
+    if (email.missing.length) throw new Refusal(422, `Fill in first: ${email.missing.map(detailLabel).join(', ')}.`);
+    // A saved email goes out only as the owner saw it, so one that changed since is shown again first.
+    if (saved && body.preview === undefined) throw new Refusal(409, 'Check the email first.');
+    if (body.preview !== undefined && body.preview !== preview) throw new Refusal(409, 'This email has changed. Check it again.');
+    if (!(await emailConnected())) throw new Refusal(409, `Email isn’t connected, so nothing was ${undone}.`);
+    return composed;
+  }
+
+  async function sendReply(contact: ContactRef, body: Record<string, unknown>): Promise<Response> {
+    const { messages, to, threadRef, kind, name, email } = await composeFinal(contact, body, 'sent');
+    return reply({ sent: true, status: await deliver(messages, { to, threadRef, kind, email, text: email.text || name }, 'you replied') }, 201);
+  }
+
+  /** Puts the email in the owner's mailbox as a draft. Nothing was answered yet, so no status changes. */
+  async function saveDraft(contact: ContactRef, body: Record<string, unknown>): Promise<Response> {
+    if (!outgoing?.saveDraft) throw new Refusal(403, 'This feature is not turned on for this site.');
+    const { messages, to, threadRef, kind, email } = await composeFinal(contact, body, 'saved');
+    // Sent from the mailbox later, it would count as a real answer.
+    if (kind !== 'reply') throw new Refusal(422, 'A quick reply can’t be saved as a draft.');
+    let url = '';
+    try {
+      const draft = await outgoing.saveDraft({ to, subject: email.subject, text: email.plain, html: email.html, threadRef });
+      if (isWebLink(draft?.url)) url = draft.url;
+      else onError(new Error('Messenger: `saveDraft` must return an https link in `url`.'));
+    } catch (error) {
+      onError(error);
+      throw new Refusal(502, 'The draft wasn’t saved. Please try again.');
+    }
+    // The draft is in the mailbox by now, so a missing history line is no reason to say it isn't.
+    try {
+      await store.insertEvent({ messageId: latestOf(await stillHere(messages)).id, at: now(), kind: 'draft', text: url });
+    } catch (error) {
+      onError(error);
+    }
+    return reply({ saved: true, url }, 201);
+  }
+
+  /** Sends one email and stores it. Refuses when it wasn't sent, or was sent but not stored. */
+  async function deliver(messages: StoredMessage[], { to, threadRef, kind, email, text }: { to: string; threadRef: string | null; kind: ReplyKind; email: BuiltEmail; text: string }, why: string): Promise<Status> {
+    let sent;
+    try {
+      sent = await outgoing!.send({ to, subject: email.subject, text: email.plain, html: email.html, threadRef });
+    } catch (error) {
+      onError(error);
+      throw new Refusal(502, 'The email wasn’t sent. Please try again.');
+    }
+    try {
+      const { status } = await saveReply(await stillHere(messages), {
+        at: now(), kind, to, subject: email.subject, text: text.slice(0, LIMITS.reply), sourceRef: sent?.sourceRef ?? null, threadRef: sent?.threadRef ?? threadRef,
+      }, why);
+      return status;
+    } catch (error) {
+      onError(error);
+      throw new Refusal(500, 'The email was sent, but it couldn’t be saved here. Don’t send it again.');
+    }
+  }
+
+  async function autoReply({ to: address, text, subject = '' }: { to: string; text: string; subject?: string }): Promise<boolean> {
+    if (!features.autoReplies || !(await isTrue(config.autoRepliesOn!)) || !(await emailConnected())) return false;
+    const to = normalizeEmail(address);
+    const messages = isEmail(to) ? await messagesOf({ by: 'email', value: to }, false) : [];
+    if (!messages.length || messages.some((row) => row.status === 'spam') || conversationStatus(messages.map((row) => row.status)) !== 'new') return false;
+    const replies = await store.listReplies(ids(messages));
+    const latest = latestOf(messages);
+    if (replies.some((row) => row.at >= latest.at || (row.kind === 'auto-ack' && row.at >= daysAgo(1)))) return false;
+    const thread = replyThread(messages, replies);
+    const style = await look();
+    const known = await knownDetails(style, [['first_name', safeFirstName(latest.name) || 'there'], ['email', to]]);
+    const email = buildEmail({ subject, ownSubject: thread.subject, body: text, format: 'text' }, style, { known });
+    if (email.missing.length) throw new Error(`Messenger: an automatic reply needs ${email.missing.join(', ')}.`);
+    try {
+      await deliver(messages, { to, threadRef: thread.threadRef, kind: 'auto-ack', email, text: email.text }, 'automatic reply');
+      return true;
+    } catch (error) {
+      // Already given to `onError`. A contact form must not fail over this; 502 means it wasn't sent.
+      if (error instanceof Refusal) return error.status !== 502;
+      throw error;
+    }
+  }
+
+  const oneOf = <T extends string>(options: readonly T[], value: unknown, message: string): T => {
+    if (!(options as readonly unknown[]).includes(value)) throw new Refusal(422, message);
+    return value as T;
+  };
+  /** The parts of a template a request holds, checked. */
+  function readTemplate(body: Record<string, unknown>): Partial<Omit<NewTemplate, 'updatedAt'>> {
+    const change: Partial<Omit<NewTemplate, 'updatedAt'>> = {};
+    if (body.name !== undefined) {
+      change.name = cleanLine(field(body, 'name', LIMITS.templateName, 'A name'), LIMITS.templateName);
+      if (!change.name) throw new Refusal(422, 'Add a name.');
+    }
+    if (body.subject !== undefined) change.subject = cleanLine(field(body, 'subject', LIMITS.subject, 'A subject'), LIMITS.subject);
+    if (body.body !== undefined) {
+      change.body = field(body, 'body', LIMITS.templateBody, 'A template');
+      if (!change.body) throw new Refusal(422, 'Write the email first.');
+    }
+    if (body.format !== undefined) change.format = oneOf(TEMPLATE_FORMATS, body.format, 'Choose text, html or page.');
+    if (body.status !== undefined) change.status = oneOf(TEMPLATE_STATUSES, body.status, 'Choose on, off or archived.');
+    // A style sheet has its own braces, and is taken out anyway.
+    const words = (change.body ?? '').replace(/<style[\s\S]*?<\/style\s*>/gi, '');
+    if (hasBrokenDetail(change.subject ?? '') || hasBrokenDetail(words)) throw new Refusal(422, 'Write details like {{first_name}}, with no spaces.');
+    return change;
+  }
+
+  /** A template filled in for a made-up person. */
+  async function sampleEmail(body: Record<string, unknown>): Promise<{ email: BuiltEmail; edit: string }> {
+    const { subject = '', format = 'text' } = readTemplate({ subject: body.subject, format: body.format });
+    const style = await look();
+    const known = await knownDetails(style, [...person('Sam Sample'), ['email', 'sam@example.com'], ['phone', '(555) 010-0123'], ['topic', 'Question'], ['message', 'Hello, I have a question.']]);
+    const words = field(body, 'body', LIMITS.templateBody, 'A template');
+    return { email: buildEmail({ subject, ownSubject: 'Re: Question', body: words, format }, style, { known }), edit: editableEmail({ body: words, format }, style, { known }) };
+  }
+  async function previewTemplate(body: Record<string, unknown>): Promise<TemplatePreview> {
+    const { email: { plain: _, ...email }, edit } = await sampleEmail(body);
+    return { ...email, edit };
+  }
+  /** Sends a template to the owner, and to nobody else: a request can't choose the address. */
+  async function sendTest(body: Record<string, unknown>): Promise<Response> {
+    if (!config.testTo || !outgoing) throw new Refusal(403, 'This feature is not turned on for this site.');
+    const to = normalizeEmail(typeof config.testTo === 'function' ? await config.testTo() : config.testTo);
+    if (!isEmail(to)) throw new Refusal(409, 'This site has no address for tests.');
+    const { email } = await sampleEmail(body);
+    if (!email.text) throw new Refusal(422, 'Write the email first.');
+    if (!(await emailConnected())) throw new Refusal(409, 'Email isn’t connected, so nothing was sent.');
+    try {
+      await outgoing.send({ to, subject: `Test: ${email.subject}`, text: email.plain, html: email.html, threadRef: null });
+    } catch (error) {
+      onError(error);
+      throw new Refusal(502, 'The email wasn’t sent. Please try again.');
+    }
+    return reply({ sent: true, to }, 201);
+  }
+
+  async function templateRoute(method: string, id: string | null, request: Request): Promise<Response> {
+    requireFeature('templates');
+    const templates = config.templates!;
+    if (id === null && method === 'GET') {
+      const list: TemplateList = { templates: await templates.listTemplates(), details: [...(await knownDetails(await look(), [...person(''), ['email', ''], ['phone', ''], ['topic', ''], ['message', '']])).keys()], canTest: Boolean(config.testTo && outgoing) };
+      return reply(list);
+    }
+    if (id === null && method === 'POST') {
+      const { name, subject = '', body, format = 'text' } = readTemplate(await readBody(request));
+      if (!name) throw new Refusal(422, 'Add a name.');
+      if (!body) throw new Refusal(422, 'Write the email first.');
+      // Always off at first, so nothing new can be sent before the owner turns it on.
+      return reply({ template: await templates.insertTemplate({ name, subject, body, format, status: 'off', updatedAt: now() }) }, 201);
+    }
+    if (id === 'preview' && method === 'POST') return reply(await previewTemplate(await readBody(request)));
+    if (id === 'test' && method === 'POST') return sendTest(await readBody(request));
+    if (id !== null && method === 'PATCH') {
+      const template = await findTemplate(id);
+      const change = { ...readTemplate(await readBody(request)), updatedAt: now() };
+      await templates.updateTemplate(id, change);
+      return reply({ template: { ...template, ...change } });
+    }
+    if (id !== null && method === 'DELETE') {
+      await findTemplate(id);
+      await templates.deleteTemplate(id);
+      return reply({ ok: true });
+    }
+    throw new Refusal(405, 'That isn’t something the messenger can do.');
+  }
+
+  async function change(contact: ContactRef, action: string, method: string, request: Request, params: URLSearchParams): Promise<Response> {
+    const at = now();
+    switch (`${method} ${action}`) {
+      case 'POST open':
+        return reply({ status: await moveTo(await existing(contact), ['new'], 'needs-reply', 'opened') });
+      case 'PATCH status': {
+        const { status } = await readBody(request);
+        if (!isStatus(status)) throw new Refusal(422, 'Choose a valid status.');
+        if (status === 'spam') requireFeature('spam');
+        const messages = await existing(contact);
+        const after = await moveTo(messages, STATUSES, status, 'set by you');
+        const others = (await inTrash(messages)).filter((row) => row.status !== status);
+        if (others.length) await store.setStatus(ids(others), status);
+        return reply({ status: after });
+      }
+      case 'POST notes': {
+        requireFeature('notes');
+        const text = field(await readBody(request), 'text', LIMITS.note, 'A note');
+        if (!text) throw new Refusal(422, 'Write the note first.');
+        const event = await store.insertEvent({ messageId: latestOf(await existing(contact)).id, at, kind: 'note', text });
+        return reply({ note: { type: 'event', id: event.id, at: event.at, kind: event.kind, text: event.text } }, 201);
+      }
+      case 'PUT next-action': {
+        requireFeature('nextActions');
+        const text = cleanLine(field(await readBody(request), 'text', LIMITS.nextAction, 'A next action'), LIMITS.nextAction);
+        const messages = await existing(contact);
+        if (text !== summarize(messages).nextAction) {
+          await store.setNextAction(ids([...messages, ...(await inTrash(messages))]), text);
+          await store.insertEvent({ messageId: latestOf(messages).id, at, kind: 'next-action', text: text || '(cleared)' });
+        }
+        return reply({ nextAction: text });
+      }
+      case 'POST replies':
+        return sendReply(contact, await readBody(request));
+      case 'POST drafts':
+        return saveDraft(contact, await readBody(request));
+      case 'POST preview':
+        return reply(await previewReply(contact, await readBody(request)));
+      case 'POST trash':
+        requireFeature('trash');
+        await store.setDeleted(ids(await existing(contact)), at);
+        return reply({ ok: true, at });
+      case 'POST restore': {
+        requireFeature('trash');
+        // With the time from `trash`, only what that click moved: Undo.
+        const when = params.get('at');
+        const messages = (await existing(contact, true)).filter((row) => when === null || row.deletedAt === when);
+        if (!messages.length) throw new Refusal(404, 'That isn’t in the trash any more.');
+        await bringHistory(messages, await messagesOf(contact, true));
+        await store.setDeleted(ids(messages), null);
+        return reply({ ok: true });
+      }
+      case 'DELETE ':
+        requireFeature('trash');
+        if (params.get('trash') !== '1') throw new Refusal(409, 'Move this conversation to the trash first.');
+        await store.deleteMessages(ids(await existing(contact, true)));
+        return reply({ ok: true });
+      default:
+        throw new Refusal(405, 'That isn’t something the messenger can do.');
+    }
+  }
+
+  /** The conversation as the list shows it, or null when nothing is left of it there. */
+  async function summaryOf(contact: ContactRef, trashed: boolean): Promise<Conversation | null> {
+    const messages = (await messagesOf(contact, trashed)).filter(inTime);
+    return messages.length ? summarize(messages, oldestFirst(await store.listReplies(ids(messages))).pop()?.at ?? null) : null;
+  }
+
+  /** One line of history when a message that goes or comes back changes where the conversation stands. */
+  async function noteStatus(before: StoredMessage[], after: StoredMessage[], why: string): Promise<void> {
+    if (!before.length || !after.length) return;
+    const [from, to] = [before, after].map((rows) => conversationStatus(oldestFirst(rows).map((row) => row.status))) as [Status, Status];
+    if (from === to) return;
+    // The message has moved by now, so a missing history line is no reason to say it hasn't.
+    try {
+      await store.insertEvent({ messageId: latestOf(after).id, at: now(), kind: 'status', text: statusChange(from, to, why) });
+    } catch (error) {
+      onError(error);
+    }
+  }
+
+  /**
+   * Gives messages that leave the trash the history they left behind. It moved to a message that was there when they were deleted,
+   * and on again when that one was deleted later. An older or newer conversation in the trash keeps its own.
+   */
+  async function bringHistory(restored: StoredMessage[], trashed: StoredMessage[]): Promise<void> {
+    const holders = [...restored];
+    const others = trashed.filter((row) => !restored.some((one) => one.id === row.id)).sort((a, b) => (a.deletedAt! < b.deletedAt! ? -1 : a.deletedAt! > b.deletedAt! ? 1 : 0));
+    for (const row of others) {
+      if (holders.some((one) => row.deletedAt === one.deletedAt || (row.deletedAt! > one.deletedAt! && row.at <= one.deletedAt!))) holders.push(row);
+    }
+    const from = holders.slice(restored.length);
+    if (from.length) await store.moveHistory(ids(from), latestOf(restored).id);
+  }
+
+  /** Moves one message to the trash, or back. The replies and history stay with what is outside the trash. */
+  async function moveMessage(contact: ContactRef, id: string, action: string): Promise<Response> {
+    if (action !== 'trash' && action !== 'restore') throw new Refusal(405, 'That isn’t something the messenger can do.');
+    requireFeature('trash');
+    const messages = await existing(contact, action === 'restore');
+    const message = messages.find((row) => row.id === id);
+    if (!message) throw new Refusal(404, 'That message isn’t here any more.');
+    const others = messages.filter((row) => row !== message);
+    if (action === 'trash') {
+      const at = now();
+      if (others.length) {
+        const { nextAction } = summarize(messages);
+        if (nextAction !== summarize(others).nextAction) await store.setNextAction(ids(others), nextAction);
+        await store.moveHistory([id], latestOf(others).id);
+      }
+      await store.setDeleted([id], at);
+      await noteStatus(messages, others, 'message deleted');
+      return reply({ at, conversation: await summaryOf(contact, false) });
+    }
+    await bringHistory([message], await messagesOf(contact, true));
+    const active = await messagesOf(contact, false);
+    await store.setDeleted([id], null);
+    await noteStatus(active, [...active, message], 'message restored');
+    return reply({ conversation: await summaryOf(contact, false), trashed: await summaryOf(contact, true) });
+  }
+
+  async function emptyTrash(): Promise<Response> {
+    requireFeature('trash');
+    return reply({ deleted: await deleteTrash() });
+  }
+  async function deleteTrash(deletedBefore?: string): Promise<number> {
+    let deleted = 0;
+    let previous = '';
+    for (;;) {
+      const rows = await store.listMessages({ trashed: true, limit: settings.scanLimit, deletedBefore });
+      // Checked again, because this can't be undone: an adapter that ignores the filters must not lose live messages.
+      const gone = rows.filter((row) => row.deletedAt !== null && (!deletedBefore || row.deletedAt < deletedBefore));
+      if (!gone.length) return deleted;
+      if (gone[0]!.id === previous) throw new Error('The store did not delete a trashed message.');
+      previous = gone[0]!.id;
+      await store.deleteMessages(ids(gone));
+      deleted += gone.length;
+      if (rows.length < settings.scanLimit) return deleted;
+    }
+  }
+
+  async function checkSignIn(request: Request): Promise<void> {
+    if (typeof signIn !== 'function') throw new Refusal(403, 'This site has no sign-in check for the messenger, so it is closed.');
+    const result = await signIn(request);
+    if (result === 'signed-out') throw new Refusal(401, 'Sign in to read messages.');
+    if (result !== 'allowed') throw new Refusal(403, 'Your account can’t read these messages.');
+  }
+
+  async function route(request: Request, url: URL): Promise<Response> {
+    await checkSignIn(request);
+    const method = request.method;
+    // A write must come from the site itself, so another website can't use the owner's sign-in.
+    const origin = request.headers.get('origin');
+    if (method !== 'GET' && origin !== url.origin && !(origin && settings.trustedOrigins.includes(origin))) {
+      throw new Refusal(403, 'Please make changes from this website.');
+    }
+    const path = url.pathname.slice(basePath.length);
+    if (path === '/conversations' && method === 'GET') return reply(await list(url.searchParams));
+    if (path === '/trash' && method === 'DELETE') return emptyTrash();
+    const template = /^\/templates(?:\/([^/]+))?$/.exec(path);
+    if (template) return templateRoute(method, template[1] === undefined ? null : safeDecode(template[1]), request);
+    const one = /^\/conversations\/([^/]+)\/messages\/([^/]+)\/([a-z-]+)$/.exec(path);
+    const from = one && parseKey(safeDecode(one[1]!));
+    if (one && from && method === 'POST') return moveMessage(from, safeDecode(one[2]!), one[3]!);
+    const match = /^\/conversations\/([^/]+)(?:\/([a-z-]+))?$/.exec(path);
+    const contact = match && parseKey(safeDecode(match[1]!));
+    if (!match || !contact) throw new Refusal(404, 'Not found.');
+    if (method === 'GET' && !match[2]) return reply(await detail(contact, url.searchParams.get('trash') === '1'));
+    return change(contact, match[2] ?? '', method, request, url.searchParams);
+  }
+
+  async function receive(input: IncomingMessage): Promise<StoredMessage | null> {
+    const email = normalizeEmail(input.email).slice(0, LIMITS.email) || null;
+    const phone = cleanLine(input.phone ?? '', LIMITS.phone) || null;
+    let text = cleanText(input.text);
+    if (text.length > LIMITS.message) text = `${text.slice(0, LIMITS.message).trimEnd()}\n\n[Message shortened.]`;
+    // Spam follows the person, even when their earlier messages are in the trash.
+    let status: Status = 'new';
+    if (email || phoneDigits(phone)) {
+      const contact = contactOf({ id: '', email, phone });
+      const earlier = oldestFirst([...(await messagesOf(contact, false)), ...(await messagesOf(contact, true))]);
+      status = arrivalStatus(earlier[earlier.length - 1]?.status);
+    }
+    return store.insertMessage({
+      at: input.at ? new Date(input.at).toISOString() : now(),
+      name: cleanLine(input.name, LIMITS.name) || email || phone || 'Unknown',
+      email, phone, topic: cleanLine(input.topic ?? '', LIMITS.topic), text, channel: input.channel, status,
+      sourceRef: input.sourceRef ?? null, threadRef: input.threadRef ?? null,
+    });
+  }
+
+  async function recordSentEmail(sent: SentEmail): Promise<boolean> {
+    const to = normalizeEmail(sent.to);
+    const messages = to ? await messagesOf({ by: 'email', value: to }, false) : [];
+    if (!messages.length) return false;
+    const { saved } = await saveReply(messages, {
+      at: new Date(sent.at).toISOString(), kind: sent.kind ?? 'reply', to, subject: cleanLine(sent.subject, LIMITS.subject),
+      text: cleanText(sent.text).slice(0, LIMITS.reply), sourceRef: sent.sourceRef, threadRef: sent.threadRef ?? null,
+    }, 'you replied by email');
+    return saved;
+  }
+
+  return {
+    async handle(request) {
+      const url = new URL(request.url);
+      if (url.pathname !== basePath && !url.pathname.startsWith(`${basePath}/`)) return null;
+      try {
+        return await route(request, url);
+      } catch (error) {
+        if (error instanceof Refusal) return reply({ error: error.message }, error.status);
+        onError(error);
+        return reply({ error: 'Something went wrong. Please try again.' }, 500);
+      }
+    },
+    receive,
+    recordSentEmail,
+    autoReply,
+    async sync() {
+      if (!incoming) return { received: 0, sent: 0 };
+      const mail = await incoming.fetch();
+      const result = { received: 0, sent: 0 };
+      // Oldest first, and what people wrote before what the owner answered, so each reply finds the message it answers.
+      for (const message of [...mail.received].sort((a, b) => Date.parse(a.at ?? '') - Date.parse(b.at ?? '') || 0)) if (await receive(message)) result.received++;
+      for (const email of [...mail.sent].sort((a, b) => Date.parse(a.at) - Date.parse(b.at))) if (await recordSentEmail(email)) result.sent++;
+      return result;
+    },
+    async purgeTrash() {
+      return features.trash ? deleteTrash(daysAgo(settings.trashDays)) : 0;
+    },
+  };
+}

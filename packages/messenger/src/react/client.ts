@@ -1,0 +1,116 @@
+import type { Sort } from '../rules.js';
+import type { Conversation, ConversationDetail, ConversationList, NewTemplate, ReplyPreview, ReplyRequest, Status, StoredTemplate, TemplateList, TemplatePreview } from '../types.js';
+import { dayStart } from './time.js';
+
+/** What the list shows. Empty is everything except spam and the trash. */
+export type View = Status | 'trash' | '';
+
+export interface ListQuery {
+  status: View;
+  q: string;
+  topic: string;
+  channel: string;
+  /** Days as a date field writes them, for example "2026-01-05". Both are included. */
+  since: string;
+  until: string;
+  sort: Sort;
+}
+export const NO_FILTERS: ListQuery = { status: '', q: '', topic: '', channel: '', since: '', until: '', sort: 'recent' };
+
+/** `answered` is false when no usable answer came back, so nobody knows whether the change was made. */
+export class RequestError extends Error {
+  constructor(message: string, readonly answered: boolean) {
+    super(message);
+  }
+}
+
+export interface MessengerClient {
+  list(query: ListQuery, cursor?: string | null): Promise<ConversationList>;
+  detail(key: string, trashed?: boolean): Promise<ConversationDetail>;
+  open(key: string): Promise<{ status: Status }>;
+  setStatus(key: string, status: Status): Promise<{ status: Status }>;
+  addNote(key: string, text: string): Promise<unknown>;
+  setNextAction(key: string, text: string): Promise<{ nextAction: string }>;
+  reply(key: string, reply: ReplyRequest): Promise<{ status: Status }>;
+  /** Saves it in the owner's mailbox. `url` opens it, and is empty when the site gave no link. */
+  saveDraft(key: string, reply: ReplyRequest): Promise<{ url: string }>;
+  preview(key: string, reply: ReplyRequest): Promise<ReplyPreview>;
+  /** Resolves to when, for `restore` to undo just this. */
+  trash(key: string): Promise<{ at: string }>;
+  /** Everything of this person's in the trash, or only what was moved `at` that time. */
+  restore(key: string, at?: string): Promise<unknown>;
+  /** Moves one message. `conversation` is what is left outside the trash, or null when that was the only one. */
+  trashMessage(key: string, id: string): Promise<{ at: string; conversation: Conversation | null }>;
+  /** Brings one message back. `trashed` is what is left in the trash, or null. */
+  restoreMessage(key: string, id: string): Promise<{ conversation: Conversation; trashed: Conversation | null }>;
+  /** For good, and only from the trash. */
+  remove(key: string): Promise<unknown>;
+  emptyTrash(): Promise<unknown>;
+  templates(): Promise<TemplateList>;
+  previewTemplate(template: TemplateWords): Promise<TemplatePreview>;
+  /** Sends it to the owner's own address. */
+  testTemplate(template: TemplateWords): Promise<{ to: string }>;
+  createTemplate(template: TemplateWords): Promise<{ template: StoredTemplate }>;
+  changeTemplate(id: string, change: Partial<TemplateWords & Pick<StoredTemplate, 'status'>>): Promise<{ template: StoredTemplate }>;
+  removeTemplate(id: string): Promise<unknown>;
+}
+/** The parts of a template its owner writes. */
+export type TemplateWords = Pick<NewTemplate, 'name' | 'subject' | 'body' | 'format'>;
+
+/** The messenger's API (`@gemsforge/messenger/server`), as the screens use it. */
+export function createClient(basePath: string, send: typeof fetch): MessengerClient {
+  const base = basePath.replace(/\/+$/, '');
+  async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+    let response: Response;
+    let data: unknown = null;
+    try {
+      response = await send(base + path, {
+        method,
+        cache: 'no-store',
+        credentials: 'same-origin',
+        headers: { accept: 'application/json', ...(body !== undefined && { 'content-type': 'application/json' }) },
+        ...(body !== undefined && { body: JSON.stringify(body) }),
+      });
+      data = await response.json();
+    } catch {
+      throw new RequestError('', false);
+    }
+    if (typeof data !== 'object' || data === null) throw new RequestError('', false);
+    if (!response.ok) {
+      const { error } = data as { error?: unknown };
+      if (typeof error !== 'string') throw new RequestError('', false);
+      throw new RequestError(error, true);
+    }
+    return data as T;
+  }
+  const at = (key: string, action = ''): string => `/conversations/${encodeURIComponent(key)}${action}`;
+  return {
+    list({ status, q, topic, channel, since, until, sort }, cursor) {
+      const params = new URLSearchParams();
+      const values = { ...(status === 'trash' ? { trash: '1' } : { status }), q, topic, channel, since: dayStart(since), until: dayStart(until, 1), sort: sort === 'recent' ? '' : sort, cursor };
+      for (const [name, value] of Object.entries(values)) if (value) params.set(name, value);
+      const search = params.toString();
+      return request('GET', `/conversations${search && `?${search}`}`);
+    },
+    detail: (key, trashed = false) => request('GET', at(key, trashed ? '?trash=1' : '')),
+    open: (key) => request('POST', at(key, '/open'), {}),
+    setStatus: (key, status) => request('PATCH', at(key, '/status'), { status }),
+    addNote: (key, text) => request('POST', at(key, '/notes'), { text }),
+    setNextAction: (key, text) => request('PUT', at(key, '/next-action'), { text }),
+    reply: (key, reply) => request('POST', at(key, '/replies'), reply),
+    saveDraft: (key, reply) => request('POST', at(key, '/drafts'), reply),
+    preview: (key, reply) => request('POST', at(key, '/preview'), reply),
+    trash: (key) => request('POST', at(key, '/trash'), {}),
+    restore: (key, when) => request('POST', at(key, `/restore${when ? `?at=${encodeURIComponent(when)}` : ''}`), {}),
+    trashMessage: (key, id) => request('POST', at(key, `/messages/${encodeURIComponent(id)}/trash`), {}),
+    restoreMessage: (key, id) => request('POST', at(key, `/messages/${encodeURIComponent(id)}/restore`), {}),
+    remove: (key) => request('DELETE', at(key, '?trash=1')),
+    emptyTrash: () => request('DELETE', '/trash'),
+    templates: () => request('GET', '/templates'),
+    previewTemplate: (template) => request('POST', '/templates/preview', template),
+    testTemplate: (template) => request('POST', '/templates/test', template),
+    createTemplate: (template) => request('POST', '/templates', template),
+    changeTemplate: (id, change) => request('PATCH', `/templates/${encodeURIComponent(id)}`, change),
+    removeTemplate: (id) => request('DELETE', `/templates/${encodeURIComponent(id)}`),
+  };
+}

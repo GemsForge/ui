@@ -1,0 +1,161 @@
+'use client';
+import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
+import type { TemplateFormat } from '../types.js';
+import { locked } from './parts.js';
+import { detailName, type MessengerWords } from './words.js';
+
+export interface EmailEditorHandle {
+  /** Puts a detail where the cursor is. */
+  insert(name: string): void;
+}
+export interface EmailEditorProps {
+  /** Not `ref`, which React 18 keeps from components. */
+  handle?: Ref<EmailEditorHandle>;
+  /** From the server's template preview, already cleaned. A new object replaces what is on screen. */
+  email: { edit: string };
+  format: TemplateFormat;
+  label: string;
+  readOnly: boolean;
+  words: MessengerWords;
+  onChange: (change: { body: string; format: TemplateFormat }) => void;
+}
+
+const WAS = 'data-msgr-was-';
+const PLAIN = new Set(['P', 'DIV', 'BR', 'SPAN']);
+/** Theme colours the details use. The frame can't see the site's own. */
+const COLOURS = ['--tint', '--tint-line', '--heading'];
+const LOOK = `
+  [data-msgr-edit] { outline: 1px dashed var(--tint-line); outline-offset: 6px; min-height: 5em; cursor: text }
+  [data-msgr-link] :is(a[href], a[${WAS}href]):not([style*="background:"], [style*="background-color:"]) { color: var(--msgr-link) }
+  [data-msgr-edit]:focus { outline: 2px solid currentColor }
+  [data-msgr-detail] { display: inline-block; padding: 0 .45em; border: 1px solid var(--tint-line); border-radius: .4em; background: var(--tint); color: var(--heading); font-weight: bold; line-height: 1.4; user-select: all }`;
+
+const isPlain = (region: Element): boolean =>
+  [...region.querySelectorAll('*')].every((el) => PLAIN.has(el.tagName) && (el.tagName !== 'SPAN' || el.hasAttribute('data-msgr-detail')));
+
+function plainText(node: Node): string {
+  if (node.nodeType === 3) return (node.textContent ?? '').replace(/[\s\u00a0]+/g, ' ');
+  const inner = [...node.childNodes].map(plainText).join('');
+  return node.nodeName === 'BR' ? '\n' : node.nodeName === 'P' ? `${inner}\n\n` : node.nodeName === 'DIV' ? `\n${inner}\n` : inner;
+}
+
+/** Takes `color` out of a link and what is inside it, down to where the owner chose a color or background: from there it is theirs. */
+function dropColor(el: HTMLElement, color: string): void {
+  const style = el.getAttribute('style') ?? '';
+  if (style.includes('{{') || /background(?:-color)?:/.test(style) || (el.style.color && el.style.color !== color)) return;
+  if (el.style.color) el.style.removeProperty('color');
+  if (style && !el.getAttribute('style')) el.removeAttribute('style');
+  for (const child of el.children) dropColor(child as HTMLElement, color);
+}
+
+/** What is on screen as a template: details become `{{name}}` again. Typed words stay text until something in them needs HTML. */
+export function readEmail(region: HTMLElement, format: TemplateFormat): { body: string; format: TemplateFormat } {
+  // In a page of its own that loads nothing: an image waiting for its detail must not ask the site for `{{name}}`.
+  const inert = region.ownerDocument.implementation.createHTMLDocument('');
+  const copy = inert.importNode(region, true);
+  for (const el of copy.querySelectorAll('[data-msgr-detail]')) el.replaceChildren(`{{${el.getAttribute('data-msgr-detail')}}}`);
+  if (!copy.textContent?.trim() && !copy.querySelector('img')) return { body: '', format };
+  if (format === 'text' && isPlain(copy)) return { body: plainText(copy).replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim(), format };
+  for (const el of copy.querySelectorAll('[data-msgr-detail]')) el.replaceWith(...el.childNodes);
+  for (const el of copy.querySelectorAll('*')) {
+    for (const { name, value } of [...el.attributes]) {
+      if (!name.startsWith(WAS)) continue;
+      el.setAttribute(name.slice(WAS.length), value);
+      el.removeAttribute(name);
+    }
+  }
+  // A browser writes the color it shows into a link that is cut or copied. The email adds it by itself, so it isn't kept.
+  const shown = inert.createElement('a');
+  shown.style.color = region.getAttribute('data-msgr-link') ?? '';
+  if (shown.style.color) for (const link of copy.querySelectorAll('a')) dropColor(link, shown.style.color);
+  if (format !== 'page') return { body: copy.innerHTML, format: 'html' };
+  const page = inert.createElement('div');
+  page.setAttribute('style', region.getAttribute('data-msgr-edit') ?? '');
+  page.innerHTML = copy.innerHTML;
+  // The parser drops a <body> tag inside a page, so it is written by hand around the same attributes.
+  return { body: page.outerHTML.replace(/^<div/, '<body').replace(/<\/div>$/, '</body>'), format };
+}
+
+/**
+ * The email itself, to type in. It sits in a sandboxed frame without scripts, forms or pop-ups. The frame shares the site's
+ * origin only so this component can read what was typed; nothing inside can run, and the server cleans it again on every use.
+ */
+export function EmailEditor({ handle, email, format, label, readOnly, words, onChange }: EmailEditorProps) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const place = useRef<Range | null>(null);
+  const latest = useRef({ format, readOnly, onChange });
+  latest.current = { format, readOnly, onChange };
+  const region = (): HTMLElement | null => frame.current?.contentDocument?.querySelector<HTMLElement>('[data-msgr-edit]') ?? null;
+  const changed = () => {
+    const box = region();
+    if (box) latest.current.onChange(readEmail(box, latest.current.format));
+  };
+  const lock = () => region()?.setAttribute('contenteditable', String(!latest.current.readOnly));
+  useEffect(lock, [readOnly]);
+
+  const makeDetail = (el: Element) => {
+    el.setAttribute('contenteditable', 'false');
+    el.textContent = detailName(words, el.getAttribute('data-msgr-detail')!.replace('?', ''));
+  };
+  const load = () => {
+    const box = region();
+    if (!box) return;
+    const doc = box.ownerDocument;
+    place.current = null;
+    const theme = getComputedStyle(frame.current!);
+    for (const name of COLOURS) doc.documentElement.style.setProperty(name, theme.getPropertyValue(name));
+    doc.documentElement.style.setProperty('--msgr-link', box.getAttribute('data-msgr-link') ?? '');
+    const style = doc.createElement('style');
+    style.textContent = LOOK;
+    doc.head.append(style);
+    box.querySelectorAll('[data-msgr-detail]').forEach(makeDetail);
+    box.setAttribute('role', 'textbox');
+    box.setAttribute('aria-multiline', 'true');
+    box.setAttribute('aria-label', label);
+    lock();
+    box.addEventListener('input', changed);
+    doc.addEventListener('selectionchange', () => {
+      const selection = doc.getSelection();
+      if (selection?.rangeCount && box.contains(selection.anchorNode)) place.current = selection.getRangeAt(0).cloneRange();
+    });
+  };
+
+  useImperativeHandle(handle, () => ({
+    insert(name) {
+      const box = region();
+      if (!box || latest.current.readOnly) return;
+      const doc = box.ownerDocument;
+      const detail = doc.createElement('span');
+      detail.setAttribute('data-msgr-detail', name);
+      makeDetail(detail);
+      let range = place.current;
+      if (!range || !box.contains(range.commonAncestorContainer)) {
+        // Nowhere chosen yet: the end of the last paragraph.
+        range = doc.createRange();
+        range.selectNodeContents(box.lastElementChild?.tagName === 'P' ? box.lastElementChild : box);
+        range.collapse(false);
+      }
+      range.deleteContents();
+      range.insertNode(detail);
+      range.setStartAfter(detail);
+      range.collapse(true);
+      box.focus();
+      const selection = doc.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+      place.current = range.cloneRange();
+      changed();
+    },
+  }));
+
+  // `key` makes a new frame for a new email, also when its words are the same as before.
+  return <EditorFrame key={keyOf(email)} frame={frame} html={email.edit} label={label} onLoad={load} />;
+}
+
+const keys = new WeakMap<object, number>();
+let count = 0;
+const keyOf = (email: object): number => { if (!keys.has(email)) keys.set(email, ++count); return keys.get(email)!; };
+
+function EditorFrame({ frame, html, label, onLoad }: { frame: Ref<HTMLIFrameElement>; html: string; label: string; onLoad: () => void }) {
+  return <iframe ref={frame} className="msgr-email" title={label} sandbox="allow-same-origin" referrerPolicy="no-referrer" srcDoc={locked(html)} onLoad={onLoad} />;
+}

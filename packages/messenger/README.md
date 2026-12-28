@@ -1,0 +1,224 @@
+# @gemsforge/messenger
+
+**One messenger for every GemsForge site.** The rules and the API live here, so an improvement made once reaches every site that installs it. Each site keeps its own database, email service and sign-in.
+
+**Status:** core, server (#206), screens (#207), templates, quick replies, trash and branded replies (#208), drafts (#215), deleting one message (#216). It is marked `private`, so it is never published yet. The whole plan is in [#205](https://github.com/GemsForge/ui/issues/205).
+
+## What is in it
+
+| Import | Use it for |
+|---|---|
+| `@gemsforge/messenger` | The contracts and the rules: grouping, statuses, search, sorting. Safe in a browser |
+| `@gemsforge/messenger/server` | `createMessenger()`: the API, incoming messages, mailbox sync, branded emails, automatic replies and trash clean-up. Runs in a Cloudflare Worker, with no framework |
+| `@gemsforge/messenger/react` | `<Messenger>`: the list, search, filters, conversation, notes, next action, reply box, templates and trash. React 18 or 19 |
+| `@gemsforge/messenger/styles.css` | The screens' styles, made from `@gemsforge/tokens` only |
+| `@gemsforge/messenger/testing` | In-memory stores and mail, and the tests every site runs against its own |
+
+## How it connects
+
+```mermaid
+flowchart LR
+  F[Contact form] -- receive --> M[Messenger]
+  B[Mailbox] -- sync --> M
+  S[Owner's screens] -- API, after sign-in --> M
+  M -- store --> D[(Site's database)]
+  M -- outgoing --> E[Site's email service]
+```
+
+**Caption:** the package holds the rules; everything outside the middle box belongs to the site.
+
+## Set it up
+
+**Example** (synthetic):
+
+```js
+import { createMessenger } from '@gemsforge/messenger/server';
+
+const messengerFor = (env) => createMessenger({
+  store: createSiteStore(env.DB),
+  signIn: async (request) => ((await isOwner(request)) ? 'allowed' : 'signed-out'),
+  features: { replies: true, notes: true, nextActions: true, trash: true, spam: true, templates: true, quickReplies: true },
+  templates: createSiteTemplates(env.DB),
+  look: { name: 'Example Studio', logo: { src: 'https://example.com/logo.png' }, colors: { band: '#1f3d36' }, contact: { name: 'Robin Example', phone: '(555) 010-0199' } },
+  outgoing: { send: async ({ to, subject, text, html }) => ({ sourceRef: await sendEmail(env, { to, subject, text, html }) }) },
+});
+
+export default {
+  async fetch(request, env) {
+    return (await messengerFor(env).handle(request)) ?? siteRoutes(request, env);
+  },
+  async scheduled(_event, env) {
+    await messengerFor(env).purgeTrash();
+  },
+};
+
+// In the contact form's handler, after its own spam check:
+await messengerFor(env).receive({ name: 'Ada Example', email: 'ada@example.com', topic: 'Question', text: 'Hello', channel: 'form' });
+```
+
+- **Sign-in:** `signIn` runs before anything else and must return exactly `'allowed'`. Any other answer is refused, and so is a site with no check.
+- **Features:** each one is off until the site turns it on. The server refuses a feature that is off, whatever the screen shows.
+- **Changes:** a write must come from the site's own origin. Add a local dev server with `settings.trustedOrigins`.
+- **Email connection:** if the owner can lose the email account's connection, pass `emailConnected: async () => boolean`. While it is false the screens say so and the server refuses replies. Leave it out when email is always connected.
+- **Scheduled jobs:** call `messenger.sync()` to read the mailbox, and `messenger.purgeTrash()` to delete what has been in the trash for 30 days (`settings.trashDays`). Nothing does this by itself. After that time a conversation can't be restored, even if the job hasn't run yet.
+
+## Drafts in the owner's mailbox
+
+**Save draft** puts a typed reply or a filled-in template in the owner's own mailbox, to finish or send from there. The screens show it when the site's `outgoing` has a `saveDraft`. **Example** (synthetic):
+
+```js
+outgoing: {
+  send,
+  saveDraft: async ({ to, subject, text, html, threadRef }) => ({ url: await createDraft(env, { to, subject, text, html, threadRef }) }),
+},
+```
+
+- **Same email:** it is cleaned and gets the company look like a sent one, and goes in the same email thread when there is one.
+- **The link:** `url` must be an `https:` address that opens the draft. It stays in the conversation's history.
+- **The site's table:** the history line is an event of the kind `draft`. A table that limits its kinds must allow it, or the draft is saved without its line.
+- **Still owed an answer:** a draft never marks a conversation Replied. That happens when the owner sends it and `messenger.sync()` finds it, so leave drafts out of what `incoming.fetch()` returns as `sent`.
+- **Not for quick replies,** which would count as a real answer once sent from the mailbox.
+- **When it fails,** throw, and never answer as if it worked. The shared tests can't check this for you. The typed words stay and the screen says so.
+
+## Delete one message
+
+**Each message a person sent** has its own trash button; the rest of the conversation stays. **Undo** or the trash brings it back until its time has passed.
+
+- **Stays:** replies, notes, drafts and history, also after the message is deleted for good. They move to a message that is left (`moveHistory` in the store), and come back with a restored message when the rest is in the trash too.
+- **Worked out again:** status, preview, count and waiting time come from the messages that are left. **Example:** Ada was answered on Monday and wrote again on Tuesday. Without Tuesday's message, the conversation is Replied.
+- **Restored later:** a message fits in again. **Example:** if you closed the conversation meanwhile, the restored message is closed too. That goes for everything of that person in the trash.
+- **The only message:** the whole conversation moves to the trash.
+- **The mailbox is never touched.** An emailed message keeps its copy there, and the screen says so. The next sync doesn't bring it back, as long as the store remembers the `sourceRef` of what it deleted.
+
+## Emails in the company look
+
+**Every email** the messenger sends, typed or saved, gets the site's `look`: a band with the logo and name, the words, then the contact details. Without a `look`, typed replies are plain.
+
+| Part of `look` | Example (synthetic) |
+|---|---|
+| `name`, `logo` | `'Example Studio'`, `{ src: 'https://example.com/logo.png', width: 40, height: 40 }` |
+| `colors` | `{ band: '#1f3d36', accent: '#1f5c4d', page: '#eef2ef' }`. Text on the band turns black or white, whichever reads better. Links use `accent`, or dark text when it is too pale; a link with its own color or background keeps it |
+| `font`, `lang` | `'Georgia, serif'`, `'en'` |
+| `contact` | `{ name, title, phone, email, website, address }`. Leave out what shouldn't show |
+| `design` | The site's own HTML instead of the built-in layout, with `{{message}}` once, where the words go |
+
+- **Templates:** the owner edits the email itself, in its look. Its code is never shown. A new one starts as Off, and only one that is On can be sent.
+- **Details:** `{{first_name}}` is filled in for each person. One the site doesn't know, such as `{{visit_day}}`, is asked for before sending; `{{note?}}` may stay empty. Add your own with `details: () => ({ hours: 'Mon to Fri, 9 to 5' })`.
+- **Known everywhere:** `first_name`, `name`, `email`, `phone`, `topic`, `message`, and from the look `business_name`, `contact_name`, `contact_title`, `business_phone`, `business_email`, `website`, `address`, `logo_url`.
+- **Checked, then sent:** a template or quick reply is sent only with the `preview` code of the exact email the owner saw. If anything changed since, it is refused and shown again.
+- **Test:** set `testTo: 'owner@example.com'` (or a function) and the editor offers **Send a test to me**. It goes only to that address, with a made-up person filled in, and isn't added to any conversation.
+- **Quick replies** say "got it" and never mark a conversation Replied. Replace the built-in three with `quickReplies: [{ id, label, text }]`.
+- **Automatic replies** need `features.autoReplies` and `autoRepliesOn`, which reads the owner's own switch. The site calls `messenger.autoReply({ to, text })` after `receive()`. It answers someone new, and not again within 24 hours. Call it once for each message. It returns `false` when nothing was sent, also when sending failed.
+
+**Unsafe code:** the server reads the HTML and writes a new email from a short list of allowed tags, attributes and styles, on every preview and every send. Scripts, forms, frames, style sheets and links like `javascript:` are left out. The screens show emails in a sandboxed frame where nothing can run.
+
+**Content security policy:** those frames follow the site's own policy, so it must allow `style-src 'unsafe-inline'` and `img-src https:` on the messenger's page. Without them an email shows without its styles or pictures; the sent email isn't affected.
+
+## Show the screens
+
+**Load the styles once,** in this order, then put `<Messenger>` on a page only the signed-in owner can open. **Example** (synthetic):
+
+```tsx
+import '@gemsforge/tokens/tokens.css';
+import '@gemsforge/tokens/components.css';
+import '@gemsforge/messenger/styles.css';
+import { Messenger } from '@gemsforge/messenger/react';
+
+<Messenger
+  title="Messages"
+  connectHref="/settings/email"
+  channelNames={{ form: 'Contact form', email: 'Email' }}
+  words={{ send: 'Send reply', statuses: { 'needs-reply': 'Waiting' } }}
+/>
+```
+
+| Prop | What it does |
+|---|---|
+| `basePath` | Where the API is mounted (default `/api/messenger`) |
+| `title` | The page's h1. Leave it out when the page has one |
+| `words` | The site's own words; the rest keep their defaults (`DEFAULT_WORDS`). `{name}`, `{count}` and `{date}` are filled in. `details` names the site's own details |
+| `channelNames` | Names for the site's channels |
+| `connectHref` | Where the owner connects email |
+| `locale` | Language for dates, for example `en-GB` |
+
+- **Colors and fonts** come from the site's theme. No name, logo or brand color is built in. **Example:** put `data-theme="espresso"` on the page, or on `<Messenger>` itself.
+- **Features** come from the server's `features`, so nothing is set twice. One that is off isn't shown.
+- **Layout** follows the space the messenger gets, not the window. From 720px the list stays on the left and the conversation opens on the right; below that, one shows at a time with **Back**. From 960px the statuses move into their own column.
+- **Height:** it fills the window below a normal header. **Example:** for a taller header, set `--msgr-height: calc(100dvh - 12rem)` on it.
+- **Keyboard:** the list is one Tab stop. Arrows move, Enter opens, and Back returns to the same row.
+- **See it** in the Storybook catalog under *Messenger*, with synthetic people and the real API handler over an in-memory store.
+
+**Adding it to a site that already has its own CSS:**
+
+- **Has its own tokens file** made from `@gemsforge/tokens`? Keep it and skip `tokens.css`. Loading both changes the site's colors and sizes.
+- **Load the site's CSS last.** The shared styles sit in cascade layers, so the site's own rules win wherever it has one.
+- **Check plain paragraphs.** `components.css` removes the space above a `<p>` that has no rule of its own. **Example:** add `p { margin-block: 1em }` to the site's CSS to keep it as it was.
+
+## The rules
+
+- **One conversation per person:** by email, then phone, then the single message. **Example:** `Ada@Example.com` and `ada@example.com` are one conversation; `(555) 010-0123` and `555.010.0123` are another.
+- **Email wins over phone:** a message with both groups by email. It isn't joined to a message that has only the phone number.
+
+| Status | Set when |
+|---|---|
+| New | They wrote and nobody has opened it. A new message also reopens a closed conversation |
+| Needs reply | It was opened, and they wrote last |
+| Replied | You wrote last, here or from your mailbox. A quick "got it" (`ack`) doesn't count |
+| Closed | You closed it |
+| Spam | You marked it. Later messages from that person arrive as spam |
+
+- **Phone-only contacts** can hold notes and a next action, but can't be emailed.
+
+## API
+
+**Paths** start at `settings.basePath` (default `/api/messenger`). `:key` is a conversation's `key`, URL-encoded.
+
+| Request | Does | Feature |
+|---|---|---|
+| `GET /conversations` | List. Filters: `status` (or `all`), `topic`, `channel`, `q`, `since`, `until`, `sort` (`recent`, `oldest`, `name`, `waiting`), `trash=1`, `cursor` | `trash` for `trash=1` |
+| `GET /conversations/:key` | One conversation with its timeline (`?trash=1` for one in the trash) | |
+| `POST /conversations/:key/open` | New becomes Needs reply | |
+| `PATCH /conversations/:key/status` | `{ status }` | `spam` for spam |
+| `POST /conversations/:key/notes` | `{ text }` | `notes` |
+| `PUT /conversations/:key/next-action` | `{ text }`; empty clears it | `nextActions` |
+| `POST /conversations/:key/replies` | Typed: `{ text, subject?, kind?, preview? }`; `kind` is `reply` or `ack`. Saved: `{ template, details?, preview }` or `{ quickReply, preview }` | `replies`, and `templates` or `quickReplies` |
+| `POST /conversations/:key/drafts` | The same body, except a quick reply or `ack`. Saves it in the owner's mailbox and answers with `url`. Sends nothing | the same, with `outgoing.saveDraft` |
+| `POST /conversations/:key/preview` | The same body without `preview`. Answers with the exact email, what is missing and its `preview` code. Sends nothing | the same |
+| `POST /conversations/:key/trash` and `/restore` | Into the trash, and back. `trash` answers with `at`; `/restore?at=` with that time brings back only what that call moved | `trash` |
+| `POST /conversations/:key/messages/:id/trash` | One message into the trash. Answers with `at` and the `conversation` that is left, or null when it was the only one | `trash` |
+| `POST /conversations/:key/messages/:id/restore` | One message back. Answers with the `conversation`, and with `trashed`: what is left in the trash, or null | `trash` |
+| `DELETE /conversations/:key?trash=1` | Deletes one trashed conversation for good | `trash` |
+| `DELETE /trash` | Empties the trash | `trash` |
+| `GET /templates` | Every template, and the details that fill themselves in | `templates` |
+| `POST /templates` | `{ name, subject?, body, format? }`; `format` is `text`, `html` or `page` (a whole email of its own, without the look) | `templates` |
+| `POST /templates/preview` | `{ body, subject?, format? }`, shown for a made-up person | `templates` |
+| `POST /templates/test` | The same body, sent to the site's `testTo` address only | `templates`, with `testTo` |
+| `PATCH` and `DELETE /templates/:id` | Changes a template, or its `status` (`on`, `off`, `archived`); deletes it | `templates` |
+
+- **Email connection:** the list and the conversation both say `emailConnected`.
+- **Spam** is left out of the list unless you ask for `status=spam` or `status=all`.
+- **Long lists:** the list is built from the newest 2,000 messages (`settings.scanLimit`). When there are more, the answer says `truncated: true`, so the screen can say so.
+
+## Write a store
+
+**The contract** is `MessengerStore` in [`src/types.ts`](src/types.ts). A site keeps its own tables and names; the store translates them.
+
+- **Times** are ISO 8601 in UTC with milliseconds, for example `2026-01-05T09:00:00.000Z`.
+- **Lists of ids** can be long. Split them when the database limits bound values (D1 allows 100).
+- **Deleted emails** must not come back. When `deleteMessages` removes a row, keep its `sourceRef`, for example in a small table of its own that `insertMessage` and `insertReply` check.
+- **Prove it** with the shared tests, on an empty test database and never on real data:
+
+```js
+import { test } from 'node:test';
+import { storeTests } from '@gemsforge/messenger/testing';
+
+for (const { name, run } of storeTests(() => createSiteStore(emptyTestDatabase()))) test(name, run);
+```
+
+- **Templates** have their own small contract, `TemplateStore`, and their own tests: `templateStoreTests(() => createSiteTemplates(emptyTestDatabase()))`. Keep one table per site, so a change on one site can't reach another.
+- **Drafts** have their own tests too: `draftTests(() => ({ mail, sent, drafts }))`, over a stand-in for the email service. `sent()` and `drafts()` return what it got. Never point it at a real mailbox.
+- **Tables without phone numbers, or without a next action?** Say so, and leave the feature off: `storeTests(createStore, { phoneContacts: false, nextActions: false })`. Use `drafts: false` when there is no `saveDraft`.
+
+## Develop
+
+`npm run build -w @gemsforge/ui` once (the screens use its types), then `npm run build -w @gemsforge/messenger` and `npm test -w @gemsforge/messenger`. The tests use the built `dist/`.

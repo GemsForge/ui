@@ -30,6 +30,8 @@ export type { ProcessMapColumn, ProcessMapDetail, ProcessMapIcon, ProcessMapLink
 export { RenewalCountdown } from './RenewalCountdown/index.js';
 export { DEFAULT_RENEWAL_THRESHOLDS, formatRenewalDate, renewalStatus, isCalendarDate, todayIn } from './RenewalCountdown/helpers.js';
 export type { RenewalCountdownProps, RenewalLevel, RenewalState, RenewalThresholds } from './RenewalCountdown/index.js';
+export { SegmentedToggle } from './SegmentedToggle/index.js';
+export type { SegmentedToggleOption, SegmentedToggleProps } from './SegmentedToggle/index.js';
 export { Tag } from './Tag/index.js';
 export type { TagProps, TagTone } from './Tag/index.js';
 export { TagGroup } from './TagGroup/index.js';

@@ -18,7 +18,7 @@ const themes = themesFromTokens(tokens); // or a subset: a client site lists onl
 // Around the app:
 <ThemeProvider themes={themes}>
   <ThemeSelect />   {/* labelled <select> of the themes */}
-  <ModeSwitch />    {/* Light / Dark / System buttons with aria-pressed */}
+  <ModeSwitch />    {/* Light / Dark / System, a SegmentedToggle */}
   <App />
 </ThemeProvider>
 ```

@@ -126,6 +126,23 @@ h(Breadcrumb, { items: [{ href: '/studio', label: 'Studio' }, { href: '/studio/c
 - **Client router:** `renderLink: (props) => h(Link, props)`. It works from a server component too, because `Breadcrumb` renders on the server.
 - **Dark surfaces:** inside `.gf-inverse` or a featured card the on-dark colours apply.
 
+## SegmentedToggle
+
+```js
+const [period, setPeriod] = useState('week');
+h(SegmentedToggle, {
+  label: 'Insights period', value: period, onChange: setPeriod,
+  options: [{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }],
+});
+```
+
+- **When:** two to four short, exclusive choices that apply at once (GemsForge/ui#227). For more, use a select.
+- **Value:** the app holds it. In TypeScript, `onChange` gets the same type as the option values.
+- **Pressing the chosen option:** it stays chosen and `onChange` runs again. `ModeSwitch` uses this to save a default the user picks.
+- **Keyboard:** each option is a tab stop; Enter or Space chooses it.
+- **Region it changes:** pass that region's id as `controls`.
+- **In a `gf-stack`:** wrap it in a `<div>`, or the stack stretches its border across the full width.
+
 ## Moving the tax client admin to these components
 
 The tax client admin (`GemsForge-LLC/tax-client-platform`, `admin/components/ui`) is the seed set. It keeps its client theme (`espresso`, `ivory` or `onyx`) and swaps imports one component at a time:

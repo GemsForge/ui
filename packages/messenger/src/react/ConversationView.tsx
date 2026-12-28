@@ -1,0 +1,380 @@
+'use client';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Button, Field, TextField } from '@gemsforge/ui';
+import { LIMITS, OPEN_STATUSES, isWebLink, readStatusChange } from '../rules.js';
+import { STATUSES, type Conversation, type ConversationDetail, type ReplyRequest, type Status, type TimelineItem } from '../types.js';
+import type { MessengerClient } from './client.js';
+import { Confirm, DraftLink, Failed, Head, IconButton, Loading } from './parts.js';
+import { SavedReply, type Checking } from './SavedReply.js';
+import { deletionDay, fullTime } from './time.js';
+import { fill, firstName, type MessengerWords } from './words.js';
+
+/** What an email can become: sent now, or a draft in the owner's mailbox. */
+export type Outcome = 'reply' | 'draft';
+
+/** What is typed for one person, and what happened to it. */
+export interface Draft {
+  text: string;
+  /** Null, or blank, keeps the subject that holds the email thread together. */
+  subject: string | null;
+  busy?: Outcome | 'note' | undefined;
+  failed?: Outcome | 'note' | undefined;
+  /** True when no answer came, so it may have worked after all. */
+  unknown?: boolean;
+  problem?: string;
+  notice?: string;
+  /** Opens the draft that was just saved. */
+  link?: string;
+}
+
+/** What happened to one message of a conversation, or is happening. */
+export interface MessageMove {
+  /** The message being moved. */
+  busy?: string | undefined;
+  text?: string;
+  /** True when `text` says what went wrong. */
+  failed?: boolean;
+  /** The message that left this conversation, so it goes from the screen before the rest loads again. */
+  gone?: string;
+  /** The message Undo brings back. */
+  undo?: string | undefined;
+}
+
+/** What can happen to a whole conversation. `remove` is for good. */
+export type Move = 'trash' | 'restore' | 'remove';
+
+export interface ConversationViewProps {
+  conversation: Conversation;
+  /** True when it is open from the trash. */
+  trashed: boolean;
+  client: MessengerClient;
+  version: number;
+  draft: Draft;
+  words: MessengerWords;
+  channelNames: Readonly<Record<string, string>>;
+  locale: string | undefined;
+  heading: RefObject<HTMLHeadingElement | null>;
+  /** Goes back to the list; hidden while the list is beside the conversation. */
+  back: ReactNode;
+  reason: (error: unknown) => string;
+  onDraft: (change: Partial<Draft>) => void;
+  onSubmit: (kind: Outcome | 'note') => void;
+  /** Sends an email that was checked first, or saves it as a draft; resolves to what went wrong, or "". */
+  onSend: (reply: ReplyRequest, source: Checking['source'], as: Outcome) => Promise<string>;
+  /** Moves the conversation out of the list. Rejects when it couldn't. */
+  onMove: (move: Move) => Promise<void>;
+  /** What happened to one of its messages. */
+  message: MessageMove;
+  onMoveMessage: (id: string, to: 'trash' | 'restore' | 'undo', emailed: boolean) => void;
+  onLoaded: (conversation: Conversation) => void;
+}
+
+/** One person: who they are, everything said, the next action, and the reply box. */
+export function ConversationView({ conversation, trashed, client, version, draft, words, channelNames, locale, heading, back, reason, onDraft, onSubmit, onSend, onMove, message, onMoveMessage, onLoaded }: ConversationViewProps) {
+  const { key, name, topic, email, phone, status, nextAction } = conversation;
+  const [detail, setDetail] = useState<ConversationDetail | null>(null);
+  const [problem, setProblem] = useState('');
+  const [changeProblem, setChangeProblem] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [checking, setChecking] = useState<Checking | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  /** The newest load, so an older answer that arrives late is dropped. */
+  const loads = useRef(0);
+  const opening = useRef<Promise<unknown> | null | undefined>(undefined);
+
+  useEffect(() => {
+    let current = true;
+    void (async () => {
+      try {
+        // Opening a new conversation marks it as read, once. If that fails it still opens, and stays New.
+        if (opening.current === undefined) opening.current = status === 'new' && !trashed ? client.open(key).catch(() => null) : null;
+        await opening.current;
+        const load = ++loads.current;
+        const next = await client.detail(key, trashed);
+        if (!current || load !== loads.current) return;
+        setDetail(next);
+        setProblem('');
+        onLoaded(next.conversation);
+      } catch (error) {
+        if (current) setProblem(reason(error));
+      }
+    })();
+    return () => { current = false; };
+    // Only these load it again: `status` changes because of the load itself.
+  }, [client, key, version, attempt]);
+
+  /** Saves a change to the conversation, then loads what the site now holds. */
+  const change = async (save: () => Promise<unknown>): Promise<boolean> => {
+    setBusy(true);
+    setChangeProblem('');
+    try {
+      await save();
+      const load = ++loads.current;
+      const next = await client.detail(key);
+      if (load !== loads.current) return true;
+      setDetail(next);
+      onLoaded(next.conversation);
+      return true;
+    } catch (error) {
+      setChangeProblem(reason(error));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const setStatus = (next: Status) => void change(() => client.setStatus(key, next));
+  const move = async (to: Move) => {
+    if (still) return;
+    setBusy(true);
+    setChangeProblem('');
+    try {
+      await onMove(to);
+    } catch (error) {
+      setChangeProblem(reason(error));
+      setBusy(false);
+    }
+  };
+
+  // The moved message had the focus, so the focus goes to what happened, and Undo when there is one.
+  const bar = useRef<HTMLDivElement>(null);
+  const told = useRef(message);
+  const focusBar = useRef(false);
+  useLayoutEffect(() => {
+    if (told.current !== message) {
+      told.current = message;
+      focusBar.current = Boolean(message.text);
+      const { gone } = message;
+      if (gone !== undefined) setDetail((now) => now && { ...now, timeline: now.timeline.filter((item) => item.type !== 'message' || item.id !== gone) });
+    }
+    const at = document.activeElement;
+    if (!focusBar.current) return;
+    // Still on the message that is going: wait for it. Anywhere else, the focus is the owner's.
+    focusBar.current = Boolean(at?.closest('.msgr-timeline'));
+    if (at && at !== document.body) return;
+    (bar.current?.querySelector<HTMLElement>('button') ?? bar.current)?.focus();
+  }, [message, detail]);
+  const still = busy || message.busy !== undefined;
+
+  // Closing a check gives the focus back to the reply box.
+  const wasChecking = useRef(false);
+  useLayoutEffect(() => {
+    if (!checking && wasChecking.current) box.current?.querySelector('textarea')?.focus();
+    wasChecking.current = checking !== null;
+  }, [checking]);
+
+  const features = detail?.features;
+  const statuses = STATUSES.filter((value) => value !== 'spam' || features?.spam || status === 'spam');
+  return (
+    <div className="msgr-talk">
+      <Head
+        back={back}
+        title={topic || name}
+        heading={heading}
+        actions={detail && (trashed ? (
+          <>
+            <IconButton icon="restore" label={words.restore} disabled={still} onPress={() => void move('restore')} />
+            <Confirm icon="remove" label={words.deleteForever} question={words.deleteQuestion} action={words.remove} busy={still} words={words} onConfirm={() => void move('remove')} />
+          </>
+        ) : (
+          <>
+            <Field label={words.status} showLabel={false}>
+              <select className="gf-input" value={status} aria-disabled={busy || undefined} onChange={(event) => { if (!busy) setStatus(event.currentTarget.value as Status); }}>
+                {statuses.map((value) => <option key={value} value={value}>{words.statuses[value]}</option>)}
+              </select>
+            </Field>
+            {status !== 'closed' && <IconButton icon="close" label={words.close} disabled={busy} onPress={() => setStatus('closed')} />}
+            {features?.trash && <IconButton icon="trash" label={words.toTrash} disabled={still} onPress={() => void move('trash')} />}
+          </>
+        ))}
+      >
+        <p className="gf-hint">
+          {[topic && name, email].filter(Boolean).join(' · ')}
+          {phone && <>{(topic || email) && ' · '}<a href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a></>}
+        </p>
+      </Head>
+      {changeProblem && <p className="gf-alert gf-alert--danger msgr-note-bar" role="alert">{changeProblem}</p>}
+      {message.text && (
+        <div className="msgr-notice" role={message.failed ? 'alert' : 'status'} ref={bar} tabIndex={-1} data-failed={message.failed || undefined}>
+          <span>{message.text}</span>
+          {message.undo !== undefined && <Button variant="ghost" className="msgr-quiet" disabled={still} focusableWhenDisabled onPress={() => onMoveMessage(message.undo!, 'undo', false)}>{words.undo}</Button>}
+        </div>
+      )}
+      {problem ? (
+        <Failed title={words.openFailed} problem={problem} words={words} onRetry={() => { setProblem(''); setAttempt((n) => n + 1); }} />
+      ) : !detail ? (
+        <Loading words={words} />
+      ) : checking && detail.canReply ? (
+        <SavedReply
+          to={key}
+          checking={checking}
+          typed={{ text: draft.text, ...(draft.subject && { subject: draft.subject }) }}
+          client={client}
+          words={words}
+          reason={reason}
+          canDraft={detail.canDraft}
+          onSend={async (reply, source, as) => {
+            const failure = await onSend(reply, source, as);
+            if (!failure) setChecking(null);
+            return failure;
+          }}
+          onEdit={draft.text.trim() ? undefined : (text, subject) => { onDraft({ text, subject, notice: '', link: '' }); setChecking(null); }}
+          onClose={() => setChecking(null)}
+        />
+      ) : (
+        <>
+          {detail.features.nextActions && !trashed && <NextAction value={nextAction} busy={busy} words={words} onSave={(text) => change(() => client.setNextAction(key, text))} />}
+          <Timeline
+            detail={detail}
+            words={words}
+            channelNames={channelNames}
+            locale={locale}
+            // Not `loading`: that announces the button itself, which is gone once the message has moved.
+            moveMessage={detail.features.trash && (!trashed || conversation.messageCount > 1) ? (item) => (
+              <IconButton quiet icon={trashed ? 'restore' : 'trash'} label={trashed ? words.restoreMessage : words.trashMessage} disabled={still || draft.busy !== undefined} onPress={() => onMoveMessage(item.id, trashed ? 'restore' : 'trash', item.emailed)} />
+            ) : undefined}
+          />
+          {trashed
+            ? conversation.deletedAt && <p className="msgr-box gf-hint">{fill(words.deletesOn, { date: deletionDay(conversation.deletedAt, detail.trashDays, locale) })}</p>
+            : <Composer box={box} detail={detail} draft={draft} words={words} onDraft={onDraft} onSubmit={onSubmit} onCheck={setChecking} />}
+        </>
+      )}
+    </div>
+  );
+}
+
+function NextAction({ value, busy, words, onSave }: { value: string; busy: boolean; words: MessengerWords; onSave: (text: string) => Promise<boolean> }) {
+  const [text, setText] = useState<string | null>(null);
+  const field = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const editing = text !== null;
+  const wasEditing = useRef(false);
+  useLayoutEffect(() => {
+    if (editing) field.current?.focus();
+    else if (wasEditing.current) opener.current?.focus();
+    wasEditing.current = editing;
+  }, [editing]);
+  if (!editing) {
+    return (
+      <div className="msgr-next">
+        {value && <p><strong>{words.next}:</strong> {value}</p>}
+        <Button ref={opener} variant="ghost" className="msgr-quiet" onPress={() => setText(value)} label={value ? `${words.edit}: ${words.nextAction}` : undefined}>{value ? words.edit : words.addNextAction}</Button>
+      </div>
+    );
+  }
+  const save = async () => { if (!busy && (await onSave(text))) setText(null); };
+  return (
+    <form className="msgr-next" onSubmit={(event) => { event.preventDefault(); void save(); }}>
+      <TextField ref={field} label={words.nextAction} showLabel={false} placeholder={words.nextAction} maxLength={LIMITS.nextAction} value={text} onChange={setText} onKeyDown={(event) => { if (event.key === 'Escape') setText(null); }} />
+      <Button type="submit" loading={busy}>{words.save}</Button>
+      <Button variant="ghost" className="msgr-quiet" onPress={() => setText(null)}>{words.cancel}</Button>
+    </form>
+  );
+}
+
+type MessageItem = Extract<TimelineItem, { type: 'message' }>;
+interface TimelineProps {
+  detail: ConversationDetail;
+  words: MessengerWords;
+  channelNames: Readonly<Record<string, string>>;
+  locale: string | undefined;
+  /** The button that moves one message; left out when that isn't possible. */
+  moveMessage: ((item: MessageItem) => ReactNode) | undefined;
+}
+
+function Timeline({ detail, words, channelNames, locale, moveMessage }: TimelineProps) {
+  const { conversation, features } = detail;
+  // A feature that is off isn't shown, even when it left something behind.
+  const timeline = detail.timeline.filter((item) => item.type !== 'event' || item.kind === 'status' || item.kind === 'draft' || (item.kind === 'note' ? features.notes : features.nextActions));
+  const box = useRef<HTMLDivElement>(null);
+  const latest = timeline[timeline.length - 1];
+  // Starts at the latest thing said, from its first line, and goes there again when something is added.
+  useLayoutEffect(() => {
+    const said = box.current?.querySelectorAll<HTMLElement>('[data-said]');
+    const last = said?.[said.length - 1];
+    if (box.current && last) box.current.scrollTop = last.offsetTop - 16;
+  }, [latest && `${latest.type}:${latest.id}`]);
+
+  const entry = (item: TimelineItem) => {
+    const time = <time dateTime={item.at}>{fullTime(item.at, words, locale)}</time>;
+    if (item.type === 'event' && item.kind !== 'note') {
+      if (item.kind === 'draft') return <li key={`event:${item.id}`} className="msgr-event">{words.draftLine} · {isWebLink(item.text) && <><DraftLink url={item.text} words={words} /> · </>}{time}</li>;
+      const moved = item.kind === 'status' ? readStatusChange(item.text) : null;
+      const text = item.kind === 'next-action' ? (item.text === '(cleared)' ? words.nextCleared : `${words.next}: ${item.text}`) : moved ? words.statuses[moved] : item.text;
+      return <li key={`event:${item.id}`} className="msgr-event">{text} · {time}</li>;
+    }
+    const mine = item.type !== 'message';
+    const who = item.type === 'message' ? conversation.name : item.type === 'event' ? words.note : item.kind === 'reply' ? words.you : item.kind === 'ack' ? words.ack : words.autoAck;
+    const about = item.type === 'message' ? [conversation.topics.length > 1 && item.topic, conversation.channels.length > 1 && (channelNames[item.channel] ?? item.channel)].filter(Boolean).join(' · ') : '';
+    return (
+      <li key={`${item.type}:${item.id}`} className={`msgr-said${mine ? ' msgr-said--mine' : ''}${item.type === 'event' ? ' msgr-said--note' : ''}`} data-said>
+        <div className="msgr-said__top"><strong>{who}</strong> <span>{time}{item.type === 'message' && moveMessage?.(item)}</span></div>
+        {about && <p className="gf-hint">{about}</p>}
+        <p className="msgr-text">{item.text}</p>
+      </li>
+    );
+  };
+  return (
+    <div className="msgr-timeline" ref={box} role="region" aria-label={words.messages} tabIndex={0}>
+      <ol>{timeline.map(entry)}</ol>
+    </div>
+  );
+}
+
+interface ComposerProps {
+  box: RefObject<HTMLDivElement | null>;
+  detail: ConversationDetail;
+  draft: Draft;
+  words: MessengerWords;
+  onDraft: (change: Partial<Draft>) => void;
+  onSubmit: (kind: Outcome | 'note') => void;
+  onCheck: (checking: Checking) => void;
+}
+
+function Composer({ box, detail, draft, words, onDraft, onSubmit, onCheck }: ComposerProps) {
+  const { canReply, canDraft, features, emailConnected, replySubject, quickReplies, conversation } = detail;
+  const [subjectShown, setSubjectShown] = useState(draft.subject !== null);
+  const name = firstName(conversation.name);
+  const cannot = features.replies && !canReply ? (conversation.email && !emailConnected ? words.notConnected : words.noEmail) : '';
+  if (!canReply && !features.notes) return cannot ? <p className="msgr-box gf-hint">{cannot}</p> : null;
+  const edit = (change: Partial<Draft>) => onDraft({ ...change, failed: undefined, problem: '', notice: '', link: '' });
+  const working = draft.busy !== undefined;
+  const blocked = working || !draft.text.trim();
+  // A quick reply only says "got it", so it is offered while an answer is owed and nothing is typed.
+  const quick = !draft.text && OPEN_STATUSES.includes(conversation.status) ? quickReplies : [];
+  return (
+    <div className="msgr-box" ref={box}>
+      {draft.problem && <p className="gf-alert gf-alert--danger" role="alert">{draft.problem}</p>}
+      {quick.length > 0 && (
+        <div className="msgr-quick" role="group" aria-label={words.quickReply}>
+          {quick.map(({ id, label }) => <Button key={id} variant="outline" tone="neutral" disabled={working} focusableWhenDisabled onPress={() => onCheck({ source: 'quickReply', id, title: label })}>{label}</Button>)}
+        </div>
+      )}
+      {canReply && subjectShown && <TextField label={words.subject} maxLength={LIMITS.subject} readOnly={working} value={draft.subject ?? replySubject} onChange={(subject) => edit({ subject })} />}
+      <TextField
+        multiline
+        rows={3}
+        label={canReply ? fill(words.replyLabel, { name }) : words.note}
+        showLabel={false}
+        placeholder={canReply ? fill(words.replyPlaceholder, { name }) : words.notePlaceholder}
+        maxLength={LIMITS.reply}
+        readOnly={working}
+        value={draft.text}
+        onChange={(text) => edit({ text })}
+      />
+      <div className="msgr-send">
+        {canReply && (
+          <div className="msgr-tools">
+            {!subjectShown && <Button variant="ghost" className="msgr-quiet" onPress={() => setSubjectShown(true)}>{words.subject}</Button>}
+            {features.templates && <Button variant="ghost" className="msgr-quiet" disabled={working} focusableWhenDisabled onPress={() => onCheck({ source: 'template', id: '', title: words.template })}>{words.template}</Button>}
+            <Button variant="ghost" className="msgr-quiet" disabled={blocked} focusableWhenDisabled onPress={() => onCheck({ source: 'typed', id: '', title: words.preview })}>{words.preview}</Button>
+          </div>
+        )}
+        <p className="gf-hint" role="status">{draft.notice || cannot || (canReply ? words.sendHint : '')}{draft.link && isWebLink(draft.link) && <>{' '}<DraftLink url={draft.link} words={words} /></>}</p>
+        {features.notes && <Button variant={canReply ? 'outline' : 'solid'} tone={canReply ? 'neutral' : 'primary'} loading={draft.busy === 'note'} disabled={blocked && draft.busy !== 'note'} focusableWhenDisabled onPress={() => onSubmit('note')}>{words.note}</Button>}
+        {canDraft && <Button variant="outline" tone="neutral" loading={draft.busy === 'draft'} disabled={blocked && draft.busy !== 'draft'} focusableWhenDisabled onPress={() => onSubmit('draft')}>{words.saveDraft}</Button>}
+        {canReply && <Button loading={draft.busy === 'reply'} disabled={blocked && draft.busy !== 'reply'} focusableWhenDisabled onPress={() => onSubmit('reply')}>{words.send}</Button>}
+      </div>
+    </div>
+  );
+}
