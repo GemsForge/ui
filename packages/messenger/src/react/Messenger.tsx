@@ -5,9 +5,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { Button, ListDetailLayout } from '@gemsforge/ui';
 import { compareConversations } from '../rules.js';
-import type { Conversation, ConversationList, ReplyRequest, Status } from '../types.js';
+import type { Conversation, ConversationList, MailLabel, ReplyRequest, Status } from '../types.js';
 import { NO_FILTERS, RequestError, createClient, type Access, type ListQuery, type View } from './client.js';
-import { ConversationView, type Draft, type MessageMove, type Move, type Outcome } from './ConversationView.js';
+import { ConversationView, type Draft, type LabelWork, type MessageMove, type Move, type Outcome, type WantedLabels } from './ConversationView.js';
 import { Filters, Views } from './Filters.js';
 import { Confirm, Failed, IconButton, Loading } from './parts.js';
 import { useRefresh } from './refresh.js';
@@ -40,6 +40,8 @@ const SEARCH_DELAY = 250;
 /** How often to look for a new sign-in when a site turned the checks off. */
 const SIGN_IN_SECONDS = 60;
 const NO_DRAFT: Draft = { text: '', subject: null };
+const NO_LABELS: MailLabel[] = [];
+const NO_WORK: LabelWork = { wanted: {} };
 const NO_MOVE: MessageMove = {};
 /** The same person can have one conversation in the trash and another outside it. */
 const viewOf = ({ key, deletedAt }: Conversation): string => `${deletedAt === null ? 'open' : 'trash'}:${key}`;
@@ -124,6 +126,10 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   const [said, setSaid] = useState({ id: 0, text: '' });
   const say = (text: string) => setSaid((now) => ({ id: now.id + 1, text }));
 
+  /** Label changes, by conversation. The ref holds what the state shows, for the loop that saves them. */
+  const [labelWork, setLabelWork] = useState<Readonly<Record<string, LabelWork>>>({});
+  const labelNow = useRef(labelWork);
+  const labeling = useRef(new Set<string>());
   /** What happened to one message, by conversation. */
   const [moves, setMoves] = useState<Readonly<Record<string, MessageMove>>>({});
   const moving = useRef(new Set<string>());
@@ -376,9 +382,82 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     refreshCounts();
   };
   const refreshCounts = () => {
-    // Only the counts, so the list doesn't jump. A failure leaves the old ones until the next load.
+    // Only the counts and the labels there are, so the list doesn't jump. A failure leaves the old ones until the next load.
     const [id, check] = [request.current, landed.current];
-    client.list(query).then((next) => { if (id === request.current && check === landed.current) setList((now) => now && { ...now, counts: next.counts }); }, () => {});
+    client.list(query).then((next) => { if (id === request.current && check === landed.current) setList((now) => now && { ...now, counts: next.counts, labels: next.labels }); }, () => {});
+  };
+  const workOn = (key: string): LabelWork => labelNow.current[key] ?? NO_WORK;
+  const setWork = (key: string, work: LabelWork) => {
+    labelNow.current = { ...labelNow.current, [key]: work };
+    setLabelWork(labelNow.current);
+  };
+  /** What failed and can still be done again, without what is being done now. */
+  const stillFailed = (key: string, keep: (id: string) => boolean, making?: string): LabelWork['failed'] => {
+    const { failed } = workOn(key);
+    if (!failed) return undefined;
+    const wanted = Object.fromEntries(Object.entries(failed.wanted).filter(([id]) => keep(id) && shown.current.list?.labels.some((one) => one.id === id)));
+    const create = failed.create.filter((name) => name !== making);
+    return Object.keys(wanted).length || create.length ? { ...failed, wanted, create } : undefined;
+  };
+  /** Like `submit`, label changes run here, so changing conversation can't lose one or what went wrong with it. */
+  const label = (key: string, change: WantedLabels) => {
+    setWork(key, { wanted: { ...workOn(key).wanted, ...change }, failed: stillFailed(key, (id) => !(id in change)) });
+    void saveLabels(key);
+  };
+  /** One change at a time for each person. What is ticked meanwhile goes in the next one. */
+  const saveLabels = async (key: string) => {
+    if (labeling.current.has(key)) return;
+    labeling.current.add(key);
+    let error: unknown = null;
+    while (!error && Object.keys(workOn(key).wanted).length) {
+      const asked = workOn(key).wanted;
+      const pick = (on: boolean) => Object.keys(asked).filter((id) => asked[id] === on);
+      try {
+        const { conversation } = await client.changeLabels(key, { add: pick(true), remove: pick(false) });
+        if (conversation) update(conversation);
+        setWork(key, { ...workOn(key), wanted: Object.fromEntries(Object.entries(workOn(key).wanted).filter(([id, on]) => asked[id] !== on)) });
+      } catch (caught) {
+        error = caught;
+        labelsFailed(key, {}, reason(caught), workOn(key).wanted);
+      }
+    }
+    labeling.current.delete(key);
+    const isOpen = openView.current === `open:${key}`;
+    // Loads it again, so an answer from before the change can't put the old labels back.
+    if (isOpen) setArrivals((count) => count + 1);
+    if (!error) return;
+    // Part of it may have worked in the mailbox. The site found out, so this shows what it holds now.
+    refreshCounts();
+    if (!isOpen) client.detail(key).then(({ conversation }) => { if (!labeling.current.has(key)) update(conversation); }, () => {});
+  };
+  /** `wanted` is what still goes on, `again` and `create` what failed. It joins what failed before, so Try again does it all. */
+  const labelsFailed = (key: string, wanted: WantedLabels, text: string, again: WantedLabels, create: readonly string[] = []) => {
+    const before = workOn(key).failed;
+    setWork(key, { wanted, failed: { text, wanted: { ...before?.wanted, ...again }, create: [...new Set([...(before?.create ?? []), ...create])] } });
+    if (openView.current === `open:${key}`) return;
+    const name = shown.current.list?.conversations.find((row) => row.key === key)?.name;
+    // The row says it too, so this never takes an Undo away.
+    setNotice((now) => (now?.undo ? now : { text: name ? `${name}: ${text}` : text }));
+  };
+  const createLabel = async (key: string, name: string): Promise<boolean> => {
+    setWork(key, { ...workOn(key), failed: stillFailed(key, () => true, name) });
+    try {
+      const { label: made } = await client.createLabel(name);
+      setList((now) => now && { ...now, labels: [...now.labels.filter(({ id }) => id !== made.id), made].sort((a, b) => a.name.localeCompare(b.name, 'en')) });
+      label(key, { [made.id]: true });
+      return true;
+    } catch (error) {
+      labelsFailed(key, workOn(key).wanted, reason(error), {}, [name]);
+      return false;
+    }
+  };
+  /** Does everything that failed again, without labels that are gone by now. */
+  const retryLabels = async (key: string) => {
+    const again = stillFailed(key, () => true);
+    setWork(key, { wanted: workOn(key).wanted });
+    if (!again) return;
+    label(key, again.wanted);
+    for (const name of again.create) await createLabel(key, name);
   };
   /** Moves one message to the trash or back. Like `submit`, it runs here, so changing conversation can't lose the answer or do it twice. */
   const moveMessage = async (conversation: Conversation, id: string, to: 'trash' | 'restore' | 'undo', emailed: boolean) => {
@@ -519,7 +598,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
             <Button onPress={() => { toFirst.current = true; setAttempt((n) => n + 1); }}>{words.newMessages}</Button>
           </div>
         )}
-        <Rows rows={rows} openKey={open?.key ?? null} drafts={drafts} nextActions={list.features.nextActions} words={words} channelNames={channelNames} locale={locale} onOpen={show} />
+        <Rows rows={rows} openKey={open?.key ?? null} drafts={drafts} labelWork={labelWork} nextActions={list.features.nextActions} labels={list.labels} words={words} channelNames={channelNames} locale={locale} onOpen={show} />
         {(list.nextCursor || list.truncated) && (
           <div className="msgr-more">
             {moreProblem && <p className="gf-error" role="alert">{moreProblem}</p>}
@@ -562,7 +641,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
                 {connectHref && <a href={connectHref}>{words.connect}</a>}
               </div>
             )}
-            <Filters query={query} topics={list?.topics ?? []} channels={list?.channels ?? []} channelNames={channelNames} words={words} searchBox={searchBox} onChange={(change) => setQuery((now) => ({ ...now, ...change }))} />
+            <Filters query={query} topics={list?.topics ?? []} channels={list?.channels ?? []} labels={list?.labels ?? NO_LABELS} channelNames={channelNames} words={words} searchBox={searchBox} onChange={(change) => setQuery((now) => ({ ...now, ...change }))} />
             {notice && (
               <div className="msgr-notice" role="status" ref={noticeBox} tabIndex={-1}>
                 <span>{notice.text}</span>
@@ -590,6 +669,12 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
           stays={versions[open.key]?.stays ?? false}
           arrivals={arrivals}
           draft={drafts[open.key] ?? NO_DRAFT}
+          labels={list?.features.labels ? list.labels : null}
+          labelWork={labelWork[open.key] ?? NO_WORK}
+          onLabel={(id, on) => label(open.key, { [id]: on })}
+          onCreateLabel={(name) => createLabel(open.key, name)}
+          onRetryLabels={() => void retryLabels(open.key)}
+          onDropLabels={() => setWork(open.key, { wanted: workOn(open.key).wanted })}
           words={words}
           channelNames={channelNames}
           locale={locale}

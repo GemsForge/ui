@@ -27,6 +27,21 @@ const ICONS = {
 };
 export type IconName = keyof typeof ICONS;
 
+const VIEW_ICONS = {
+  '': 'M3 11.5l2.2-7h9.6l2.2 7v4.5H3zM3 11.5h4l1 2h4l1-2h4',
+  new: 'M3 5h14v10.5H3zM3 5.5l7 5.5 7-5.5',
+  'needs-reply': 'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14M10 6v4.3l2.8 1.7',
+  replied: 'M7.5 4.5L3.5 8.5l4 4M3.5 8.5h7.5a5.5 5.5 0 0 1 5.5 5.5v1.5',
+  closed: ICONS.close,
+  spam: 'M7 3h6l4 4v6l-4 4H7l-4-4V7zM10 6.5v4M10 13.4v.1',
+  trash: ICONS.trash,
+  templates: 'M5 3h7l3.5 3.5V17H5zM8 9h4.5M8 12.5h4.5',
+};
+/** The picture of a status or a list. Always next to its name. */
+export const ViewIcon = ({ of, size = 18 }: { of: keyof typeof VIEW_ICONS; size?: number }) => (
+  <svg className="msgr-pic" viewBox="0 0 20 20" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={size < 16 ? 2.2 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={VIEW_ICONS[of]} /></svg>
+);
+
 /** The shared icon button, with the messenger's own icons. */
 export function IconButton({ icon, quiet = false, buttonRef, ...props }: { icon: IconName; /** Without a border, for a button that repeats. */ quiet?: boolean; buttonRef?: RefObject<HTMLButtonElement | null> } & Pick<IconButtonProps, 'label' | 'tone' | 'disabled' | 'loading' | 'onPress'>) {
   const drawing = <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><path d={ICONS[icon]} /></svg>;

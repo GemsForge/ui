@@ -160,9 +160,14 @@ export const NewMessageWhileReading: Story = {
     await userEvent.type(root.getByLabelText('Your reply to Ada'), 'Hi Ada, the morning');
     timeline.scrollTop = 40;
     await writes('Ada Example', 'Workshop dates', 'One more: can I bring a friend?');
-    await within(timeline).findByRole('button', { name: 'New messages' }, { timeout: 5000 });
+    const news = await within(timeline).findByRole('button', { name: 'New messages' }, { timeout: 5000 });
     await expect(timeline.scrollTop).toBe(40);
     await expect(root.getByLabelText('Your reply to Ada')).toHaveValue('Hi Ada, the morning');
+    // It floats clear of every message's trash button, however far the conversation is scrolled.
+    const end = news.getBoundingClientRect().right;
+    const trash = within(timeline).getAllByRole('button').filter((button) => button !== news);
+    await expect(trash.length).toBeGreaterThan(0);
+    for (const button of trash) await expect(button.getBoundingClientRect().left).toBeGreaterThanOrEqual(end);
   },
 };
 const signIn: { now: 'allowed' | 'signed-out' | 'forbidden' } = { now: 'allowed' };
@@ -327,4 +332,44 @@ export const ClientTheme: Story = {
     sample: { features: { ...ALL_ON, spam: false } },
   } as Parameters<typeof Demo>[0]),
   play: ({ canvasElement }) => openRow(canvasElement, /^Omar Testcase/),
+};
+
+/** Labels from the owner's mailbox: on the rows, on the conversation, and every one of them to choose from. */
+export const Labels: Story = {
+  render: fullWidth(),
+  play: async ({ canvasElement }) => {
+    await openRow(canvasElement, /^Grace Sample/);
+    const screen = within(canvasElement);
+    await userEvent.click(screen.getByRole('button', { name: 'Labels' }));
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Quotes' }));
+    const onIt = (name: string) => waitFor(() => expect(canvasElement.querySelector('.msgr-labels')).toHaveTextContent(name));
+    await onIt('Quotes');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Find or add a label' }), 'Website');
+    await userEvent.click(await screen.findByRole('button', { name: 'Create “Website”' }));
+    await onIt('Website');
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Website' })).toBeChecked());
+  },
+};
+/** The mailbox didn't answer: nothing shows as done, and Try again does the same again. */
+export const LabelNotChanged: Story = {
+  render: fullWidth({ sample: { intercept: (_method, path) => (path.endsWith('/labels') ? failure('The label wasn’t changed. Please try again.', 502) : undefined) } }),
+  play: async ({ canvasElement }) => {
+    await openRow(canvasElement, /^Grace Sample/);
+    const screen = within(canvasElement);
+    await userEvent.click(screen.getByRole('button', { name: 'Labels' }));
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Quotes' }));
+    await expect(await screen.findByRole('alert')).toHaveTextContent('The label wasn’t changed. Please try again.');
+    await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Quotes' })).not.toBeChecked());
+  },
+};
+export const FilteredByLabel: Story = {
+  render: fullWidth(),
+  play: async ({ canvasElement }) => {
+    const screen = within(canvasElement);
+    await screen.findByRole('row', { name: /^Ada Example/ });
+    await userEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    await userEvent.selectOptions(screen.getByLabelText('Labels'), 'Invoices');
+    await waitFor(() => expect(screen.getAllByRole('row')).toHaveLength(1));
+    await screen.findByRole('row', { name: /^Sam Sample/ });
+  },
 };

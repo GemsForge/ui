@@ -1,5 +1,5 @@
 /** The messenger's rules: grouping, statuses, search and sorting. Pure, so screens and servers share them. */
-import { STATUSES, type ContactRef, type Conversation, type QuickReply, type Status, type StoredEvent, type StoredMessage, type StoredReply, type TimelineItem } from './types.js';
+import { STATUSES, type ContactRef, type Conversation, type MailboxEmail, type MailLabel, type QuickReply, type Status, type StoredEvent, type StoredMessage, type StoredReply, type TimelineItem } from './types.js';
 
 export const STATUS_LABELS: Record<Status, string> = {
   new: 'New',
@@ -12,7 +12,7 @@ export const STATUS_LABELS: Record<Status, string> = {
 /** Statuses that still owe the person an answer. */
 export const OPEN_STATUSES: readonly Status[] = ['new', 'needs-reply'];
 
-export const LIMITS = { name: 100, email: 254, phone: 40, topic: 200, message: 20_000, subject: 200, reply: 20_000, note: 5_000, nextAction: 280, search: 100, templateName: 80, templateBody: 50_000, detail: 2_000 } as const;
+export const LIMITS = { name: 100, email: 254, phone: 40, topic: 200, message: 20_000, subject: 200, reply: 20_000, note: 5_000, nextAction: 280, label: 100, labelRead: 300, search: 100, templateName: 80, templateBody: 50_000, detail: 2_000 } as const;
 
 const EMAIL = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[A-Za-z]{2,}$/;
 const PREVIEW_LENGTH = 160;
@@ -97,6 +97,7 @@ export function summarize(messages: readonly StoredMessage[], lastReplyAt: strin
     messageCount: rows.length,
     newCount: rows.filter((row) => row.status === 'new').length,
     nextAction: newest(rows, (row) => row.nextAction) ?? '',
+    labels: unique(rows.flatMap((row) => row.labels ?? [])).sort(),
     // The first to go, when they were trashed at different times.
     deletedAt: rows.reduce<string | null>((first, { deletedAt }) => (deletedAt && (!first || deletedAt < first) ? deletedAt : first), null),
   };
@@ -122,6 +123,18 @@ export function matchesSearch(messages: readonly StoredMessage[], query: string)
     [row.name, row.email, row.phone, row.topic, row.text, row.nextAction].some((value) => (value ?? '').toLowerCase().includes(q))
     || (digits.length >= 3 && phoneDigits(row.phone).includes(digits)));
 }
+
+/** Finds a label by its name. Mailboxes don't allow two that differ only in capitals. */
+export const labelNamed = (labels: readonly MailLabel[], name: string): MailLabel | undefined =>
+  (name.trim() ? labels.find((label) => label.name.trim().toLowerCase() === name.trim().toLowerCase()) : undefined);
+
+const NOT_PERSONAL: readonly unknown[] = ['promotions', 'social', 'updates'];
+/** Whether an email shows in the messenger: personal email in the inbox, and anything the owner picked with a label, except spam and trash. */
+export const showsEmail = (email: Pick<MailboxEmail, 'place' | 'category' | 'labels'>, picked: MailLabel | undefined): boolean =>
+  email.place !== 'gone' && ((picked !== undefined && email.labels.includes(picked.id)) || (email.place === 'inbox' && !NOT_PERSONAL.includes(email.category)));
+
+/** The name to show for an email's sender. Anyone can call themselves anything, so a name that looks like another address is not used. */
+export const senderName = (name: string, email: string): string => (name.normalize('NFKC').includes('@') && normalizeEmail(name) !== normalizeEmail(email) ? normalizeEmail(email) : name);
 
 export const SORTS = ['recent', 'oldest', 'name', 'waiting'] as const;
 export type Sort = (typeof SORTS)[number];

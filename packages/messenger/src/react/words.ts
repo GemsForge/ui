@@ -17,6 +17,14 @@ export const DEFAULT_WORDS = {
   sort: 'Sort',
   topic: 'Topic',
   channel: 'Source',
+  labels: 'Labels',
+  findLabel: 'Find or add a label',
+  /** `{name}` is what was typed. */
+  createLabel: 'Create “{name}”',
+  noLabels: 'No labels yet.',
+  /** In the filter, for a label that is no longer in the mailbox. */
+  labelGone: 'Deleted label',
+  done: 'Done',
   any: 'Any',
   since: 'From',
   until: 'To',
@@ -38,6 +46,7 @@ export const DEFAULT_WORDS = {
   opened: 'open',
   status: 'Status',
   close: 'Close',
+  dismiss: 'Dismiss',
   you: 'You',
   ack: 'Quick reply',
   autoAck: 'Automatic reply',
@@ -63,6 +72,7 @@ export const DEFAULT_WORDS = {
   openDraft: 'Open draft',
   notSent: 'Not sent',
   notSaved: 'Not saved',
+  labelNotChanged: 'Label not changed',
   /** On a row when no answer came, so nobody knows whether it was sent or saved. */
   notKnown: 'No answer',
   /** Shown beside Send until something is sent, for example which address it sends from. */

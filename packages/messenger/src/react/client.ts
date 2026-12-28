@@ -1,5 +1,5 @@
 import type { Sort } from '../rules.js';
-import type { Conversation, ConversationDetail, ConversationList, NewTemplate, ReplyPreview, ReplyRequest, Status, StoredTemplate, TemplateList, TemplatePreview, Unchanged } from '../types.js';
+import type { Conversation, ConversationDetail, ConversationList, LabelChange, MailLabel, NewTemplate, ReplyPreview, ReplyRequest, Status, StoredTemplate, TemplateList, TemplatePreview, Unchanged } from '../types.js';
 import { dayStart } from './time.js';
 
 /** What the list shows. Empty is everything except spam and the trash. */
@@ -10,12 +10,14 @@ export interface ListQuery {
   q: string;
   topic: string;
   channel: string;
+  /** The id of a label. */
+  label: string;
   /** Days as a date field writes them, for example "2026-01-05". Both are included. */
   since: string;
   until: string;
   sort: Sort;
 }
-export const NO_FILTERS: ListQuery = { status: '', q: '', topic: '', channel: '', since: '', until: '', sort: 'recent' };
+export const NO_FILTERS: ListQuery = { status: '', q: '', topic: '', channel: '', label: '', since: '', until: '', sort: 'recent' };
 
 /** `answered` is false when no usable answer came back, so nobody knows whether the change was made. */
 export class RequestError extends Error {
@@ -34,6 +36,10 @@ export interface MessengerClient {
   setStatus(key: string, status: Status): Promise<{ status: Status }>;
   addNote(key: string, text: string): Promise<unknown>;
   setNextAction(key: string, text: string): Promise<{ nextAction: string }>;
+  /** On every message of this person, and in the owner's mailbox. */
+  changeLabels(key: string, change: LabelChange): Promise<{ conversation: Conversation | null }>;
+  /** Makes it in the owner's mailbox. Resolves to the one that is there when the name is taken. */
+  createLabel(name: string): Promise<{ label: MailLabel }>;
   reply(key: string, reply: ReplyRequest): Promise<{ status: Status }>;
   /** Saves it in the owner's mailbox. `url` opens it, and is empty when the site gave no link. */
   saveDraft(key: string, reply: ReplyRequest): Promise<{ url: string }>;
@@ -111,9 +117,9 @@ export function createClient(basePath: string, send: typeof fetch, onAccess: (ac
     return data as T;
   }
   const at = (key: string, action = ''): string => `/conversations/${encodeURIComponent(key)}${action}`;
-  const listed = <T>({ status, q, topic, channel, since, until, sort }: ListQuery, more: Record<string, string | null | undefined>): Promise<T> => {
+  const listed = <T>({ status, q, topic, channel, label, since, until, sort }: ListQuery, more: Record<string, string | null | undefined>): Promise<T> => {
     const params = new URLSearchParams();
-    const values = { ...(status === 'trash' ? { trash: '1' } : { status }), q, topic, channel, since: dayStart(since), until: dayStart(until, 1), sort: sort === 'recent' ? '' : sort, ...more };
+    const values = { ...(status === 'trash' ? { trash: '1' } : { status }), q, topic, channel, label, since: dayStart(since), until: dayStart(until, 1), sort: sort === 'recent' ? '' : sort, ...more };
     for (const [name, value] of Object.entries(values)) if (value) params.set(name, value);
     const search = params.toString();
     return request('GET', `/conversations${search && `?${search}`}`);
@@ -126,6 +132,8 @@ export function createClient(basePath: string, send: typeof fetch, onAccess: (ac
     setStatus: (key, status) => request('PATCH', at(key, '/status'), { status }),
     addNote: (key, text) => request('POST', at(key, '/notes'), { text }),
     setNextAction: (key, text) => request('PUT', at(key, '/next-action'), { text }),
+    changeLabels: (key, change) => request('PATCH', at(key, '/labels'), change),
+    createLabel: (name) => request('POST', '/labels', { name }),
     reply: (key, reply) => request('POST', at(key, '/replies'), reply),
     saveDraft: (key, reply) => request('POST', at(key, '/drafts'), reply),
     preview: (key, reply) => request('POST', at(key, '/preview'), reply),

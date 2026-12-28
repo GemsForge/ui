@@ -8,11 +8,12 @@ import { createElement as h, StrictMode, act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { createMessenger } from '../dist/server.js';
-import { createMemoryMail, createMemoryStore, createMemoryTemplates } from '../dist/testing.js';
+import { createMemoryMail, createMemoryMailbox, createMemoryStore, createMemoryTemplates } from '../dist/testing.js';
 import { Messenger } from '../dist/react/index.js';
 import { readEmail } from '../dist/react/EmailEditor.js';
 import { dayStart, fullTime, shortTime } from '../dist/react/time.js';
 import { withDefaults } from '../dist/react/words.js';
+import { hueOf } from '../dist/react/Labels.js';
 
 const ON = { replies: true, notes: true, nextActions: true, trash: true, spam: true };
 const ORIGIN = 'https://site.example.com';
@@ -20,7 +21,7 @@ const minutesAgo = (n) => new Date(Date.now() - n * 60_000).toISOString();
 const settle = (ms = 30) => act(async () => new Promise((resolve) => setTimeout(resolve, ms)));
 
 /** Mounts the messenger on a site with synthetic people. `intercept` may answer a request itself; `hold` delays a finished answer. */
-async function site(t, { props = {}, intercept, hold, people, strict = false, ...config } = {}) {
+async function site(t, { props = {}, ready, intercept, hold, people, strict = false, ...config } = {}) {
   const store = createMemoryStore();
   const mail = [];
   const messenger = createMessenger({ store, signIn: () => 'allowed', features: ON, onError: () => {}, outgoing: { send: async (email) => { mail.push(email); } }, ...config });
@@ -29,6 +30,7 @@ async function site(t, { props = {}, intercept, hold, people, strict = false, ..
     { name: 'Grace Sample', email: 'grace@example.com', topic: 'Hours', text: 'Open on Saturday?', channel: 'email', at: minutesAgo(10) },
     { name: 'Lin Placeholder', phone: '(555) 010-0123', topic: 'Call me', text: 'After three, please.', channel: 'form', at: minutesAgo(15) },
   ]) await messenger.receive(person);
+  await ready?.(messenger);
   const calls = [];
   const send = async (path, init = {}) => {
     calls.push(`${init.method} ${path}`);
@@ -1518,4 +1520,209 @@ test('moving a message without a sign-in keeps the conversation and everything t
     assert.ok(next.isConnected && next.value === 'Call Ada', signIn);
     assert.equal(s.box().value, 'Half a reply');
   }
+});
+
+/** A site whose inbox is connected, with two labels. Grace came by email. */
+async function labeled(t, over = {}) {
+  const { mailbox, owner } = createMemoryMailbox();
+  const [invoices, family] = [await owner.addLabel('Invoices'), await owner.addLabel('Family')];
+  const ref = await owner.receive({ name: 'Grace Sample', email: 'grace@example.com', topic: 'Hours', at: minutesAgo(10), labels: [invoices.id] });
+  const s = await site(t, { mailbox, features: { ...ON, labels: true }, people: [{ name: 'Ada Example', email: 'ada@example.com', topic: 'Workshop', text: 'Is there room?', channel: 'form', at: minutesAgo(5) }], ready: (messenger) => messenger.sync(), ...over });
+  const boxFor = (name) => [...s.host.querySelectorAll('.msgr-picker label')].find((el) => el.textContent === name)?.querySelector('input');
+  const chips = () => [...s.host.querySelectorAll('.msgr-labels .msgr-label')].map((el) => el.textContent);
+  return { ...s, owner, mailbox, invoices, family, ref, boxFor, chips, find: () => s.host.querySelector('.msgr-picker input:not([type=checkbox])') };
+}
+
+test('labels show on the row and the conversation, and a checkbox changes them in the mailbox too', async (t) => {
+  const s = await labeled(t);
+  assert.match(s.row('Grace').getAttribute('aria-label'), /Labels: Invoices/);
+  await s.click(s.row('Grace'));
+  assert.deepEqual(s.chips(), ['Invoices']);
+  await s.click(s.button('Labels'));
+  assert.equal(document.activeElement, s.find());
+  assert.deepEqual([s.boxFor('Invoices').checked, s.boxFor('Family').checked], [true, false]);
+  await s.click(s.boxFor('Family'));
+  await s.click(s.boxFor('Invoices'));
+  assert.deepEqual([s.chips(), await s.owner.labelsOf(s.ref)], [['Family'], [s.family.id]]);
+  assert.match(s.row('Grace').getAttribute('aria-label'), /Labels: Family/);
+  await s.click(s.button('Done'));
+  assert.equal(s.find(), null);
+  assert.equal(document.activeElement, s.button('Labels'));
+});
+
+test('a new label is made and put on a contact-form message, and Enter picks one by its name', async (t) => {
+  const s = await labeled(t);
+  await s.click(s.row('Ada'));
+  await s.click(s.button('Labels'));
+  await s.type(s.find(), 'fam');
+  assert.equal(s.boxFor('Invoices'), undefined, 'only what matches');
+  await s.type(s.find(), 'Website');
+  await s.click(s.button('Create “Website”'));
+  assert.deepEqual([s.chips(), s.find().value, s.boxFor('Website').checked], [['Website'], '', true]);
+  assert.equal(document.activeElement, s.find());
+  await s.type(s.find(), ' FAMILY ');
+  assert.equal(s.button('Create'), undefined);
+  await act(async () => s.find().form.requestSubmit());
+  await settle();
+  assert.deepEqual(s.chips(), ['Family', 'Website']);
+});
+
+test('a label that was not changed goes back, says so, and can be tried again', async (t) => {
+  const s = await labeled(t);
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Labels'));
+  await s.owner.goDown(true);
+  await s.click(s.boxFor('Family'));
+  assert.equal(s.boxFor('Family').checked, false);
+  assert.match(s.host.querySelector('[role="alert"]').textContent, /wasn’t changed/);
+  await s.type(s.find(), 'Website');
+  await s.click(s.button('Create'));
+  assert.match(s.host.querySelector('[role="alert"]').textContent, /wasn’t added/);
+  await s.owner.goDown(false);
+  s.button('Try again').focus();
+  await s.click(s.button('Try again'));
+  assert.equal(s.host.querySelector('[role="alert"]'), null);
+  assert.deepEqual(s.chips(), ['Family', 'Invoices', 'Website']);
+  assert.equal(document.activeElement, s.find(), 'the focus is not lost with the button');
+});
+
+test('filters by label, and a label changed in the mailbox shows by itself', async (t) => {
+  const s = await labeled(t, { props: { refreshSeconds: 0.05 } });
+  await s.click(s.row('Grace'));
+  await s.owner.renameLabel(s.invoices.id, 'Bills');
+  await s.owner.changeLabels(s.ref, { add: [s.family.id] });
+  await s.messenger.sync();
+  await settle(200);
+  assert.deepEqual(s.chips(), ['Bills', 'Family']);
+  await s.click(s.button('Filters'));
+  const select = document.getElementById([...s.host.querySelectorAll('label')].find((el) => el.textContent === 'Labels').htmlFor);
+  await s.type(select, s.family.id);
+  assert.deepEqual(names(s), ['Grace Sample']);
+  assert.match(s.button('Filters').textContent, /\(1\)/);
+  await s.owner.deleteLabel(s.family.id);
+  await s.messenger.sync();
+  await settle(200);
+  assert.equal(select.selectedOptions[0].textContent, 'Deleted label');
+});
+
+test('labels that are off are not shown', async (t) => {
+  const s = await labeled(t, { features: ON });
+  await s.click(s.row('Grace'));
+  assert.deepEqual([s.button('Labels'), s.chips()], [undefined, []]);
+});
+
+test('what is ticked while another label is being saved is saved next', async (t) => {
+  const s = await labeled(t, { hold: (method, path) => (path.endsWith('/labels') ? new Promise((done) => setTimeout(done, 60)) : undefined) });
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Labels'));
+  await act(async () => s.boxFor('Family').click());
+  await act(async () => s.boxFor('Invoices').click());
+  assert.deepEqual([s.boxFor('Invoices').checked, s.boxFor('Family').checked], [false, true], 'both show at once');
+  await settle(250);
+  assert.deepEqual([s.chips(), await s.owner.labelsOf(s.ref)], [['Family'], [s.family.id]]);
+});
+
+test('a label that failed after the owner went to someone else says so, and can be tried again there', async (t) => {
+  let release;
+  const s = await labeled(t, { hold: (method, path) => (path.endsWith('/labels') && !release ? new Promise((done) => { release = done; }) : undefined) });
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Labels'));
+  await s.owner.goDown(true);
+  await act(async () => s.boxFor('Family').click());
+  await s.click(s.row('Ada'));
+  await act(async () => release());
+  await settle();
+  assert.match(s.host.querySelector('.msgr-notice').textContent, /wasn’t changed/);
+  assert.match(s.row('Grace').getAttribute('aria-label'), /Label not changed/);
+  assert.equal(s.host.querySelector('.msgr-talk [role="alert"]'), null, 'not on Ada');
+  await s.owner.goDown(false);
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Try again'));
+  assert.deepEqual(s.chips(), ['Family', 'Invoices']);
+  assert.doesNotMatch(s.row('Grace').getAttribute('aria-label'), /Label not changed/);
+});
+
+test('a label that is gone is not offered again', async (t) => {
+  const s = await labeled(t);
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Labels'));
+  await s.owner.deleteLabel(s.family.id);
+  await s.click(s.boxFor('Family'));
+  assert.match(s.host.querySelector('.msgr-talk [role="alert"]').textContent, /no longer exists/);
+  assert.deepEqual([s.button('Try again'), s.boxFor('Family')], [undefined, undefined]);
+});
+
+test('each label keeps a color of its own', async (t) => {
+  const s = await labeled(t);
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Labels'));
+  const hue = (el) => el.querySelector('.msgr-label__icon').getAttribute('data-hue');
+  const [invoices, family] = ['Invoices', 'Family'].map((name) => hue(s.boxFor(name).closest('label')));
+  assert.notEqual(invoices, family);
+  assert.equal(hue(s.host.querySelector('.msgr-labels .msgr-label')), invoices, 'the same everywhere');
+});
+
+test('each list and each status has its own picture beside its name', async (t) => {
+  const s = await labeled(t);
+  const views = [...s.host.querySelectorAll('.msgr-view')];
+  const drawn = views.map((view) => view.querySelector('svg[aria-hidden="true"] path').getAttribute('d'));
+  assert.equal(new Set(drawn).size, views.length);
+  assert.ok(views.every((view) => /[a-z]/i.test(view.textContent)));
+  assert.ok(s.row('Grace').querySelector('.gf-badge svg[aria-hidden="true"]'));
+});
+
+test('two label changes that both fail are both offered again', async (t) => {
+  const s = await labeled(t);
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Labels'));
+  await s.owner.goDown(true);
+  await s.click(s.boxFor('Family'));
+  await s.click(s.boxFor('Invoices'));
+  await s.owner.goDown(false);
+  await s.click(s.button('Try again'));
+  assert.deepEqual([s.chips(), s.button('Try again')], [['Family'], undefined]);
+});
+
+test('a label that worked does not hide one that failed', async (t) => {
+  const s = await labeled(t);
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Labels'));
+  await s.owner.goDown(true);
+  await s.click(s.boxFor('Family'));
+  await s.owner.goDown(false);
+  await s.click(s.boxFor('Invoices'));
+  assert.ok(s.button('Try again'), 'Family is still not saved');
+  await s.click(s.button('Try again'));
+  assert.deepEqual(s.chips(), ['Family']);
+});
+
+test('an answer from before a label change does not bring the old labels back', async (t) => {
+  let release;
+  const s = await labeled(t, { hold: (method, path) => (method === 'GET' && /conversations\/[^/?]+/.test(path) && !release ? new Promise((done) => { release = done; }) : undefined) });
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Labels'));
+  await s.click(s.boxFor('Family'));
+  await act(async () => release());
+  await settle();
+  assert.deepEqual(s.chips(), ['Family', 'Invoices']);
+});
+
+test('labels whose ids count up never have the color of the one before', () => {
+  for (let i = 1; i < 1200; i++) assert.notEqual(hueOf(`Label_${i}`), hueOf(`Label_${i + 1}`), String(i));
+});
+
+test('a label that failed can be dismissed, and is not made after all', async (t) => {
+  const s = await labeled(t);
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Labels'));
+  await s.owner.goDown(true);
+  await s.type(s.find(), 'Websit');
+  await s.click(s.button('Create'));
+  await s.owner.goDown(false);
+  s.button('Dismiss').focus();
+  await s.click(s.button('Dismiss'));
+  assert.equal(s.host.querySelector('.msgr-talk [role="alert"]'), null);
+  assert.doesNotMatch(s.row('Grace').getAttribute('aria-label'), /Label not changed/);
+  assert.equal(document.activeElement, s.find());
+  assert.ok(!(await s.mailbox.listLabels()).some(({ name }) => name === 'Websit'));
 });
