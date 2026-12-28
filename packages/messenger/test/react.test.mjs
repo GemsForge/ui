@@ -1257,6 +1257,49 @@ test('the focus never jumps to Undo later, when the owner was typing', async (t)
   assert.ok(document.activeElement !== s.button('Undo'));
 });
 
+test('a late answer about someone I left does not undo what a check brought', async (t) => {
+  const late = first((method, path) => changed && method === 'GET' && path.endsWith('email%3Aada%40example.com'));
+  let changed = false;
+  const s = await full(t, { people: TWICE, props: { refreshSeconds: 0.25 }, hold: late.hold });
+  await s.click(s.row('Ada'));
+  changed = true;
+  await setSelect(s, 'closed');
+  await s.click(s.row('Grace'));
+  await again(s, 'Reopened words');
+  await settle(600);
+  assert.match(s.row('Ada').textContent, /Reopened words/);
+  await late.go();
+  assert.match(s.row('Ada').textContent, /Reopened words/);
+  assert.doesNotMatch(s.row('Ada').textContent, /Closed/);
+});
+
+test('a status changed just before I left still shows in the list', async (t) => {
+  const late = first((method, path) => changed && method === 'GET' && path.endsWith('email%3Aada%40example.com'));
+  let changed = false;
+  const s = await full(t, { people: TWICE, props: { refreshSeconds: 0 }, hold: late.hold });
+  await s.click(s.row('Ada'));
+  changed = true;
+  await setSelect(s, 'closed');
+  await s.click(s.row('Grace'));
+  await late.go();
+  assert.match(s.row('Ada').textContent, /Closed/);
+});
+
+test('a check never pulls the focus to Undo later', async (t) => {
+  const late = gate((_, path) => path.includes('/messages/'));
+  const s = await full(t, { people: TWICE, props: SOON, hold: late.hold });
+  await s.click(s.row('Ada'));
+  await s.click(bins(s)[1]);
+  await act(async () => s.host.querySelector('.msgr-timeline').focus());
+  await late.go();
+  await settle(100);
+  await act(async () => document.activeElement.blur());
+  await again(s, 'Brand new');
+  await settle(250);
+  assert.match(talk(s), /Brand new/);
+  assert.ok(document.activeElement === document.body);
+});
+
 // An ended sign-in (GemsForge/ui#230).
 /** A site whose sign-in the test can end and start again. */
 const signedIn = async (t, options = {}) => {
