@@ -1341,7 +1341,7 @@ test('an ended sign-in is said once, keeps everything, and goes away after signi
 test('an account that may not read the messages gets its own words, also in the trash', async (t) => {
   const s = await signedIn(t);
   await s.click(s.button('Trash'));
-  s.now.signIn = 'refused';
+  s.now.signIn = 'forbidden';
   await settle(150);
   assert.deepEqual(s.alerts(), ['This account can’t read these messages.']);
   assert.equal(s.host.querySelector('.msgr-access a, .msgr-access button'), null);
@@ -1481,7 +1481,7 @@ test('the focus is never lost with the notice', async (t) => {
   s.now.signIn = 'signed-out';
   await settle(150);
   await act(async () => { document.activeElement.blur(); s.host.querySelector('.msgr-access a').focus(); });
-  s.now.signIn = 'refused';
+  s.now.signIn = 'forbidden';
   await comesBack();
   assert.deepEqual(s.alerts(), ['This account can’t read these messages.']);
   assert.notEqual(document.activeElement, document.body);

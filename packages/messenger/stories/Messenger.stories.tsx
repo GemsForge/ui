@@ -165,7 +165,7 @@ export const NewMessageWhileReading: Story = {
     await expect(root.getByLabelText('Your reply to Ada')).toHaveValue('Hi Ada, the morning');
   },
 };
-const signIn: { now: 'allowed' | 'signed-out' } = { now: 'allowed' };
+const signIn: { now: 'allowed' | 'signed-out' | 'forbidden' } = { now: 'allowed' };
 /** The sign-in ends while a reply is half typed: a notice says so and nothing else moves. */
 export const SignedOut: Story = {
   render: fullWidth({ refreshSeconds: 0.5, signInHref: '#sign-in', sample: { signIn: () => signIn.now } }),
@@ -180,7 +180,27 @@ export const SignedOut: Story = {
     await expect(root.getByLabelText('Your reply to Ada')).toHaveValue('Hi Ada, the morning');
   },
 };
-/** Without a sign-in page to link to, the page can be reloaded. It asks first, because the reply would be lost. */
+/** Without a sign-in page to link to, the page can be reloaded. */
+export const SignedOutWithoutPage: Story = {
+  render: fullWidth({ refreshSeconds: 0.5, sample: { signIn: () => signIn.now } }),
+  play: async ({ canvasElement }) => {
+    signIn.now = 'allowed';
+    await openRow(canvasElement, /^Ada Example/);
+    signIn.now = 'signed-out';
+    await expect(await within(canvasElement).findByRole('button', { name: 'Reload page' }, { timeout: 5000 })).toBeVisible();
+  },
+};
+/** Signed in, but this account may not read the messages: other words, because signing in again as the same person won't help. */
+export const RefusedAccount: Story = {
+  render: fullWidth({ refreshSeconds: 0.5, signInHref: '#sign-in', sample: { signIn: () => signIn.now } }),
+  play: async ({ canvasElement }) => {
+    signIn.now = 'allowed';
+    await openRow(canvasElement, /^Ada Example/);
+    signIn.now = 'forbidden';
+    await expect(await within(canvasElement).findByRole('alert', {}, { timeout: 5000 })).toHaveTextContent('This account can’t read these messages.');
+  },
+};
+/** Reloading asks first when a reply would be lost. */
 export const SignedOutReload: Story = {
   render: fullWidth({ refreshSeconds: 0.5, sample: { signIn: () => signIn.now } }),
   play: async (context) => {
