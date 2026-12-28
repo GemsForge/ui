@@ -232,6 +232,12 @@
     gap: var(--space-3) var(--space-2);
     margin-top: var(--space-3);
   }
+  /* A date keeps to its column, also in a narrow list. */
+  .msgr-filters input[type='date'] {
+    width: 100%;
+    min-width: 0;
+    padding-inline: var(--space-2);
+  }
   .msgr-scroll {
     flex: 1;
     min-height: 0;
