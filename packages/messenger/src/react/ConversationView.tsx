@@ -1,9 +1,10 @@
 'use client';
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Button, Field, TextField } from '@gemsforge/ui';
 import { LIMITS, OPEN_STATUSES, isWebLink, readStatusChange } from '../rules.js';
-import { STATUSES, type Conversation, type ConversationDetail, type ReplyRequest, type Status, type TimelineItem } from '../types.js';
+import { STATUSES, type Conversation, type ConversationDetail, type LabelChange, type MailLabel, type ReplyRequest, type Status, type TimelineItem } from '../types.js';
 import { RequestError, type MessengerClient } from './client.js';
+import { LabelPicker, LabelTags, labelsWith } from './Labels.js';
 import { Confirm, DraftLink, Failed, Head, IconButton, Loading } from './parts.js';
 import { SavedReply, type Checking } from './SavedReply.js';
 import { deletionDay, fullTime } from './time.js';
@@ -52,6 +53,10 @@ export interface ConversationViewProps {
   /** Goes up when the site has something new here. That load never replaces what is on screen with an error. */
   arrivals: number;
   draft: Draft;
+  /** Every label there is, or null when the site has none. */
+  labels: MailLabel[] | null;
+  /** The labels themselves changed, or a change to them failed. `made` is a new one. */
+  onLabels: (made?: MailLabel) => void;
   words: MessengerWords;
   channelNames: Readonly<Record<string, string>>;
   locale: string | undefined;
@@ -77,11 +82,12 @@ export interface ConversationViewProps {
 }
 
 /** One person: who they are, everything said, the next action, and the reply box. */
-export function ConversationView({ conversation, trashed, client, version, stays, arrivals, onNews, draft, words, channelNames, locale, heading, back, reason, onDraft, onSubmit, onSend, onMove, message, onMoveMessage, onLoaded }: ConversationViewProps) {
+export function ConversationView({ conversation, trashed, client, version, stays, arrivals, onNews, draft, labels, onLabels, words, channelNames, locale, heading, back, reason, onDraft, onSubmit, onSend, onMove, message, onMoveMessage, onLoaded }: ConversationViewProps) {
   const { key, name, topic, email, phone, status, nextAction } = conversation;
   const [detail, setDetail] = useState<ConversationDetail | null>(null);
   const [problem, setProblem] = useState('');
-  const [changeProblem, setChangeProblem] = useState('');
+  /** What went wrong with a change. `retry` does the same again. */
+  const [changeProblem, setChangeProblem] = useState<{ text: string; retry?: () => void } | null>(null);
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [checking, setChecking] = useState<Checking | null>(null);
@@ -146,9 +152,9 @@ export function ConversationView({ conversation, trashed, client, version, stays
   }, [client, key, version, attempt, arrivals]);
 
   /** Saves a change to the conversation, then loads what the site now holds. */
-  const change = async (save: () => Promise<unknown>): Promise<boolean> => {
+  const change = async (save: () => Promise<unknown>, retry?: () => void): Promise<boolean> => {
     setBusy(true);
-    setChangeProblem('');
+    setChangeProblem(null);
     try {
       await save();
       owed.current ||= 'done';
@@ -159,21 +165,53 @@ export function ConversationView({ conversation, trashed, client, version, stays
       onLoaded(next.conversation, left.current);
       return true;
     } catch (error) {
-      setChangeProblem(reason(error));
+      setChangeProblem({ text: reason(error), ...(retry && { retry }) });
       return false;
     } finally {
       setBusy(false);
     }
   };
   const setStatus = (next: Status) => void change(() => client.setStatus(key, next));
+  const [picking, setPicking] = useState(false);
+  const pickerId = useId();
+  const labelButton = useRef<HTMLButtonElement>(null);
+  const labelBox = useRef<HTMLDivElement>(null);
+  /** Changes the labels, and offers to do the same again when it failed. */
+  const relabel = async (save: () => Promise<unknown>): Promise<boolean> => {
+    const worked = await change(save, () => void relabel(save));
+    // The button to try again is gone now, and the focus with it.
+    if (!left.current && document.activeElement === document.body) (labelBox.current?.querySelector('input') ?? labelButton.current)?.focus();
+    if (worked) return true;
+    // Part of it may have worked in the mailbox. The site found out, so this shows what it holds now.
+    onLabels();
+    const load = ++loads.current;
+    await client.detail(key).then((next) => {
+      if (load !== loads.current) return;
+      if (!left.current) showDetail(next);
+      onLoaded(next.conversation, left.current);
+    }, () => {});
+    return false;
+  };
+  const changeLabels = (what: LabelChange) => relabel(() => client.changeLabels(key, what));
+  const createLabel = (name: string) => {
+    let made: MailLabel | undefined;
+    return relabel(async () => {
+      if (!made) {
+        ({ label: made } = await client.createLabel(name));
+        onLabels(made);
+      }
+      await client.changeLabels(key, { add: [made.id], remove: [] });
+    });
+  };
+  const has = labelsWith(labels ?? [], conversation.labels);
   const move = async (to: Move) => {
     if (still) return;
     setBusy(true);
-    setChangeProblem('');
+    setChangeProblem(null);
     try {
       await onMove(to);
     } catch (error) {
-      setChangeProblem(reason(error));
+      setChangeProblem({ text: reason(error) });
       setBusy(false);
     }
   };
@@ -237,8 +275,24 @@ export function ConversationView({ conversation, trashed, client, version, stays
           {[topic && name, email].filter(Boolean).join(' · ')}
           {phone && <>{(topic || email) && ' · '}<a href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a></>}
         </p>
+        {labels && (has.length > 0 || !trashed) && (
+          <div className="msgr-labels">
+            <LabelTags labels={has} />
+            {!trashed && <Button ref={labelButton} variant="ghost" className="msgr-quiet" aria-expanded={picking} aria-controls={picking ? pickerId : undefined} onPress={() => setPicking(!picking)}>{words.labels}</Button>}
+          </div>
+        )}
       </Head>
-      {changeProblem && <p className="gf-alert gf-alert--danger msgr-note-bar" role="alert">{changeProblem}</p>}
+      {labels && picking && !trashed && (
+        <div ref={labelBox}>
+          <LabelPicker id={pickerId} labels={labels} on={conversation.labels} busy={still} words={words} onChange={changeLabels} onCreate={createLabel} onClose={() => { setPicking(false); labelButton.current?.focus(); }} />
+        </div>
+      )}
+      {changeProblem && (
+        <div className="gf-alert gf-alert--danger msgr-note-bar" role="alert">
+          <span>{changeProblem.text}</span>
+          {changeProblem.retry && <Button variant="outline" tone="neutral" disabled={still} focusableWhenDisabled onPress={changeProblem.retry}>{words.retry}</Button>}
+        </div>
+      )}
       {message.text && (
         <div className="msgr-notice" role={message.failed ? 'alert' : 'status'} ref={bar} tabIndex={-1} data-failed={message.failed || undefined}>
           <span>{message.text}</span>

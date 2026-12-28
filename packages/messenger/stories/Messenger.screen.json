@@ -1,6 +1,6 @@
 {
   "name": "Messenger",
-  "purpose": "The messenger every site installs (GemsForge/ui#207, #208, #215, #216, #218, #230): read, search and answer everyone who wrote. Synthetic content.",
+  "purpose": "The messenger every site installs (GemsForge/ui#207, #208, #215, #216, #218, #230, #209): read, search and answer everyone who wrote. Synthetic content.",
   "frame": {
     "template": "AppShell",
     "regions": {
@@ -14,16 +14,18 @@
     "list": {
       "components": [
         { "component": "TextField", "props": { "kind": "search", "showLabel": false }, "content": "Search" },
-        { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Filters: order, topic, source, dates" },
-        { "component": "Tag", "content": "Each row's status, or a template's On, Off or Archived" },
+        { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Filters: order, topic, source, labels, dates" },
+        { "component": "Tag", "content": "Each row's status and up to three labels (outlined, so they look apart from a status), or a template's On, Off or Archived" },
         { "component": "Button", "content": "Templates: New template" }
       ],
-      "content": "Statuses with counts, then one row per person: name, time, topic, first words, status, source, next action. Trash and Templates come after the statuses. Trash adds how long things are kept and Empty trash; Templates replaces the search and rows with its own. A New messages button floats over the rows when showing them would move the list"
+      "content": "Statuses with counts, then one row per person: name, time, topic, first words, status, labels, source, next action. Trash and Templates come after the statuses. Trash adds how long things are kept and Empty trash; Templates replaces the search and rows with its own. A New messages button floats over the rows when showing them would move the list"
     },
     "detail": {
       "components": [
         { "component": "Field", "content": "Status" },
         { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Close" },
+        { "component": "Tag", "content": "The conversation's labels, under the person" },
+        { "component": "Button", "variant": "ghost", "content": "Labels: opens every label as a checkbox, with one field to find or create one, and Done" },
         { "component": "Button", "variant": "ghost", "content": "Add next action" },
         { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Back, Close and Move to trash, as icons with a tooltip. In the trash: Restore and Delete forever" },
         { "component": "Button", "variant": "ghost", "tone": "neutral", "content": "On each message they sent: Move message to trash, as an icon with a tooltip. In the trash, when there is more than one: Restore message" },
@@ -42,7 +44,7 @@
   "states": {
     "loading": { "description": "The list says Loading; search and statuses are already usable." },
     "empty": { "description": "No messages yet. With a search or filter on: Nothing found, and Clear. No templates yet and Trash is empty say so." },
-    "error": { "description": "The list, or the conversation, says what went wrong and offers Try again. A reply that wasn't sent, or a draft that wasn't saved, keeps its text and says so. An email that changed since it was checked is shown again." },
+    "error": { "description": "The list, or the conversation, says what went wrong and offers Try again. A reply that wasn't sent, or a draft that wasn't saved, keeps its text and says so. An email that changed since it was checked is shown again. A label that wasn't changed goes back to what the mailbox holds, with Try again." },
     "success": { "description": "The list and the open conversation. When the site's email isn't connected, a notice above the list offers Connect and Send is not shown. New messages appear by themselves; while the list is in use, or an earlier message is being read, nothing moves and a New messages button shows them. When the owner's sign-in ends, a notice above both panes says so and links to the site's sign-in, or offers Reload page, asked once more when something typed would be lost; what is on screen stays, and the notice goes away once they are signed in. An account that may not read the messages gets its own words." }
   },
   "breakpoints": [

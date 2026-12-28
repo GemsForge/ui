@@ -2,7 +2,7 @@
 import { useId, useState, type RefObject } from 'react';
 import { Button, Field, TextField } from '@gemsforge/ui';
 import { LIMITS, SORTS, type Sort } from '../rules.js';
-import type { ConversationList, Features } from '../types.js';
+import type { ConversationList, Features, MailLabel } from '../types.js';
 import { NO_FILTERS, type ListQuery, type View } from './client.js';
 import type { MessengerWords } from './words.js';
 
@@ -39,6 +39,7 @@ export interface FiltersProps {
   query: ListQuery;
   topics: string[];
   channels: string[];
+  labels: MailLabel[];
   channelNames: Readonly<Record<string, string>>;
   words: MessengerWords;
   searchBox: RefObject<HTMLInputElement | null>;
@@ -46,12 +47,12 @@ export interface FiltersProps {
 }
 
 /** Search, and the less-used filters behind one button. */
-export function Filters({ query, topics, channels, channelNames, words, searchBox, onChange }: FiltersProps) {
+export function Filters({ query, topics, channels, labels, channelNames, words, searchBox, onChange }: FiltersProps) {
   const [shown, setShown] = useState(false);
   const panel = useId();
-  const active = [query.topic, query.channel, query.since, query.until].filter(Boolean).length + (query.sort === NO_FILTERS.sort ? 0 : 1);
-  const picker = (label: string, name: 'topic' | 'channel', options: string[], nameOf = (value: string) => value) =>
-    (options.length > 1 || query[name]) && (
+  const active = [query.topic, query.channel, query.label, query.since, query.until].filter(Boolean).length + (query.sort === NO_FILTERS.sort ? 0 : 1);
+  const picker = (label: string, name: 'topic' | 'channel' | 'label', options: string[], nameOf = (value: string) => value, fewest = 2) =>
+    (options.length >= fewest || query[name]) && (
       <Field label={label}>
         <select className="gf-input" value={query[name]} onChange={(event) => onChange({ [name]: event.currentTarget.value })}>
           <option value="">{words.any}</option>
@@ -81,6 +82,7 @@ export function Filters({ query, topics, channels, channelNames, words, searchBo
           </Field>
           {picker(words.topic, 'topic', topics)}
           {picker(words.channel, 'channel', channels, (value) => channelNames[value] ?? value)}
+          {picker(words.labels, 'label', labels.map(({ id }) => id), (value) => labels.find(({ id }) => id === value)?.name ?? words.labelGone, 1)}
           {date(words.since, 'since')}
           {date(words.until, 'until')}
           <Button variant="outline" tone="neutral" disabled={!active} focusableWhenDisabled onPress={() => onChange({ ...NO_FILTERS, status: query.status, q: query.q })}>{words.clear}</Button>

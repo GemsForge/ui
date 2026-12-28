@@ -35,7 +35,7 @@ test('the sign-in check comes first, on every route', async () => {
   const store = new Proxy(createMemoryStore(), { get: (t, k) => { touched.push(k); return t[k]; } });
   const routes = [['GET', '/conversations'], ['GET', ADA], ['POST', `${ADA}/open`], ['PATCH', `${ADA}/status`], ['POST', `${ADA}/notes`], ['PUT', `${ADA}/next-action`],
     ['POST', `${ADA}/replies`], ['POST', `${ADA}/trash`], ['POST', `${ADA}/restore`], ['DELETE', ADA], ['DELETE', '/trash'], ['GET', '/nothing'],
-    ['POST', `${ADA}/preview`], ['POST', `${ADA}/drafts`], ['POST', `${ADA}/messages/1/trash`], ['POST', `${ADA}/messages/1/restore`], ['GET', '/templates'], ['POST', '/templates'], ['POST', '/templates/preview'], ['POST', '/templates/test'], ['PATCH', '/templates/1'], ['DELETE', '/templates/1']];
+    ['PATCH', `${ADA}/labels`], ['POST', '/labels'], ['POST', `${ADA}/preview`], ['POST', `${ADA}/drafts`], ['POST', `${ADA}/messages/1/trash`], ['POST', `${ADA}/messages/1/restore`], ['GET', '/templates'], ['POST', '/templates'], ['POST', '/templates/preview'], ['POST', '/templates/test'], ['PATCH', '/templates/1'], ['DELETE', '/templates/1']];
   const cases = [[undefined, 403], [() => 'signed-out', 401], [() => 'forbidden', 403], [() => true, 403], [() => undefined, 403], [async () => { throw new Error('down'); }, 500]];
   for (const [signIn, expected] of cases) {
     const { call } = setup({ signIn, store });
@@ -66,7 +66,7 @@ test('a feature that is off is refused by the server', async () => {
   assert.equal(mail.length, 0);
   assert.equal((await store.listMessages({ trashed: false, limit: 9 }))[0].status, 'new');
   assert.equal((await call('PATCH', `${ADA}/status`, { status: 'closed' })).status, 200);
-  assert.deepEqual((await call('GET', '/conversations')).body.features, { replies: false, notes: false, nextActions: false, trash: false, spam: false, templates: false, quickReplies: false, autoReplies: false });
+  assert.deepEqual((await call('GET', '/conversations')).body.features, { replies: false, notes: false, nextActions: false, trash: false, spam: false, templates: false, quickReplies: false, autoReplies: false, labels: false });
   assert.throws(() => createMessenger({ store, signIn: () => 'allowed', features: { replies: true } }), /outgoing/);
 });
 

@@ -2,7 +2,7 @@
 
 **One messenger for every GemsForge site.** The rules and the API live here, so an improvement made once reaches every site that installs it. Each site keeps its own database, email service and sign-in.
 
-**Status:** core, server (#206), screens (#207), templates, quick replies, trash and branded replies (#208), drafts (#215), deleting one message (#216), new messages without reloading (#218), saying when the sign-in ended (#230). It is marked `private`, so it is never published yet. The whole plan is in [#205](https://github.com/GemsForge/ui/issues/205).
+**Status:** core, server (#206), screens (#207), templates, quick replies, trash and branded replies (#208), drafts (#215), deleting one message (#216), new messages without reloading (#218), saying when the sign-in ended (#230), the owner's inbox with its labels (#209; no site has a mailbox for it yet). It is marked `private`, so it is never published yet. The whole plan is in [#205](https://github.com/GemsForge/ui/issues/205).
 
 ## What is in it
 
@@ -12,7 +12,7 @@
 | `@gemsforge/messenger/server` | `createMessenger()`: the API, incoming messages, mailbox sync, branded emails, automatic replies and trash clean-up. Runs in a Cloudflare Worker, with no framework |
 | `@gemsforge/messenger/react` | `<Messenger>`: the list, search, filters, conversation, notes, next action, reply box, templates and trash. React 18 or 19 |
 | `@gemsforge/messenger/styles.css` | The screens' styles, made from `@gemsforge/tokens` only |
-| `@gemsforge/messenger/testing` | In-memory stores and mail, and the tests every site runs against its own |
+| `@gemsforge/messenger/testing` | In-memory stores, mail and mailbox, and the tests every site runs against its own |
 
 ## How it connects
 
@@ -61,6 +61,54 @@ await messengerFor(env).receive({ name: 'Ada Example', email: 'ada@example.com',
 - **Changes:** a write must come from the site's own origin. Add a local dev server with `settings.trustedOrigins`.
 - **Email connection:** if the owner can lose the email account's connection, pass `emailConnected: async () => boolean`. While it is false the screens say so and the server refuses replies. Leave it out when email is always connected.
 - **Scheduled jobs:** call `messenger.sync()` to read the mailbox, and `messenger.purgeTrash()` to delete what has been in the trash for 30 days (`settings.trashDays`). Nothing does this by itself. After that time a conversation can't be restored, even if the job hasn't run yet.
+
+## The owner's inbox and its labels
+
+**With a `mailbox`,** the owner's whole inbox shows in the messenger, and a label changed on either side shows on the other. The mailbox stays the home of every email and label. **Example** (synthetic):
+
+```js
+createMessenger({
+  store: createSiteStore(env.DB), // with `labels`
+  mailbox: createSiteMailbox(env),
+  features: { labels: true },
+  settings: { pickedLabel: 'Messenger' },
+  signIn,
+});
+```
+
+```mermaid
+sequenceDiagram
+  participant O as Owner
+  participant M as Messenger
+  participant B as Mailbox
+  O->>M: ticks Invoices
+  M->>B: changeLabels
+  B-->>M: done
+  M-->>O: shows Invoices
+  O->>B: adds Family there
+  M->>B: sync: changes since last time
+  B-->>M: this email now has Family
+```
+
+**Caption:** the mailbox changes first and the messenger follows, so a change that failed never shows as done.
+
+- **What shows:** email in the inbox, except the Promotions, Social and Updates tabs (owner decision, 27 Dec 2026, [#209](https://github.com/GemsForge/ui/issues/209)). `settings.pickedLabel` names a label that shows an email whichever tab it is in. Once an email is in the messenger it stays.
+- **A label belongs to the conversation.** Ticking one puts it on every message of that person, also those in the trash, and on each of their emails in the mailbox; unticking takes it off all of them. A later email arrives with only the labels it has in the mailbox. **Example:** Ada wrote twice by email and once by the form. Ticking *Invoices* labels both emails there, and the form message only here.
+- **Changed on both sides?** Only the ticked label is sent, so one the owner added in the mailbox meanwhile stays. If both sides changed the same label, the mailbox decides.
+- **When it fails,** the screen says so and offers **Try again**. The messenger then reads what the mailbox really holds. If that fails too, the next sync puts it right.
+- **New names and deleted labels** come over with the next sync, also on form messages.
+- **Automatic replies** go only to form messages and to email with the picked label, never to email that shows because the inbox is connected.
+- **Only labels change in the mailbox.** The messenger never deletes, archives or marks an email there. Take `mailbox` away and every email and label is still in it.
+- **Safe to read:** email is shown as plain text, so no image loads and no code runs. The sender's real address is under the name, and a name that looks like another address is replaced by the real one.
+
+**Write a mailbox:** the contract is `Mailbox` in [`src/types.ts`](src/types.ts).
+
+- **`changes(since)`** gives every email that arrived or whose labels, tab or place in the inbox changed, with a `cursor` for next time. Take the cursor before reading the emails. Include what the messenger changed itself.
+- **Forgot what changed?** Gmail remembers about a week. Start from the beginning and set `restarted: true`; the labels of every email in the list are then looked up again.
+- **`sourceRef`:** if `incoming` already stored email from this mailbox, keep the same ones and stop using `incoming`, or everything arrives twice.
+- **Labels only:** Gmail's permission to change labels can also move email to the trash. Nothing in the contract asks for that, so don't build it.
+- **Outlook** calls labels categories and puts them on email by name. Translate each name to its id.
+- **Prove it** with `mailboxTests(() => ({ mailbox, owner }))`, over a stand-in for the email service. `owner` does what a person does in the mailbox itself. Never point it at a real one.
 
 ## Drafts in the owner's mailbox
 
@@ -200,13 +248,15 @@ import { Messenger } from '@gemsforge/messenger/react';
 
 | Request | Does | Feature |
 |---|---|---|
-| `GET /conversations` | List. Filters: `status` (or `all`), `topic`, `channel`, `q`, `since`, `until`, `sort` (`recent`, `oldest`, `name`, `waiting`), `trash=1`, `cursor` | `trash` for `trash=1` |
+| `GET /conversations` | List. Filters: `status` (or `all`), `topic`, `channel`, `label`, `q`, `since`, `until`, `sort` (`recent`, `oldest`, `name`, `waiting`), `trash=1`, `cursor` | `trash` for `trash=1`, `labels` for `label` |
 | `GET /conversations?rows=:n&open=:key&known=:version` | The first `rows` of the same list (at least a page), with the open conversation's row as `open`. Answers only `{ unchanged: true }` while its `version` is still the `known` one | |
 | `GET /conversations/:key` | One conversation with its timeline (`?trash=1` for one in the trash) | |
 | `POST /conversations/:key/open` | New becomes Needs reply | |
 | `PATCH /conversations/:key/status` | `{ status }` | `spam` for spam |
 | `POST /conversations/:key/notes` | `{ text }` | `notes` |
 | `PUT /conversations/:key/next-action` | `{ text }`; empty clears it | `nextActions` |
+| `PATCH /conversations/:key/labels` | `{ add, remove }`, lists of label ids. Changes the mailbox first. Answers with the `conversation` | `labels` |
+| `POST /labels` | `{ name }`. Makes a label in the mailbox, or answers with the one that has this name | `labels` |
 | `POST /conversations/:key/replies` | Typed: `{ text, subject?, kind?, preview? }`; `kind` is `reply` or `ack`. Saved: `{ template, details?, preview }` or `{ quickReply, preview }` | `replies`, and `templates` or `quickReplies` |
 | `POST /conversations/:key/drafts` | The same body, except a quick reply or `ack`. Saves it in the owner's mailbox and answers with `url`. Sends nothing | the same, with `outgoing.saveDraft` |
 | `POST /conversations/:key/preview` | The same body without `preview`. Answers with the exact email, what is missing and its `preview` code. Sends nothing | the same |
@@ -241,6 +291,7 @@ import { storeTests } from '@gemsforge/messenger/testing';
 for (const { name, run } of storeTests(() => createSiteStore(emptyTestDatabase()))) test(name, run);
 ```
 
+- **Labels** are a part of the store, `labels`, needed only with a `mailbox`. It keeps the names, which message has which, and where the last sync stopped. Without a mailbox, leave it out: `storeTests(createStore, { labels: false })`.
 - **Templates** have their own small contract, `TemplateStore`, and their own tests: `templateStoreTests(() => createSiteTemplates(emptyTestDatabase()))`. Keep one table per site, so a change on one site can't reach another.
 - **Drafts** have their own tests too: `draftTests(() => ({ mail, sent, drafts }))`, over a stand-in for the email service. `sent()` and `drafts()` return what it got. Never point it at a real mailbox.
 - **Tables without phone numbers, or without a next action?** Say so, and leave the feature off: `storeTests(createStore, { phoneContacts: false, nextActions: false })`. Use `drafts: false` when there is no `saveDraft`.

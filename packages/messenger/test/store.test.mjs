@@ -1,10 +1,12 @@
 // The shared storage tests, run against the in-memory store. A site runs the same list against its own store.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMemoryMail, createMemoryStore, createMemoryTemplates, draftTests, storeTests, templateStoreTests } from '../dist/testing.js';
+import { createMemoryMail, createMemoryMailbox, createMemoryStore, createMemoryTemplates, draftTests, mailboxTests, storeTests, templateStoreTests } from '../dist/testing.js';
 
 for (const { name, run } of storeTests(createMemoryStore)) test(name, run);
 for (const { name, run } of templateStoreTests(createMemoryTemplates)) test(name, run);
+for (const { name, run } of mailboxTests(createMemoryMailbox)) test(name, run);
+for (const { name, run } of mailboxTests(() => createMemoryMailbox({ pageSize: 1 }))) test(`${name} (one at a time)`, run);
 const mailbox = (mail = createMemoryMail()) => ({ mail, sent: () => mail.sent, drafts: () => mail.drafts });
 for (const { name, run } of draftTests(() => mailbox())) test(name, run);
 
@@ -18,6 +20,20 @@ test('the shared tests catch a mailbox that breaks a rule', async () => {
   };
   for (const [rule, damage] of Object.entries(broken)) {
     const found = draftTests(() => mailbox(damage(createMemoryMail()))).find(({ name }) => name.endsWith(rule.trim()));
+    await assert.rejects(found.run(), undefined, rule);
+  }
+});
+
+test('the shared tests catch a mailbox whose labels go wrong', async () => {
+  const broken = {
+    'reports a change the owner makes in the mailbox': (box) => ({ changes: async (since) => (since ? { ...(await box.changes(since)), emails: [] } : box.changes(since)) }),
+    'changes labels in the mailbox, and reports that too': () => ({ changeLabels: async () => {} }),
+    'keeps a label the owner put on meanwhile': (box) => ({ changeLabels: async (refs, { add }) => { const now = await box.readLabels(refs); await box.changeLabels(refs, { add, remove: now.flatMap((row) => row.labels).filter((id) => !add.includes(id)) }); } }),
+    'throws when the mailbox does not answer, and works again after': (box) => ({ changeLabels: (...change) => box.changeLabels(...change).catch(() => {}) }),
+    'starts again, and says so, when it forgot what changed': (box) => ({ changes: async (since) => ({ ...(await box.changes(since)), restarted: false }) }),
+  };
+  for (const [rule, damage] of Object.entries(broken)) {
+    const found = mailboxTests(() => { const { mailbox: box, owner } = createMemoryMailbox(); return { mailbox: { ...box, ...damage(box) }, owner }; }).find(({ name }) => name.endsWith(rule));
     await assert.rejects(found.run(), undefined, rule);
   }
 });
@@ -38,6 +54,9 @@ test('the shared tests catch a store that breaks a rule', async () => {
     'keeps the link to a saved draft': (store) => ({ ...store, insertEvent: (e) => store.insertEvent({ ...e, kind: 'note' }) }),
     'gives replies and events to another message, and keeps them when the first is deleted': (store) => ({ ...store, moveHistory: async () => {} }),
     'never stores a deleted email again': (store) => { let gone = false; return { ...store, deleteMessages: async (ids) => { gone = true; await store.deleteMessages(ids); }, insertMessage: (m) => store.insertMessage(gone ? { ...m, sourceRef: null } : m) }; },
+    'takes a deleted label off every message': (store) => ({ ...store, labels: { ...store.labels, listLabels: async () => [], deleteLabels: async () => {} } }),
+    'replaces the labels of the messages it is given, and no others': (store) => ({ ...store, labels: { ...store.labels, setLabels: async () => {} } }),
+    'finds messages by where they came from': (store) => ({ ...store, labels: { ...store.labels, findBySource: async () => [] } }),
     'deletes a message with its replies and events, and nothing else': (store) => ({ ...store, listReplies: async () => [] }),
   };
   for (const [rule, damage] of Object.entries(broken)) {
@@ -53,4 +72,6 @@ test('a site can leave out what its tables do not hold', () => {
   assert.doesNotMatch(names({ sourceRefs: false }), /same email twice/);
   assert.doesNotMatch(names({ spam: false }), /status spam/);
   assert.doesNotMatch(names({ drafts: false }), /draft/);
+  assert.match(names(), /label/);
+  assert.doesNotMatch(names({ labels: false }), /label/);
 });

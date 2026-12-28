@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { Button, ListDetailLayout } from '@gemsforge/ui';
 import { compareConversations } from '../rules.js';
-import type { Conversation, ConversationList, ReplyRequest, Status } from '../types.js';
+import type { Conversation, ConversationList, MailLabel, ReplyRequest, Status } from '../types.js';
 import { NO_FILTERS, RequestError, createClient, type Access, type ListQuery, type View } from './client.js';
 import { ConversationView, type Draft, type MessageMove, type Move, type Outcome } from './ConversationView.js';
 import { Filters, Views } from './Filters.js';
@@ -40,6 +40,7 @@ const SEARCH_DELAY = 250;
 /** How often to look for a new sign-in when a site turned the checks off. */
 const SIGN_IN_SECONDS = 60;
 const NO_DRAFT: Draft = { text: '', subject: null };
+const NO_LABELS: MailLabel[] = [];
 const NO_MOVE: MessageMove = {};
 /** The same person can have one conversation in the trash and another outside it. */
 const viewOf = ({ key, deletedAt }: Conversation): string => `${deletedAt === null ? 'open' : 'trash'}:${key}`;
@@ -376,9 +377,13 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     refreshCounts();
   };
   const refreshCounts = () => {
-    // Only the counts, so the list doesn't jump. A failure leaves the old ones until the next load.
+    // Only the counts and the labels there are, so the list doesn't jump. A failure leaves the old ones until the next load.
     const [id, check] = [request.current, landed.current];
-    client.list(query).then((next) => { if (id === request.current && check === landed.current) setList((now) => now && { ...now, counts: next.counts }); }, () => {});
+    client.list(query).then((next) => { if (id === request.current && check === landed.current) setList((now) => now && { ...now, counts: next.counts, labels: next.labels }); }, () => {});
+  };
+  const onLabels = (made?: MailLabel) => {
+    if (!made) refreshCounts();
+    else setList((now) => now && { ...now, labels: [...now.labels.filter(({ id }) => id !== made.id), made].sort((a, b) => a.name.localeCompare(b.name, 'en')) });
   };
   /** Moves one message to the trash or back. Like `submit`, it runs here, so changing conversation can't lose the answer or do it twice. */
   const moveMessage = async (conversation: Conversation, id: string, to: 'trash' | 'restore' | 'undo', emailed: boolean) => {
@@ -519,7 +524,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
             <Button onPress={() => { toFirst.current = true; setAttempt((n) => n + 1); }}>{words.newMessages}</Button>
           </div>
         )}
-        <Rows rows={rows} openKey={open?.key ?? null} drafts={drafts} nextActions={list.features.nextActions} words={words} channelNames={channelNames} locale={locale} onOpen={show} />
+        <Rows rows={rows} openKey={open?.key ?? null} drafts={drafts} nextActions={list.features.nextActions} labels={list.labels} words={words} channelNames={channelNames} locale={locale} onOpen={show} />
         {(list.nextCursor || list.truncated) && (
           <div className="msgr-more">
             {moreProblem && <p className="gf-error" role="alert">{moreProblem}</p>}
@@ -561,7 +566,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
                 {connectHref && <a href={connectHref}>{words.connect}</a>}
               </div>
             )}
-            <Filters query={query} topics={list?.topics ?? []} channels={list?.channels ?? []} channelNames={channelNames} words={words} searchBox={searchBox} onChange={(change) => setQuery((now) => ({ ...now, ...change }))} />
+            <Filters query={query} topics={list?.topics ?? []} channels={list?.channels ?? []} labels={list?.labels ?? NO_LABELS} channelNames={channelNames} words={words} searchBox={searchBox} onChange={(change) => setQuery((now) => ({ ...now, ...change }))} />
             {notice && (
               <div className="msgr-notice" role="status" ref={noticeBox} tabIndex={-1}>
                 <span>{notice.text}</span>
@@ -589,6 +594,8 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
           stays={versions[open.key]?.stays ?? false}
           arrivals={arrivals}
           draft={drafts[open.key] ?? NO_DRAFT}
+          labels={list?.features.labels ? list.labels : null}
+          onLabels={onLabels}
           words={words}
           channelNames={channelNames}
           locale={locale}

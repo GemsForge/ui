@@ -34,10 +34,14 @@ export interface StoredMessage {
   deletedAt: string | null;
   /** The email thread it belongs to, when the site's email service has one. */
   threadRef: string | null;
+  /** The `sourceRef` it was stored with. Only needed with `MessengerStore.labels`. */
+  sourceRef?: string | null;
+  /** The ids of its labels. Only needed with `MessengerStore.labels`. */
+  labels?: string[];
 }
 
 /** A message about to be stored. `sourceRef` identifies it at its source, so it is never stored twice. */
-export type NewMessage = Omit<StoredMessage, 'id' | 'deletedAt' | 'nextAction'> & { sourceRef: string | null };
+export type NewMessage = Omit<StoredMessage, 'id' | 'deletedAt' | 'nextAction' | 'labels' | 'sourceRef'> & { sourceRef: string | null };
 
 /** One email the owner sent. It belongs to the message that was the latest at the time. */
 export interface StoredReply {
@@ -97,6 +101,33 @@ export interface MessengerStore {
    * next sync must not store it again.
    */
   deleteMessages(ids: string[]): Promise<void>;
+  /** Needed when the site has a `mailbox`. */
+  labels?: LabelStore;
+}
+
+/** One of the owner's own labels. Outlook calls them categories. The mailbox gives the id, and it stays when the name changes. */
+export interface MailLabel {
+  id: string;
+  name: string;
+}
+
+/**
+ * What the site remembers about the labels, so the list never waits for the mailbox. The mailbox stays the home of every label.
+ * With it, `listMessages` and `findMessages` also return each message's `sourceRef` and `labels`.
+ */
+export interface LabelStore {
+  listLabels(): Promise<MailLabel[]>;
+  /** Adds each label, or changes the name of the one with that id. */
+  saveLabels(labels: MailLabel[]): Promise<void>;
+  /** Also takes them off every message, in the trash too. */
+  deleteLabels(ids: string[]): Promise<void>;
+  /** The messages stored with these `sourceRef`s, in the trash too. */
+  findBySource(sourceRefs: string[]): Promise<StoredMessage[]>;
+  /** Replaces the labels of each message. */
+  setLabels(changes: { messageId: string; labels: string[] }[]): Promise<void>;
+  /** Where the last sync stopped, or null before the first. */
+  readCursor(): Promise<string | null>;
+  saveCursor(cursor: string): Promise<void>;
 }
 
 /** `text` is typed words, `html` is the owner's own code inside the company look, and `page` is a whole email of their own. */
@@ -213,6 +244,67 @@ export interface IncomingMail {
   fetch(): Promise<{ received: IncomingMessage[]; sent: SentEmail[] }>;
 }
 
+/** Gmail's tabs for email that isn't personal. */
+export type MailCategory = 'promotions' | 'social' | 'updates';
+
+/** One email someone sent the owner, as their mailbox has it now. */
+export interface MailboxEmail {
+  /** Identifies the email in the mailbox. One that `incoming` stored before must keep the same `sourceRef`. */
+  sourceRef: string;
+  threadRef: string;
+  at: string;
+  /** What the sender calls themselves. */
+  name: string;
+  /** The address it really came from. */
+  email: string;
+  topic: string;
+  /** The words only, never HTML. */
+  text: string;
+  channel: string;
+  /** The ids of the owner's own labels on it. Leave out the mailbox's own ones, such as Inbox or Unread. */
+  labels: string[];
+  /** False when it is archived, or in the mailbox's own spam or trash. */
+  inbox: boolean;
+  category?: MailCategory | null;
+}
+
+export interface MailboxChanges {
+  emails: MailboxEmail[];
+  /** Email the owner sent. Leave drafts out. */
+  sent: SentEmail[];
+  /** Where to go on from. Take it before reading the emails, so a change made meanwhile is reported next time. */
+  cursor: string;
+  /** True when there is more to read now, from `cursor`. */
+  more?: boolean;
+  /** True when the mailbox no longer knew what changed after `since`, so this starts from the beginning. */
+  restarted?: boolean;
+}
+
+/** Labels to put on and take off. Any other label stays as it is. */
+export interface LabelChange {
+  add: string[];
+  remove: string[];
+}
+
+/**
+ * The owner's whole inbox, with labels that go both ways. The mailbox keeps every email and label; the messenger only holds what
+ * it needs to list and match them. It never deletes, archives or marks anything in the mailbox. Throw when something didn't work.
+ */
+export interface Mailbox {
+  /** The owner's own labels. */
+  listLabels(): Promise<MailLabel[]>;
+  createLabel(name: string): Promise<MailLabel>;
+  /** Changes these emails and nothing else about them. Skips one that is no longer in the mailbox. May get hundreds. */
+  changeLabels(sourceRefs: string[], change: LabelChange): Promise<void>;
+  /** The labels these emails have now. Leaves out one that is no longer in the mailbox. May get hundreds. */
+  readLabels(sourceRefs: string[]): Promise<{ sourceRef: string; labels: string[] }[]>;
+  /**
+   * Every email that arrived, or whose labels, category or place in the inbox changed, after `since`. Also what the messenger
+   * changed itself. With null it starts from the beginning: the adapter chooses how far back that is.
+   */
+  changes(since: string | null): Promise<MailboxChanges>;
+}
+
 /** The site's answer to "may this request use the messenger?" */
 export type SignInResult = 'allowed' | 'signed-out' | 'forbidden';
 export type SignInCheck = (request: Request) => SignInResult | Promise<SignInResult>;
@@ -231,6 +323,8 @@ export interface Features {
   quickReplies: boolean;
   /** `messenger.autoReply()`. */
   autoReplies: boolean;
+  /** The labels of the owner's mailbox, on every message. */
+  labels: boolean;
 }
 
 export interface MessengerConfig {
@@ -241,6 +335,8 @@ export interface MessengerConfig {
   /** Needed when `features.replies` is on. */
   outgoing?: OutgoingMail;
   incoming?: IncomingMail;
+  /** The owner's whole inbox, read by `messenger.sync()`. Needed when `features.labels` is on. The store then needs `labels`. */
+  mailbox?: Mailbox;
   /**
    * Whether the site's email account is connected right now. While it isn't, the screens say so and replies are refused.
    * Leave it out when the connection can't be lost.
@@ -274,6 +370,11 @@ export interface Settings {
   trashDays: number;
   /** Other origins allowed to make changes, for example a local dev server. The API's own origin always is. */
   trustedOrigins: string[];
+  /**
+   * The name of a label the owner uses to pick email for the messenger. Email with it shows in any category, and only email with
+   * it can get an automatic reply. Empty when there is none.
+   */
+  pickedLabel: string;
 }
 
 /** One row of the conversation list. */
@@ -293,6 +394,8 @@ export interface Conversation {
   messageCount: number;
   newCount: number;
   nextAction: string;
+  /** The ids of the labels on any of its messages. */
+  labels: string[];
   deletedAt: string | null;
 }
 
@@ -310,6 +413,8 @@ export interface ConversationList {
   counts: Record<Status, number> & { trash: number };
   topics: string[];
   channels: string[];
+  /** Every label there is, by name. */
+  labels: MailLabel[];
   truncated: boolean;
   /** False while the site's email account needs connecting. */
   emailConnected: boolean;

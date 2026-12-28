@@ -1,12 +1,14 @@
 /** `@gemsforge/messenger/testing`: in-memory adapters, and the tests every site runs against its own. */
 import { conversationKey, contactKey, isWebLink } from './rules.js';
-import type { ContactRef, MessengerStore, NewMessage, NewReply, NewTemplate, OutgoingEmail, OutgoingMail, StoredEvent, StoredMessage, StoredReply, StoredTemplate, TemplateStore } from './types.js';
+import type { ContactRef, LabelChange, LabelStore, Mailbox, MailboxEmail, MailLabel, MessengerStore, NewMessage, NewReply, NewTemplate, OutgoingEmail, OutgoingMail, StoredEvent, StoredMessage, StoredReply, StoredTemplate, TemplateStore } from './types.js';
 
 /** A store that keeps everything in memory, for tests and demos. Rows are copied, so callers can't change them by accident. */
 export function createMemoryStore(): MessengerStore {
   let messages: StoredMessage[] = [];
   let replies: StoredReply[] = [];
   let events: StoredEvent[] = [];
+  let labels: MailLabel[] = [];
+  let cursor: string | null = null;
   const refs = new Set<string>();
   let next = 0;
   const id = (): string => String(++next).padStart(6, '0');
@@ -38,7 +40,7 @@ export function createMemoryStore(): MessengerStore {
     async listEvents(messageIds) { return events.filter((row) => messageIds.includes(row.messageId)).map((row) => ({ ...row })); },
     async insertMessage({ sourceRef, ...message }) {
       if (seen('message', sourceRef)) return null;
-      const row: StoredMessage = { ...message, id: id(), nextAction: '', deletedAt: null };
+      const row: StoredMessage = { ...message, id: id(), nextAction: '', deletedAt: null, sourceRef, labels: [] };
       messages.push(row);
       return { ...row };
     },
@@ -65,6 +67,21 @@ export function createMemoryStore(): MessengerStore {
       messages = messages.filter((row) => !ids.includes(row.id));
       replies = replies.filter((row) => !ids.includes(row.messageId));
       events = events.filter((row) => !ids.includes(row.messageId));
+    },
+    labels: {
+      async listLabels() { return labels.map((label) => ({ ...label })); },
+      async saveLabels(saved) { labels = [...labels.filter((label) => !saved.some(({ id }) => id === label.id)), ...saved.map(({ id, name }) => ({ id, name }))]; },
+      async deleteLabels(ids) {
+        labels = labels.filter((label) => !ids.includes(label.id));
+        messages = messages.map((row) => ({ ...row, labels: (row.labels ?? []).filter((label) => !ids.includes(label)) }));
+      },
+      async findBySource(sourceRefs) { return messages.filter((row) => row.sourceRef && sourceRefs.includes(row.sourceRef)).map((row) => ({ ...row })); },
+      async setLabels(changes) {
+        const next = new Map(changes.map((change) => [change.messageId, [...change.labels]]));
+        messages = messages.map((row) => ({ ...row, labels: next.get(row.id) ?? row.labels ?? [] }));
+      },
+      async readCursor() { return cursor; },
+      async saveCursor(next) { cursor = next; },
     },
   };
 }
@@ -107,6 +124,94 @@ export function createMemoryMail(): MemoryMail {
   };
 }
 
+/** What the owner does in the mailbox itself, for tests. */
+export interface MailboxOwner {
+  /** Someone's email arrives in the inbox. Resolves to its `sourceRef`. */
+  receive(email?: Partial<Omit<MailboxEmail, 'sourceRef'>>): Promise<string>;
+  addLabel(name: string): Promise<MailLabel>;
+  renameLabel(id: string, name: string): Promise<void>;
+  deleteLabel(id: string): Promise<void>;
+  changeLabels(sourceRef: string, change: Partial<LabelChange>): Promise<void>;
+  labelsOf(sourceRef: string): Promise<string[]>;
+  /** The email is deleted for good. */
+  deleteEmail(sourceRef: string): Promise<void>;
+  /** While true, the mailbox doesn't answer. */
+  goDown(down: boolean): Promise<void>;
+  /** The mailbox forgets what changed so far, as Gmail does after about a week. */
+  forgetChanges(): Promise<void>;
+}
+/** A mailbox kept in memory, for tests and demos. `pageSize` is how many emails `changes` gives at once. */
+export function createMemoryMailbox({ pageSize = 50 } = {}): { mailbox: Mailbox; owner: MailboxOwner } {
+  let labels: MailLabel[] = [];
+  const emails = new Map<string, MailboxEmail>();
+  /** Each email that changed, in order. A cursor is a place in it. */
+  let changed: string[] = [];
+  let forgotten = 0;
+  let next = 0;
+  let down = false;
+  const check = (): void => { if (down) throw new Error('The mailbox did not answer.'); };
+  const relabel = (sourceRef: string, { add = [], remove = [] }: Partial<LabelChange>): void => {
+    const email = emails.get(sourceRef);
+    if (!email) return;
+    if ([...add, ...remove].some((id) => !labels.some((label) => label.id === id))) throw new Error('The mailbox has no such label.');
+    emails.set(sourceRef, { ...email, labels: [...new Set([...email.labels, ...add])].filter((id) => !remove.includes(id)) });
+    changed.push(sourceRef);
+  };
+  const addLabel = (name: string): MailLabel => {
+    if (labels.some((label) => label.name.toLowerCase() === name.toLowerCase())) throw new Error('That label exists.');
+    const label = { id: `label:${++next}`, name };
+    labels.push(label);
+    return { ...label };
+  };
+  return {
+    mailbox: {
+      async listLabels() { check(); return labels.map((label) => ({ ...label })); },
+      async createLabel(name) { check(); return addLabel(name); },
+      async changeLabels(sourceRefs, change) {
+        check();
+        for (const sourceRef of sourceRefs) relabel(sourceRef, change);
+      },
+      async readLabels(sourceRefs) {
+        check();
+        return sourceRefs.flatMap((sourceRef) => (emails.has(sourceRef) ? [{ sourceRef, labels: [...emails.get(sourceRef)!.labels] }] : []));
+      },
+      async changes(since) {
+        check();
+        const restarted = since !== null && Number(since) < forgotten;
+        const from = since === null || restarted ? forgotten : Number(since);
+        const to = Math.min(from + pageSize, changed.length);
+        const found = [...new Set(changed.slice(from, to))].flatMap((sourceRef) => emails.get(sourceRef) ?? []);
+        return { emails: found.map((email) => ({ ...email, labels: [...email.labels] })), sent: [], cursor: String(to), more: to < changed.length, restarted };
+      },
+    },
+    owner: {
+      async receive(email = {}) {
+        const id = ++next;
+        const sourceRef = `mail:${id}`;
+        emails.set(sourceRef, { threadRef: `thread:${id}`, at: '2026-01-05T09:00:00.000Z', name: 'Ada Example', email: 'ada@example.com', topic: 'Question', text: 'Hello, is this right?', channel: 'email', labels: [], inbox: true, category: null, ...email, sourceRef });
+        changed.push(sourceRef);
+        return sourceRef;
+      },
+      async addLabel(name) { return addLabel(name); },
+      async renameLabel(id, name) { labels = labels.map((label) => (label.id === id ? { id, name } : label)); },
+      async deleteLabel(id) {
+        labels = labels.filter((label) => label.id !== id);
+        for (const [sourceRef, email] of emails) if (email.labels.includes(id)) emails.set(sourceRef, { ...email, labels: email.labels.filter((label) => label !== id) });
+      },
+      async changeLabels(sourceRef, change) { relabel(sourceRef, change); },
+      async labelsOf(sourceRef) { return [...(emails.get(sourceRef)?.labels ?? [])]; },
+      async deleteEmail(sourceRef) { emails.delete(sourceRef); },
+      async goDown(value) { down = value; },
+      async forgetChanges() {
+        // Everything still there is reported again from the start.
+        const start = changed.length + 1;
+        changed = [...Array<string>(start).fill(''), ...emails.keys()];
+        forgotten = start;
+      },
+    },
+  };
+}
+
 /** What a site's tables can hold. Turn one off only when the site leaves the matching feature off. */
 export interface StoreSupport {
   /** Messages with a phone number and no email. */
@@ -120,6 +225,8 @@ export interface StoreSupport {
   spam: boolean;
   /** History lines of the kind `draft`. Needed when the site's mail has `saveDraft`. */
   drafts: boolean;
+  /** `labels` in the store. Needed when the site has a `mailbox`. */
+  labels: boolean;
 }
 
 export interface StoreTest {
@@ -148,7 +255,7 @@ const example = (over: Partial<NewMessage> = {}): NewMessage => ({
  * `createStore` must return an empty store each time. Never point it at real data.
  */
 export function storeTests(createStore: () => MessengerStore | Promise<MessengerStore>, support: Partial<StoreSupport> = {}): StoreTest[] {
-  const can: StoreSupport = { phoneContacts: true, sourceRefs: true, threadRefs: true, nextActions: true, trash: true, spam: true, drafts: true, ...support };
+  const can: StoreSupport = { phoneContacts: true, sourceRefs: true, threadRefs: true, nextActions: true, trash: true, spam: true, drafts: true, labels: true, ...support };
   const tests: StoreTest[] = [];
   const add = (name: string, body: (store: MessengerStore) => Promise<void>): void => {
     tests.push({ name: `messenger store: ${name}`, run: async () => body(await createStore()) });
@@ -334,7 +441,199 @@ export function storeTests(createStore: () => MessengerStore | Promise<Messenger
       same([(await store.listReplies([kept.id])).length, (await store.listEvents([kept.id])).length], [1, 1], 'kept replies and events');
     });
   }
+  if (can.labels) addLabelTests(add, insert, can);
   return tests;
+}
+
+function addLabelTests(
+  add: (name: string, body: (store: MessengerStore) => Promise<void>) => void,
+  insert: (store: MessengerStore, over?: Partial<NewMessage>) => Promise<StoredMessage>,
+  can: StoreSupport,
+): void {
+  const [invoices, family] = [{ id: 'label:1', name: 'Invoices' }, { id: 'label:2', name: 'Family' }];
+  const labelsOf = (store: MessengerStore): LabelStore => {
+    if (!store.labels) throw new Error('This store has no `labels`. Leave the tests out with `{ labels: false }` when the site has no mailbox.');
+    return store.labels;
+  };
+  const names = async (store: MessengerStore) => (await labelsOf(store).listLabels()).map(({ id, name }) => [id, name]).sort();
+  const on = (row: StoredMessage | undefined) => [...(row?.labels ?? ['no such message'])].sort();
+  const read = async (store: MessengerStore, id: string, trashed = false) => on((await store.listMessages({ trashed, limit: 50 })).find((row) => row.id === id));
+  add('keeps labels, and their new names', async (store) => {
+    same(await names(store), [], 'labels at the start');
+    await labelsOf(store).saveLabels([invoices, family]);
+    await labelsOf(store).saveLabels([{ ...invoices, name: 'Bills' }]);
+    same(await names(store), [['label:1', 'Bills'], ['label:2', 'Family']], 'labels');
+  });
+  add('replaces the labels of the messages it is given, and no others', async (store) => {
+    await labelsOf(store).saveLabels([invoices, family]);
+    const [first, second, other] = [await insert(store), await insert(store, { at: TIMES[1] }), await insert(store, { email: 'grace@example.com' })];
+    same(await read(store, first.id), [], 'labels of a new message');
+    await labelsOf(store).setLabels([first, second, other].map((row) => ({ messageId: row.id, labels: [invoices.id] })));
+    await labelsOf(store).setLabels([{ messageId: first.id, labels: [family.id, invoices.id] }, { messageId: second.id, labels: [] }]);
+    same([await read(store, first.id), await read(store, second.id), await read(store, other.id)], [['label:1', 'label:2'], [], ['label:1']], 'labels');
+    const found = await store.findMessages({ by: 'email', value: 'ada@example.com' }, { trashed: false });
+    same(on(found.find((row) => row.id === first.id)), ['label:1', 'label:2'], 'labels from findMessages');
+  });
+  add('labels more than 100 messages at once', async (store) => {
+    await labelsOf(store).saveLabels([invoices]);
+    const rows: StoredMessage[] = [];
+    for (let i = 0; i < 120; i++) rows.push(await insert(store));
+    await labelsOf(store).setLabels(rows.map((row) => ({ messageId: row.id, labels: [invoices.id] })));
+    same((await store.listMessages({ trashed: false, limit: 200 })).filter((row) => row.labels?.includes(invoices.id)).length, 120, 'labeled messages');
+  });
+  add('takes a deleted label off every message', async (store) => {
+    await labelsOf(store).saveLabels([invoices, family]);
+    const [row, trashed] = [await insert(store), await insert(store)];
+    await labelsOf(store).setLabels([row, trashed].map(({ id }) => ({ messageId: id, labels: [invoices.id, family.id] })));
+    if (can.trash) await store.setDeleted([trashed.id], TIMES[2]);
+    await labelsOf(store).deleteLabels([invoices.id]);
+    same([await names(store), await read(store, row.id), await read(store, trashed.id, can.trash)], [[['label:2', 'Family']], ['label:2'], ['label:2']], 'what is left');
+  });
+  add('remembers where the last sync stopped', async (store) => {
+    same(await labelsOf(store).readCursor(), null, 'before the first sync');
+    await labelsOf(store).saveCursor('100');
+    await labelsOf(store).saveCursor('101');
+    same(await labelsOf(store).readCursor(), '101', 'cursor');
+  });
+  if (!can.sourceRefs) return;
+  add('finds messages by where they came from', async (store) => {
+    const [first, second] = [await insert(store, { sourceRef: 'mail:1' }), await insert(store, { sourceRef: 'mail:2' })];
+    await insert(store, { sourceRef: 'mail:3' });
+    if (can.trash) await store.setDeleted([second.id], TIMES[2]);
+    // More than a database takes in one question.
+    const refs = [...Array.from({ length: 120 }, (_, i) => `mail:none-${i}`), 'mail:1', 'mail:2'];
+    same((await labelsOf(store).findBySource(refs)).map((row) => [row.id, row.sourceRef]).sort(), [[first.id, 'mail:1'], [second.id, 'mail:2']].sort(), 'messages');
+    same((await store.listMessages({ trashed: false, limit: 50 })).find((row) => row.id === first.id)?.sourceRef, 'mail:1', 'sourceRef in the list');
+  });
+}
+
+/** A site's mailbox over a stand-in for its email service, and what the owner does there. */
+export interface TestInbox {
+  mailbox: Mailbox;
+  owner: MailboxOwner;
+}
+/**
+ * Tests for a site's `mailbox`, run the same way as `storeTests`. `createInbox` must return an empty mailbox each time.
+ * Use a stand-in for the email service, never the owner's real mailbox.
+ */
+export function mailboxTests(createInbox: () => TestInbox | Promise<TestInbox>): StoreTest[] {
+  /** Everything there is to read after `since`. */
+  const readAll = async (mailbox: Mailbox, since: string | null) => {
+    const emails = new Map<string, MailboxEmail>();
+    let [cursor, restarted] = [since, false];
+    for (let i = 0; i < 1000; i++) {
+      const page = await mailbox.changes(cursor);
+      for (const email of page.emails) emails.set(email.sourceRef, email);
+      restarted ||= page.restarted === true;
+      if (page.more && page.cursor === cursor) throw new Error('changes says there is more, but its cursor didn’t move');
+      cursor = page.cursor;
+      if (!page.more) return { emails, cursor, restarted };
+    }
+    throw new Error('changes never came to an end');
+  };
+  const held = async ({ mailbox }: TestInbox, ref: string) => (await mailbox.readLabels([ref])).map(({ labels }) => [...labels].sort());
+  const rejects = async (work: () => Promise<unknown>, what: string): Promise<void> => {
+    const failed = await work().then(() => false, () => true);
+    same(failed, true, `${what} throws`);
+  };
+  const tests: [string, (box: TestInbox) => Promise<void>][] = [
+    ['reports each email once, as it is in the mailbox', async ({ mailbox, owner }) => {
+      const label = await owner.addLabel('Invoices');
+      const ref = await owner.receive({ name: 'Ada Example', email: 'ada@example.com', topic: 'March', text: 'See below.', at: TIMES[1], labels: [label.id] });
+      const other = await owner.receive({ category: 'promotions' });
+      const archived = await owner.receive({ inbox: false });
+      const { emails, cursor } = await readAll(mailbox, null);
+      const { name, email, topic, text, at, labels, inbox, threadRef } = emails.get(ref)!;
+      same({ name, email, topic, text: text.trim(), at, labels, inbox }, { name: 'Ada Example', email: 'ada@example.com', topic: 'March', text: 'See below.', at: TIMES[1], labels: [label.id], inbox: true }, 'email');
+      same([typeof threadRef, threadRef === ''], ['string', false], 'threadRef');
+      same([emails.get(ref)!.category ?? null, emails.get(other)?.category], [null, 'promotions'], 'categories');
+      same(emails.get(archived)?.inbox ?? false, false, 'an archived email in the inbox');
+      same((await readAll(mailbox, cursor)).emails.size, 0, 'emails the second time');
+    }],
+    ['reports a change the owner makes in the mailbox', async ({ mailbox, owner }) => {
+      const [label, ref] = [await owner.addLabel('Invoices'), await owner.receive()];
+      await owner.receive({ email: 'grace@example.com' });
+      const { cursor } = await readAll(mailbox, null);
+      await owner.changeLabels(ref, { add: [label.id] });
+      const added = await readAll(mailbox, cursor);
+      same([...added.emails.values()].map((email) => [email.sourceRef, email.labels]), [[ref, [label.id]]], 'after adding');
+      await owner.changeLabels(ref, { remove: [label.id] });
+      same([...(await readAll(mailbox, added.cursor)).emails.values()].map((email) => [email.sourceRef, email.labels]), [[ref, []]], 'after removing');
+    }],
+    ['changes labels in the mailbox, and reports that too', async (box) => {
+      const { mailbox, owner } = box;
+      const [invoices, family] = [await owner.addLabel('Invoices'), await owner.addLabel('Family')];
+      const [ref, other] = [await owner.receive({ labels: [family.id] }), await owner.receive()];
+      const { cursor } = await readAll(mailbox, null);
+      await mailbox.changeLabels([ref], { add: [invoices.id], remove: [family.id] });
+      same([await owner.labelsOf(ref), await owner.labelsOf(other)], [[invoices.id], []], 'labels in the mailbox');
+      same([await held(box, ref), (await readAll(mailbox, cursor)).emails.get(ref)?.labels], [[[invoices.id]], [invoices.id]], 'labels it reports');
+    }],
+    ['keeps a label the owner put on meanwhile', async (box) => {
+      const { mailbox, owner } = box;
+      const [invoices, family, ref] = [await owner.addLabel('Invoices'), await owner.addLabel('Family'), await owner.receive()];
+      await owner.changeLabels(ref, { add: [family.id] });
+      await mailbox.changeLabels([ref], { add: [invoices.id], remove: [] });
+      same(await held(box, ref), [[invoices.id, family.id].sort()], 'labels');
+      // The same change twice is not an error: a retry sends it again.
+      await mailbox.changeLabels([ref], { add: [invoices.id], remove: [] });
+      same(await held(box, ref), [[invoices.id, family.id].sort()], 'labels after a retry');
+    }],
+    ['makes a label, and follows a new name and a deleted one', async (box) => {
+      const { mailbox, owner } = box;
+      const made = await mailbox.createLabel('Invoices');
+      const ref = await owner.receive({ labels: [made.id] });
+      same((await mailbox.listLabels()).map(({ id, name }) => [id, name]), [[made.id, 'Invoices']], 'labels');
+      await owner.renameLabel(made.id, 'Bills');
+      same([(await mailbox.listLabels()).map(({ id, name }) => [id, name]), await held(box, ref)], [[[made.id, 'Bills']], [[made.id]]], 'after a new name');
+      await owner.deleteLabel(made.id);
+      same([await mailbox.listLabels(), await held(box, ref)], [[], [[]]], 'after deleting it');
+    }],
+    ['skips an email that is no longer there, and changes the rest', async (box) => {
+      const { mailbox, owner } = box;
+      const [label, gone, kept] = [await owner.addLabel('Invoices'), await owner.receive(), await owner.receive()];
+      await owner.deleteEmail(gone);
+      await mailbox.changeLabels([gone, kept], { add: [label.id], remove: [] });
+      same(await mailbox.readLabels([gone, kept]), [{ sourceRef: kept, labels: [label.id] }], 'labels');
+    }],
+    ['handles more than 100 emails at once', async ({ mailbox, owner }) => {
+      const label = await owner.addLabel('Invoices');
+      const refs: string[] = [];
+      for (let i = 0; i < 120; i++) refs.push(await owner.receive());
+      same((await readAll(mailbox, null)).emails.size, 120, 'emails');
+      await mailbox.changeLabels(refs, { add: [label.id], remove: [] });
+      same((await mailbox.readLabels(refs)).filter(({ labels }) => labels.includes(label.id)).length, 120, 'labeled emails');
+    }],
+    ['throws when the mailbox does not answer, and works again after', async (box) => {
+      const { mailbox, owner } = box;
+      const [label, ref] = [await owner.addLabel('Invoices'), await owner.receive()];
+      const { cursor } = await readAll(mailbox, null);
+      await owner.goDown(true);
+      await rejects(() => mailbox.changeLabels([ref], { add: [label.id], remove: [] }), 'changeLabels');
+      await rejects(() => mailbox.createLabel('Family'), 'createLabel');
+      await rejects(() => mailbox.listLabels(), 'listLabels');
+      await rejects(() => mailbox.readLabels([ref]), 'readLabels');
+      await rejects(() => mailbox.changes(cursor), 'changes');
+      await owner.goDown(false);
+      same(await owner.labelsOf(ref), [], 'labels after a failed change');
+      await mailbox.changeLabels([ref], { add: [label.id], remove: [] });
+      same((await readAll(mailbox, cursor)).emails.get(ref)?.labels, [label.id], 'labels after a retry');
+    }],
+    ['refuses a label that is gone', async ({ mailbox, owner }) => {
+      const [label, ref] = [await owner.addLabel('Invoices'), await owner.receive()];
+      await owner.deleteLabel(label.id);
+      await rejects(() => mailbox.changeLabels([ref], { add: [label.id], remove: [] }), 'changeLabels');
+    }],
+    ['starts again, and says so, when it forgot what changed', async ({ mailbox, owner }) => {
+      const [label, ref] = [await owner.addLabel('Invoices'), await owner.receive()];
+      const { cursor } = await readAll(mailbox, null);
+      await owner.changeLabels(ref, { add: [label.id] });
+      await owner.forgetChanges();
+      const { emails, restarted } = await readAll(mailbox, cursor);
+      same([restarted, emails.get(ref)?.labels], [true, [label.id]], 'what it reports');
+    }],
+  ];
+  return tests.map(([name, run]) => ({ name: `messenger mailbox: ${name}`, run: async () => run(await createInbox()) }));
 }
 
 /** Tests for a site's template store, run the same way as `storeTests`. `createStore` must return an empty store each time. */

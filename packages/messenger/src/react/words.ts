@@ -17,6 +17,14 @@ export const DEFAULT_WORDS = {
   sort: 'Sort',
   topic: 'Topic',
   channel: 'Source',
+  labels: 'Labels',
+  findLabel: 'Find or add a label',
+  /** `{name}` is what was typed. */
+  createLabel: 'Create “{name}”',
+  noLabels: 'No labels yet.',
+  /** In the filter, for a label that is no longer in the mailbox. */
+  labelGone: 'Deleted label',
+  done: 'Done',
   any: 'Any',
   since: 'From',
   until: 'To',
