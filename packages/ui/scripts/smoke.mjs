@@ -61,6 +61,8 @@ for (const story of selected) {
             let height = r.height;
             // The TagGroup remove button draws its 44px area with ::after (components.css .gf-tag__remove).
             if (el.classList.contains('gf-tag__remove')) height = Math.max(height, parseFloat(getComputedStyle(el, '::after').minHeight) || 0);
+            // So does a segmented control button, past its own box (.gf-segmented button::after).
+            if (el.matches('.gf-segmented button')) height = Math.max(height, parseFloat(getComputedStyle(el, '::after').height) || 0);
             return { el: el.textContent.trim().slice(0, 24) || el.getAttribute('aria-label'), height: Math.round(height) };
           })
           .filter((x) => x.height < 44),

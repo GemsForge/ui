@@ -315,14 +315,14 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     leave(conversation, to, at);
   };
   /** Takes a conversation that was moved off the screen, and says so. */
-  const leave = (conversation: Conversation, to: Move, at?: string) => {
+  const leave = (conversation: Conversation, to: Move, at?: string, trashed = words.trashed) => {
     const { key } = conversation;
     const view = viewOf(conversation);
     leftNarrow.current = isHidden(scroller.current?.closest('.gf-list-detail__list'));
     setList((now) => now && { ...now, conversations: now.conversations.filter((row) => viewOf(row) !== view) });
     setOpen((now) => (now && viewOf(now) === view ? null : now));
     say(fill(words.found, { count: shown.current.list?.conversations.filter((row) => viewOf(row) !== view).length ?? 0 }));
-    setNotice(to === 'trash' ? { text: words.trashed, undo: { key, at } } : { text: to === 'restore' ? words.restored : words.deleted });
+    setNotice(to === 'trash' ? { text: trashed, undo: { key, at } } : { text: to === 'restore' ? words.restored : words.deleted });
     refreshCounts();
   };
   const refreshCounts = () => {
@@ -350,12 +350,12 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
         // What came back was there before, so it is not news.
         if (to === 'undo') announced.current.set(key, mark(left));
         update(left);
-        tell(to === 'trash' ? { text: emailed ? words.emailTrashed : words.messageTrashed, undo: id } : { text: words.restored });
+        tell(to === 'trash' ? { text: emailed ? words.emailTrashed : words.messageTrashed, gone: id, undo: id } : { text: words.restored, ...(to === 'restore' && { gone: id }) });
         reload(key, true);
         refreshCounts();
       } else {
         tell(NO_MOVE);
-        leave(conversation, to === 'trash' ? 'trash' : 'restore', at);
+        leave(conversation, to === 'trash' ? 'trash' : 'restore', at, emailed ? words.emailTrashed : undefined);
       }
     } catch (error) {
       const text = reason(error);
