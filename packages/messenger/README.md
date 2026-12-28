@@ -136,7 +136,7 @@ import { Messenger } from '@gemsforge/messenger/react';
 |---|---|
 | `basePath` | Where the API is mounted (default `/api/messenger`) |
 | `title` | The page's h1. Leave it out when the page has one |
-| `words` | The site's own words; the rest keep their defaults (`DEFAULT_WORDS`). `{name}`, `{count}` and `{date}` are filled in. `details` names the site's own details |
+| `words` | The site's own words; the rest keep their defaults (`DEFAULT_WORDS`). `{name}`, `{count}` and `{date}` are filled in. `details` names the site's own details, and `reasons` the reasons shown beside a status in the history |
 | `channelNames` | Names for the site's channels |
 | `connectHref` | Where the owner connects email |
 | `locale` | Language for dates, for example `en-GB` |

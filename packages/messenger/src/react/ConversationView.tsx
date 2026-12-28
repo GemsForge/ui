@@ -7,7 +7,7 @@ import type { MessengerClient } from './client.js';
 import { Confirm, DraftLink, Failed, Head, IconButton, Loading } from './parts.js';
 import { SavedReply, type Checking } from './SavedReply.js';
 import { deletionDay, fullTime } from './time.js';
-import { fill, firstName, type MessengerWords } from './words.js';
+import { fill, firstName, reasonName, type MessengerWords } from './words.js';
 
 /** What an email can become: sent now, or a draft in the owner's mailbox. */
 export type Outcome = 'reply' | 'draft';
@@ -300,7 +300,7 @@ function Timeline({ detail, words, channelNames, locale, moveMessage }: Timeline
     if (item.type === 'event' && item.kind !== 'note') {
       if (item.kind === 'draft') return <li key={`event:${item.id}`} className="msgr-event">{words.draftLine} · {isWebLink(item.text) && <><DraftLink url={item.text} words={words} /> · </>}{time}</li>;
       const moved = item.kind === 'status' ? readStatusChange(item.text) : null;
-      const text = item.kind === 'next-action' ? (item.text === '(cleared)' ? words.nextCleared : `${words.next}: ${item.text}`) : moved ? words.statuses[moved] : item.text;
+      const text = item.kind === 'next-action' ? (item.text === '(cleared)' ? words.nextCleared : `${words.next}: ${item.text}`) : moved ? [words.statuses[moved.status], reasonName(words, moved.why)].filter(Boolean).join(' · ') : item.text;
       return <li key={`event:${item.id}`} className="msgr-event">{text} · {time}</li>;
     }
     const mine = item.type !== 'message';
