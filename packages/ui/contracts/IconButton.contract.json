@@ -1,0 +1,45 @@
+{
+  "name": "IconButton",
+  "layer": "base",
+  "purpose": {
+    "use": "An action shown as an icon only, where the icon is well known (back, close, copy, trash) or space is tight. Its name shows in a tooltip.",
+    "avoid": "The main action of a screen, or an icon people may not know (use Button with text). Going to another page (use a link, or Button with href). Explaining a word (use Term)."
+  },
+  "element": { "default": "button" },
+  "accessibility": {
+    "role": "button, with a tooltip that shows its name",
+    "name": "label, always required. The icon is hidden from assistive technology.",
+    "aria": [
+      { "attribute": "aria-label", "when": "always, from label" },
+      { "attribute": "aria-describedby", "when": "while the tooltip is open, pointing at its role=\"tooltip\" box" },
+      { "attribute": "aria-disabled", "when": "disabled or loading; the button stays a tab stop, so its name can still be read" },
+      { "attribute": "aria-pressed", "when": "pressed is given (a toggle)" }
+    ],
+    "checklist": ["contrast", "keyboard", "focus-visible", "target-size", "names", "reflow"]
+  },
+  "variants": { "options": ["outline", "quiet"], "default": "outline" },
+  "tones": { "options": ["primary", "neutral", "danger"], "default": "neutral" },
+  "sizes": { "options": [{ "name": "md", "height": 44, "target": 44 }], "default": "md" },
+  "props": [
+    { "name": "icon", "type": "ReactNode", "required": true, "description": "The icon, for example an svg that draws in currentColor." },
+    { "name": "label", "type": "string", "required": true, "description": "The button's name, read out and shown in the tooltip. Say what it does, for example \"Move to trash\"." },
+    { "name": "variant", "type": "\"outline\" | \"quiet\"", "default": "outline", "description": "outline has a border; quiet has none, for a button that repeats on every row." },
+    { "name": "tone", "type": "\"primary\" | \"neutral\" | \"danger\"", "default": "neutral", "description": "Meaning. Danger only for destructive actions." },
+    { "name": "onPress", "type": "(event: PressEvent) => void", "description": "Click, tap, Enter or Space. Not called while disabled or loading." },
+    { "name": "loading", "type": "boolean", "default": false, "description": "Shows a spinner in place of the icon and ignores presses." },
+    { "name": "disabled", "type": "boolean", "default": false, "description": "Not available: ignores presses, and stays focusable." },
+    { "name": "pressed", "type": "boolean", "description": "Makes the button a toggle." }
+  ],
+  "states": ["default", "hover", "focus-visible", "active", "pressed", "disabled", "loading"],
+  "slots": [{ "name": "icon", "description": "The icon, 18 to 20px.", "required": true }],
+  "tokens": ["surface", "surface-2", "heading", "control-line", "accent-text", "danger", "dark", "on-dark", "line-strong", "r-ctl", "sh-2", "target-min", "fs-caption", "space-*", "focus", "focus-width", "focus-offset"],
+  "keyboard": [
+    { "keys": ["Tab", "Shift+Tab"], "action": "Moves to the button and shows its tooltip." },
+    { "keys": ["Enter", "Space"], "action": "Presses it." },
+    { "keys": ["Escape"], "action": "Hides the tooltip; focus stays on the button." }
+  ],
+  "motion": { "effect": "none", "reducedMotion": "none" },
+  "do": ["Start the label with a verb.", "Name the thing too when the button repeats, if the row doesn't make it clear."],
+  "dont": ["Don't put anything in the tooltip that is only there; touch screens don't show it.", "Don't use an icon alone for an action people can't undo, without asking first."],
+  "sources": ["GemsForge/ui#239 story", "@gemsforge/messenger IconButton (#208)", "Tax client admin IconButton", "React Aria TooltipTrigger and Tooltip"]
+}

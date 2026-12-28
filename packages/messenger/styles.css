@@ -197,10 +197,7 @@
     grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--space-2);
   }
-  .msgr-search .gf-btn,
-  .msgr-send .gf-btn,
-  .msgr-actions .gf-btn,
-  .msgr-next .gf-btn {
+  :is(.msgr-search, .msgr-send, .msgr-actions, .msgr-next) .gf-btn:not(.gf-icon-btn) {
     padding-inline: var(--space-4);
   }
   .msgr-filters {
@@ -383,22 +380,6 @@
     justify-content: flex-end;
     gap: var(--space-2);
   }
-  .msgr-icon {
-    display: inline-flex;
-  }
-  .msgr-icon .gf-btn {
-    min-width: var(--target-min);
-    padding-inline: var(--space-2);
-  }
-  /* The name of an icon button, on hover and focus */
-  .msgr-tip {
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--r-ctl);
-    background: var(--dark);
-    color: var(--on-dark);
-    font-size: var(--fs-caption);
-    pointer-events: none;
-  }
   .msgr-confirm {
     display: flex;
     flex-wrap: wrap;
@@ -490,11 +471,11 @@
     align-items: center;
     gap: var(--space-1);
   }
-  .msgr-said__top .msgr-icon {
+  .msgr-said__top .gf-icon-btn {
     margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-3)) calc(-1 * var(--space-1)) 0;
   }
   /* Inside the button, so it never covers the words */
-  .msgr-said__top .msgr-icon .gf-btn:focus-visible {
+  .msgr-said__top .gf-icon-btn:focus-visible {
     outline-offset: calc(-1 * var(--focus-width));
   }
   .msgr-said__top time {

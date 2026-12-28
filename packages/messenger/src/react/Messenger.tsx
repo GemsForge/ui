@@ -534,7 +534,8 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     <>
     {/* Outside both panes, because one of them can be hidden. */}
     <p className="gf-visually-hidden" role="status" data-msgr-said>{!busy && !problem && <span key={said.id}>{said.text}</span>}</p>
-    <div {...rest} ref={accessRoot} className={className ? `msgr ${className}` : 'msgr'}>
+    {/* data-gf-portal: tooltips open inside the messenger, so they keep a theme the site gives it. */}
+    <div {...rest} ref={accessRoot} data-gf-portal="" className={className ? `msgr ${className}` : 'msgr'}>
     {/* Above both panes, so it also shows where only one fits. */}
     {access !== 'ok' && (
       <div className="gf-alert gf-alert--warn msgr-access" ref={accessBox} onFocus={(event) => { if (event.relatedTarget instanceof HTMLElement && !event.currentTarget.contains(event.relatedTarget)) beforeNotice.current = event.relatedTarget; }}>

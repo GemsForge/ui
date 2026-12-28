@@ -112,6 +112,12 @@ The current page is marked with `aria-current="page"`, which also styles it.
 ```
 For two to four mutually exclusive options that apply at once. Keep `aria-pressed` in step from script. Each button looks 36px high and has a 44px click area. In React, use [`SegmentedToggle`](../../ui/docs/components.md#segmentedtoggle).
 
+## Icon button
+```html
+<button type="button" class="gf-btn gf-btn--secondary gf-icon-btn" aria-label="Copy"><span class="gf-btn__icon" aria-hidden="true"><svg>…</svg></span></button>
+```
+A button with an icon only, at least 44px square. For no border, use `gf-btn gf-btn--ghost gf-icon-btn gf-icon-btn--quiet`. `gf-tip` styles the box that shows its name; the page places it. In React, use [`IconButton`](../../ui/docs/components.md#iconbutton), which does that for you.
+
 ## GemsForge signature (G1)
 `gf-prism-mark` (with `gf-icon`, sized by the element's width and height) is the small gem. `gf-accent-rule` is the thin 48px prism rule. `gf-card--glow` is the soft accent glow, and `gf-card--accent` adds a prism rule along a card's top. `gf-banner` (with `__text`, `__titlebar`, `__title`, `__lead`, `__actions`, `__art`) is the compact page introduction; `gf-banner gf-banner--band` with `gf-card--featured` is the forest band (signature S3, #66), full width and square on `--dark`, with `gf-banner__kicker` above a Georgia title (B4), and `gf-shell__banner` is the `AppShell` slot that runs it edge to edge. Gems appear only in the mark and these thin accents. Under `data-theme="wireframe"` they turn grey.
 

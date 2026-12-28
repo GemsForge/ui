@@ -6,7 +6,7 @@ import { createElement as h, Fragment } from 'react';
 import {
   AppShell, AuthLayout, BannerHeader, Breadcrumb, Button, Card, DashboardLayout, Dialog, ErrorSummary, Field, FieldGroup,
   FirstRunLayout, FormActions, GlowCard, Icon, ListDetailLayout, PrismMark, ProcessMap, RenewalCountdown, SettingsLayout, Tag, TagGroup, TextField,
-  BarList, DayRail, DayTimeline, SectionHeading, StageBoard, SectionNav, SegmentedToggle, StatTile, StatusCard, StatusKey, StatusPill, StepList, TimeBadge, WhoTag,
+  BarList, DayRail, DayTimeline, SectionHeading, StageBoard, SectionNav, SegmentedToggle, IconButton, StatTile, StatusCard, StatusKey, StatusPill, StepList, TimeBadge, WhoTag,
   SlotTree, StatusTable, Term,
   Lanes, MeterCard, QAGrid, Recap,
   Checklist,
@@ -15,6 +15,7 @@ import { SearchForm, SettingsForm, SignInForm, SignUpForm } from '@gemsforge/ui/
 
 const noop = () => {};
 const star = h('svg', { viewBox: '0 0 20 20', width: 20, height: 20, fill: 'currentColor' }, h('path', { d: 'M10 2l2.4 5 5.6.6-4.2 3.8 1.2 5.6L10 14.2 5 17l1.2-5.6L2 7.6l5.6-.6z' }));
+const copyIcon = h('svg', { viewBox: '0 0 20 20', width: 18, height: 18, fill: 'none', stroke: 'currentColor', strokeWidth: 1.8 }, h('path', { d: 'M7 7h9.5v9.5H7zM13 7V3.5H3.5V13H7' }));
 const nav = [
   { href: '#home', label: 'Home', icon: star, current: true },
   { href: '#entries', label: 'Entries', icon: star },
@@ -117,6 +118,17 @@ export const stories = [
       h(Breadcrumb, { items: [{ href: '#studio', label: 'Studio' }, { href: '#content', label: 'Content and media' }, { href: '#guides', label: 'Guides for new clients' }, { label: 'How to prepare your brand files' }] }),
       h(DashboardLayout, { title: 'How to prepare your brand files' }, h(Card, { title: 'Outline' }, h('p', null, 'Logos, colours and fonts.'))),
       h('div', { className: 'gf-inverse', style: { padding: 24 } }, h(Breadcrumb, { label: 'Trail on a dark surface', items: [{ href: '#studio', label: 'Studio' }, { label: 'Pages' }] }))),
+  },
+  {
+    name: 'icon-button',
+    components: ['IconButton'],
+    render: () => page(
+      h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8 } },
+        ...['outline', 'quiet'].flatMap((variant) => ['neutral', 'primary', 'danger'].map((tone) =>
+          h(IconButton, { key: `${variant} ${tone}`, variant, tone, label: `Copy, ${variant} ${tone}`, icon: copyIcon }))),
+        h(IconButton, { label: 'Copying', icon: copyIcon, loading: true }),
+        h(IconButton, { label: 'Not available', icon: copyIcon, disabled: true })),
+      h('div', { className: 'gf-inverse', style: { padding: 24 } }, h(IconButton, { variant: 'quiet', label: 'Copy on a dark surface', icon: copyIcon }))),
   },
   {
     name: 'segmented-toggle',

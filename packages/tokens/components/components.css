@@ -1004,6 +1004,41 @@
     display: inline-flex;
     flex: none;
   }
+  /* IconButton: an icon only, at least 44px square. Its name shows in .gf-tip. */
+  .gf-icon-btn {
+    min-width: var(--target-min);
+    padding-inline: var(--space-2);
+  }
+  .gf-icon-btn--quiet {
+    border-color: transparent;
+  }
+  .gf-icon-btn--quiet.gf-icon-btn--accent {
+    color: var(--accent-text);
+  }
+  .gf-icon-btn--quiet:hover {
+    background: var(--surface-2);
+  }
+  /* On a dark surface the icon takes the surface's text colour, and the fill follows it. */
+  :is(.gf-inverse, .gf-card--featured) .gf-icon-btn--quiet.gf-icon-btn--accent {
+    color: inherit;
+  }
+  :is(.gf-inverse, .gf-card--featured) .gf-icon-btn--quiet:hover {
+    background: color-mix(in srgb, currentColor 10%, transparent);
+  }
+  /* A button's name, on hover and focus */
+  .gf-tip {
+    max-width: min(280px, calc(100vw - 16px));
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-ctl);
+    background: var(--dark);
+    box-shadow: var(--sh-2);
+    color: var(--on-dark);
+    font-family: var(--font-sans);
+    font-size: var(--fs-caption);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
   .gf-spinner {
     width: 1em;
     height: 1em;
