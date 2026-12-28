@@ -5,6 +5,7 @@
 // type="button" default); styled by @gemsforge/tokens .gf-btn.
 import { forwardRef, type CSSProperties, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { Button as RACButton, Link as RACLink, type ButtonProps as RACButtonProps, type LinkProps as RACLinkProps, type PressEvent } from 'react-aria-components';
+import { useAnnouncementCleanup } from '../../internal/announcements.js';
 import { cx } from '../../internal/cx.js';
 
 export type ButtonVariant = 'solid' | 'outline' | 'ghost';
@@ -98,6 +99,7 @@ export const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonPr
   },
   ref,
 ) {
+  useAnnouncementCleanup(loading);
   // Focusable disabled: the caller asked for it, or passed aria-disabled itself. Either way presses are ignored.
   const ariaDisabled = ariaDisabledProp === true || ariaDisabledProp === 'true';
   const softDisabled = (disabled && focusableWhenDisabled) || ariaDisabled;

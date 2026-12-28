@@ -41,7 +41,7 @@
     { "name": "startIcon", "type": "ReactNode", "description": "Icon before the label; decorative (aria-hidden)." },
     { "name": "endIcon", "type": "ReactNode", "description": "Icon after the label; decorative (aria-hidden)." },
     { "name": "label", "type": "string", "description": "Accessible name for an icon-only button." },
-    { "name": "loading", "type": "boolean", "default": false, "description": "React Aria's pending state: shows the spinner, sets aria-disabled, keeps focus, ignores presses, stops a submit button submitting, and announces the change to screen reader users." },
+    { "name": "loading", "type": "boolean", "default": false, "description": "React Aria's pending state: shows the spinner, sets aria-disabled, keeps focus, ignores presses, stops a submit button submitting, and announces the change to screen reader users. When the button leaves the page, its announcement goes too." },
     { "name": "disabled", "type": "boolean", "default": false, "description": "Not available. Say why nearby. Uses the native disabled attribute (skipped by Tab) unless focusableWhenDisabled is set. A disabled link drops its href (so no click, middle-click included, follows it) and stays a focusable role=\"link\" with aria-disabled." },
     { "name": "focusableWhenDisabled", "type": "boolean", "default": false, "description": "With disabled, keeps the button focusable: sets aria-disabled=\"true\" instead of the native attribute, ignores presses and never submits a form, so a tooltip or nearby text (tied with aria-describedby) can explain why." },
     { "name": "pressed", "type": "boolean", "description": "Makes the button a toggle and sets aria-pressed." },
