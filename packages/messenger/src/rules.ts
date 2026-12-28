@@ -55,13 +55,17 @@ export function conversationStatus(statuses: readonly Status[]): Status {
 /** Status of a message arriving now. Anything new needs attention, except from someone already marked as spam. */
 export const arrivalStatus = (latest: Status | undefined): Status => (latest === 'spam' ? 'spam' : 'new');
 
-/** History line for a status change, for example "New → Needs reply (opened)". */
-export const statusChange = (from: Status, to: Status, why: string): string => `${STATUS_LABELS[from]} → ${STATUS_LABELS[to]} (${why})`;
+/** Why a status changed, as the history saves it. */
+export type StatusReason = 'opened' | 'set by you' | 'you replied' | 'you replied by email' | 'automatic reply' | 'message deleted' | 'message restored';
 
-/** The status a history line says the conversation moved to, so a screen can show it in the site's words. Null for any other text. */
-export function readStatusChange(text: string): Status | null {
-  const label = / → (.+) \([^()]*\)$/.exec(text)?.[1];
-  return STATUSES.find((status) => STATUS_LABELS[status] === label) ?? null;
+/** History line for a status change, for example "New → Needs reply (opened)". */
+export const statusChange = (from: Status, to: Status, why: StatusReason): string => `${STATUS_LABELS[from]} → ${STATUS_LABELS[to]} (${why})`;
+
+/** What a history line says the conversation moved to, and why, so a screen can show both in the site's words. Null for any other text. */
+export function readStatusChange(text: string): { status: Status; why: string } | null {
+  const [, label, why = ''] = / → (.+) \(([^()]*)\)$/.exec(text) ?? [];
+  const status = STATUSES.find((one) => STATUS_LABELS[one] === label);
+  return status ? { status, why } : null;
 }
 
 const unique = (values: readonly string[]): string[] => [...new Set(values.filter(Boolean))];

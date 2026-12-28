@@ -292,6 +292,16 @@ test('a site changes the words, and history follows them', async (t) => {
   assert.doesNotMatch(s.text(), /Needs reply/);
 });
 
+test('the history says why a status changed, in the site\'s words', async (t) => {
+  const s = await site(t, { props: { words: { reasons: { 'message restored': 'Put back' } } } });
+  const [message] = await s.store.findMessages({ by: 'email', value: 'ada@example.com' }, { trashed: false });
+  const events = ['Replied → Closed (set by you)', 'Needs reply → Replied (you replied)', 'Needs reply → Replied (you replied by email)', 'Needs reply → Replied (message deleted)', 'Replied → Needs reply (message restored)', 'New → Closed (moved from the old site)', 'New → Closed (toString)', 'New → Closed ()'];
+  for (const [i, text] of events.entries()) await s.store.insertEvent({ messageId: message.id, at: new Date(Date.now() + i).toISOString(), kind: 'status', text });
+  await s.click(s.row('Ada'));
+  const lines = [...s.host.querySelectorAll('.msgr-event')].map((el) => el.textContent.slice(0, -el.querySelector('time').textContent.length));
+  assert.deepEqual(lines.toSorted(), ['Needs reply · Opened · ', 'Closed · Set by you · ', 'Replied · ', 'Replied · From your mailbox · ', 'Replied · Message deleted · ', 'Needs reply · Put back · ', 'Closed · moved from the old site · ', 'Closed · toString · ', 'Closed · '].toSorted());
+});
+
 test('no brand and no fixed colours are built in', () => {
   const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|!important/i);
