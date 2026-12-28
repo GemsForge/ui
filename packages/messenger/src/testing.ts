@@ -1,6 +1,6 @@
 /** `@gemsforge/messenger/testing`: in-memory adapters, and the tests every site runs against its own. */
 import { STARTED, conversationKey, contactKey, isWebLink } from './rules.js';
-import type { ContactRef, LabelChange, LabelStore, Mailbox, MailboxEmail, MailLabel, MessengerStore, NewMessage, NewReply, NewTemplate, OutgoingEmail, OutgoingMail, SentEmail, StoredEvent, StoredMessage, StoredReply, StoredTemplate, TemplateStore } from './types.js';
+import type { ContactRef, FileInfo, LabelChange, LabelStore, Mailbox, MailboxEmail, MailLabel, MessengerStore, NewMessage, NewReply, NewTemplate, OutgoingEmail, OutgoingFile, ReceivedFile, OutgoingMail, SentEmail, StoredEvent, StoredMessage, StoredReply, StoredTemplate, TemplateStore } from './types.js';
 
 /** A store that keeps everything in memory, for tests and demos. Rows are copied, so callers can't change them by accident. */
 export function createMemoryStore(): MessengerStore {
@@ -125,6 +125,7 @@ export function createMemoryMail(): MemoryMail {
   return {
     sent,
     drafts,
+    sendsFiles: true,
     async send(email) {
       sent.push({ ...email });
       return { sourceRef: `sent:${sent.length}`, threadRef: email.threadRef ?? `thread:sent:${sent.length}` };
@@ -138,8 +139,8 @@ export function createMemoryMail(): MemoryMail {
 
 /** What the owner does in the mailbox itself, for tests. */
 export interface MailboxOwner {
-  /** Someone's email arrives in the inbox. Resolves to its `sourceRef`. */
-  receive(email?: Partial<Omit<MailboxEmail, 'sourceRef'>>): Promise<string>;
+  /** Someone's email arrives in the inbox, with these files. Resolves to its `sourceRef`. */
+  receive(email?: Partial<Omit<MailboxEmail, 'sourceRef' | 'files'>>, files?: { name: string; bytes: Uint8Array }[]): Promise<string>;
   addLabel(name: string): Promise<MailLabel>;
   renameLabel(id: string, name: string): Promise<void>;
   deleteLabel(id: string): Promise<void>;
@@ -161,10 +162,12 @@ export interface MailboxOwner {
   forgetChanges(): Promise<void>;
 }
 /** A mailbox kept in memory, for tests and demos. `pageSize` is how many emails `changes` gives at once. */
-export function createMemoryMailbox({ pageSize = 50 } = {}): { mailbox: Mailbox; owner: MailboxOwner } {
+export function createMemoryMailbox({ pageSize = 50 } = {}): { mailbox: Mailbox & Required<Pick<Mailbox, 'readFile'>>; owner: MailboxOwner } {
   let labels: MailLabel[] = [];
   const emails = new Map<string, MailboxEmail>();
   const sent = new Map<string, SentEmail>();
+  /** What is in the files of each email, by the file's id. */
+  const contents = new Map<string, Map<string, Uint8Array>>();
   /** Each email that changed, in order. A cursor is a place in it. */
   let changed: string[] = [];
   let forgotten = 0;
@@ -190,6 +193,10 @@ export function createMemoryMailbox({ pageSize = 50 } = {}): { mailbox: Mailbox;
   };
   return {
     mailbox: {
+      async readFile(sourceRef, fileId) {
+        check();
+        return (emails.has(sourceRef) && contents.get(sourceRef)?.get(fileId)?.slice()) || null;
+      },
       async listLabels() { check(); return labels.map((label) => ({ ...label })); },
       async createLabel(name) { check(); return addLabel(name); },
       async changeLabels(sourceRefs, change) {
@@ -218,10 +225,11 @@ export function createMemoryMailbox({ pageSize = 50 } = {}): { mailbox: Mailbox;
       },
     },
     owner: {
-      async receive(email = {}) {
+      async receive(email = {}, files = []) {
         const id = ++next;
         const sourceRef = `mail:${id}`;
-        emails.set(sourceRef, { threadRef: `thread:${id}`, at: '2026-01-05T09:00:00.000Z', name: 'Ada Example', email: 'ada@example.com', topic: 'Question', text: 'Hello, is this right?', channel: 'email', labels: [], place: 'inbox', category: null, ...email, sourceRef });
+        contents.set(sourceRef, new Map(files.map(({ bytes }, i) => [String(i + 1), bytes.slice()])));
+        emails.set(sourceRef, { threadRef: `thread:${id}`, at: '2026-01-05T09:00:00.000Z', name: 'Ada Example', email: 'ada@example.com', topic: 'Question', text: 'Hello, is this right?', channel: 'email', labels: [], place: 'inbox', category: null, ...email, files: files.map(({ name, bytes }, i) => ({ id: String(i + 1), name, size: bytes.length })), sourceRef });
         changed.push(sourceRef);
         return sourceRef;
       },
@@ -271,6 +279,8 @@ export interface StoreSupport {
   labels: boolean;
   /** `newEmails` in the store. Needed when the site turns that feature on. */
   newEmails: boolean;
+  /** `files` on messages and replies. Needed when the site turns `attachments` on. */
+  files: boolean;
 }
 
 export interface StoreTest {
@@ -299,7 +309,7 @@ const example = (over: Partial<NewMessage> = {}): NewMessage => ({
  * `createStore` must return an empty store each time. Never point it at real data.
  */
 export function storeTests(createStore: () => MessengerStore | Promise<MessengerStore>, support: Partial<StoreSupport> = {}): StoreTest[] {
-  const can: StoreSupport = { phoneContacts: true, sourceRefs: true, threadRefs: true, nextActions: true, trash: true, spam: true, drafts: true, labels: true, newEmails: true, ...support };
+  const can: StoreSupport = { phoneContacts: true, sourceRefs: true, threadRefs: true, nextActions: true, trash: true, spam: true, drafts: true, labels: true, newEmails: true, files: true, ...support };
   const tests: StoreTest[] = [];
   const add = (name: string, body: (store: MessengerStore) => Promise<void>): void => {
     tests.push({ name: `messenger store: ${name}`, run: async () => body(await createStore()) });
@@ -421,6 +431,26 @@ export function storeTests(createStore: () => MessengerStore | Promise<Messenger
       const row = await insert(store, { threadRef: 'thread:1' });
       await store.insertReply({ messageId: row.id, at: TIMES[1], kind: 'reply', to: 'ada@example.com', subject: 'Re: Question', text: 'Yes.', sourceRef: null, threadRef: 'thread:1' });
       same([(await all(store))[0]?.threadRef, (await store.listReplies([row.id]))[0]?.threadRef], ['thread:1', 'thread:1'], 'threads');
+    });
+  }
+  if (can.files) {
+    const files: ReceivedFile[] = [{ id: 'part:1', name: 'Zoë’s “plan” & more.pdf', size: 1_234_567 }, { id: 'part:2', name: 'photo.jpg', size: 0 }];
+    const details = (rows: FileInfo[] | undefined): unknown[] => (rows ?? []).map(({ name, size }) => [name, size]);
+    add('keeps the details of the files that came with a message, and where they are', async (store) => {
+      const row = await insert(store, { sourceRef: 'mail:1', files });
+      const other = await insert(store, { at: TIMES[1] });
+      const [listed, kept] = [await all(store), await store.findMessages({ by: 'email', value: 'ada@example.com' }, { trashed: false })];
+      for (const rows of [[row], listed, kept]) same(rows.find(({ id }) => id === row.id)?.files?.map(({ id, name, size }) => [id, name, size]), files.map(({ id, name, size }) => [id, name, size]), 'files');
+      same(kept.find(({ id }) => id === row.id)?.sourceRef, 'mail:1', 'sourceRef');
+      same(kept.find(({ id }) => id === other.id)?.files ?? [], [], 'files of a message without any');
+    });
+    add('keeps the details of the files that went with a reply', async (store) => {
+      const row = await insert(store);
+      const sent = { messageId: row.id, at: TIMES[1], kind: 'reply', to: 'ada@example.com', subject: 'Re: Question', text: 'Yes.', sourceRef: null, threadRef: null } as const;
+      const saved = await store.insertReply({ ...sent, files: files.map(({ name, size }) => ({ name, size })) });
+      await store.insertReply({ ...sent, at: TIMES[2] });
+      const rows = await store.listReplies([row.id]);
+      same([details(saved?.files), ...rows.sort((a, b) => (a.at < b.at ? -1 : 1)).map((reply) => details(reply.files))], [details(files), details(files), []], 'files');
     });
   }
   if (can.trash) {
@@ -602,9 +632,9 @@ export interface TestInbox {
 }
 /**
  * Tests for a site's `mailbox`, run the same way as `storeTests`. `createInbox` must return an empty mailbox each time.
- * Use a stand-in for the email service, never the owner's real mailbox.
+ * Use a stand-in for the email service, never the owner's real mailbox. Turn `files` off for one without `readFile`.
  */
-export function mailboxTests(createInbox: () => TestInbox | Promise<TestInbox>): StoreTest[] {
+export function mailboxTests(createInbox: () => TestInbox | Promise<TestInbox>, { files = true }: { files?: boolean } = {}): StoreTest[] {
   /** Everything there is to read after `since`. */
   const readAll = async (mailbox: Mailbox, since: string | null) => {
     const emails = new Map<string, MailboxEmail>();
@@ -784,6 +814,25 @@ export function mailboxTests(createInbox: () => TestInbox | Promise<TestInbox>):
       same([restarted, emails.get(ref)?.labels], [true, [label.id]], 'what it reports');
     }],
   ];
+  if (files) {
+    tests.push(['says which files came with an email, and reads one only when it is asked for', async ({ mailbox, owner }) => {
+      const [plan, photo] = [Uint8Array.from([37, 80, 68, 70, 0, 255, 13, 10, 200]), Uint8Array.from({ length: 70_000 }, (_, i) => i % 251)];
+      const ref = await owner.receive({}, [{ name: 'Zoë’s plan.pdf', bytes: plan }, { name: 'photo.jpg', bytes: photo }]);
+      const other = await owner.receive({}, [{ name: 'other.pdf', bytes: plan.slice(0, 4) }]);
+      const listed = (await readAll(mailbox, null)).emails.get(ref)?.files ?? [];
+      same(listed.map(({ name, size }) => [name, size]), [['Zoë’s plan.pdf', plan.length], ['photo.jpg', photo.length]], 'files');
+      const read = async (sourceRef: string, id: string): Promise<number[] | null> => { const bytes = await mailbox.readFile!(sourceRef, id); return bytes && [...bytes]; };
+      same(await read(ref, listed[1]!.id), [...photo], 'the second file');
+      // The email is looked up again, as after a new sync, and the first id still works.
+      await readAll(mailbox, null);
+      same(await read(ref, listed[0]!.id), [...plan], 'the first file');
+      same(await read(ref, 'no-such-file'), null, 'a file that never was');
+      await owner.deleteEmail(ref);
+      same(await read(ref, listed[0]!.id), null, 'a file of an email that is gone');
+      await owner.goDown(true);
+      await rejects(() => mailbox.readFile!(other, '1'), 'readFile while the mailbox is down');
+    }]);
+  }
   return tests.map(([name, run]) => ({ name: `messenger mailbox: ${name}`, run: async () => run(await createInbox()) }));
 }
 
@@ -863,4 +912,29 @@ export function draftTests(createMailbox: () => TestMailbox | Promise<TestMailbo
     }],
   ];
   return tests.map(([name, run]) => ({ name: `messenger drafts: ${name}`, run: async () => run(await createMailbox()) }));
+}
+
+/**
+ * Tests for a site's `sendsFiles`, run the same way as `draftTests`, with the same stand-in: what it got must hold each file's name,
+ * type and bytes. They check `saveDraft` too when there is one.
+ */
+export function fileTests(createMailbox: () => TestMailbox | Promise<TestMailbox>): StoreTest[] {
+  const file = (name: string, type: string, bytes: number[]): OutgoingFile => ({ name, type, bytes: Uint8Array.from(bytes) });
+  const files = [file('Zoë’s plan.pdf', 'application/pdf', [37, 80, 68, 70, 0, 255, 13, 10, 200]), file('photo.jpg', 'image/jpeg', Array.from({ length: 70_000 }, (_, i) => i % 251))];
+  const email: OutgoingEmail = { to: 'ada@example.com', subject: 'Re: Question', text: 'Here they are.', html: '<p>Here they are.</p>', threadRef: 'thread:1' };
+  const values = (rows: OutgoingEmail[]): unknown[] => rows.map((row) => (row.files ?? []).map(({ name, type, bytes }) => [name, type, [...bytes]]));
+  const tests: [string, (box: TestMailbox) => Promise<void>][] = [
+    ['sends each file as it is', async ({ mail, sent }) => {
+      same(mail.sendsFiles, true, 'sendsFiles');
+      await mail.send({ ...email, files });
+      await mail.send(email);
+      same(values(await sent()), values([{ ...email, files }, email]), 'files of the sent emails');
+    }],
+    ['saves each file with a draft', async ({ mail, drafts }) => {
+      if (!mail.saveDraft) return;
+      await mail.saveDraft({ ...email, files });
+      same(values(await drafts()), values([{ ...email, files }]), 'files of the drafts');
+    }],
+  ];
+  return tests.map(([name, run]) => ({ name: `messenger files: ${name}`, run: async () => run(await createMailbox()) }));
 }

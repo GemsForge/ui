@@ -1,10 +1,12 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { Button, Field, TextField } from '@gemsforge/ui';
+import { cleanFileName } from '../files.js';
 import { LIMITS } from '../rules.js';
 import type { ReplyPreview, ReplyRequest, StoredTemplate } from '../types.js';
 import type { MessengerClient } from './client.js';
 import type { Outcome } from './ConversationView.js';
+import { FileList } from './Files.js';
 import { EmailFrame } from './parts.js';
 import { detailName, fill, type MessengerWords } from './words.js';
 
@@ -21,6 +23,9 @@ export interface SavedReplyProps {
   preview: (reply: ReplyRequest) => Promise<ReplyPreview>;
   /** Shown above the email. */
   hint?: string;
+  /** What goes with it. */
+  files?: readonly File[];
+  locale?: string | undefined;
   checking: Checking;
   /** The words in the reply box. */
   typed: Pick<ReplyRequest, 'text' | 'subject'>;
@@ -39,7 +44,7 @@ export interface SavedReplyProps {
 const TYPING_DELAY = 400;
 
 /** Pick a template, fill in what is missing, see the exact email, then send it. */
-export function SavedReply({ preview, hint, checking, typed, client, words, reason, canDraft, onSend, onEdit, onClose }: SavedReplyProps) {
+export function SavedReply({ preview, hint, files = [], locale, checking, typed, client, words, reason, canDraft, onSend, onEdit, onClose }: SavedReplyProps) {
   const { source } = checking;
   const [id, setId] = useState(checking.id);
   const [templates, setTemplates] = useState<StoredTemplate[] | null>(null);
@@ -125,6 +130,7 @@ export function SavedReply({ preview, hint, checking, typed, client, words, reas
             <p className="msgr-check__subject"><strong>{email.subject}</strong><span className="gf-hint">{email.to}</span></p>
             {hint && <p className="gf-hint">{hint}</p>}
             {email.removed.length > 0 && <p className="gf-hint">{fill(words.removedCode, { name: email.removed.join(', ') })}</p>}
+            {files.length > 0 && <FileList files={files.map(({ name, size }) => ({ name: cleanFileName(name), size }))} words={words} locale={locale} />}
             <EmailFrame html={email.html} title={words.preview} busy={shown.for !== wanted} />
           </>
         )}

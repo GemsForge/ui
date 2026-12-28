@@ -93,6 +93,62 @@ export const DraftNotSaved: Story = {
     await within(canvasElement).findByRole('alert');
   },
 };
+/** Files that came with an email. One type stays in the mailbox. */
+export const FilesReceived: Story = {
+  render: fullWidth(),
+  play: async ({ canvasElement }) => {
+    const root = within(canvasElement);
+    await openRow(canvasElement, /^Omar Testcase/);
+    await expect(root.getByRole('button', { name: /^Download garden-sketch\.pdf 248 kB/ })).toBeVisible();
+    await expect(root.queryByRole('button', { name: /measurements\.zip/ })).toBeNull();
+    await expect(root.getByText('Open it in your mailbox.')).toBeVisible();
+  },
+};
+export const FileNotOpened: Story = {
+  render: fullWidth({ sample: { intercept: (_method, path) => (path.includes('/files/') ? failure('That file is no longer in your mailbox.', 404) : undefined) } }),
+  play: async ({ canvasElement }) => {
+    await openRow(canvasElement, /^Omar Testcase/);
+    await userEvent.click(within(canvasElement).getByRole('button', { name: /^Download garden-sketch\.pdf/ }));
+    await expect(await within(canvasElement).findByRole('alert')).toHaveTextContent('That file is no longer in your mailbox.');
+  },
+};
+/** The browser's own window can't be used here, so the files go straight to the field behind the button. */
+const attach = (root: HTMLElement, ...files: File[]) => {
+  const input = root.querySelector<HTMLInputElement>('input[type=file]')!;
+  const picked = new DataTransfer();
+  for (const file of files) picked.items.add(file);
+  input.files = picked.files;
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+};
+const quote = () => new File(['%PDF-1.4\n', new Uint8Array(182_000)], 'quote.pdf');
+const example = () => new File([Uint8Array.from([0xff, 0xd8, 0xff, 0xe0]), new Uint8Array(912_000)], 'a sign we made last spring.jpg');
+/** Two files wait beside the reply, each with a way to take it off. A program is refused, and the screen says what is allowed. */
+export const FilesAttached: Story = {
+  render: fullWidth(),
+  play: async ({ canvasElement }) => {
+    const root = within(canvasElement);
+    await openRow(canvasElement, /^Omar Testcase/);
+    await userEvent.type(root.getByLabelText('Your reply to Omar'), 'Hi Omar, here is the quote and an example.');
+    attach(canvasElement, quote(), example(), new File(['MZ'], 'price list.pdf.exe'));
+    await expect(await root.findByRole('alert')).toHaveTextContent(/^Not attached: price list\.pdf\.exe\. Allowed: pdf, /);
+    await expect(root.getAllByRole('button', { name: /^Remove / })).toHaveLength(2);
+  },
+};
+export const FilesSent: Story = {
+  render: fullWidth(),
+  play: async ({ canvasElement }) => {
+    const root = within(canvasElement);
+    await openRow(canvasElement, /^Omar Testcase/);
+    await userEvent.type(root.getByLabelText('Your reply to Omar'), 'Hi Omar, here is the quote.');
+    attach(canvasElement, quote(), example());
+    await userEvent.click(await root.findByRole('button', { name: 'Remove a sign we made last spring.jpg' }));
+    await expect(root.getByRole('button', { name: 'Remove quote.pdf' })).toHaveFocus();
+    await userEvent.click(root.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(root.getByText('Sent.')).toBeVisible());
+    await expect(await within(root.getByRole('region', { name: 'Messages' })).findByText(/^quote\.pdf/)).toBeVisible();
+    await expect(root.queryByRole('button', { name: /^Remove / })).toBeNull();
+  },
+};
 /** Someone who left only a phone number: notes and a next action, but no Send. */
 export const PhoneOnly: Story = {
   render: fullWidth(),

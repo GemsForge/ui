@@ -18,6 +18,7 @@ export function EmailFrame({ html, title, busy = false }: { html: string; title:
 }
 
 const ICONS = {
+  attach: 'M15.5 9.2l-5.9 5.9a3.4 3.4 0 0 1-4.8-4.8l6.3-6.3a2.3 2.3 0 0 1 3.2 3.2l-6.2 6.2a1.1 1.1 0 0 1-1.6-1.6l5.4-5.4',
   back: 'M12 4l-6 6 6 6',
   close: 'M10 2.8a7.2 7.2 0 1 0 0 14.4 7.2 7.2 0 0 0 0-14.4M6.8 10.2l2.3 2.3 4.2-4.7',
   clear: 'M5 5l10 10M15 5L5 15',
@@ -29,6 +30,13 @@ const ICONS = {
   remove: 'M3.5 5.5h13M8 5.5v-2h4v2M5 5.5l.8 11h8.4l.8-11M8.2 9l3.6 4M11.8 9l-3.6 4',
 };
 export type IconName = keyof typeof ICONS;
+
+const DOWN = 'M10 3v9.5M6 8.8l4 4 4-4M4 16.5h12';
+const PAGE = 'M5 2.5h6.5L15.5 6.5V17.5H5zM11 2.5V7h4.5';
+/** A picture beside a file's name: `down` for one that can be downloaded. */
+export const FileIcon = ({ down = false }: { down?: boolean }) => (
+  <svg className="msgr-pic" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={down ? DOWN : PAGE} /></svg>
+);
 
 const VIEW_ICONS = {
   '': 'M3 11.5l2.2-7h9.6l2.2 7v4.5H3zM3 11.5h4l1 2h4l1-2h4',

@@ -1,12 +1,13 @@
 /** `@gemsforge/messenger/server`: the messenger a site runs in its Worker. */
 import { buildEmail, editableEmail, lookDetails, type BuiltEmail, type Details, type EmailSource } from './email.js';
+import { FILE_TYPES, MAX_FILES, MAX_FILE_BYTES, cleanFileName, downloadHeader, fileSize, fileType, isAllowedType, isWhatItSays, mediaType, type FileRules } from './files.js';
 import {
   LIMITS, OPEN_STATUSES, QUICK_REPLIES, SORTS, arrivalStatus, buildTimeline, cleanLine, cleanText, compareConversations, contactKey, contactOf, conversationKey, conversationStatus,
   STARTED, detailLabel, groupMessages, hasBrokenDetail, isEmail, isStarted, isWebLink, labelNamed, matchesSearch, normalizeEmail, oldestFirst, parseKey, phoneDigits, replyThread, safeFirstName, senderName, showsEmail, statusChange, summarize, written, type Sort, type SortPoint, type StatusReason,
 } from './rules.js';
 import {
   STATUSES, TEMPLATE_FORMATS, TEMPLATE_STATUSES,
-  type BatchResult, type BatchUndo, type CompanyLook, type ContactRef, type Conversation, type ConversationDetail, type ConversationList, type Features, type IncomingMessage, type LabelChange, type MailLabel, type MessengerConfig, type NewEmailPreview, type NewReply, type NewTemplate, type ReplyKind, type ReplyPreview, type SentEmail,
+  type BatchResult, type BatchUndo, type CompanyLook, type ContactRef, type FileInfo, type OutgoingFile, type ReceivedFile, type Conversation, type ConversationDetail, type ConversationList, type Features, type IncomingMessage, type LabelChange, type MailLabel, type MessengerConfig, type NewEmailPreview, type NewReply, type NewTemplate, type ReplyKind, type ReplyPreview, type SentEmail,
   type Settings, type Status, type StoredMessage, type StoredTemplate, type TemplateFormat, type TemplateList, type TemplatePreview, type Unchanged,
 } from './types.js';
 
@@ -32,8 +33,8 @@ export interface Messenger {
   autoReply(reply: { to: string; text: string; subject?: string }): Promise<boolean>;
 }
 
-const FEATURES_OFF: Features = { replies: false, notes: false, nextActions: false, trash: false, spam: false, templates: false, quickReplies: false, autoReplies: false, labels: false, batch: false, newEmails: false };
-const DEFAULTS: Settings = { basePath: '/api/messenger', pageSize: 100, scanLimit: 2000, trashDays: 30, trustedOrigins: [], pickedLabel: '', newEmailsPerHour: 20 };
+const FEATURES_OFF: Features = { replies: false, notes: false, nextActions: false, trash: false, spam: false, templates: false, quickReplies: false, autoReplies: false, labels: false, batch: false, newEmails: false, attachments: false };
+const DEFAULTS: Settings = { basePath: '/api/messenger', pageSize: 100, scanLimit: 2000, trashDays: 30, trustedOrigins: [], pickedLabel: '', newEmailsPerHour: 20, maxFileBytes: MAX_FILE_BYTES, fileTypes: FILE_TYPES };
 const MAX_BODY = 200_000;
 /** An undo names every message it changes, and a conversation can have hundreds. */
 const MAX_UNDO = 2_000_000;
@@ -67,13 +68,35 @@ async function fingerprint(value: unknown): Promise<string> {
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-async function readBody(request: Request, limit = MAX_BODY): Promise<Record<string, unknown>> {
-  const text = await request.text();
+const readBody = async (request: Request, limit = MAX_BODY): Promise<Record<string, unknown>> => parseBody(await request.text(), limit);
+function parseBody(text: string, limit = MAX_BODY): Record<string, unknown> {
   if (text.length > limit) throw new Refusal(413, 'That is too long.');
   let body: unknown = null;
   try { body = JSON.parse(text); } catch { /* refused below */ }
   if (typeof body !== 'object' || body === null || Array.isArray(body)) throw new Refusal(400, 'Send the change as JSON.');
   return body as Record<string, unknown>;
+}
+
+/** The start of a request's body, or null once it is longer than `limit`: nothing more of it is read then. */
+async function readBytes(request: Request, limit: number): Promise<Uint8Array<ArrayBuffer> | null> {
+  const reader = request.body?.getReader();
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for (let part; reader && !(part = await reader.read()).done;) {
+    size += part.value.length;
+    if (size > limit) {
+      await reader.cancel();
+      return null;
+    }
+    parts.push(part.value);
+  }
+  const bytes = new Uint8Array(size);
+  let at = 0;
+  for (const part of parts) {
+    bytes.set(part, at);
+    at += part.length;
+  }
+  return bytes;
 }
 
 /** A text field from a request: cleaned, and refused rather than cut when it is too long. */
@@ -123,6 +146,15 @@ export function createMessenger(config: MessengerConfig): Messenger {
   if (mailbox && !store.labels) throw new Error('Messenger: `mailbox` is set, so the store needs `labels`.');
   needs('newEmails', 'outgoing');
   if (features.newEmails && !store.newEmails) throw new Error('Messenger: newEmails is on, so the store needs `newEmails`.');
+  const fileRules: FileRules = { maxBytes: settings.maxFileBytes, types: [...settings.fileTypes] };
+  // A site can only be stricter than the package.
+  if (!(fileRules.maxBytes > 0 && fileRules.maxBytes <= MAX_FILE_BYTES)) throw new Error(`Messenger: \`maxFileBytes\` can be from 1 to ${MAX_FILE_BYTES}.`);
+  const otherType = fileRules.types.find((type) => !FILE_TYPES.includes(type));
+  if (otherType !== undefined) throw new Error(`Messenger: \`fileTypes\` can’t have \`${otherType}\`, only ${FILE_TYPES.join(', ')}.`);
+  const fileSources = [mailbox, incoming].filter((source) => source?.readFile);
+  if (features.attachments && !fileSources.length && !outgoing?.sendsFiles) {
+    throw new Error('Messenger: attachments is on, so set `readFile` in `mailbox` or `incoming`, or `sendsFiles` in `outgoing`.');
+  }
   const quickReplies = config.quickReplies ?? QUICK_REPLIES;
   /** The site's answer to a yes or no question. A check that fails counts as no, so the inbox still opens. */
   async function isTrue(check: () => boolean | Promise<boolean>): Promise<boolean> {
@@ -183,6 +215,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
     const answered = messages.filter((row) => row.at <= sent.at);
     const saved = await store.insertReply({ ...sent, messageId: (answered[answered.length - 1] ?? messages[0]!).id });
     if (!saved) return { saved: false, status };
+    checkFilesKept(sent.files, saved.files);
     if (sent.kind !== 'reply' || !answered.length) return { saved: true, status };
     const alsoAnswered = (await inTrash(messages)).filter((row) => row.at <= sent.at && from.includes(row.status));
     if (alsoAnswered.length) await store.setStatus(ids(alsoAnswered), 'replied');
@@ -263,15 +296,87 @@ export function createMessenger(config: MessengerConfig): Messenger {
     const canReply = features.replies && connected && !trashed && isEmail(normalizeEmail(conversation.email));
     return {
       conversation,
-      timeline: buildTimeline(messages, replies, events),
+      timeline: buildTimeline(messages, replies, events, features.attachments ? (message, file) => Boolean(fileSources.length && message.sourceRef) && file.size <= fileRules.maxBytes && isAllowedType(file.name, fileRules) : null),
       replySubject: replyThread(messages, replies).subject,
       canReply,
       canDraft: canReply && Boolean(outgoing?.saveDraft),
+      attach: canReply && canAttach ? fileRules : null,
       quickReplies: features.quickReplies && canReply ? quickReplies.map(({ id, label }) => ({ id, label })) : [],
       emailConnected: connected,
       trashDays: settings.trashDays,
       features,
     };
+  }
+
+  const canAttach = features.attachments && outgoing?.sendsFiles === true;
+  const infoOf = (files: OutgoingFile[]): FileInfo[] => files.map(({ name, bytes }) => ({ name, size: bytes.length }));
+  /** Only names and sizes the screens can show. A file in the mailbox can be called anything. */
+  const cleanFiles = <T extends FileInfo>(files: readonly T[] | undefined): FileInfo[] =>
+    (features.attachments ? files ?? [] : []).slice(0, MAX_FILES.listed).map(({ name, size }) => ({ name: cleanFileName(name), size: Math.max(0, Math.trunc(size) || 0) }));
+  /** The site hears it when its tables don't keep the details of files. The message itself is stored, so nothing is refused. */
+  function checkFilesKept(given: FileInfo[] | undefined, kept: FileInfo[] | undefined): void {
+    if (given?.length && !kept?.length) onError(new Error('Messenger: attachments is on, but the store didn’t keep `files`.'));
+  }
+
+  /** A reply, with its files when it has any: then the request is a form, with the reply as JSON in `reply` and each file in `files`. */
+  async function readReply(request: Request): Promise<{ body: Record<string, unknown>; files: OutgoingFile[] }> {
+    const type = request.headers.get('content-type') ?? '';
+    if (!/^multipart\/form-data\b/i.test(type)) return { body: await readBody(request), files: [] };
+    if (!canAttach) throw new Refusal(403, 'This feature is not turned on for this site.');
+    const tooLarge = (): Refusal => new Refusal(413, `Files can be up to ${fileSize(fileRules.maxBytes, 'en')} in total.`);
+    // The form's own lines take some room too.
+    const bytes = await readBytes(request, fileRules.maxBytes + 2 * MAX_BODY);
+    if (!bytes) throw tooLarge();
+    let form: FormData;
+    try { form = await new Response(bytes, { headers: { 'content-type': type } }).formData(); } catch { throw new Refusal(400, 'Send the files as a form.'); }
+    const [body, given] = [form.get('reply'), form.getAll('files')];
+    if (typeof body !== 'string') throw new Refusal(400, 'Send the change as JSON.');
+    if (given.length > MAX_FILES.sent) throw new Refusal(422, `Send up to ${MAX_FILES.sent} files at once.`);
+    const files: OutgoingFile[] = [];
+    let total = 0;
+    for (const file of given) {
+      if (typeof file === 'string') throw new Refusal(400, 'Send the files as a form.');
+      const name = cleanFileName(file.name);
+      if (!isAllowedType(name, fileRules)) throw new Refusal(415, `${name} can’t be sent. Allowed: ${fileRules.types.join(', ')}.`);
+      if (!file.size) throw new Refusal(422, `${name} is empty.`);
+      total += file.size;
+      if (total > fileRules.maxBytes) throw tooLarge();
+      const contents = new Uint8Array(await file.arrayBuffer());
+      if (!isWhatItSays(name, contents)) throw new Refusal(415, `${name} isn’t the type of file its name says.`);
+      files.push({ name, type: mediaType(fileType(name)!), bytes: contents });
+    }
+    const reply = parseBody(body);
+    // It is sent with one press, so nothing would have shown the files first.
+    if (files.length && reply.quickReply !== undefined) throw new Refusal(422, 'A quick reply can’t have files.');
+    return { body: reply, files };
+  }
+
+  /** One file that came with a message, read from the mailbox now. The browser always saves it, and never shows or runs it. */
+  async function openFile(contact: ContactRef, messageId: string, fileId: string, trashed: boolean): Promise<Response> {
+    requireFeature('attachments');
+    if (trashed) requireFeature('trash');
+    const message = (await existing(contact, trashed)).find((row) => row.id === messageId);
+    const file = message?.files?.find((row) => row.id === fileId);
+    if (!message || !file) throw new Refusal(404, 'That file isn’t here any more.');
+    if (!fileSources.length || !message.sourceRef || !isAllowedType(file.name, fileRules)) throw new Refusal(415, 'This type of file can’t be opened here. Open it in your mailbox.');
+    const tooLarge = (): Refusal => new Refusal(413, 'This file is too large to open here. Open it in your mailbox.');
+    if (file.size > fileRules.maxBytes) throw tooLarge();
+    if (!(await emailConnected())) throw new Refusal(409, 'Email isn’t connected, so the file can’t be opened.');
+    let bytes: Uint8Array | null = null;
+    try {
+      for (const source of fileSources) bytes ??= await source!.readFile!(message.sourceRef, file.id);
+    } catch (error) {
+      onError(error);
+      throw new Refusal(502, 'The mailbox didn’t give the file. Please try again.');
+    }
+    if (!bytes) throw new Refusal(404, 'That file is no longer in your mailbox.');
+    // What the email said about itself is only a claim, so what really came is checked too.
+    if (bytes.length > fileRules.maxBytes) throw tooLarge();
+    if (!isWhatItSays(file.name, bytes)) throw new Refusal(415, 'This file isn’t what its name says, so it wasn’t downloaded.');
+    return new Response(bytes as Uint8Array<ArrayBuffer>, { headers: {
+      ...HEADERS, 'content-type': 'application/octet-stream', 'content-length': String(bytes.length), 'content-disposition': downloadHeader(file.name),
+      'content-security-policy': "default-src 'none'; sandbox", 'cross-origin-resource-policy': 'same-origin',
+    } });
   }
 
   const look = async (): Promise<CompanyLook | null> => (typeof config.look === 'function' ? config.look() : config.look) ?? null;
@@ -362,20 +467,20 @@ export function createMessenger(config: MessengerConfig): Messenger {
     return composed;
   }
 
-  async function sendReply(contact: ContactRef, body: Record<string, unknown>): Promise<Response> {
+  async function sendReply(contact: ContactRef, body: Record<string, unknown>, files: OutgoingFile[]): Promise<Response> {
     const { messages, to, threadRef, kind, name, email } = await checkFinal(await compose(contact, body), body, 'sent');
-    return reply({ sent: true, status: await deliver(messages, { to, threadRef, kind, email, text: email.text || name }, 'you replied') }, 201);
+    return reply({ sent: true, status: await deliver(messages, { to, threadRef, kind, email, text: email.text || name, files }, 'you replied') }, 201);
   }
 
   /** Puts the email in the owner's mailbox as a draft. Nothing was answered yet, so no status changes. */
-  async function saveDraft(contact: ContactRef, body: Record<string, unknown>): Promise<Response> {
+  async function saveDraft(contact: ContactRef, body: Record<string, unknown>, files: OutgoingFile[]): Promise<Response> {
     if (!outgoing?.saveDraft) throw new Refusal(403, 'This feature is not turned on for this site.');
     const { messages, to, threadRef, kind, email } = await checkFinal(await compose(contact, body), body, 'saved');
     // Sent from the mailbox later, it would count as a real answer.
     if (kind !== 'reply') throw new Refusal(422, 'A quick reply can’t be saved as a draft.');
     let url = '';
     try {
-      const draft = await outgoing.saveDraft({ to, subject: email.subject, text: email.plain, html: email.html, threadRef });
+      const draft = await outgoing.saveDraft({ to, subject: email.subject, text: email.plain, html: email.html, threadRef, ...(files.length && { files }) });
       if (isWebLink(draft?.url)) url = draft.url;
       else onError(new Error('Messenger: `saveDraft` must return an https link in `url`.'));
     } catch (error) {
@@ -448,20 +553,20 @@ export function createMessenger(config: MessengerConfig): Messenger {
     }
   }
 
-  async function sendOut({ to, threadRef, email }: { to: string; threadRef: string | null; email: BuiltEmail }): Promise<{ sourceRef?: string | null; threadRef?: string | null } | void> {
+  async function sendOut({ to, threadRef, email, files = [] }: { to: string; threadRef: string | null; email: BuiltEmail; files?: OutgoingFile[] }): Promise<{ sourceRef?: string | null; threadRef?: string | null } | void> {
     try {
-      return await outgoing!.send({ to, subject: email.subject, text: email.plain, html: email.html, threadRef });
+      return await outgoing!.send({ to, subject: email.subject, text: email.plain, html: email.html, threadRef, ...(files.length && { files }) });
     } catch (error) {
       onError(error);
       throw new Refusal(502, 'The email wasn’t sent. Please try again.');
     }
   }
   /** Sends one email and stores it. Refuses when it wasn't sent, or was sent but not stored. */
-  async function deliver(messages: StoredMessage[], { to, threadRef, kind, email, text }: { to: string; threadRef: string | null; kind: ReplyKind; email: BuiltEmail; text: string }, why: StatusReason): Promise<Status> {
-    const sent = await sendOut({ to, threadRef, email });
+  async function deliver(messages: StoredMessage[], { to, threadRef, kind, email, text, files = [] }: { to: string; threadRef: string | null; kind: ReplyKind; email: BuiltEmail; text: string; files?: OutgoingFile[] }, why: StatusReason): Promise<Status> {
+    const sent = await sendOut({ to, threadRef, email, files });
     try {
       const { status } = await saveReply(await stillHere(messages), {
-        at: now(), kind, to, subject: email.subject, text: text.slice(0, LIMITS.reply), sourceRef: sent?.sourceRef ?? null, threadRef: sent?.threadRef ?? threadRef,
+        at: now(), kind, to, subject: email.subject, text: text.slice(0, LIMITS.reply), sourceRef: sent?.sourceRef ?? null, threadRef: sent?.threadRef ?? threadRef, ...(files.length && { files: infoOf(files) }),
       }, why);
       return status;
     } catch (error) {
@@ -942,10 +1047,14 @@ export function createMessenger(config: MessengerConfig): Messenger {
       }
       case 'PATCH labels':
         return changeLabels(contact, await readBody(request));
-      case 'POST replies':
-        return sendReply(contact, await readBody(request));
-      case 'POST drafts':
-        return saveDraft(contact, await readBody(request));
+      case 'POST replies': {
+        const { body, files } = await readReply(request);
+        return sendReply(contact, body, files);
+      }
+      case 'POST drafts': {
+        const { body, files } = await readReply(request);
+        return saveDraft(contact, body, files);
+      }
       case 'POST preview':
         return reply(await previewReply(contact, await readBody(request)));
       case 'POST trash':
@@ -1075,6 +1184,9 @@ export function createMessenger(config: MessengerConfig): Messenger {
     const one = /^\/conversations\/([^/]+)\/messages\/([^/]+)\/([a-z-]+)$/.exec(path);
     const from = one && parseKey(safeDecode(one[1]!));
     if (one && from && method === 'POST') return moveMessage(from, safeDecode(one[2]!), one[3]!);
+    const inside = /^\/conversations\/([^/]+)\/messages\/([^/]+)\/files\/([^/]+)$/.exec(path);
+    const sender = inside && parseKey(safeDecode(inside[1]!));
+    if (inside && sender && method === 'GET') return openFile(sender, safeDecode(inside[2]!), safeDecode(inside[3]!), url.searchParams.get('trash') === '1');
     const match = /^\/conversations\/([^/]+)(?:\/([a-z-]+))?$/.exec(path);
     const contact = match && parseKey(safeDecode(match[1]!));
     if (!match || !contact) throw new Refusal(404, 'Not found.');
@@ -1102,21 +1214,26 @@ export function createMessenger(config: MessengerConfig): Messenger {
         if (replies.some((row) => row.kind === 'reply' && row.threadRef === input.threadRef && Date.parse(row.at) >= Date.parse(input.at!))) status = 'replied';
       }
     }
-    return store.insertMessage({
+    const given = (input.files ?? []).filter(({ id }) => typeof id === 'string' && id);
+    const files = cleanFiles(given).map((file, i): ReceivedFile => ({ id: given[i]!.id, ...file }));
+    const row = await store.insertMessage({
       at: input.at ? new Date(input.at).toISOString() : now(),
       name: cleanLine(input.name, LIMITS.name) || email || phone || 'Unknown',
       email, phone, topic: cleanLine(input.topic ?? '', LIMITS.topic), text, channel: input.channel, status,
-      sourceRef: input.sourceRef ?? null, threadRef: input.threadRef ?? null,
+      sourceRef: input.sourceRef ?? null, threadRef: input.threadRef ?? null, ...(files.length && { files }),
     });
+    if (row) checkFilesKept(files, row.files);
+    return row;
   }
 
   async function recordSentEmail(sent: SentEmail): Promise<boolean> {
     const to = normalizeEmail(sent.to);
     const messages = to ? await messagesOf({ by: 'email', value: to }, false) : [];
     if (!messages.length) return false;
+    const files = cleanFiles(sent.files);
     const { saved } = await saveReply(messages, {
       at: new Date(sent.at).toISOString(), kind: sent.kind ?? 'reply', to, subject: cleanLine(sent.subject, LIMITS.subject),
-      text: cleanText(sent.text).slice(0, LIMITS.reply), sourceRef: sent.sourceRef, threadRef: sent.threadRef ?? null,
+      text: cleanText(sent.text).slice(0, LIMITS.reply), sourceRef: sent.sourceRef, threadRef: sent.threadRef ?? null, ...(files.length && { files }),
     }, 'you replied by email');
     return saved;
   }
