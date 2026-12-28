@@ -1,0 +1,40 @@
+{
+  "name": "SegmentedToggle",
+  "layer": "base",
+  "purpose": {
+    "use": "Two to four short, exclusive choices that apply at once, all visible side by side: a period (Week, Month), a list filter, a view size or the colour mode.",
+    "avoid": "Moving between pages (use AppShell or SectionNav), choosing several (use TagGroup with selectionMode \"multiple\"), or a choice saved with a form (use a native select or radio buttons)."
+  },
+  "element": { "default": "div" },
+  "accessibility": {
+    "role": "group holding one native toggle button per option",
+    "name": "label names the group; each button is named by its own label",
+    "aria": [
+      { "attribute": "aria-label", "when": "always, on the group" },
+      { "attribute": "aria-pressed", "when": "on every button: \"true\" on the chosen option, \"false\" on the rest" },
+      { "attribute": "aria-controls", "when": "on every button, when controls is given" }
+    ],
+    "checklist": ["contrast", "keyboard", "focus-visible", "target-size", "names", "reflow"]
+  },
+  "variants": { "options": ["default"], "default": "default" },
+  "tones": { "options": ["primary"], "default": "primary" },
+  "sizes": { "options": [{ "name": "md", "height": 44, "target": 44 }], "default": "md" },
+  "props": [
+    { "name": "label", "type": "string", "required": true, "description": "Names the group, for example \"Insights period\"." },
+    { "name": "options", "type": "{ value: T; label: string }[]", "required": true, "description": "The choices in order; each value is unique." },
+    { "name": "value", "type": "T", "required": true, "description": "The chosen option's value. The app holds it." },
+    { "name": "onChange", "type": "(value: T) => void", "required": true, "description": "Called with an option's value each time it is pressed, the chosen one included." },
+    { "name": "controls", "type": "string", "description": "Id of the region the choice changes." }
+  ],
+  "states": ["default", "hover", "focus-visible", "disabled", "selected"],
+  "slots": [{ "name": "options", "description": "One button per option.", "required": true }],
+  "tokens": ["accent", "on-accent", "heading", "surface", "surface-2", "control-line", "r-ctl", "target-min", "fs-small", "fw-title", "space-*", "focus", "focus-on-dark", "focus-width"],
+  "keyboard": [
+    { "keys": ["Tab", "Shift+Tab"], "action": "Moves between the options; each one is a stop." },
+    { "keys": ["Enter", "Space"], "action": "Chooses the focused option." }
+  ],
+  "motion": { "effect": "none", "reducedMotion": "none" },
+  "do": ["Keep labels to one or two words.", "Always have one option chosen.", "Apply the choice straight away."],
+  "dont": ["Don't use more than four options; use a select.", "Don't use it for an on/off setting.", "Don't move focus when the choice changes."],
+  "sources": ["GemsForge/ui#227 story", "GemsForge/aura-logbook-api SegmentedToggle (aura-ui/src/components/ui/SegmentedToggle.tsx)", "GemsForge/ui#4 ModeSwitch", "@gemsforge/tokens .gf-segmented"]
+}

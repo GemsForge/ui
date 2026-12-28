@@ -72,6 +72,7 @@ import button from '@gemsforge/ui/contracts/Button.contract.json' with { type: '
 | [`Card`](Card.contract.json) | base | Tax client admin `Card`; `.gf-card` in `@gemsforge/tokens` |
 | [`Dialog`](Dialog.contract.json) | base | Tax client admin `useConfirm` and `useDismissableLayer`; React Aria `ModalOverlay`/`Modal`/`Dialog`; `.gf-dialog` |
 | [`Icon`](Icon.contract.json) | base | Tax client admin `Icon`; aura-logbook `PrismMark` (decorative by default); `.gf-icon` |
+| [`SegmentedToggle`](SegmentedToggle.contract.json) | base | Aura Logbook `SegmentedToggle`; `ModeSwitch` (#4); `.gf-segmented` in `@gemsforge/tokens`; #227 |
 | [`Tag`](Tag.contract.json) | base | Tax client admin `Badge`; `.gf-badge` and `.gf-tag` |
 | [`TagGroup`](TagGroup.contract.json) | base | Tax client admin `Chip` (removable filter); React Aria `TagGroup`; `.gf-tag-list` and `.gf-tag` |
 | [`TextField`](TextField.contract.json) | base | GemsForgeAPI `GemField` / `GemTextField`; `.gf-field` and `.gf-input` in `@gemsforge/tokens` |

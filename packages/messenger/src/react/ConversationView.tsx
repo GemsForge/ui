@@ -34,6 +34,8 @@ export interface MessageMove {
   text?: string;
   /** True when `text` says what went wrong. */
   failed?: boolean;
+  /** The message that left this conversation, so it goes from the screen before the rest loads again. */
+  gone?: string;
   /** The message Undo brings back. */
   undo?: string | undefined;
 }
@@ -168,16 +170,21 @@ export function ConversationView({ conversation, trashed, client, version, stays
   // The moved message had the focus, so the focus goes to what happened, and Undo when there is one.
   const bar = useRef<HTMLDivElement>(null);
   const told = useRef(message);
+  const focusBar = useRef(false);
   useLayoutEffect(() => {
-    if (told.current === message) return;
-    told.current = message;
+    if (told.current !== message) {
+      told.current = message;
+      focusBar.current = Boolean(message.text);
+      const { gone } = message;
+      if (gone !== undefined) setDetail((now) => now && { ...now, timeline: now.timeline.filter((item) => item.type !== 'message' || item.id !== gone) });
+    }
     const at = document.activeElement;
-    if (message.text && (!at || at === document.body)) (bar.current?.querySelector<HTMLElement>('button') ?? bar.current)?.focus();
-  }, [message]);
-  // Only until the load after the move: from then on the site says which messages there are.
-  const moved = useRef({ id: message.undo, detail });
-  if (moved.current.id !== message.undo) moved.current = { id: message.undo, detail };
-  const hidden = moved.current.detail === detail ? message.undo : undefined;
+    if (!focusBar.current) return;
+    // Still on the message that is going: wait for it. Anywhere else, the focus is the owner's.
+    focusBar.current = Boolean(at?.closest('.msgr-timeline'));
+    if (at && at !== document.body) return;
+    (bar.current?.querySelector<HTMLElement>('button') ?? bar.current)?.focus();
+  }, [message, detail]);
   const still = busy || message.busy !== undefined;
 
   // Closing a check gives the focus back to the reply box.
@@ -251,7 +258,6 @@ export function ConversationView({ conversation, trashed, client, version, stays
           <Timeline
             detail={detail}
             place={place}
-            hidden={hidden}
             words={words}
             channelNames={channelNames}
             locale={locale}
@@ -303,8 +309,6 @@ interface TimelineProps {
   detail: ConversationDetail;
   /** Changes when the result of something the owner did is on screen. */
   place: { id: number; sent: boolean };
-  /** A message that was just moved to the trash. */
-  hidden: string | undefined;
   words: MessengerWords;
   channelNames: Readonly<Record<string, string>>;
   locale: string | undefined;
@@ -312,13 +316,10 @@ interface TimelineProps {
   moveMessage: ((item: MessageItem) => ReactNode) | undefined;
 }
 
-function Timeline({ detail, place, hidden, words, channelNames, locale, moveMessage }: TimelineProps) {
+function Timeline({ detail, place, words, channelNames, locale, moveMessage }: TimelineProps) {
   const { conversation, features } = detail;
   // A feature that is off isn't shown, even when it left something behind.
-  const timeline = detail.timeline.filter((item) => {
-    if (item.type === 'message') return item.id !== hidden;
-    return item.type !== 'event' || item.kind === 'status' || item.kind === 'draft' || (item.kind === 'note' ? features.notes : features.nextActions);
-  });
+  const timeline = detail.timeline.filter((item) => item.type !== 'event' || item.kind === 'status' || item.kind === 'draft' || (item.kind === 'note' ? features.notes : features.nextActions));
   const box = useRef<HTMLDivElement>(null);
   const [fresh, setFresh] = useState(false);
   const latest = (which = '[data-said]') => [...(box.current?.querySelectorAll<HTMLElement>(which) ?? [])].pop();

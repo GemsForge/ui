@@ -84,9 +84,9 @@ outgoing: {
 
 **Each message a person sent** has its own trash button; the rest of the conversation stays. **Undo** or the trash brings it back until its time has passed.
 
-- **Stays:** replies, notes, drafts and history, also after the message is deleted for good. They move to a message that is left (`moveHistory` in the store).
+- **Stays:** replies, notes, drafts and history, also after the message is deleted for good. They move to a message that is left (`moveHistory` in the store), and come back with a restored message when the rest is in the trash too.
 - **Worked out again:** status, preview, count and waiting time come from the messages that are left. **Example:** Ada was answered on Monday and wrote again on Tuesday. Without Tuesday's message, the conversation is Replied.
-- **Restored later:** a message fits in again. **Example:** if you closed the conversation meanwhile, the restored message is closed too.
+- **Restored later:** a message fits in again. **Example:** if you closed the conversation meanwhile, the restored message is closed too. That goes for everything of that person in the trash.
 - **The only message:** the whole conversation moves to the trash.
 - **The mailbox is never touched.** An emailed message keeps its copy there, and the screen says so. The next sync doesn't bring it back, as long as the store remembers the `sourceRef` of what it deleted.
 
