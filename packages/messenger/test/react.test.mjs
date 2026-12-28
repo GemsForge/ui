@@ -1064,6 +1064,93 @@ test('moving one message to the trash and back keeps the place, and a check neve
   assert.equal(s.button('New messages'), undefined);
 });
 
+/** jsdom has no layout, so every message sits at 500. */
+const tall = (t) => {
+  const top = Object.getOwnPropertyDescriptor(window.HTMLElement.prototype, 'offsetTop');
+  Object.defineProperty(window.HTMLElement.prototype, 'offsetTop', { configurable: true, get: () => 500 });
+  t.after(() => Object.defineProperty(window.HTMLElement.prototype, 'offsetTop', top));
+};
+const again = (s, text) => s.messenger.receive({ name: 'Ada Example', email: 'ada@example.com', topic: 'Workshop', text, channel: 'form' });
+
+test('moving a message never scrolls, also when that changes the status or someone just wrote', async (t) => {
+  tall(t);
+  const s = await full(t, { people: TWICE, props: SOON });
+  await s.click(s.row('Ada'));
+  const box = s.host.querySelector('.msgr-timeline');
+  box.scrollTop = 40;
+  await again(s, 'One more');
+  await settle(150);
+  await s.click(bins(s)[2]);
+  assert.equal(box.scrollTop, 40, 'the last one, and New goes back to Needs reply');
+  await s.click(s.button('Undo'));
+  await settle(150);
+  assert.equal(box.scrollTop, 40);
+  assert.equal(bins(s).length, 3);
+
+  const quiet = await full(t, { people: TWICE, props: { refreshSeconds: 0 } });
+  await quiet.click(quiet.row('Ada'));
+  const other = quiet.host.querySelector('.msgr-timeline');
+  other.scrollTop = 40;
+  await again(quiet, 'Just before');
+  await quiet.click(bins(quiet)[0]);
+  assert.equal(other.scrollTop, 40);
+  assert.match(talk(quiet), /Just before/);
+  assert.ok([...other.querySelectorAll('button')].some((el) => el.textContent === 'New messages'), 'the button shows what arrived');
+  assert.equal(heard(quiet), 'New messages');
+});
+
+test('a message that arrives with my own reply is announced, and Undo is not', async (t) => {
+  const s = await full(t, { people: TWICE, props: { refreshSeconds: 0 } });
+  await s.click(s.row('Ada'));
+  await s.click(bins(s)[1]);
+  await s.click(s.button('Undo'));
+  assert.notEqual(heard(s), 'New messages');
+  await again(s, 'Wait, cancel that');
+  await s.type(s.box(), 'Booked.');
+  await s.click(s.button('Send'));
+  assert.equal(heard(s), 'New messages');
+});
+
+test('a check while Undo is on its way does not call the message new', async (t) => {
+  const late = gate((_, path) => path.endsWith('/restore'));
+  const s = await full(t, { people: TWICE, props: SOON, hold: late.hold });
+  await s.click(s.row('Ada'));
+  await s.click(bins(s)[1]);
+  await s.click(s.button('Undo'));
+  await settle(150);
+  await late.go();
+  await settle(150);
+  assert.match(talk(s), /Sent by mistake/);
+  assert.notEqual(heard(s), 'New messages');
+});
+
+test('a message restored on another device shows, although Undo is still offered', async (t) => {
+  const s = await full(t, { people: TWICE, props: SOON });
+  await s.click(s.row('Ada'));
+  await s.click(bins(s)[1]);
+  assert.ok(s.button('Undo'));
+  const [path] = s.calls.filter((call) => call.endsWith('/trash')).map((call) => call.split(' ')[1].replace(/trash$/, 'restore'));
+  await s.messenger.handle(new Request(ORIGIN + path, { method: 'POST', body: '{}', headers: { origin: ORIGIN } }));
+  await settle(200);
+  assert.match(talk(s), /Sent by mistake/);
+});
+
+test('my reply scrolls into view, also when a check showed it before its answer came', async (t) => {
+  tall(t);
+  const late = gate((_, path) => path.endsWith('/replies'));
+  const s = await full(t, { props: SOON, hold: late.hold });
+  await s.click(s.row('Ada'));
+  const box = s.host.querySelector('.msgr-timeline');
+  box.scrollTop = 40;
+  await s.type(s.box(), 'Booked.');
+  await s.click(s.button('Send'));
+  await settle(200);
+  assert.match(box.textContent, /Booked\./);
+  assert.equal(box.scrollTop, 40);
+  await late.go();
+  assert.equal(box.scrollTop, 484);
+});
+
 // An ended sign-in (GemsForge/ui#230).
 /** A site whose sign-in the test can end and start again. */
 const signedIn = async (t, options = {}) => {
@@ -1071,8 +1158,8 @@ const signedIn = async (t, options = {}) => {
   const s = await site(t, { signIn: () => now.signIn, ...options, props: { refreshSeconds: 0.05, signInHref: '/sign-in', ...options.props } });
   return Object.assign(s, { now, alerts: () => [...s.host.querySelectorAll('[role="alert"]')].map((el) => el.textContent) });
 };
-const comesBack = async () => { await act(async () => document.dispatchEvent(new window.Event('visibilitychange'))); await settle(60); await settle(); };
 // Two waits, because `act` shows what the first answer changed only when it ends.
+const comesBack = async () => { await act(async () => document.dispatchEvent(new window.Event('visibilitychange'))); await settle(60); await settle(); };
 
 test('an ended sign-in is said once, keeps everything, and goes away after signing in', async (t) => {
   const s = await signedIn(t);
