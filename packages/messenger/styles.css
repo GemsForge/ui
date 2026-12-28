@@ -528,6 +528,15 @@
   .msgr-labels > .msgr-quiet:only-child {
     margin-inline-start: calc(-1 * var(--space-4));
   }
+  .msgr-note-bar:has(.msgr-note-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .msgr-note-actions {
+    display: flex;
+    gap: var(--space-2);
+  }
   .msgr-picker {
     display: grid;
     gap: var(--space-2);

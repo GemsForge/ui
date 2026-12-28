@@ -287,8 +287,10 @@ export function ConversationView({ conversation, trashed, client, version, stays
       {labels && labelWork.failed && !trashed && (
         <div className="gf-alert gf-alert--danger msgr-note-bar" role="alert">
           <span>{labelWork.failed.text}</span>
-          {canRetry && <Button variant="outline" tone="neutral" onPress={() => { triedAgain.current = true; onRetryLabels(); }}>{words.retry}</Button>}
-          <Button variant="ghost" className="msgr-quiet" onPress={() => { triedAgain.current = true; onDropLabels(); }}>{words.dismiss}</Button>
+          <div className="msgr-note-actions">
+            {canRetry && <Button variant="outline" tone="neutral" onPress={() => { triedAgain.current = true; onRetryLabels(); }}>{words.retry}</Button>}
+            <Button variant="ghost" className="msgr-quiet" onPress={() => { triedAgain.current = true; onDropLabels(); }}>{words.dismiss}</Button>
+          </div>
         </div>
       )}
       {changeProblem && <p className="gf-alert gf-alert--danger msgr-note-bar" role="alert">{changeProblem}</p>}
