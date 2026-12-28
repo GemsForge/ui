@@ -1,6 +1,6 @@
 {
   "name": "Messenger",
-  "purpose": "The messenger every site installs (GemsForge/ui#207, #208, #215, #216, #218, #230, #209, #210): read, search and answer everyone who wrote. Synthetic content.",
+  "purpose": "The messenger every site installs (GemsForge/ui#207, #208, #215, #216, #218, #230, #209, #210, #217): read, search and answer everyone who wrote. Synthetic content.",
   "frame": {
     "template": "AppShell",
     "regions": {
@@ -13,6 +13,7 @@
     "title": { "content": "Messages, unless the page already has an h1" },
     "list": {
       "components": [
+        { "component": "Button", "content": "New email, above the search" },
         { "component": "TextField", "props": { "kind": "search", "showLabel": false }, "content": "Search" },
         { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Filters: order, topic, source, labels, dates" },
         { "component": "Tag", "content": "Each row's status and up to three labels (outlined, each with a tag icon in its own color, so they look apart from a status), or a template's On, Off or Archived" },
@@ -37,17 +38,19 @@
         { "component": "TextField", "props": { "multiline": true, "showLabel": false }, "content": "Reply box" },
         { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Private note" },
         { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Save draft, when the site's mailbox can" },
-        { "component": "Button", "content": "Send" }
+        { "component": "Button", "content": "Send" },
+        { "component": "TextField", "content": "New email: To, Subject and Message, each with its label" },
+        { "component": "Button", "content": "New email: Template and Discard, then Preview" }
       ],
-      "content": "Topic and person, everything said (oldest first, opened at the latest), then the reply box. Moving one message to the trash leaves the rest, and a line above says so, with Undo. A template, quick reply or preview takes their place: the details to fill in, the exact email in a sandboxed frame, then Cancel, Edit, Save draft and Send. A saved draft adds a line with Open draft to the history. A template opens as its name, its subject and the email itself, edited in place with its details as labels, and Send a test to me; its code is never shown. A switched-off feature isn't shown"
+      "content": "Topic and person, everything said (oldest first, opened at the latest), then the reply box. Moving one message to the trash leaves the rest, and a line above says so, with Undo. A template, quick reply or preview takes their place: the details to fill in, the exact email in a sandboxed frame, then Cancel, Edit, Save draft and Send. A saved draft adds a line with Open draft to the history. A template opens as its name, its subject and the email itself, edited in place with its details as labels, and Send a test to me; its code is never shown. New email takes the whole pane: the form, then the exact email with who it goes to and, when they are already in the list, whose conversation it joins, then Cancel and Send. There is no Send before that check. Discard asks once more when something is typed. A switched-off feature isn't shown"
     },
     "back": { "components": [{ "component": "Button", "variant": "outline", "tone": "neutral", "content": "Back" }] }
   },
   "states": {
     "loading": { "description": "The list says Loading; search and statuses are already usable." },
     "empty": { "description": "No messages yet. With a search or filter on: Nothing found, and Clear. No templates yet and Trash is empty say so." },
-    "error": { "description": "The list, or the conversation, says what went wrong and offers Try again. A reply that wasn't sent, or a draft that wasn't saved, keeps its text and says so. An email that changed since it was checked is shown again. A label that wasn't changed goes back to what the mailbox holds, with Try again. When part of a batch fails, the line above the rows names who did not change, and they stay selected." },
-    "success": { "description": "The list and the open conversation. After a batch the line above the rows says how many changed, with one Undo. The list of keyboard shortcuts opens above both panes, with the switch that turns them off. When the site's email isn't connected, a notice above the list offers Connect and Send is not shown. New messages appear by themselves; while the list is in use, or an earlier message is being read, nothing moves and a New messages button shows them. When the owner's sign-in ends, a notice above both panes says so and links to the site's sign-in, or offers Reload page, asked once more when something typed would be lost; what is on screen stays, and the notice goes away once they are signed in. An account that may not read the messages gets its own words." }
+    "error": { "description": "The list, or the conversation, says what went wrong and offers Try again. A reply or new email that wasn't sent, or a draft that wasn't saved, keeps its text and says so. A new email with a bad address, no subject or no words says so at each field and goes to the first one. An email that changed since it was checked is shown again. A label that wasn't changed goes back to what the mailbox holds, with Try again. When part of a batch fails, the line above the rows names who did not change, and they stay selected." },
+    "success": { "description": "The list and the open conversation. A new email that was sent opens as its conversation, marked Replied, and its row starts with You. After a batch the line above the rows says how many changed, with one Undo. The list of keyboard shortcuts opens above both panes, with the switch that turns them off. When the site's email isn't connected, a notice above the list offers Connect and Send is not shown. New messages appear by themselves; while the list is in use, or an earlier message is being read, nothing moves and a New messages button shows them. When the owner's sign-in ends, a notice above both panes says so and links to the site's sign-in, or offers Reload page, asked once more when something typed would be lost; what is on screen stays, and the notice goes away once they are signed in. An account that may not read the messages gets its own words." }
   },
   "breakpoints": [
     { "at": "base", "description": "One pane at a time: the list, or the conversation with Back at its top. It switches on the messenger's own width (720px), not the window's." },

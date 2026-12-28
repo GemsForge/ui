@@ -62,6 +62,9 @@ test('the shared tests catch a store that breaks a rule', async () => {
     'changes the labels of the messages it is given, and nothing else': (store) => ({ ...store, labels: { ...store.labels, changeLabels: async () => {} } }),
     'handles more than 100 labels at once': (store) => ({ ...store, labels: { ...store.labels, saveLabels: async (labels) => { if (labels.length > 50) throw new Error('too many SQL variables'); await store.labels.saveLabels(labels); } } }),
     'finds messages by where they came from': (store) => ({ ...store, labels: { ...store.labels, findBySource: async () => [] } }),
+    'keeps the channel of a conversation the owner started': (store) => ({ ...store, insertMessage: (m) => store.insertMessage({ ...m, channel: 'form' }) }),
+    'counts new emails up to the limit, and forgets old ones': (store) => ({ ...store, newEmails: { claim: async () => true } }),
+    'never counts past the limit when many new emails come at once': (store) => { let count = 0; return { ...store, newEmails: { claim: async (_at, _since, limit) => { const before = count; await null; count = before + 1; return before < limit; } } }; },
     'deletes a message with its replies and events, and nothing else': (store) => ({ ...store, listReplies: async () => [] }),
   };
   for (const [rule, damage] of Object.entries(broken)) {
@@ -79,4 +82,6 @@ test('a site can leave out what its tables do not hold', () => {
   assert.doesNotMatch(names({ drafts: false }), /draft/);
   assert.match(names(), /label/);
   assert.doesNotMatch(names({ labels: false }), /label/);
+  assert.match(names(), /new emails/);
+  assert.doesNotMatch(names({ newEmails: false }), /new emails|owner started/);
 });

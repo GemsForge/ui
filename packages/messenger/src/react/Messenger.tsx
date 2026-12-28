@@ -1,16 +1,17 @@
 'use client';
-// The messenger's screens (GemsForge/ui#207, #208). Contract: stories/Messenger.screen.json. Built from @gemsforge/ui parts
+// The messenger's screens (GemsForge/ui#207, #208, #217). Contract: stories/Messenger.screen.json. Built from @gemsforge/ui parts
 // inside its ListDetailLayout: the list stays on the left and the open conversation is on the right, or one at a time
 // when there isn't room for both. Styled by ../../styles.css, through @gemsforge/tokens only.
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { Button, ListDetailLayout } from '@gemsforge/ui';
 import { compareConversations } from '../rules.js';
-import type { BatchChange, BatchUndo, Conversation, ConversationList, MailLabel, ReplyRequest, Status } from '../types.js';
+import type { BatchChange, BatchUndo, Conversation, ConversationList, MailLabel, NewEmailRequest, ReplyRequest, Status } from '../types.js';
 import { inParts, tellBatch } from './batch.js';
 import { BatchBar, BatchLabels } from './Batch.js';
 import { NO_FILTERS, RequestError, createClient, type Access, type ListQuery, type View } from './client.js';
 import { ConversationView, type Asked, type Draft, type LabelWork, type MessageMove, type Move, type Outcome, type WantedLabels } from './ConversationView.js';
 import { Filters, Views } from './Filters.js';
+import { NO_EMAIL, NewEmail, hasWords, type NewEmailDraft } from './NewEmail.js';
 import { Confirm, Failed, IconButton, Loading } from './parts.js';
 import { useRefresh } from './refresh.js';
 import { Rows } from './Rows.js';
@@ -117,6 +118,13 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   /** What just happened to a conversation that left the list. `undo` brings back just that. */
   const [notice, setNotice] = useState<{ text: string; failed?: boolean; /** Already announced, so not again. */ said?: boolean; undo?: { key: string; at: string | undefined }; batch?: { undo: BatchUndo[]; names: Readonly<Record<string, string>> } } | null>(null);
   const [noticeBusy, setNoticeBusy] = useState(false);
+  /** True while a new email is written in the place of a conversation. What is typed stays when the owner looks elsewhere. */
+  const [writing, setWriting] = useState(false);
+  const [newEmail, setNewEmail] = useState<NewEmailDraft>(NO_EMAIL);
+  const sendingNew = useRef(false);
+  const newButton = useRef<HTMLButtonElement>(null);
+  /** Set when the next conversation on screen gets the focus, or the New email button does. */
+  const focusNext = useRef<'conversation' | 'button' | null>(null);
   /** What is typed for each person, kept while the owner reads other conversations. */
   const [drafts, setDrafts] = useState<Readonly<Record<string, Draft>>>({});
   /** Goes up when a conversation changed here, so an open one loads again. */
@@ -178,8 +186,8 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   /** True when the owner asked for the new messages, so the focus goes to the first one. */
   const toFirst = useRef(false);
   /** What is on screen now, for an answer that comes late. */
-  const shown = useRef({ list, open, behind, onTemplates, busy, problem });
-  shown.current = { list, open, behind, onTemplates, busy, problem };
+  const shown = useRef({ list, open, behind, onTemplates, writing, busy, problem });
+  shown.current = { list, open, behind, onTemplates, writing, busy, problem };
 
   useEffect(() => {
     const id = ++request.current;
@@ -374,6 +382,48 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
       changeDraft(key, { busy: undefined, failed: kind, unknown: !(error instanceof RequestError && error.answered), problem });
     }
     sending.current.delete(key);
+    return problem;
+  };
+
+  const write = () => {
+    setNotice(null);
+    setLabelsFor(null);
+    setAsked(null);
+    listScroll.current = scroller.current?.scrollTop ?? 0;
+    setOpen(null);
+    setWriting(true);
+  };
+  const stopWriting = () => {
+    focusNext.current = 'button';
+    setWriting(false);
+  };
+  /** Sends a new email. It runs here, like `submit`, and then opens the conversation, unless the owner is somewhere else by then. */
+  const sendNew = async (email: NewEmailRequest): Promise<string> => {
+    if (sendingNew.current) return '';
+    sendingNew.current = true;
+    setNewEmail((now) => ({ ...now, busy: true, problem: '' }));
+    let problem = '';
+    try {
+      const { conversation } = await client.sendNew(email);
+      setNewEmail(NO_EMAIL);
+      const { writing: here, onTemplates: away } = shown.current;
+      if (conversation) changeDraft(conversation.key, { notice: words.sent, problem: '', link: '' });
+      if (here && !away && conversation) {
+        focusNext.current = 'conversation';
+        setWriting(false);
+        setOpen(conversation);
+      } else {
+        setWriting(false);
+        setNotice({ text: fill(words.newEmailSent, { name: email.to }) });
+        if (conversation) reload(conversation.key, false);
+      }
+      setAttempt((n) => n + 1);
+    } catch (error) {
+      problem = reason(error, words.sendUnknown);
+      setNewEmail((now) => ({ ...now, busy: false, problem }));
+      if (!shown.current.writing || shown.current.onTemplates) setNotice({ text: `${words.newEmailNotSent} ${problem}`, failed: true });
+    }
+    sendingNew.current = false;
     return problem;
   };
 
@@ -676,7 +726,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     setOnTemplates(view === 'templates');
     if (view === 'templates') return;
     // The same person can have one conversation in the trash and another outside it.
-    if ((view === 'trash') !== inTrash) setOpen(null);
+    if ((view === 'trash') !== inTrash) { setOpen(null); setWriting(false); }
     if (view === query.status) return;
     // Someone in the trash can have the same key as outside it.
     setSelected(new Set());
@@ -691,6 +741,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     setAsked(null);
     listScroll.current = scroller.current?.scrollTop ?? 0;
     setNotice(null);
+    setWriting(false);
     if (!moving.current.has(viewOf(row))) setMoves((now) => ({ ...now, [viewOf(row)]: NO_MOVE }));
     setOpen(row);
   };
@@ -701,7 +752,8 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   // When only one pane fits, focus follows the owner into the conversation, then back to the row they left.
   useLayoutEffect(() => {
     if (open) {
-      if (isHidden(scroller.current?.closest('.gf-list-detail__list'))) heading.current?.focus();
+      if (focusNext.current === 'conversation' || isHidden(scroller.current?.closest('.gf-list-detail__list'))) heading.current?.focus();
+      focusNext.current = null;
       return;
     }
     if (leftNarrow.current && scroller.current) scroller.current.scrollTop = listScroll.current;
@@ -712,6 +764,13 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     (row ?? searchBox.current)?.focus({ preventScroll: Boolean(row) });
     returnTo.current = null;
   }, [open?.key]);
+
+  useLayoutEffect(() => {
+    if (writing || focusNext.current !== 'button') return;
+    focusNext.current = null;
+    if (scroller.current) scroller.current.scrollTop = listScroll.current;
+    (newButton.current ?? searchBox.current)?.focus();
+  }, [writing]);
 
   // The notice went away under the focus, so the focus goes back to where the owner was.
   useLayoutEffect(() => {
@@ -725,7 +784,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     }
   }, [access]);
   /** Whether a reload would lose something typed: a reply, a template, or a field that is open now. */
-  const hasUnsent = (): boolean => templates.unsaved || Object.values(drafts).some((draft) => draft.text.trim() || draft.subject !== null)
+  const hasUnsent = (): boolean => templates.unsaved || hasWords(newEmail) || Object.values(drafts).some((draft) => draft.text.trim() || draft.subject !== null)
     || !onTemplates && [...(accessRoot.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('.gf-list-detail__detail :is(input, textarea)') ?? [])].some((field) => field.value.trim());
 
   const backButton = (onBack: () => void) => (
@@ -734,6 +793,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   const templates = useTemplates({ client, active: onTemplates, access, returns, words, reason, backButton });
 
   const rows = list?.conversations ?? [];
+  const canWrite = list?.features.newEmails === true && list.emailConnected && !inTrash;
   const canBatch = list?.features.batch === true && !inTrash && !problem && rows.length > 0;
   const picked = canBatch ? rows.filter((row) => selected.has(row.key)) : [];
   const labeled = canBatch && labelsFor ? (labelsFor.key === null ? picked : rows.filter((row) => row.key === labelsFor.key)) : [];
@@ -797,7 +857,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
       title={title}
       listLabel={words.list}
       detailLabel={words.conversation}
-      showDetail={onTemplates ? templates.open : open !== null}
+      showDetail={onTemplates ? templates.open : writing || open !== null}
       list={(
         <div className="msgr-list">
           <Views view={onTemplates ? 'templates' : query.status} counts={list?.counts} features={list?.features} words={words} onChange={changeView} />
@@ -807,6 +867,11 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
               <div className="gf-alert gf-alert--warn msgr-connect" role="status">
                 <span>{words.notConnected}</span>
                 {connectHref && <a href={connectHref}>{words.connect}</a>}
+              </div>
+            )}
+            {canWrite && (
+              <div className="msgr-new">
+                <Button ref={newButton} onPress={write}>{words.newEmail}</Button>
               </div>
             )}
             <Filters query={query} topics={list?.topics ?? []} channels={list?.channels ?? []} labels={list?.labels ?? NO_LABELS} channelNames={channelNames} words={words} searchBox={searchBox} onChange={(change) => setQuery((now) => ({ ...now, ...change }))} />
@@ -862,7 +927,20 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
           )}
         </div>
       )}
-      detail={onTemplates ? templates.detail : open ? (
+      detail={onTemplates ? templates.detail : writing ? (
+        <NewEmail
+          draft={newEmail}
+          client={client}
+          templates={list?.features.templates === true}
+          words={words}
+          heading={heading}
+          back={backButton(stopWriting)}
+          reason={reason}
+          onDraft={(change) => setNewEmail((now) => ({ ...now, ...change }))}
+          onSend={sendNew}
+          onDiscard={() => { setNewEmail(NO_EMAIL); stopWriting(); }}
+        />
+      ) : open ? (
         <ConversationView
           key={viewOf(open)}
           conversation={open}

@@ -1978,3 +1978,138 @@ test('switched off, there is nothing to select and no shortcut', async (t) => {
   assert.equal((await s.press('#')).defaultPrevented, false);
   assert.equal(names(s).length, 3);
 });
+
+const NEW_ON = { features: { ...ON, templates: true, newEmails: true }, templates: createMemoryTemplates(), look: { name: 'Example Studio' } };
+const fieldOf = (s, label) => document.getElementById([...s.host.querySelectorAll('.msgr-edit label')].find((el) => el.textContent.startsWith(label)).htmlFor);
+const until = async (ready) => { for (let i = 0; i < 100 && !ready(); i++) await settle(20); };
+/** Waits until a new email was sent and the list shows it. */
+const sent = (s) => until(() => !s.host.querySelector('.msgr-edit, .msgr-check') && s.rows().some((el) => /You: |Replied/.test(el.textContent)));
+/** Opens a new email and fills it in. */
+async function compose(s, { to = 'noor@example.com', subject = 'Your visit', text = 'Shall we meet on Monday?' } = {}) {
+  await s.click(s.button('New email'));
+  for (const [label, value] of [['To', to], ['Subject', subject], ['Message', text]]) if (value) await s.type(fieldOf(s, label), value);
+}
+
+test('a new email is checked in the company look, sent once, and opens as a conversation marked Replied', async (t) => {
+  const s = await site(t, NEW_ON);
+  await s.click(s.button('New email'));
+  assert.equal(document.activeElement, fieldOf(s, 'To'), 'typing starts at the address');
+  await s.type(fieldOf(s, 'To'), 'noor@example.com');
+  await s.type(fieldOf(s, 'Subject'), 'Your visit');
+  await s.type(fieldOf(s, 'Message'), 'Shall we meet on Monday?');
+  await s.click(s.button('Preview'));
+  assert.match(s.host.querySelector('iframe').srcdoc, /Example Studio.*Shall we meet on Monday\?/s);
+  assert.match(s.host.querySelector('.msgr-check__subject').textContent, /Your visit.*noor@example\.com/);
+  assert.equal(s.mail.length, 0, 'nothing is sent yet');
+  await act(async () => { s.button('Send').click(); s.button('Send').click(); });
+  await sent(s);
+  assert.deepEqual(s.mail.map(({ to, subject }) => [to, subject]), [['noor@example.com', 'Your visit']]);
+  assert.match(s.row('noor@example.com').textContent, /Your visit.*You: Shall we meet on Monday\?.*Replied/);
+  assert.equal(s.host.querySelector('h2').textContent, 'Your visit');
+  assert.equal(document.activeElement, s.host.querySelector('h2'), 'the focus goes to the conversation');
+  assert.match(s.host.querySelector('.msgr-timeline').textContent, /You.*Shall we meet on Monday\?/);
+  assert.match(s.host.querySelector('.msgr-box').textContent, /Sent\./);
+  await s.click(s.button('New email'));
+  assert.equal(fieldOf(s, 'To').value, '', 'the next one starts empty');
+});
+
+test('what is missing in a new email is said at its field, before anything is asked', async (t) => {
+  const s = await site(t, NEW_ON);
+  await s.click(s.button('New email'));
+  assert.doesNotMatch(s.text(), /Enter one email address/);
+  await s.click(s.button('Preview'));
+  assert.match(s.text(), /Enter one email address\..*Add a subject\..*Write the email first\./);
+  assert.equal(document.activeElement, fieldOf(s, 'To'));
+  await s.type(fieldOf(s, 'To'), 'noor@example.com, eve@example.com');
+  await s.click(s.button('Preview'));
+  assert.match(s.text(), /Enter one email address\./);
+  await s.type(fieldOf(s, 'To'), 'noor@example.com');
+  await s.click(s.button('Preview'));
+  assert.equal(document.activeElement, fieldOf(s, 'Subject'));
+  assert.equal(s.calls.filter((call) => call.includes('/emails')).length, 0);
+});
+
+test('a new email that was not sent keeps its words and says so, also after looking elsewhere', async (t) => {
+  let answer;
+  const s = await site(t, { ...NEW_ON, intercept: (method, path) => (path.endsWith('/emails') ? new Promise((resolve) => { answer = resolve; }) : undefined) });
+  await compose(s);
+  await s.click(s.button('Preview'));
+  await s.click(s.button('Send'));
+  await act(async () => answer(refuse('The email wasn’t sent. Please try again.', 502)));
+  await settle();
+  assert.match(s.host.querySelector('[role="alert"]').textContent, /wasn’t sent/);
+  await s.click(s.button('Send'));
+  await s.click(s.row('Ada'));
+  await act(async () => answer(refuse('The email wasn’t sent. Please try again.', 502)));
+  await settle();
+  assert.match(s.host.querySelector('.msgr-notice').textContent, /New email not sent\..*wasn’t sent/);
+  assert.equal(s.host.querySelector('h2').textContent, 'Workshop', 'the owner stays where they are');
+  await s.click(s.button('New email'));
+  assert.deepEqual(['To', 'Subject', 'Message'].map((label) => fieldOf(s, label).value), ['noor@example.com', 'Your visit', 'Shall we meet on Monday?']);
+  assert.match(s.host.querySelector('.msgr-box').textContent, /wasn’t sent/);
+});
+
+test('a new email that arrives while the owner looks elsewhere does not take them away', async (t) => {
+  let release;
+  const s = await site(t, { ...NEW_ON, hold: (method, path) => (path.endsWith('/emails') ? new Promise((resolve) => { release = resolve; }) : undefined) });
+  await compose(s);
+  await s.click(s.button('Preview'));
+  await s.click(s.button('Send'));
+  await s.click(s.row('Ada'));
+  await act(async () => release());
+  await sent(s);
+  assert.equal(s.host.querySelector('h2').textContent, 'Workshop');
+  assert.match(s.host.querySelector('.msgr-notice').textContent, /Sent to noor@example\.com\./);
+  assert.ok(s.row('noor@example.com'));
+});
+
+test('an email to someone in the list says it joins their conversation', async (t) => {
+  const s = await site(t, NEW_ON);
+  await compose(s, { to: 'ada@example.com' });
+  await s.click(s.button('Preview'));
+  assert.match(s.host.querySelector('.msgr-check').textContent, /Joins your conversation with Ada Example\./);
+  await s.click(s.button('Send'));
+  await sent(s);
+  assert.equal(names(s).filter((name) => name === 'Ada Example').length, 1);
+  assert.match(s.row('Ada').textContent, /Replied/);
+  assert.match(s.host.querySelector('.msgr-timeline').textContent, /Is there room\?.*Shall we meet on Monday\?/);
+});
+
+test('a new email can come from a template, with its own subject and what is missing filled in', async (t) => {
+  const templates = createMemoryTemplates();
+  await templates.insertTemplate({ name: 'Welcome', subject: 'Welcome, {{first_name}}', body: 'Hi {{first_name}}.', format: 'text', status: 'on', updatedAt: minutesAgo(1) });
+  const s = await site(t, { ...NEW_ON, templates });
+  await compose(s, { subject: '', text: '' });
+  await s.click([...s.host.querySelectorAll('.msgr-tools button')].find((el) => el.textContent === 'Template'));
+  await until(() => s.host.querySelector('.msgr-fields input'));
+  assert.doesNotMatch(s.text(), /Add a subject/);
+  await s.type(s.host.querySelector('.msgr-fields input'), 'Noor');
+  await settle(500);
+  await s.click(s.button('Send'));
+  await sent(s);
+  assert.deepEqual(s.mail.map(({ to, subject }) => [to, subject]), [['noor@example.com', 'Welcome, Noor']]);
+});
+
+test('Back keeps a new email, and Discard asks before it throws one away', async (t) => {
+  const s = await site(t, NEW_ON);
+  await compose(s);
+  await s.click(s.button('Back'));
+  assert.equal(document.activeElement, s.button('New email'));
+  await s.click(s.button('New email'));
+  assert.equal(fieldOf(s, 'Subject').value, 'Your visit');
+  await s.click(s.button('Discard'));
+  assert.match(s.text(), /Unsent text will be lost\./);
+  await s.click(s.button('Discard'));
+  assert.equal(s.host.querySelector('.msgr-edit'), null);
+  await s.click(s.button('New email'));
+  assert.equal(fieldOf(s, 'Subject').value, '');
+});
+
+test('New email is there only when the site turned it on, email is connected, and not in the trash', async (t) => {
+  assert.equal((await site(t)).button('New email'), undefined);
+  assert.equal((await site(t, { ...NEW_ON, emailConnected: () => false })).button('New email'), undefined);
+  const s = await site(t, NEW_ON);
+  assert.ok(s.button('New email'));
+  await s.click(s.button('Trash'));
+  assert.equal(s.button('New email'), undefined);
+});

@@ -1,5 +1,5 @@
 import type { Sort } from '../rules.js';
-import type { BatchChange, BatchResult, BatchUndo, Conversation, ConversationDetail, ConversationList, LabelChange, MailLabel, NewTemplate, ReplyPreview, ReplyRequest, Status, StoredTemplate, TemplateList, TemplatePreview, Unchanged } from '../types.js';
+import type { BatchChange, BatchResult, BatchUndo, Conversation, ConversationDetail, ConversationList, LabelChange, MailLabel, NewEmailPreview, NewEmailRequest, NewTemplate, ReplyPreview, ReplyRequest, Status, StoredTemplate, TemplateList, TemplatePreview, Unchanged } from '../types.js';
 import { dayStart } from './time.js';
 
 /** What the list shows. Empty is everything except spam and the trash. */
@@ -44,6 +44,9 @@ export interface MessengerClient {
   /** Saves it in the owner's mailbox. `url` opens it, and is empty when the site gave no link. */
   saveDraft(key: string, reply: ReplyRequest): Promise<{ url: string }>;
   preview(key: string, reply: ReplyRequest): Promise<ReplyPreview>;
+  previewNew(email: NewEmailRequest): Promise<NewEmailPreview>;
+  /** Sends a first email to someone. `conversation` is where it is now. */
+  sendNew(email: NewEmailRequest): Promise<{ conversation: Conversation | null }>;
   /** Resolves to when, for `restore` to undo just this. */
   trash(key: string): Promise<{ at: string }>;
   /** Everything of this person's in the trash, or only what was moved `at` that time. */
@@ -140,6 +143,8 @@ export function createClient(basePath: string, send: typeof fetch, onAccess: (ac
     reply: (key, reply) => request('POST', at(key, '/replies'), reply),
     saveDraft: (key, reply) => request('POST', at(key, '/drafts'), reply),
     preview: (key, reply) => request('POST', at(key, '/preview'), reply),
+    previewNew: (email) => request('POST', '/emails/preview', email),
+    sendNew: (email) => request('POST', '/emails', email),
     trash: (key) => request('POST', at(key, '/trash'), {}),
     restore: (key, when) => request('POST', at(key, `/restore${when ? `?at=${encodeURIComponent(when)}` : ''}`), {}),
     trashMessage: (key, id) => request('POST', at(key, `/messages/${encodeURIComponent(id)}/trash`), {}),

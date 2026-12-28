@@ -21,6 +21,15 @@ export const isEmail = (value: string): boolean => value.length <= LIMITS.email 
 export const normalizeEmail = (value: string | null | undefined): string => (value ?? '').trim().toLowerCase();
 export const phoneDigits = (value: string | null | undefined): string => (value ?? '').replace(/\D/g, '');
 
+/**
+ * The `channel` of a stored message that nobody sent: it holds the place of a conversation the owner started with an email.
+ * The email itself is stored as a reply.
+ */
+export const STARTED = 'messenger:started';
+export const isStarted = (message: Pick<StoredMessage, 'channel'>): boolean => message.channel === STARTED;
+/** What this person really wrote. */
+export const written = <T extends Pick<StoredMessage, 'channel'>>(messages: readonly T[]): T[] => messages.filter((row) => !isStarted(row));
+
 /** Who a message is from: email first, then phone, then the message alone. */
 export function contactOf(message: Pick<StoredMessage, 'id' | 'email' | 'phone'>): ContactRef {
   const email = normalizeEmail(message.email);
@@ -90,11 +99,12 @@ export function summarize(messages: readonly StoredMessage[], lastReplyAt: strin
     status: conversationStatus(rows.map((row) => row.status)),
     topic: latest.topic,
     topics: unique(rows.map((row) => row.topic)),
-    channels: unique(rows.map((row) => row.channel)),
+    channels: unique(written(rows).map((row) => row.channel)),
     preview: latest.text.replace(/\s+/g, ' ').trim().slice(0, PREVIEW_LENGTH),
+    previewIsYours: isStarted(latest),
     lastAt: lastReplyAt && lastReplyAt > latest.at ? lastReplyAt : latest.at,
     waitingSince: rows.find((row) => OPEN_STATUSES.includes(row.status))?.at ?? null,
-    messageCount: rows.length,
+    messageCount: written(rows).length,
     newCount: rows.filter((row) => row.status === 'new').length,
     nextAction: newest(rows, (row) => row.nextAction) ?? '',
     labels: unique(rows.flatMap((row) => row.labels ?? [])).sort(),
@@ -155,11 +165,16 @@ const COMPARE: Record<Sort, (a: SortPoint, b: SortPoint) => number> = {
 };
 export const compareConversations = (sort: Sort): ((a: SortPoint, b: SortPoint) => number) => COMPARE[sort];
 
-/** Messages, replies and history in one list, oldest first. At the same moment: message, reply, history. */
+/**
+ * Messages, replies and history in one list, oldest first. At the same moment: message, reply, history. A conversation the owner
+ * started shows that email once: as the stored reply, or from its place when the reply is missing.
+ */
 export function buildTimeline(messages: readonly StoredMessage[], replies: readonly StoredReply[], events: readonly StoredEvent[]): TimelineItem[] {
   const rank = { message: 0, reply: 1, event: 2 } as const;
+  const lost = messages.filter((row) => isStarted(row) && !replies.some((reply) => reply.subject === row.topic));
   const items: TimelineItem[] = [
-    ...oldestFirst(messages).map((row) => ({ type: 'message' as const, id: row.id, at: row.at, topic: row.topic, text: row.text, channel: row.channel, emailed: row.threadRef !== null })),
+    ...lost.map((row) => ({ type: 'reply' as const, id: `started:${row.id}`, at: row.at, kind: 'reply' as const, to: row.email ?? '', subject: row.topic, text: row.text })),
+    ...oldestFirst(written(messages)).map((row) => ({ type: 'message' as const, id: row.id, at: row.at, topic: row.topic, text: row.text, channel: row.channel, emailed: row.threadRef !== null })),
     ...oldestFirst(replies).map((row) => ({ type: 'reply' as const, id: row.id, at: row.at, kind: row.kind, to: row.to, subject: row.subject, text: row.text })),
     ...oldestFirst(events).map((row) => ({ type: 'event' as const, id: row.id, at: row.at, kind: row.kind, text: row.text })),
   ];

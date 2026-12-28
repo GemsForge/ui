@@ -449,3 +449,62 @@ export const ByKeyboard: Story = {
     await expect(await notice(canvasElement)).toHaveTextContent('1 moved to trash.');
   },
 };
+/** Writes a new email, up to the check. */
+const writeNew = async (root: HTMLElement, to = 'noor@example.com') => {
+  const page = within(root);
+  await userEvent.click(await page.findByRole('button', { name: 'New email' }));
+  await userEvent.type(page.getByLabelText('To'), to);
+  await userEvent.type(page.getByLabelText('Subject'), 'Your visit');
+  await userEvent.type(page.getByLabelText('Message'), 'Hi Noor,\n\nThank you for your call. Shall we meet at the workshop on Monday at ten?');
+};
+const checkNew = async (root: HTMLElement) => {
+  await userEvent.click(within(root).getByRole('button', { name: 'Preview' }));
+  await waitFor(() => expect(within(root).getByRole('button', { name: 'Send' })).not.toHaveAttribute('aria-disabled', 'true'));
+};
+/** A first email to someone who never wrote: one address, a subject and the words, or a template. */
+export const NewEmail: Story = { render: fullWidth(), play: ({ canvasElement }) => writeNew(canvasElement) };
+/** What is missing is said at each field, and nothing is sent. */
+export const NewEmailIncomplete: Story = {
+  render: fullWidth(),
+  play: async ({ canvasElement }) => {
+    const root = within(canvasElement);
+    await userEvent.click(await root.findByRole('button', { name: 'New email' }));
+    await userEvent.type(root.getByLabelText('To'), 'noor@example.com, eve@example.com');
+    await userEvent.click(root.getByRole('button', { name: 'Preview' }));
+    await expect(await root.findByText('Enter one email address.')).toBeVisible();
+  },
+};
+/** The exact email, before it is sent. This person is in the list already, so it says which conversation it joins. */
+export const NewEmailChecked: Story = {
+  render: fullWidth(),
+  play: async ({ canvasElement }) => {
+    await writeNew(canvasElement, 'grace@example.com');
+    await checkNew(canvasElement);
+    await expect(within(canvasElement).getByText('Joins your conversation with Grace Sample.')).toBeVisible();
+  },
+};
+/** Sent: it is a conversation in the list, marked Replied, and open. */
+export const NewEmailSent: Story = {
+  render: fullWidth(),
+  play: async ({ canvasElement }) => {
+    const root = within(canvasElement);
+    await writeNew(canvasElement);
+    await checkNew(canvasElement);
+    await userEvent.click(root.getByRole('button', { name: 'Send' }));
+    await waitFor(() => expect(root.getByRole('heading', { name: 'Your visit' })).toHaveFocus());
+    await expect(root.getByRole('combobox', { name: 'Status' })).toHaveValue('replied');
+    // React Aria announces "Send" by pointing at that button, which is gone now, and clears it after 7 seconds.
+    const announced = () => document.querySelector('[role="log"] [aria-labelledby]');
+    await waitFor(() => expect(announced()).not.toBeNull());
+    await waitFor(() => expect(announced()).toBeNull(), { timeout: 9000 });
+  },
+};
+export const NewEmailNotSent: Story = {
+  render: fullWidth({ sample: { intercept: (_method, path) => (path.endsWith('/emails') ? failure('The email wasn’t sent. Please try again.', 502) : undefined) } }),
+  play: async ({ canvasElement }) => {
+    await writeNew(canvasElement);
+    await checkNew(canvasElement);
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Send' }));
+    await within(canvasElement).findByRole('alert');
+  },
+};
