@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useLayoutEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Button, Field, TextField } from '@gemsforge/ui';
 import { LIMITS, OPEN_STATUSES, isWebLink, readStatusChange } from '../rules.js';
 import { STATUSES, type Conversation, type ConversationDetail, type MailLabel, type ReplyRequest, type Status, type TimelineItem } from '../types.js';
@@ -258,6 +258,7 @@ export function ConversationView({ conversation, trashed, client, version, stays
     onAsked();
   }, [asked, detail, problem]);
 
+  const preview = useCallback((reply: ReplyRequest) => client.preview(key, reply), [client, key]);
   const features = detail?.features;
   const statuses = STATUSES.filter((value) => value !== 'spam' || features?.spam || status === 'spam');
   return (
@@ -284,7 +285,7 @@ export function ConversationView({ conversation, trashed, client, version, stays
         ))}
       >
         <p className="gf-hint">
-          {[topic && name, email].filter(Boolean).join(' · ')}
+          {[topic && name !== email && name, email].filter(Boolean).join(' · ')}
           {phone && <>{(topic || email) && ' · '}<a href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a></>}
         </p>
         {labels && (has.length > 0 || !trashed) && (
@@ -321,7 +322,7 @@ export function ConversationView({ conversation, trashed, client, version, stays
         <Loading words={words} />
       ) : checking && detail.canReply ? (
         <SavedReply
-          to={key}
+          preview={preview}
           checking={checking}
           typed={{ text: draft.text, ...(draft.subject && { subject: draft.subject }) }}
           client={client}

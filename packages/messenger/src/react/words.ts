@@ -96,6 +96,19 @@ export const DEFAULT_WORDS = {
   notKnown: 'No answer',
   /** Shown beside Send until something is sent, for example which address it sends from. */
   sendHint: '',
+  newEmail: 'New email',
+  to: 'To',
+  emailText: 'Message',
+  badAddress: 'Enter one email address.',
+  noSubject: 'Add a subject.',
+  noText: 'Write the email first.',
+  /** Above an email to someone who is in the list already. `{name}` is the person. */
+  joins: 'Joins your conversation with {name}.',
+  /** When it was sent while the owner was looking at something else. `{name}` is the address. */
+  newEmailSent: 'Sent to {name}.',
+  newEmailNotSent: 'New email not sent.',
+  discard: 'Discard',
+  discardQuestion: 'Unsent text will be lost.',
   noEmail: 'No email address.',
   notConnected: 'Email isn’t connected.',
   connect: 'Connect',

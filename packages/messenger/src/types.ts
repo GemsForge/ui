@@ -103,6 +103,18 @@ export interface MessengerStore {
   deleteMessages(ids: string[]): Promise<void>;
   /** Needed when the site has a `mailbox`. */
   labels?: LabelStore;
+  /** Needed when `features.newEmails` is on. The store must then also keep a message's `channel` exactly as it was given. */
+  newEmails?: NewEmailStore;
+}
+
+/** Counts new emails, so a stolen sign-in can't send without end. */
+export interface NewEmailStore {
+  /**
+   * Counts one more at `at`, only while fewer than `limit` were counted after `since`, in one statement, and resolves to whether
+   * it did. That is how two at the same moment can't both be the last one. Deleting a conversation must not lower the count.
+   * Anything counted before `since` may be removed.
+   */
+  claim(at: string, since: string, limit: number): Promise<boolean>;
 }
 
 /** One of the owner's own labels. Outlook calls them categories. The mailbox gives the id, and it stays when the name changes. */
@@ -336,6 +348,8 @@ export interface Features {
   labels: boolean;
   /** Changing several conversations at once, and keyboard shortcuts. */
   batch: boolean;
+  /** Writing first to someone, at any address. */
+  newEmails: boolean;
 }
 
 export interface MessengerConfig {
@@ -343,7 +357,7 @@ export interface MessengerConfig {
   /** Runs before anything else on every request. Without one, every request is refused. */
   signIn: SignInCheck;
   features?: Partial<Features>;
-  /** Needed when `features.replies` is on. */
+  /** Needed when `features.replies` or `features.newEmails` is on. */
   outgoing?: OutgoingMail;
   incoming?: IncomingMail;
   /** The owner's whole inbox, read by `messenger.sync()`. Needed when `features.labels` is on. The store then needs `labels`. */
@@ -386,6 +400,8 @@ export interface Settings {
    * it can get an automatic reply. Empty when there is none.
    */
   pickedLabel: string;
+  /** Most new emails in an hour. One that couldn't be sent counts too. Replies aren't counted. */
+  newEmailsPerHour: number;
 }
 
 /** One row of the conversation list. */
@@ -399,9 +415,12 @@ export interface Conversation {
   topics: string[];
   channels: string[];
   preview: string;
+  /** True when `preview` is an email the owner wrote first, not something this person said. */
+  previewIsYours: boolean;
   lastAt: string;
   /** The oldest message still owed an answer. */
   waitingSince: string | null;
+  /** What this person wrote. 0 when the owner wrote first and they haven't answered. */
   messageCount: number;
   newCount: number;
   nextAction: string;
@@ -493,6 +512,13 @@ export interface ReplyRequest {
   preview?: string;
 }
 
+/** A first email to someone: typed `text` or a `template`, to one address. */
+export interface NewEmailRequest extends Pick<ReplyRequest, 'text' | 'template' | 'details' | 'preview'> {
+  to: string;
+  /** Needed, unless the template has one. It wins over the template's. */
+  subject?: string;
+}
+
 /** An email exactly as it would be sent. */
 export interface EmailPreview {
   subject: string;
@@ -516,6 +542,11 @@ export interface ReplyPreview extends EmailPreview {
   format: TemplateFormat;
   /** Identifies this exact email. Send it back, so what goes out is what was checked. */
   preview: string;
+}
+
+export interface NewEmailPreview extends ReplyPreview {
+  /** The conversation there already is with this person, which the email joins, or null. */
+  conversation: Pick<Conversation, 'key' | 'name' | 'status'> | null;
 }
 
 export interface TemplateList {

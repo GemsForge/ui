@@ -2,7 +2,7 @@
 
 **One messenger for every GemsForge site.** The rules and the API live here, so an improvement made once reaches every site that installs it. Each site keeps its own database, email service and sign-in.
 
-**Status:** core, server (#206), screens (#207), templates, quick replies, trash and branded replies (#208), drafts (#215), deleting one message (#216), new messages without reloading (#218), saying when the sign-in ended (#230), the owner's inbox with its labels (#209; no site has a mailbox for it yet), several at once and keyboard shortcuts (#210). It is marked `private`, so it is never published yet. The whole plan is in [#205](https://github.com/GemsForge/ui/issues/205).
+**Status:** core, server (#206), screens (#207), templates, quick replies, trash and branded replies (#208), drafts (#215), deleting one message (#216), new messages without reloading (#218), saying when the sign-in ended (#230), the owner's inbox with its labels (#209; no site has a mailbox for it yet), several at once and keyboard shortcuts (#210), writing to someone first (#217). It is marked `private`, so it is never published yet. The whole plan is in [#205](https://github.com/GemsForge/ui/issues/205).
 
 ## What is in it
 
@@ -133,6 +133,29 @@ outgoing: {
 - **Still owed an answer:** a draft never marks a conversation Replied. That happens when the owner sends it and `messenger.sync()` finds it, so leave drafts out of what `incoming.fetch()` returns as `sent`.
 - **Not for quick replies,** which would count as a real answer once sent from the mailbox.
 - **When it fails,** throw, and never answer as if it worked. The shared tests can't check this for you. The typed words stay and the screen says so.
+
+## Write to someone first
+
+**`features: { newEmails: true }`** adds a **New email** button above the search: one address, a subject, and typed words or a template. The exact email is always shown before it can be sent. **Example** (synthetic):
+
+```js
+createMessenger({
+  store: createSiteStore(env.DB), // with `newEmails`
+  outgoing,
+  features: { newEmails: true, templates: true },
+  settings: { newEmailsPerHour: 10 },
+  signIn,
+});
+```
+
+- **One valid address** for each email. Two addresses, a name with an address, or a hidden character or line break in it are refused.
+- **After sending** it shows as a conversation marked Replied. **Example:** you write to `noor@example.com`; the list shows *You: Hi Noor…* until Noor answers.
+- **Their answer** joins the same conversation on a site that receives email, and marks it New. An answer from another address starts its own conversation.
+- **Already in the list?** The check says *Joins your conversation with Grace Sample*. That conversation becomes Replied, also when it was Closed or Spam. The email starts a new email thread.
+- **The limit** is 20 new emails an hour for the whole site; change it with `settings.newEmailsPerHour`. One that couldn't be sent counts too, and deleting a conversation gives nothing back. Replies aren't counted.
+- **When it fails,** what was typed stays and the screen says it wasn't sent.
+- **Replies are unchanged:** they go only to the conversation's own address.
+- **Not saved until sent:** a new email lives only in the open page. It can't go to the mailbox as a draft.
 
 ## Delete one message
 
@@ -266,7 +289,7 @@ import { Messenger } from '@gemsforge/messenger/react';
 |---|---|
 | New | They wrote and nobody has opened it. A new message also reopens a closed conversation |
 | Needs reply | It was opened, and they wrote last |
-| Replied | You wrote last, here or from your mailbox. A quick "got it" (`ack`) doesn't count |
+| Replied | You wrote last, here or from your mailbox, or you wrote first. A quick "got it" (`ack`) doesn't count |
 | Closed | You closed it |
 | Spam | You marked it. Later messages from that person arrive as spam |
 
@@ -297,6 +320,8 @@ import { Messenger } from '@gemsforge/messenger/react';
 | `POST /conversations/:key/messages/:id/restore` | One message back. Answers with the `conversation`, and with `trashed`: what is left in the trash, or null | `trash` |
 | `DELETE /conversations/:key?trash=1` | Deletes one trashed conversation for good | `trash` |
 | `DELETE /trash` | Empties the trash | `trash` |
+| `POST /emails/preview` | `{ to, subject?, text }` or `{ to, subject?, template, details? }`; a typed `subject` wins over the template's. Answers with the exact email, what is missing, its `preview` code, and the `conversation` it joins, or null. Sends nothing | `newEmails`, and `templates` for one |
+| `POST /emails` | The same body with `preview`, which is always needed. Sends it and answers with the `conversation`. 429 when the hour's limit is reached | the same |
 | `GET /templates` | Every template, and the details that fill themselves in | `templates` |
 | `POST /templates` | `{ name, subject?, body, format? }`; `format` is `text`, `html` or `page` (a whole email of its own, without the look) | `templates` |
 | `POST /templates/preview` | `{ body, subject?, format? }`, shown for a made-up person | `templates` |
@@ -324,6 +349,8 @@ for (const { name, run } of storeTests(() => createSiteStore(emptyTestDatabase()
 ```
 
 - **Labels** are a part of the store, `labels`, needed only with a `mailbox`. It keeps the names, which message has which, and where the last sync stopped. `changeLabels` adds and removes; it never replaces the whole list, so two changes at once are both kept. `saveCursor(cursor, since)` saves only while the stored one is still `since`, in one statement. **Example:** `UPDATE … SET cursor = ? WHERE cursor IS ?`. Without a mailbox, leave it out: `storeTests(createStore, { labels: false })`.
+- **New emails** are a part of the store too, `newEmails`, needed only with that feature. `claim(at, since, limit)` counts one more, in one statement. **Example:** `INSERT INTO new_emails (at) SELECT ?1 WHERE (SELECT COUNT(*) FROM new_emails WHERE at > ?2) < ?3`, and it worked when one row was added. Without the feature, leave it out: `storeTests(createStore, { newEmails: false })`.
+- **Keep `channel` as it is given.** A conversation the owner starts is held by a stored message with the channel `messenger:started`. A table that limits its channels must allow it; the screens never show it.
 - **Templates** have their own small contract, `TemplateStore`, and their own tests: `templateStoreTests(() => createSiteTemplates(emptyTestDatabase()))`. Keep one table per site, so a change on one site can't reach another.
 - **Drafts** have their own tests too: `draftTests(() => ({ mail, sent, drafts }))`, over a stand-in for the email service. `sent()` and `drafts()` return what it got. Never point it at a real mailbox.
 - **Tables without phone numbers, or without a next action?** Say so, and leave the feature off: `storeTests(createStore, { phoneContacts: false, nextActions: false })`. Use `drafts: false` when there is no `saveDraft`.

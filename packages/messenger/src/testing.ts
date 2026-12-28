@@ -1,5 +1,5 @@
 /** `@gemsforge/messenger/testing`: in-memory adapters, and the tests every site runs against its own. */
-import { conversationKey, contactKey, isWebLink } from './rules.js';
+import { STARTED, conversationKey, contactKey, isWebLink } from './rules.js';
 import type { ContactRef, LabelChange, LabelStore, Mailbox, MailboxEmail, MailLabel, MessengerStore, NewMessage, NewReply, NewTemplate, OutgoingEmail, OutgoingMail, SentEmail, StoredEvent, StoredMessage, StoredReply, StoredTemplate, TemplateStore } from './types.js';
 
 /** A store that keeps everything in memory, for tests and demos. Rows are copied, so callers can't change them by accident. */
@@ -9,6 +9,7 @@ export function createMemoryStore(): MessengerStore {
   let events: StoredEvent[] = [];
   let labels: MailLabel[] = [];
   let cursor: string | null = null;
+  let newEmails: string[] = [];
   const refs = new Set<string>();
   let next = 0;
   const id = (): string => String(++next).padStart(6, '0');
@@ -83,6 +84,14 @@ export function createMemoryStore(): MessengerStore {
       async saveCursor(next, since) {
         if (cursor !== since) return false;
         cursor = next;
+        return true;
+      },
+    },
+    newEmails: {
+      async claim(at, since, limit) {
+        newEmails = newEmails.filter((one) => one > since);
+        if (newEmails.length >= limit) return false;
+        newEmails.push(at);
         return true;
       },
     },
@@ -260,6 +269,8 @@ export interface StoreSupport {
   drafts: boolean;
   /** `labels` in the store. Needed when the site has a `mailbox`. */
   labels: boolean;
+  /** `newEmails` in the store. Needed when the site turns that feature on. */
+  newEmails: boolean;
 }
 
 export interface StoreTest {
@@ -288,7 +299,7 @@ const example = (over: Partial<NewMessage> = {}): NewMessage => ({
  * `createStore` must return an empty store each time. Never point it at real data.
  */
 export function storeTests(createStore: () => MessengerStore | Promise<MessengerStore>, support: Partial<StoreSupport> = {}): StoreTest[] {
-  const can: StoreSupport = { phoneContacts: true, sourceRefs: true, threadRefs: true, nextActions: true, trash: true, spam: true, drafts: true, labels: true, ...support };
+  const can: StoreSupport = { phoneContacts: true, sourceRefs: true, threadRefs: true, nextActions: true, trash: true, spam: true, drafts: true, labels: true, newEmails: true, ...support };
   const tests: StoreTest[] = [];
   const add = (name: string, body: (store: MessengerStore) => Promise<void>): void => {
     tests.push({ name: `messenger store: ${name}`, run: async () => body(await createStore()) });
@@ -475,7 +486,34 @@ export function storeTests(createStore: () => MessengerStore | Promise<Messenger
     });
   }
   if (can.labels) addLabelTests(add, insert, can);
+  if (can.newEmails) addNewEmailTests(add, insert);
   return tests;
+}
+
+function addNewEmailTests(
+  add: (name: string, body: (store: MessengerStore) => Promise<void>) => void,
+  insert: (store: MessengerStore, over?: Partial<NewMessage>) => Promise<StoredMessage>,
+): void {
+  const claim = (store: MessengerStore, ...of: [at: string, since: string, limit: number]): Promise<boolean> => {
+    if (!store.newEmails) throw new Error('This store has no `newEmails`. Leave the tests out with `{ newEmails: false }` when the site keeps that feature off.');
+    return store.newEmails.claim(...of);
+  };
+  add('keeps the channel of a conversation the owner started', async (store) => {
+    const row = await insert(store, { channel: STARTED, status: 'replied' });
+    const [listed] = await store.listMessages({ trashed: false, limit: 5 });
+    const [found] = await store.findMessages({ by: 'email', value: 'ada@example.com' }, { trashed: false });
+    same([row.channel, listed?.channel, found?.channel], [STARTED, STARTED, STARTED], 'channel');
+  });
+  add('counts new emails up to the limit, and forgets old ones', async (store) => {
+    // Two at the same moment are two.
+    same([await claim(store, TIMES[1], TIMES[0], 2), await claim(store, TIMES[1], TIMES[0], 2), await claim(store, TIMES[1], TIMES[0], 2)], [true, true, false], 'up to the limit');
+    same(await claim(store, TIMES[2], TIMES[1], 2), true, 'once the others are too old');
+    same(await claim(store, TIMES[2], TIMES[1], 0), false, 'with a limit of 0');
+  });
+  add('never counts past the limit when many new emails come at once', async (store) => {
+    const counted = await Promise.all(Array.from({ length: 12 }, () => claim(store, TIMES[1], TIMES[0], 5)));
+    same(counted.filter(Boolean).length, 5, 'counted');
+  });
 }
 
 function addLabelTests(

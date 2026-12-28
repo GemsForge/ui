@@ -17,8 +17,10 @@ export interface Checking {
 }
 
 export interface SavedReplyProps {
-  /** The conversation's key. */
-  to: string;
+  /** Asks the site for the exact email. Must stay the same function, or the email is asked for again. */
+  preview: (reply: ReplyRequest) => Promise<ReplyPreview>;
+  /** Shown above the email. */
+  hint?: string;
   checking: Checking;
   /** The words in the reply box. */
   typed: Pick<ReplyRequest, 'text' | 'subject'>;
@@ -37,7 +39,7 @@ export interface SavedReplyProps {
 const TYPING_DELAY = 400;
 
 /** Pick a template, fill in what is missing, see the exact email, then send it. */
-export function SavedReply({ to, checking, typed, client, words, reason, canDraft, onSend, onEdit, onClose }: SavedReplyProps) {
+export function SavedReply({ preview, hint, checking, typed, client, words, reason, canDraft, onSend, onEdit, onClose }: SavedReplyProps) {
   const { source } = checking;
   const [id, setId] = useState(checking.id);
   const [templates, setTemplates] = useState<StoredTemplate[] | null>(null);
@@ -72,14 +74,14 @@ export function SavedReply({ to, checking, typed, client, words, reason, canDraf
     let current = true;
     const timer = setTimeout(() => {
       first.current = false;
-      client.preview(to, request).then(
+      preview(request).then(
         (email) => { if (current) setShown({ email, for: wanted }); },
         (error: unknown) => { if (current) setProblem(reason(error)); },
       );
     }, first.current || !Object.keys(details).length ? 0 : TYPING_DELAY);
     return () => { current = false; clearTimeout(timer); };
     // `wanted` is `request` as text.
-  }, [client, to, wanted, attempt]);
+  }, [preview, wanted, attempt]);
 
   const email = shown?.email;
   /** Only the email on screen can be sent, so Send waits while it is being filled in again. */
@@ -121,6 +123,7 @@ export function SavedReply({ to, checking, typed, client, words, reason, canDraf
         {email && (
           <>
             <p className="msgr-check__subject"><strong>{email.subject}</strong><span className="gf-hint">{email.to}</span></p>
+            {hint && <p className="gf-hint">{hint}</p>}
             {email.removed.length > 0 && <p className="gf-hint">{fill(words.removedCode, { name: email.removed.join(', ') })}</p>}
             <EmailFrame html={email.html} title={words.preview} busy={shown.for !== wanted} />
           </>

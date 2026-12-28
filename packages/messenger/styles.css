@@ -206,6 +206,11 @@
     color: inherit;
     font-weight: var(--fw-strong);
   }
+  /* Above the search, which has the line below both. */
+  .msgr-new {
+    display: grid;
+    padding: var(--space-3) var(--space-3) 0;
+  }
   .msgr-find {
     padding: var(--space-3);
     border-bottom: 1px solid var(--line);
