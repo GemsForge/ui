@@ -6,7 +6,7 @@ import {
 } from './rules.js';
 import {
   STATUSES, TEMPLATE_FORMATS, TEMPLATE_STATUSES,
-  type CompanyLook, type ContactRef, type Conversation, type ConversationDetail, type ConversationList, type Features, type IncomingMessage, type LabelChange, type MailLabel, type MessengerConfig, type NewReply, type NewTemplate, type ReplyKind, type ReplyPreview, type SentEmail,
+  type BatchResult, type BatchUndo, type CompanyLook, type ContactRef, type Conversation, type ConversationDetail, type ConversationList, type Features, type IncomingMessage, type LabelChange, type MailLabel, type MessengerConfig, type NewReply, type NewTemplate, type ReplyKind, type ReplyPreview, type SentEmail,
   type Settings, type Status, type StoredMessage, type StoredTemplate, type TemplateFormat, type TemplateList, type TemplatePreview, type Unchanged,
 } from './types.js';
 
@@ -32,9 +32,14 @@ export interface Messenger {
   autoReply(reply: { to: string; text: string; subject?: string }): Promise<boolean>;
 }
 
-const FEATURES_OFF: Features = { replies: false, notes: false, nextActions: false, trash: false, spam: false, templates: false, quickReplies: false, autoReplies: false, labels: false };
+const FEATURES_OFF: Features = { replies: false, notes: false, nextActions: false, trash: false, spam: false, templates: false, quickReplies: false, autoReplies: false, labels: false, batch: false };
 const DEFAULTS: Settings = { basePath: '/api/messenger', pageSize: 100, scanLimit: 2000, trashDays: 30, trustedOrigins: [], pickedLabel: '' };
 const MAX_BODY = 200_000;
+/** An undo names every message it changes, and a conversation can have hundreds. */
+const MAX_UNDO = 2_000_000;
+/** How many conversations of a batch are changed at the same moment. */
+const BATCH_STEP = 5;
+const UNKNOWN_PROBLEM = 'Something went wrong. Please try again.';
 const HEADERS = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff' };
 
 /** An answer the person can act on. Anything else thrown becomes a plain "Something went wrong". */
@@ -61,9 +66,9 @@ async function fingerprint(value: unknown): Promise<string> {
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-async function readBody(request: Request): Promise<Record<string, unknown>> {
+async function readBody(request: Request, limit = MAX_BODY): Promise<Record<string, unknown>> {
   const text = await request.text();
-  if (text.length > MAX_BODY) throw new Refusal(413, 'That is too long.');
+  if (text.length > limit) throw new Refusal(413, 'That is too long.');
   let body: unknown = null;
   try { body = JSON.parse(text); } catch { /* refused below */ }
   if (typeof body !== 'object' || body === null || Array.isArray(body)) throw new Refusal(400, 'Send the change as JSON.');
@@ -481,6 +486,12 @@ export function createMessenger(config: MessengerConfig): Messenger {
    * failed there never shows here as done.
    */
   async function changeLabels(contact: ContactRef, body: Record<string, unknown>): Promise<Response> {
+    const change = readLabelChange(body);
+    const [problem] = await putLabels([await withTrash(contact)], change);
+    if (problem) throw problem;
+    return reply({ conversation: await summaryOf(contact, false) });
+  }
+  function readLabelChange(body: Record<string, unknown>): LabelChange {
     requireFeature('labels');
     const read = (name: 'add' | 'remove'): string[] => {
       const value = body[name] ?? [];
@@ -490,16 +501,25 @@ export function createMessenger(config: MessengerConfig): Messenger {
     const [add, remove] = [read('add'), read('remove')];
     if (!add.length && !remove.length) throw new Refusal(422, 'Choose a label.');
     if (add.some((id) => remove.includes(id))) throw new Refusal(422, 'Add or remove a label, not both.');
+    return { add, remove };
+  }
+  /** One person's messages, with what is still in the trash. */
+  async function withTrash(contact: ContactRef): Promise<StoredMessage[]> {
     const messages = await existing(contact);
-    let every = [...messages, ...(await inTrash(messages)).filter(inTime)];
+    return [...messages, ...(await inTrash(messages)).filter(inTime)];
+  }
+  /** Changes the labels on the messages of each person, with one request to the mailbox. Answers with what went wrong for each, or null. */
+  async function putLabels(people: StoredMessage[][], { add, remove }: LabelChange): Promise<(Refusal | null)[]> {
     const checkLabels = async (): Promise<void> => {
       const known = await store.labels!.listLabels();
       if ([...add, ...remove].some((id) => !known.some((label) => label.id === id))) throw new Refusal(404, 'That label no longer exists.');
     };
     await checkLabels();
-    const emails = inMailbox(every);
+    const connected = !inMailbox(people.flat()).length || (await emailConnected());
+    const problems = people.map((messages) => (connected || !inMailbox(messages).length ? null : new Refusal(409, 'Email isn’t connected, so the label wasn’t changed.')));
+    const emails = inMailbox(people.filter((_, i) => !problems[i]).flat());
+    let settled: StoredMessage[] = [];
     if (emails.length) {
-      if (!(await emailConnected())) throw new Refusal(409, 'Email isn’t connected, so the label wasn’t changed.');
       const refs = emails.map((row) => row.sourceRef!);
       try {
         await mailbox!.changeLabels(refs, { add, remove });
@@ -508,17 +528,23 @@ export function createMessenger(config: MessengerConfig): Messenger {
         const held = await showMailbox(emails, refs);
         await checkLabels();
         // It may have worked after all: then what the mailbox holds now is what was asked for.
-        const worked = held?.length && held.every(({ labels }) => add.every((id) => labels.includes(id)) && !remove.some((id) => labels.includes(id)));
-        if (!worked) throw new Refusal(502, 'The label wasn’t changed. Please try again.');
-        every = every.filter((row) => !emails.includes(row));
+        const asked = (labels: string[]): boolean => add.every((id) => labels.includes(id)) && !remove.some((id) => labels.includes(id));
+        for (const [i, messages] of people.entries()) {
+          const theirs = new Set(inMailbox(messages).map((row) => row.sourceRef));
+          if (problems[i] || !theirs.size) continue;
+          const now = held?.filter(({ sourceRef }) => theirs.has(sourceRef)) ?? [];
+          if (!now.length || !now.every(({ labels }) => asked(labels))) problems[i] = new Refusal(502, 'The label wasn’t changed. Please try again.');
+        }
+        settled = emails;
       }
     }
+    const every = people.filter((_, i) => !problems[i]).flat().filter((row) => !settled.includes(row));
     // When the owner undoes this in the mailbox and a sync ends, all before this line, the old label shows until that email changes again.
     if (every.length) await store.labels!.changeLabels(ids(every), { add, remove });
-    return reply({ conversation: await summaryOf(contact, false) });
+    return problems;
   }
   /** Part of a failed change may have worked. Shows what the mailbox holds now; null when that can't be read either, and the next sync does it. */
-  async function showMailbox(emails: StoredMessage[], refs: string[]): Promise<{ labels: string[] }[] | null> {
+  async function showMailbox(emails: StoredMessage[], refs: string[]): Promise<{ sourceRef: string; labels: string[] }[] | null> {
     try {
       const known = await syncLabels();
       const held = await mailbox!.readLabels(refs);
@@ -669,6 +695,153 @@ export function createMessenger(config: MessengerConfig): Messenger {
     throw new Refusal(405, 'That isn’t something the messenger can do.');
   }
 
+  /** Gives a whole conversation one status, with what is in the trash. Answers with the messages that had another one. */
+  async function setStatusOf(contact: ContactRef, status: Status): Promise<Partial<Record<Status, string[]>>> {
+    const messages = await existing(contact);
+    const others = await inTrash(messages);
+    const from: Partial<Record<Status, string[]>> = {};
+    const moving = [...messages, ...others].filter((row) => row.status !== status);
+    for (const row of moving) (from[row.status] ??= []).push(row.id);
+    if (moving.length) await store.setStatus(ids(moving), status);
+    await noteStatus(messages, messages.map((row) => ({ ...row, status })), 'set by you');
+    return from;
+  }
+  /** Brings a conversation back out of the trash. With a time, only what went there at that moment. */
+  async function restore(contact: ContactRef, when: string | null): Promise<void> {
+    const messages = (await existing(contact, true)).filter((row) => when === null || row.deletedAt === when);
+    if (!messages.length) throw new Refusal(404, 'That isn’t in the trash any more.');
+    await bringHistory(messages, await messagesOf(contact, true));
+    await store.setDeleted(ids(messages), null);
+  }
+
+  /** Does something for each conversation, a few at a time. One that fails never stops the others. */
+  async function forEach<T extends { key: string }, R>(rows: T[], work: (row: T, contact: ContactRef) => Promise<R>): Promise<{ done: { row: T; result: R }[]; failed: BatchResult['failed'] }> {
+    const done: { row: T; result: R }[] = [];
+    const failed: BatchResult['failed'] = [];
+    for (let i = 0; i < rows.length; i += BATCH_STEP) {
+      await Promise.all(rows.slice(i, i + BATCH_STEP).map(async (row) => {
+        try {
+          const contact = parseKey(row.key);
+          if (!contact) throw notFound();
+          done.push({ row, result: await work(row, contact) });
+        } catch (error) {
+          failed.push({ key: row.key, error: problemOf(error) });
+        }
+      }));
+    }
+    return { done, failed };
+  }
+  function problemOf(error: unknown): string {
+    if (error instanceof Refusal) return error.message;
+    onError(error);
+    return UNKNOWN_PROBLEM;
+  }
+  /** Changes labels on some messages of several people. What went wrong for everyone goes to each of them. */
+  async function labelEach(people: { key: string; messages: StoredMessage[] }[], change: LabelChange): Promise<Map<string, string>> {
+    let problems: (Refusal | null)[];
+    try {
+      problems = await putLabels(people.map(({ messages }) => messages), change);
+    } catch (error) {
+      const text = problemOf(error);
+      return new Map(people.map(({ key }) => [key, text]));
+    }
+    return new Map(people.flatMap(({ key }, i): [string, string][] => (problems[i] ? [[key, problems[i].message]] : [])));
+  }
+
+  /** One change for several conversations. */
+  async function changeBatch(body: Record<string, unknown>): Promise<BatchResult> {
+    requireFeature('batch');
+    const { keys } = body;
+    if (!Array.isArray(keys) || !keys.length || keys.some((key) => typeof key !== 'string')) throw new Refusal(422, 'Choose at least one conversation.');
+    const rows = [...new Set(keys as string[])].map((key) => ({ key }));
+    if (rows.length > LIMITS.batch) throw new Refusal(422, `Change up to ${LIMITS.batch} conversations at once.`);
+    if ([body.status, body.trash, body.labels].filter((value) => value !== undefined).length !== 1) throw new Refusal(422, 'Send one change at a time.');
+    if (body.status !== undefined) {
+      const { status } = body;
+      if (!isStatus(status)) throw new Refusal(422, 'Choose a valid status.');
+      if (status === 'spam') requireFeature('spam');
+      const { done, failed } = await forEach(rows, (_, contact) => setStatusOf(contact, status));
+      return { done: done.map(({ row }) => row.key), failed, undo: done.filter(({ result }) => Object.keys(result).length).map(({ row, result }) => ({ key: row.key, status: { to: status, from: result } })) };
+    }
+    if (body.trash !== undefined) {
+      requireFeature('trash');
+      if (body.trash !== true) throw new Refusal(422, 'Send one change at a time.');
+      const at = now();
+      const { done, failed } = await forEach(rows, async (_, contact) => store.setDeleted(ids(await existing(contact)), at));
+      return { done: done.map(({ row }) => row.key), failed, undo: done.map(({ row }) => ({ key: row.key, at })) };
+    }
+    if (typeof body.labels !== 'object' || body.labels === null) throw new Refusal(422, 'Send the labels to add and remove.');
+    const change = readLabelChange(body.labels as Record<string, unknown>);
+    const { done: found, failed } = await forEach(rows, (_, contact) => withTrash(contact));
+    const people = found.map(({ row, result }) => ({ key: row.key, messages: result }));
+    const problems = people.length ? await labelEach(people, change) : new Map<string, string>();
+    const done = people.filter(({ key }) => !problems.has(key));
+    const undo = done.flatMap(({ key, messages }): BatchUndo[] => {
+      const labels = new Map<string, { ids: string[]; add: string[]; remove: string[] }>();
+      for (const { id, labels: had = [] } of messages) {
+        const got = { add: change.add.filter((label) => !had.includes(label)), remove: change.remove.filter((label) => had.includes(label)) };
+        if (!got.add.length && !got.remove.length) continue;
+        const same = JSON.stringify(got);
+        if (!labels.has(same)) labels.set(same, { ids: [], ...got });
+        labels.get(same)!.ids.push(id);
+      }
+      return labels.size ? [{ key, labels: [...labels.values()] }] : [];
+    });
+    return { done: done.map(({ key }) => key), failed: [...failed, ...[...problems].map(([key, error]) => ({ key, error }))], undo };
+  }
+
+  /** The conversations an undo names, checked: the screens send back what they got, but a request can hold anything. */
+  function readUndo(value: unknown): BatchUndo[] {
+    const isRecord = (one: unknown): one is Record<string, unknown> => typeof one === 'object' && one !== null && !Array.isArray(one);
+    const isList = (one: unknown): one is string[] => Array.isArray(one) && one.every((item) => typeof item === 'string');
+    const isUndo = (one: unknown): boolean => {
+      if (!isRecord(one) || typeof one.key !== 'string') return false;
+      const { at, status, labels } = one;
+      if ([at, status, labels].filter((part) => part !== undefined).length !== 1) return false;
+      if (at !== undefined) return typeof at === 'string';
+      if (status !== undefined) return isRecord(status) && isStatus(status.to) && isRecord(status.from) && Object.entries(status.from).every(([from, list]) => isStatus(from) && isList(list));
+      return Array.isArray(labels) && labels.every((part) => isRecord(part) && isList(part.ids) && isList(part.add) && isList(part.remove));
+    };
+    if (!Array.isArray(value) || !value.length || value.length > LIMITS.batch || !value.every(isUndo)) throw new Refusal(422, 'That can’t be undone.');
+    return value as BatchUndo[];
+  }
+  /** Brings conversations back to how they were before a batch. What changed since then stays. */
+  async function undoBatch(body: Record<string, unknown>): Promise<BatchResult> {
+    requireFeature('batch');
+    const rows = readUndo(body.undo);
+    if (rows.some((row) => row.at !== undefined)) requireFeature('trash');
+    if (rows.some((row) => row.labels)) requireFeature('labels');
+    /** The labels to put back, with the messages of each person they go on. */
+    const changes = new Map<string, { change: LabelChange; people: { key: string; messages: StoredMessage[] }[] }>();
+    const { done, failed } = await forEach(rows, async ({ key, at, status, labels }, contact) => {
+      if (at !== undefined) return restore(contact, at);
+      const active = await messagesOf(contact, false);
+      const every = [...active, ...(features.trash ? await messagesOf(contact, true) : [])].filter(inTime);
+      if (!every.length) throw notFound();
+      if (status) {
+        const back = new Map<string, Status>();
+        for (const [from, list] of Object.entries(status.from) as [Status, string[]][]) {
+          const theirs = every.filter((row) => row.status === status.to && list.includes(row.id));
+          if (theirs.length) await store.setStatus(ids(theirs), from);
+          for (const row of theirs) back.set(row.id, from);
+        }
+        if (!back.size) throw new Refusal(409, 'It has changed since then.');
+        await noteStatus(active, active.map((row) => ({ ...row, status: back.get(row.id) ?? row.status })), 'undone');
+      }
+      for (const { ids: list, add, remove } of labels ?? []) {
+        const messages = every.filter((row) => list.includes(row.id));
+        if (!messages.length) continue;
+        const change = { add: remove, remove: add };
+        const same = JSON.stringify(change);
+        if (!changes.has(same)) changes.set(same, { change, people: [] });
+        changes.get(same)!.people.push({ key, messages });
+      }
+    });
+    const problems = new Map<string, string>();
+    for (const { change, people } of changes.values()) for (const [key, error] of await labelEach(people, change)) problems.set(key, error);
+    return { done: done.map(({ row }) => row.key).filter((key) => !problems.has(key)), failed: [...failed, ...[...problems].map(([key, error]) => ({ key, error }))], undo: [] };
+  }
+
   async function change(contact: ContactRef, action: string, method: string, request: Request, params: URLSearchParams): Promise<Response> {
     const at = now();
     switch (`${method} ${action}`) {
@@ -678,11 +851,8 @@ export function createMessenger(config: MessengerConfig): Messenger {
         const { status } = await readBody(request);
         if (!isStatus(status)) throw new Refusal(422, 'Choose a valid status.');
         if (status === 'spam') requireFeature('spam');
-        const messages = await existing(contact);
-        const after = await moveTo(messages, STATUSES, status, 'set by you');
-        const others = (await inTrash(messages)).filter((row) => row.status !== status);
-        if (others.length) await store.setStatus(ids(others), status);
-        return reply({ status: after });
+        await setStatusOf(contact, status);
+        return reply({ status });
       }
       case 'POST notes': {
         requireFeature('notes');
@@ -716,11 +886,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
       case 'POST restore': {
         requireFeature('trash');
         // With the time from `trash`, only what that click moved: Undo.
-        const when = params.get('at');
-        const messages = (await existing(contact, true)).filter((row) => when === null || row.deletedAt === when);
-        if (!messages.length) throw new Refusal(404, 'That isn’t in the trash any more.');
-        await bringHistory(messages, await messagesOf(contact, true));
-        await store.setDeleted(ids(messages), null);
+        await restore(contact, params.get('at'));
         return reply({ ok: true });
       }
       case 'DELETE ':
@@ -830,6 +996,8 @@ export function createMessenger(config: MessengerConfig): Messenger {
     const path = url.pathname.slice(basePath.length);
     if (path === '/conversations' && method === 'GET') return reply(await list(url.searchParams));
     if (path === '/trash' && method === 'DELETE') return emptyTrash();
+    if (path === '/batch' && method === 'POST') return reply(await changeBatch(await readBody(request)));
+    if (path === '/batch/undo' && method === 'POST') return reply(await undoBatch(await readBody(request, MAX_UNDO)));
     if (path === '/labels' && method === 'POST') return createLabel(await readBody(request));
     const template = /^\/templates(?:\/([^/]+))?$/.exec(path);
     if (template) return templateRoute(method, template[1] === undefined ? null : safeDecode(template[1]), request);
@@ -889,7 +1057,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
       } catch (error) {
         if (error instanceof Refusal) return reply({ error: error.message }, error.status);
         onError(error);
-        return reply({ error: 'Something went wrong. Please try again.' }, 500);
+        return reply({ error: UNKNOWN_PROBLEM }, 500);
       }
     },
     receive,

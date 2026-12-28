@@ -373,3 +373,79 @@ export const FilteredByLabel: Story = {
     await screen.findByRole('row', { name: /^Sam Sample/ });
   },
 };
+
+const tick = (root: HTMLElement, name: RegExp) => userEvent.click(within(within(root).getByRole('row', { name })).getByRole('checkbox'));
+/** The line above the rows. It is announced too, so its words are on the page twice. */
+const notice = (root: HTMLElement) => waitFor(() => { const line = root.querySelector<HTMLElement>('.msgr-notice'); expect(line).toBeVisible(); return line!; });
+/** Several at once: the bar says how many, and what can be done with them. */
+export const SeveralSelected: Story = {
+  render: fullWidth(),
+  play: async ({ canvasElement }) => {
+    const root = within(canvasElement);
+    await root.findByRole('row', { name: /^Ada Example/ });
+    for (const name of [/^Grace Sample/, /^Omar Testcase/, /^Mei Fictional/]) await tick(canvasElement, name);
+    await expect(root.getByText('3 selected')).toBeVisible();
+    await expect(root.getAllByRole('row', { selected: true })).toHaveLength(3);
+  },
+};
+export const SeveralClosed: Story = {
+  render: fullWidth(),
+  play: async ({ canvasElement }) => {
+    const root = within(canvasElement);
+    await root.findByRole('row', { name: /^Ada Example/ });
+    for (const name of [/^Grace Sample/, /^Omar Testcase/]) await tick(canvasElement, name);
+    await userEvent.click(root.getByRole('button', { name: 'Close' }));
+    await expect(await notice(canvasElement)).toHaveTextContent('2 closed.');
+    await waitFor(() => expect(root.getByRole('button', { name: 'Undo' })).toHaveFocus());
+  },
+};
+/** One of three could not be changed: it is named and stays selected, and Undo is for the other two. */
+export const SomeNotChanged: Story = {
+  render: fullWidth({ sample: { intercept: (_method, path) => (path.endsWith('/batch') ? Response.json({ done: ['email:grace@example.com', 'email:mei@example.com'], failed: [{ key: 'email:omar@example.com', error: 'Something went wrong. Please try again.' }], undo: [{ key: 'email:grace@example.com', at: '2026-01-05T09:00:00.000Z' }] }) : undefined) } }),
+  play: async ({ canvasElement }) => {
+    const root = within(canvasElement);
+    await root.findByRole('row', { name: /^Ada Example/ });
+    for (const name of [/^Grace Sample/, /^Omar Testcase/, /^Mei Fictional/]) await tick(canvasElement, name);
+    await userEvent.click(root.getByRole('button', { name: 'Close' }));
+    await expect(await notice(canvasElement)).toHaveTextContent(/^2 closed\. Not changed: Omar Testcase\./);
+    await expect(root.getByText('1 selected')).toBeVisible();
+  },
+};
+/** Labels for several: a dash marks one that only some of them have, and nothing is saved before Apply. */
+export const LabelsForSeveral: Story = {
+  render: fullWidth(),
+  play: async ({ canvasElement }) => {
+    const root = within(canvasElement);
+    await root.findByRole('row', { name: /^Ada Example/ });
+    for (const name of [/^Grace Sample/, /^Omar Testcase/]) await tick(canvasElement, name);
+    await userEvent.click(root.getByRole('button', { name: 'Labels' }));
+    await expect(await root.findByRole('checkbox', { name: 'Quotes' })).toBePartiallyChecked();
+    await userEvent.click(root.getByRole('checkbox', { name: 'Suppliers' }));
+    await expect(root.getByRole('button', { name: 'Apply' })).toBeVisible();
+  },
+};
+/** Every shortcut, with the switch that turns them off. */
+export const Shortcuts: Story = {
+  render: fullWidth(),
+  play: async ({ canvasElement }) => {
+    const root = within(canvasElement);
+    await root.findByRole('row', { name: /^Ada Example/ });
+    await userEvent.click(root.getByRole('button', { name: 'Keyboard shortcuts' }));
+    await expect(await root.findByRole('checkbox', { name: 'Use keyboard shortcuts' })).toBeChecked();
+    await expect(root.getByRole('region', { name: 'Keyboard shortcuts' })).toHaveFocus();
+  },
+};
+/** Through the inbox by keyboard: J to the next one, # to the trash, and on from the row after it. */
+export const ByKeyboard: Story = {
+  render: fullWidth(),
+  play: async ({ canvasElement }) => {
+    const root = within(canvasElement);
+    await root.findByRole('row', { name: /^Ada Example/ });
+    await userEvent.keyboard('jj');
+    await expect(root.getByRole('row', { name: /^Grace Sample/ })).toHaveFocus();
+    await userEvent.keyboard('#');
+    await waitFor(() => expect(root.getByRole('row', { name: /^Lin Placeholder/ })).toHaveFocus());
+    await expect(root.queryByRole('row', { name: /^Grace Sample/ })).toBeNull();
+    await expect(await notice(canvasElement)).toHaveTextContent('1 moved to trash.');
+  },
+};

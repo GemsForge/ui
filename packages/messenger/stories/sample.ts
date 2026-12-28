@@ -45,7 +45,7 @@ export interface SampleOptions extends Partial<Pick<MessengerConfig, 'signIn' | 
   intercept?: (method: string, path: string) => Response | Promise<Response> | undefined;
 }
 
-export const ALL_ON = { replies: true, notes: true, nextActions: true, trash: true, spam: true, templates: true, quickReplies: true, labels: true };
+export const ALL_ON = { replies: true, notes: true, nextActions: true, trash: true, spam: true, templates: true, quickReplies: true, labels: true, batch: true };
 
 /** A fetch that answers from sample data, so nothing leaves the page. */
 export function sampleFetch({ empty = false, extra = 0, intercept, onMessenger, features = ALL_ON, ...config }: SampleOptions = {}): typeof fetch {

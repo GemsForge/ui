@@ -12,7 +12,7 @@ export const STATUS_LABELS: Record<Status, string> = {
 /** Statuses that still owe the person an answer. */
 export const OPEN_STATUSES: readonly Status[] = ['new', 'needs-reply'];
 
-export const LIMITS = { name: 100, email: 254, phone: 40, topic: 200, message: 20_000, subject: 200, reply: 20_000, note: 5_000, nextAction: 280, label: 100, labelRead: 300, search: 100, templateName: 80, templateBody: 50_000, detail: 2_000 } as const;
+export const LIMITS = { name: 100, email: 254, phone: 40, topic: 200, message: 20_000, subject: 200, reply: 20_000, note: 5_000, nextAction: 280, label: 100, labelRead: 300, search: 100, templateName: 80, templateBody: 50_000, detail: 2_000, batch: 50 } as const;
 
 const EMAIL = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[A-Za-z]{2,}$/;
 const PREVIEW_LENGTH = 160;
@@ -56,7 +56,7 @@ export function conversationStatus(statuses: readonly Status[]): Status {
 export const arrivalStatus = (latest: Status | undefined): Status => (latest === 'spam' ? 'spam' : 'new');
 
 /** Why a status changed, as the history saves it. */
-export type StatusReason = 'opened' | 'set by you' | 'you replied' | 'you replied by email' | 'automatic reply' | 'message deleted' | 'message restored';
+export type StatusReason = 'opened' | 'set by you' | 'you replied' | 'you replied by email' | 'automatic reply' | 'message deleted' | 'message restored' | 'undone';
 
 /** History line for a status change, for example "New → Needs reply (opened)". */
 export const statusChange = (from: Status, to: Status, why: StatusReason): string => `${STATUS_LABELS[from]} → ${STATUS_LABELS[to]} (${why})`;

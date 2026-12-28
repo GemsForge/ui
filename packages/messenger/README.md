@@ -2,7 +2,7 @@
 
 **One messenger for every GemsForge site.** The rules and the API live here, so an improvement made once reaches every site that installs it. Each site keeps its own database, email service and sign-in.
 
-**Status:** core, server (#206), screens (#207), templates, quick replies, trash and branded replies (#208), drafts (#215), deleting one message (#216), new messages without reloading (#218), saying when the sign-in ended (#230), the owner's inbox with its labels (#209; no site has a mailbox for it yet). It is marked `private`, so it is never published yet. The whole plan is in [#205](https://github.com/GemsForge/ui/issues/205).
+**Status:** core, server (#206), screens (#207), templates, quick replies, trash and branded replies (#208), drafts (#215), deleting one message (#216), new messages without reloading (#218), saying when the sign-in ended (#230), the owner's inbox with its labels (#209; no site has a mailbox for it yet), several at once and keyboard shortcuts (#210). It is marked `private`, so it is never published yet. The whole plan is in [#205](https://github.com/GemsForge/ui/issues/205).
 
 ## What is in it
 
@@ -202,7 +202,7 @@ import { Messenger } from '@gemsforge/messenger/react';
 - **Features** come from the server's `features`, so nothing is set twice. One that is off isn't shown.
 - **Layout** follows the space the messenger gets, not the window. From 720px the list stays on the left and the conversation opens on the right; below that, one shows at a time with **Back**. From 960px the statuses move into their own column.
 - **Height:** it fills the window below a normal header. **Example:** for a taller header, set `--msgr-height: calc(100dvh - 12rem)` on it.
-- **Keyboard:** the list is one Tab stop. Arrows move, Enter opens, and Back returns to the same row.
+- **Keyboard:** the list is one Tab stop. Arrows move, Enter opens, and Back returns to the same row. With `features.batch` there are also [shortcuts](#several-at-once-and-shortcuts).
 - **See it** in the Storybook catalog under *Messenger*, with synthetic people and the real API handler over an in-memory store.
 
 **Adding it to a site that already has its own CSS:**
@@ -210,6 +210,30 @@ import { Messenger } from '@gemsforge/messenger/react';
 - **Has its own tokens file** made from `@gemsforge/tokens`? Keep it and skip `tokens.css`. Loading both changes the site's colors and sizes.
 - **Load the site's CSS last.** The shared styles sit in cascade layers, so the site's own rules win wherever it has one.
 - **Check plain paragraphs.** `components.css` removes the space above a `<p>` that has no rule of its own. **Example:** add `p { margin-block: 1em }` to the site's CSS to keep it as it was.
+
+## Several at once, and shortcuts
+
+**`features: { batch: true }`** puts a checkbox on every row and a bar above them: how many are selected, then **Labels**, **Close** and **Move to trash**. It also turns the shortcuts on. Off, neither is there.
+
+- **One Undo** reverses the whole batch and nothing else. **Example:** you close Ada, Grace and Omar, then set Grace to *Replied*. Undo gives Ada and Omar their old status back; Grace stays *Replied*, and the screen says so.
+- **When part of it fails,** the others are done and the line above the rows names who did not change. They stay selected, so you can try again.
+- **Only what you see** can be selected. A search, filter or other view that hides a row also deselects it, for good. There is nothing to select in the trash.
+- **While something is selected,** pressing a row selects it too, instead of opening it. Escape clears the selection.
+- **Labels** shows a dash for a label only some of them have. Nothing is saved before **Apply**.
+
+| Key | Does | Button |
+|---|---|---|
+| `J` `K` | Next and previous row | The rows themselves |
+| `X` | Selects the row | Its checkbox |
+| `L` | Labels | **Labels** |
+| `R` | Opens the row and goes to the reply box | The row, then the reply box |
+| `E` | Closes | **Close** |
+| `#` | Moves to the trash | **Move to trash** |
+| `?` | Lists the shortcuts | The keyboard icon above the rows |
+
+- **What a key acts on:** the selected rows; with none selected, the row with the focus; otherwise the open conversation.
+- **Never while typing,** in any field or in a template, and not when the focus is elsewhere on the site's page.
+- **Turning them off:** the list of shortcuts has the switch. The browser remembers it (`localStorage`), so it is per device.
 
 ## New messages appear by themselves
 
@@ -262,6 +286,8 @@ import { Messenger } from '@gemsforge/messenger/react';
 | `POST /conversations/:key/notes` | `{ text }` | `notes` |
 | `PUT /conversations/:key/next-action` | `{ text }`; empty clears it | `nextActions` |
 | `PATCH /conversations/:key/labels` | `{ add, remove }`, lists of label ids. Changes the mailbox first. Answers with the `conversation` | `labels` |
+| `POST /batch` | `{ keys, status }`, `{ keys, trash: true }` or `{ keys, labels: { add, remove } }`, for up to 50 conversations. Answers 200 with `done`, `failed` (`key` and `error` of each that did not change) and `undo` | `batch`, and `trash`, `labels` or `spam` |
+| `POST /batch/undo` | `{ undo }` from that answer, whole or in part. The same answer, with an empty `undo`. What is in `failed` can be sent again | the same |
 | `POST /labels` | `{ name }`. Makes a label in the mailbox, or answers with the one that has this name | `labels` |
 | `POST /conversations/:key/replies` | Typed: `{ text, subject?, kind?, preview? }`; `kind` is `reply` or `ack`. Saved: `{ template, details?, preview }` or `{ quickReply, preview }` | `replies`, and `templates` or `quickReplies` |
 | `POST /conversations/:key/drafts` | The same body, except a quick reply or `ack`. Saves it in the owner's mailbox and answers with `url`. Sends nothing | the same, with `outgoing.saveDraft` |

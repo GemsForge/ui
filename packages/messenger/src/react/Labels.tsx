@@ -40,10 +40,16 @@ export interface LabelPickerProps {
   /** Resolves to whether it was made. */
   onCreate: (name: string) => Promise<boolean>;
   onClose: () => void;
+  /** Ids of the ones that only some of the conversations have. */
+  some?: string[];
+  /** Saves what was ticked. Without it each tick is saved at once. */
+  onApply?: () => void;
+  /** Whose labels these are, when that isn't already on the screen. */
+  whose?: string;
 }
 
 /** Every label as a checkbox, which changes at once, with one field to find a label or make a new one. */
-export function LabelPicker({ id, labels, on, busy, words, onChange, onCreate, onClose }: LabelPickerProps) {
+export function LabelPicker({ id, labels, on, busy, words, onChange, onCreate, onClose, some = [], onApply, whose }: LabelPickerProps) {
   const [text, setText] = useState('');
   const form = useRef<HTMLFormElement>(null);
   const [creating, setCreating] = useState(false);
@@ -55,7 +61,11 @@ export function LabelPicker({ id, labels, on, busy, words, onChange, onCreate, o
   const exact = labelNamed(labels, typed);
   /** Enter, or the button: the label with this name, made first when there is none. */
   const submit = async (): Promise<void> => {
-    if (creating || !typed) return;
+    if (creating) return;
+    if (!typed) {
+      onApply?.();
+      return;
+    }
     if (exact) {
       if (!on.includes(exact.id)) onChange(exact.id, true);
       setText('');
@@ -71,17 +81,20 @@ export function LabelPicker({ id, labels, on, busy, words, onChange, onCreate, o
     if (!at || at === document.body || form.current?.contains(at)) field.current?.focus();
   };
   return (
-    <form ref={form} className="msgr-picker" id={id} aria-label={words.labels} aria-busy={busy || creating} onSubmit={(event) => { event.preventDefault(); void submit(); }} onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); onClose(); } }}>
+    <form ref={form} className="msgr-picker" id={id} aria-label={whose ? `${words.labels}: ${whose}` : words.labels} aria-busy={busy || creating} onSubmit={(event) => { event.preventDefault(); void submit(); }} onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); onClose(); } }}>
+      {whose && <p className="gf-hint">{whose}</p>}
       <div className="msgr-picker__find">
         <TextField ref={field} label={words.findLabel} showLabel={false} placeholder={words.findLabel} readOnly={creating} maxLength={LIMITS.label} value={text} onChange={setText} />
-        <Button variant="outline" tone="neutral" onPress={onClose}>{words.done}</Button>
+        {onApply
+          ? <span className="msgr-picker__do"><Button variant="ghost" className="msgr-quiet" onPress={onClose}>{words.cancel}</Button><Button onPress={onApply}>{words.apply}</Button></span>
+          : <Button variant="outline" tone="neutral" onPress={onClose}>{words.done}</Button>}
       </div>
       {found.length > 0 && (
         <ul>
           {found.map((label) => (
             <li key={label.id}>
               <label>
-                <input type="checkbox" checked={on.includes(label.id)} onChange={(event) => onChange(label.id, event.currentTarget.checked)} />
+                <input type="checkbox" ref={(box) => { if (box) box.indeterminate = some.includes(label.id); }} checked={on.includes(label.id)} onChange={(event) => onChange(label.id, event.currentTarget.checked)} />
                 <LabelIcon id={label.id} />
                 <span>{label.name}</span>
               </label>

@@ -1,5 +1,5 @@
 import type { Sort } from '../rules.js';
-import type { Conversation, ConversationDetail, ConversationList, LabelChange, MailLabel, NewTemplate, ReplyPreview, ReplyRequest, Status, StoredTemplate, TemplateList, TemplatePreview, Unchanged } from '../types.js';
+import type { BatchChange, BatchResult, BatchUndo, Conversation, ConversationDetail, ConversationList, LabelChange, MailLabel, NewTemplate, ReplyPreview, ReplyRequest, Status, StoredTemplate, TemplateList, TemplatePreview, Unchanged } from '../types.js';
 import { dayStart } from './time.js';
 
 /** What the list shows. Empty is everything except spam and the trash. */
@@ -55,6 +55,9 @@ export interface MessengerClient {
   /** For good, and only from the trash. */
   remove(key: string): Promise<unknown>;
   emptyTrash(): Promise<unknown>;
+  /** One change for several conversations, at most `LIMITS.batch`. Resolves also when some of them failed. */
+  batch(keys: string[], change: BatchChange): Promise<BatchResult>;
+  undoBatch(undo: BatchUndo[]): Promise<BatchResult>;
   templates(): Promise<TemplateList>;
   previewTemplate(template: TemplateWords): Promise<TemplatePreview>;
   /** Sends it to the owner's own address. */
@@ -143,6 +146,8 @@ export function createClient(basePath: string, send: typeof fetch, onAccess: (ac
     restoreMessage: (key, id) => request('POST', at(key, `/messages/${encodeURIComponent(id)}/restore`), {}),
     remove: (key) => request('DELETE', at(key, '?trash=1')),
     emptyTrash: () => request('DELETE', '/trash'),
+    batch: (keys, change) => request('POST', '/batch', { keys, ...change }),
+    undoBatch: (undo) => request('POST', '/batch/undo', { undo }),
     templates: () => request('GET', '/templates'),
     previewTemplate: (template) => request('POST', '/templates/preview', template),
     testTemplate: (template) => request('POST', '/templates/test', template),

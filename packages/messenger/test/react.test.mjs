@@ -1726,3 +1726,255 @@ test('a label that failed can be dismissed, and is not made after all', async (t
   assert.equal(document.activeElement, s.find());
   assert.ok(!(await s.mailbox.listLabels()).some(({ name }) => name === 'Websit'));
 });
+
+const MANY = { ...ON, batch: true };
+/** A site with batches and shortcuts on. `press` types a key where the focus is; `focused` is the row that has it. */
+async function many(t, over = {}, open = site) {
+  const kept = new Map();
+  globalThis.localStorage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: (key) => kept.delete(key) };
+  t.after(() => { delete globalThis.localStorage; });
+  const s = await open(t, { features: MANY, ...over });
+  const tick = (name) => s.click(s.row(name).querySelector('.msgr-pick input'));
+  const press = async (key, init = {}, at = document.activeElement ?? document.body) => {
+    let event;
+    await act(async () => { event = new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, composed: true, ...init }); at.dispatchEvent(event); });
+    await settle(50);
+    return event;
+  };
+  const focused = () => document.activeElement.closest('[role="row"]')?.querySelector('.msgr-row__name').textContent;
+  const picked = () => s.rows().filter((el) => el.getAttribute('aria-selected') === 'true').map((el) => el.querySelector('.msgr-row__name').textContent);
+  const bar = () => s.host.querySelector('.msgr-batch');
+  const inBar = (name) => [...bar().querySelectorAll('button')].find((el) => el.getAttribute('aria-label') === name);
+  const notice = () => s.host.querySelector('.msgr-inbox .msgr-notice');
+  const goTo = (name) => act(async () => s.row(name).focus());
+  return { ...s, tick, press, focused, picked, bar, inBar, notice, goTo };
+}
+const batches = (s) => s.calls.filter((call) => call.endsWith('/batch'));
+
+test('selecting shows how many, and Close changes them all with one Undo', async (t) => {
+  const s = await many(t);
+  assert.match(s.bar().textContent, /Select all/);
+  await s.tick('Ada');
+  await s.tick('Grace');
+  assert.deepEqual(s.picked(), ['Ada Example', 'Grace Sample']);
+  assert.match(s.bar().textContent, /2 selected/);
+  assert.ok(!s.host.querySelector('.msgr-talk'), 'selecting opens nobody');
+  s.inBar('Close').focus();
+  await s.click(s.inBar('Close'));
+  assert.equal(batches(s).length, 1);
+  assert.match(s.row('Ada').textContent + s.row('Grace').textContent, /Closed.*Closed/);
+  assert.deepEqual([s.button('New').textContent.trim(), s.button('Closed').textContent.trim()], ['New 1', 'Closed 2']);
+  assert.deepEqual(s.picked(), []);
+  assert.match(s.notice().textContent, /^2 closed\./);
+  assert.ok(document.activeElement === s.button('Undo'));
+  await s.click(s.button('Undo'));
+  assert.match(s.notice().textContent, /^Undone\.$/);
+  assert.equal(s.button('New').textContent.trim(), 'New 3');
+  assert.ok(document.activeElement === s.notice());
+});
+
+test('Select all, Trash and Undo', async (t) => {
+  const s = await many(t);
+  await s.click(s.row('Ada').querySelector('.msgr-row__name'));
+  assert.ok(s.host.querySelector('.msgr-talk'));
+  await s.click(s.bar().querySelector('input'));
+  assert.match(s.bar().textContent, /3 selected/);
+  await s.click(s.inBar('Move to trash'));
+  assert.deepEqual([names(s), Boolean(s.host.querySelector('.msgr-talk'))], [[], false]);
+  assert.match(s.notice().textContent, /3 moved to trash/);
+  assert.ok(document.activeElement === s.button('Undo'));
+  await s.click(s.button('Undo'));
+  assert.equal(names(s).length, 3);
+  await s.click(s.button('Trash'));
+  assert.ok(!s.bar(), 'nothing can be selected in the trash');
+});
+
+test('a batch that failed for someone names them, keeps them selected, and undoes the rest', async (t) => {
+  const s = await many(t, { ready: async () => {} });
+  const { setStatus } = s.store;
+  const [grace] = await s.store.findMessages({ by: 'email', value: 'grace@example.com' }, { trashed: false });
+  s.store.setStatus = async (ids, status) => { if (ids.includes(grace.id) && status === 'closed') throw new Error('down'); return setStatus(ids, status); };
+  await s.click(s.bar().querySelector('input'));
+  await s.click(s.inBar('Close'));
+  assert.match(s.notice().textContent, /^2 closed\. Not changed: Grace Sample\. Something went wrong/);
+  assert.ok(s.notice().dataset.failed);
+  assert.deepEqual(s.picked(), ['Grace Sample']);
+  assert.match(s.row('Grace').textContent, /New/);
+  await s.click(s.button('Undo'));
+  assert.equal(s.button('New').textContent.trim(), 'New 3');
+});
+
+test('no answer to a batch never says it did not work, and loads the list again', async (t) => {
+  const s = await many(t, { hold: async (_method, path) => { if (path.endsWith('/batch')) throw new Error('offline'); } });
+  await s.tick('Ada');
+  await s.click(s.inBar('Close'));
+  assert.match(s.notice().textContent, /^No answer from the site\. Check these: Ada Example\.$/);
+  assert.match(s.row('Ada').textContent, /Closed/, 'it had worked');
+});
+
+test('what a filter hides is no longer selected, also when it comes back', async (t) => {
+  const s = await many(t);
+  await s.click(s.bar().querySelector('input'));
+  const search = s.host.querySelector('input[type="search"]');
+  await s.type(search, 'saturday');
+  await settle(300);
+  assert.match(s.bar().textContent, /1 selected/);
+  await s.type(search, '');
+  await settle(300);
+  assert.deepEqual([names(s).length, s.picked()], [3, ['Grace Sample']]);
+  await s.click(s.inBar('Close'));
+  assert.deepEqual((await s.store.listMessages({ trashed: false, limit: 9 })).filter((row) => row.status === 'closed').map((row) => row.name), ['Grace Sample']);
+});
+
+test('labels for several are saved together, with one Undo', async (t) => {
+  const s = await many(t, { features: { ...MANY, labels: true } }, labeled);
+  await s.click(s.bar().querySelector('input'));
+  await s.click(s.inBar('Labels'));
+  assert.ok(document.activeElement === s.find());
+  assert.deepEqual([s.boxFor('Invoices').checked, s.boxFor('Invoices').indeterminate, s.boxFor('Family').indeterminate], [false, true, false], 'only Grace has Invoices');
+  await s.click(s.boxFor('Invoices'));
+  await s.click(s.boxFor('Family'));
+  await s.type(s.find(), 'Website');
+  await s.click(s.button('Create “Website”'));
+  assert.equal(batches(s).length, 0, 'nothing is saved before Apply');
+  await s.click(s.button('Apply'));
+  assert.equal(batches(s).length, 1);
+  assert.ok(document.activeElement === s.inBar('Labels'));
+  for (const name of ['Ada', 'Grace']) assert.match(s.row(name).getAttribute('aria-label'), /Labels: Family, Invoices, Website/);
+  assert.match(s.notice().textContent, /Labels changed on 2\./);
+  assert.equal(s.picked().length, 2, 'they stay selected');
+  await s.click(s.button('Undo'));
+  assert.match(s.row('Grace').getAttribute('aria-label'), /Labels: Invoices/);
+  assert.doesNotMatch(s.row('Ada').getAttribute('aria-label'), /Labels:/);
+  assert.deepEqual(await s.owner.labelsOf(s.ref), [s.invoices.id]);
+});
+
+test('J and K move, X selects, E closes and # trashes, each on the row with the focus', async (t) => {
+  const s = await many(t);
+  const event = await s.press('j', {}, document.body);
+  assert.ok(event.defaultPrevented);
+  assert.equal(s.focused(), 'Ada Example');
+  await s.press('J');
+  assert.equal(s.focused(), 'Grace Sample');
+  await s.press('k');
+  await s.press('k');
+  assert.equal(s.focused(), 'Ada Example', 'it stops at the first');
+  await s.press('e');
+  assert.match(s.row('Ada').textContent, /Closed/);
+  assert.equal(s.focused(), 'Ada Example');
+  await s.press('#');
+  assert.deepEqual([names(s), s.focused()], [['Grace Sample', 'Lin Placeholder'], 'Grace Sample'], 'on to the next one');
+  assert.match(s.notice().textContent, /1 moved to trash/);
+  await s.press('x');
+  await s.press('j');
+  await s.press('x');
+  assert.deepEqual(s.picked(), ['Grace Sample', 'Lin Placeholder']);
+  await s.press('x');
+  await s.press('e');
+  assert.match(s.row('Grace').textContent, /Closed/);
+  assert.match(s.row('Lin').textContent, /New/, 'only the selected ones');
+  assert.deepEqual(s.picked(), []);
+});
+
+test('closing one after the other faster than the site answers loses none, and twice is once', async (t) => {
+  const s = await many(t, { hold: (_method, path) => (path.endsWith('/batch') ? new Promise((resolve) => setTimeout(resolve, 60)) : undefined) });
+  await s.goTo('Ada');
+  const key = (name) => document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+  await act(async () => { key('e'); key('e'); key('j'); key('e'); });
+  await settle(250);
+  assert.equal(batches(s).length, 2);
+  assert.match(s.row('Ada').textContent + s.row('Grace').textContent, /Closed.*Closed/);
+});
+
+test('R opens the row and goes to the reply, L opens its labels, and both work on the open conversation', async (t) => {
+  const s = await many(t, { features: { ...MANY, labels: true } }, labeled);
+  await s.goTo('Grace');
+  await s.press('r');
+  assert.equal(s.host.querySelector('h2').textContent, 'Hours');
+  assert.ok(document.activeElement === s.box());
+  assert.equal(s.box().value, '');
+  await act(async () => document.activeElement.blur());
+  await s.press('l');
+  assert.ok(s.host.querySelector('.msgr-talk .msgr-picker'), 'the open conversation has its own');
+  await s.click(s.button('Done'));
+  await s.goTo('Ada');
+  await s.press('l');
+  assert.match(s.host.querySelector('.msgr-inbox .msgr-picker').textContent, /^Ada Example/);
+  assert.deepEqual(s.picked(), [], 'it selects nobody');
+  await s.click(s.boxFor('Family'));
+  await act(async () => s.find().form.requestSubmit());
+  await settle();
+  assert.match(s.row('Ada').getAttribute('aria-label'), /Labels: Family/);
+  assert.equal(s.focused(), 'Ada Example');
+});
+
+test('shortcuts never fire while typing, in any field', async (t) => {
+  const s = await many(t, { features: { ...MANY, labels: true } }, labeled);
+  await s.click(s.row('Grace').querySelector('.msgr-row__name'));
+  await s.click(s.button('Subject'));
+  await s.click(s.button('Add next action'));
+  await s.click(s.button('Labels'));
+  await s.click(s.button('Filters'));
+  const before = await s.store.listMessages({ trashed: false, limit: 9 });
+  const fields = [...s.host.querySelectorAll('input:not([type=checkbox]), textarea, select')];
+  assert.ok(fields.length >= 9, `${fields.length} fields`);
+  const editor = document.createElement('div');
+  editor.setAttribute('contenteditable', 'true');
+  s.host.querySelector('.msgr').append(editor);
+  const sent = s.calls.length;
+  for (const field of [...fields, editor]) {
+    for (const key of ['j', 'k', 'x', 'l', 'r', 'e', '#', '?']) assert.equal((await act(async () => { const event = new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }); field.dispatchEvent(event); return event; })).defaultPrevented, false, `${key} in ${field.outerHTML.slice(0, 80)}`);
+  }
+  editor.remove();
+  await settle();
+  assert.equal(s.calls.length, sent);
+  assert.deepEqual([await s.store.listMessages({ trashed: false, limit: 9 }), s.picked(), Boolean(s.host.querySelector('.msgr-help'))], [before, [], false]);
+});
+
+test('the browser’s own shortcuts, and keys pressed elsewhere on the page, are left alone', async (t) => {
+  const s = await many(t);
+  await s.goTo('Ada');
+  for (const init of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }, { shiftKey: true }, { isComposing: true }]) assert.equal((await s.press('e', init)).defaultPrevented, false, JSON.stringify(init));
+  const outside = document.createElement('button');
+  document.body.append(outside);
+  t.after(() => outside.remove());
+  assert.equal((await s.press('e', {}, outside)).defaultPrevented, false);
+  assert.equal(batches(s).length, 0);
+  await s.goTo('Ada');
+  await s.press('#', { altKey: true });
+  assert.equal(names(s).length, 2, 'some keyboards need Alt for #');
+});
+
+test('? lists the shortcuts, and they can be turned off for good', async (t) => {
+  const s = await many(t);
+  await s.goTo('Grace');
+  await s.press('?');
+  const help = () => s.host.querySelector('.msgr-help');
+  assert.ok(document.activeElement === help());
+  assert.deepEqual([...help().querySelectorAll('kbd')].map((el) => el.textContent), ['J', 'K', 'X', 'R', 'E', '#', '?'], 'no L without labels');
+  await s.press('e');
+  assert.equal(batches(s).length, 0, 'reading the list closes nobody');
+  await s.press('?');
+  assert.deepEqual([Boolean(help()), s.focused()], [false, 'Grace Sample']);
+  s.inBar('Keyboard shortcuts').focus();
+  await s.click(s.inBar('Keyboard shortcuts'));
+  await s.click(help().querySelector('input'));
+  await s.click(s.button('Done'));
+  assert.ok(document.activeElement === s.inBar('Keyboard shortcuts'));
+  await s.goTo('Grace');
+  assert.equal((await s.press('e')).defaultPrevented, false);
+  assert.equal(batches(s).length, 0);
+  const again = await site(t, { features: MANY });
+  await act(async () => again.row('Ada').focus());
+  await act(async () => document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'e', bubbles: true, cancelable: true })));
+  await settle();
+  assert.equal(batches(again).length, 0, 'also on the next visit');
+});
+
+test('switched off, there is nothing to select and no shortcut', async (t) => {
+  const s = await many(t, { features: ON });
+  assert.deepEqual([Boolean(s.bar()), Boolean(s.host.querySelector('.msgr-pick')), s.row('Ada').getAttribute('aria-selected')], [false, false, null]);
+  await s.goTo('Ada');
+  assert.equal((await s.press('#')).defaultPrevented, false);
+  assert.equal(names(s).length, 3);
+});

@@ -51,6 +51,9 @@ export interface LabelWork {
   failed?: { text: string; wanted: WantedLabels; create: readonly string[] } | undefined;
 }
 
+/** Something to go to in the open conversation. */
+export type Asked = 'reply' | 'labels';
+
 /** What can happen to a whole conversation. `remove` is for good. */
 export type Move = 'trash' | 'restore' | 'remove';
 
@@ -93,12 +96,15 @@ export interface ConversationViewProps {
   onLoaded: (conversation: Conversation, left?: boolean) => void;
   /** Someone wrote since it was opened, and a load just showed it. */
   onNews: (conversation: Conversation) => void;
+  /** What a shortcut asked for here, until `onAsked` says it was done. */
+  asked: Asked | null;
+  onAsked: () => void;
   /** True when the last `version` moved a message, so nothing scrolls. */
   stays: boolean;
 }
 
 /** One person: who they are, everything said, the next action, and the reply box. */
-export function ConversationView({ conversation, trashed, client, version, stays, arrivals, onNews, draft, labels, labelWork, onLabel, onCreateLabel, onRetryLabels, onDropLabels, words, channelNames, locale, heading, back, reason, onDraft, onSubmit, onSend, onMove, message, onMoveMessage, onLoaded }: ConversationViewProps) {
+export function ConversationView({ conversation, trashed, client, version, stays, arrivals, onNews, draft, labels, labelWork, onLabel, onCreateLabel, onRetryLabels, onDropLabels, words, channelNames, locale, heading, back, reason, onDraft, onSubmit, onSend, onMove, message, onMoveMessage, onLoaded, asked, onAsked }: ConversationViewProps) {
   const { key, name, topic, email, phone, status, nextAction } = conversation;
   const [detail, setDetail] = useState<ConversationDetail | null>(null);
   const [problem, setProblem] = useState('');
@@ -242,6 +248,15 @@ export function ConversationView({ conversation, trashed, client, version, stays
     if (!checking && wasChecking.current) box.current?.querySelector('textarea')?.focus();
     wasChecking.current = checking !== null;
   }, [checking]);
+
+  // A reply can be asked for before the conversation has loaded.
+  useEffect(() => {
+    if (!asked || (asked === 'reply' && !detail && !problem)) return;
+    if (asked === 'reply') box.current?.querySelector('textarea')?.focus();
+    else if (picking) labelBox.current?.querySelector('input')?.focus();
+    else setPicking(true);
+    onAsked();
+  }, [asked, detail, problem]);
 
   const features = detail?.features;
   const statuses = STATUSES.filter((value) => value !== 'spam' || features?.spam || status === 'spam');

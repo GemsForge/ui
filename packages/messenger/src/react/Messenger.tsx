@@ -2,16 +2,19 @@
 // The messenger's screens (GemsForge/ui#207, #208). Contract: stories/Messenger.screen.json. Built from @gemsforge/ui parts
 // inside its ListDetailLayout: the list stays on the left and the open conversation is on the right, or one at a time
 // when there isn't room for both. Styled by ../../styles.css, through @gemsforge/tokens only.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { Button, ListDetailLayout } from '@gemsforge/ui';
 import { compareConversations } from '../rules.js';
-import type { Conversation, ConversationList, MailLabel, ReplyRequest, Status } from '../types.js';
+import type { BatchChange, BatchUndo, Conversation, ConversationList, MailLabel, ReplyRequest, Status } from '../types.js';
+import { inParts, tellBatch } from './batch.js';
+import { BatchBar, BatchLabels } from './Batch.js';
 import { NO_FILTERS, RequestError, createClient, type Access, type ListQuery, type View } from './client.js';
-import { ConversationView, type Draft, type LabelWork, type MessageMove, type Move, type Outcome, type WantedLabels } from './ConversationView.js';
+import { ConversationView, type Asked, type Draft, type LabelWork, type MessageMove, type Move, type Outcome, type WantedLabels } from './ConversationView.js';
 import { Filters, Views } from './Filters.js';
 import { Confirm, Failed, IconButton, Loading } from './parts.js';
 import { useRefresh } from './refresh.js';
 import { Rows } from './Rows.js';
+import { ShortcutHelp, useShortcutSwitch, useShortcuts, type ShortcutKey } from './shortcuts.js';
 import { useTemplates } from './Templates.js';
 import { fill, withDefaults, type OwnWords } from './words.js';
 
@@ -112,7 +115,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   /** True while the templates are shown instead of the conversations. */
   const [onTemplates, setOnTemplates] = useState(false);
   /** What just happened to a conversation that left the list. `undo` brings back just that. */
-  const [notice, setNotice] = useState<{ text: string; undo?: { key: string; at: string | undefined } } | null>(null);
+  const [notice, setNotice] = useState<{ text: string; failed?: boolean; /** Already announced, so not again. */ said?: boolean; undo?: { key: string; at: string | undefined }; batch?: { undo: BatchUndo[]; names: Readonly<Record<string, string>> } } | null>(null);
   const [noticeBusy, setNoticeBusy] = useState(false);
   /** What is typed for each person, kept while the owner reads other conversations. */
   const [drafts, setDrafts] = useState<Readonly<Record<string, Draft>>>({});
@@ -133,6 +136,24 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   /** What happened to one message, by conversation. */
   const [moves, setMoves] = useState<Readonly<Record<string, MessageMove>>>({});
   const moving = useRef(new Set<string>());
+
+  /** The keys of the selected rows. One that leaves the list, for example through a filter, leaves this too. */
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  /** Whose labels are being changed: everyone selected, or the one with this key. `from` gets the focus back. */
+  const [labelsFor, setLabelsFor] = useState<{ key: string | null; from: HTMLElement | null } | null>(null);
+  const [batchBusy, setBatchBusy] = useState(false);
+  /** Batches wait for each other, so closing one after the other by keyboard loses none. */
+  const batches = useRef<Promise<unknown>>(Promise.resolve());
+  const batching = useRef(new Set<string>());
+  /** The row to go to when the one with the focus leaves the list. */
+  const nextRow = useRef<string | null>(null);
+  const [asked, setAsked] = useState<{ view: string; what: Asked } | null>(null);
+  const [shortcutsOn, setShortcutsOn] = useShortcutSwitch();
+  const [helping, setHelping] = useState(false);
+  const helpFrom = useRef<HTMLElement | null>(null);
+  const helpButton = useRef<HTMLButtonElement>(null);
+  const labelsButton = useRef<HTMLButtonElement>(null);
+  const batchLabelsId = useId();
 
   const scroller = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -252,7 +273,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   /** Asks for what changed. Rows change in place at once; the order changes only while nobody is using the list. */
   useRefresh(refreshSeconds || (access === 'ok' ? 0 : SIGN_IN_SECONDS), async (isLatest) => {
     // While a message is moving, nobody can tell one that comes back from a new one.
-    if (busy || moving.current.size) return;
+    if (busy || moving.current.size || batching.current.size) return;
     if (problem || !list) {
       // Only to see whether the sign-in is back: then `onAccess` loads the list.
       if (access !== 'ok') await client.list(query);
@@ -439,11 +460,15 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     // The row says it too, so this never takes an Undo away.
     setNotice((now) => (now?.undo ? now : { text: name ? `${name}: ${text}` : text }));
   };
+  const addLabel = (made: MailLabel): MailLabel => {
+    setList((now) => now && { ...now, labels: [...now.labels.filter(({ id }) => id !== made.id), made].sort((a, b) => a.name.localeCompare(b.name, 'en')) });
+    return made;
+  };
   const createLabel = async (key: string, name: string): Promise<boolean> => {
     setWork(key, { ...workOn(key), failed: stillFailed(key, () => true, name) });
     try {
       const { label: made } = await client.createLabel(name);
-      setList((now) => now && { ...now, labels: [...now.labels.filter(({ id }) => id !== made.id), made].sort((a, b) => a.name.localeCompare(b.name, 'en')) });
+      addLabel(made);
       label(key, { [made.id]: true });
       return true;
     } catch (error) {
@@ -508,9 +533,140 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     }
     setNoticeBusy(false);
   };
+  useEffect(() => {
+    const here = new Set(list?.conversations.map((row) => row.key));
+    setSelected((now) => ([...now].every((key) => here.has(key)) ? now : new Set([...now].filter((key) => here.has(key)))));
+  }, [list]);
+
+  const rowOf = (key: string): Conversation | undefined => shown.current.list?.conversations.find((row) => row.key === key);
+  /** Changes several conversations in one go. `picked` when they are the selected ones. */
+  const changeMany = (targets: Conversation[], change: BatchChange, picked: boolean) => {
+    const kind = Object.keys(change)[0]!;
+    // The same thing asked twice before the first answer is done once.
+    const waiting = targets.filter(({ key }) => !batching.current.has(`${kind}:${key}`));
+    if (!waiting.length) return;
+    for (const { key } of waiting) batching.current.add(`${kind}:${key}`);
+    setBatchBusy(true);
+    batches.current = batches.current.then(async () => {
+      const outcome = await inParts(waiting, ({ key }) => key, (part) => client.batch(part.map(({ key }) => key), change));
+      for (const { key } of waiting) batching.current.delete(`${kind}:${key}`);
+      const { done, failed, unknown, undo } = outcome;
+      const names = Object.fromEntries(waiting.map(({ key, name }) => [key, name]));
+      const now = shown.current;
+      if ('trash' in change) leaveMany(new Set(done));
+      else {
+        for (const target of waiting) {
+          if (!done.includes(target.key)) continue;
+          const row = rowOf(target.key) ?? target;
+          if ('status' in change) update({ ...row, status: change.status, newCount: 0, waitingSince: null });
+          else update({ ...row, labels: [...new Set([...row.labels.filter((id) => !change.labels.remove.includes(id)), ...change.labels.add])].sort() });
+        }
+        refreshCounts();
+        if (now.open?.deletedAt === null && [...done, ...failed.map(({ key }) => key)].includes(now.open.key)) setArrivals((n) => n + 1);
+      }
+      // What failed stays selected, so it can be tried again. After a label change everyone does: there may be more to do with them.
+      if (picked && !('labels' in change)) setSelected((keys) => new Set([...keys].filter((key) => !done.includes(key))));
+      const text = tellBatch(outcome, 'trash' in change ? words.trashedMany : 'status' in change ? words.closedMany : words.labeledMany, (key) => names[key] ?? key, words);
+      setNotice({ text, said: true, ...(done.length < waiting.length && { failed: true }), ...(undo.length > 0 && { batch: { undo, names } }) });
+      say(text);
+      // Nobody knows what happened to these, so the list is asked for again.
+      if (unknown.length) setAttempt((n) => n + 1);
+      if (!batching.current.size) setBatchBusy(false);
+    });
+  };
+  /** Takes conversations that went to the trash off the screen. */
+  const leaveMany = (keys: ReadonlySet<string>) => {
+    if (!keys.size) return;
+    const rows = shown.current.list?.conversations ?? [];
+    const at = rows.findIndex(({ key }) => key === rowKeyOf(document.activeElement));
+    if (at >= 0 && keys.has(rows[at]!.key)) nextRow.current = [...rows.slice(at + 1), ...rows.slice(0, at).reverse()].find(({ key }) => !keys.has(key))?.key ?? null;
+    leftNarrow.current = isHidden(scroller.current?.closest('.gf-list-detail__list'));
+    setList((now) => now && { ...now, conversations: now.conversations.filter(({ key }) => !keys.has(key)) });
+    setOpen((now) => (now && now.deletedAt === null && keys.has(now.key) ? null : now));
+    refreshCounts();
+  };
+  const undoMany = async ({ undo, names }: { undo: BatchUndo[]; names: Readonly<Record<string, string>> }) => {
+    setNoticeBusy(true);
+    const outcome = await inParts(undo, ({ key }) => key, (part) => client.undoBatch(part));
+    const left = undo.filter(({ key }) => !outcome.done.includes(key));
+    const text = left.length ? tellBatch(outcome, words.undone, (key) => names[key] ?? key, words) : words.undone;
+    setNotice({ text, ...(left.length > 0 && { failed: true, batch: { undo: left, names } }) });
+    setNoticeBusy(false);
+    setAttempt((n) => n + 1);
+    setArrivals((n) => n + 1);
+  };
+
+  const rowKeyOf = (el: Element | null): string | null => (el && scroller.current?.contains(el) ? el.closest('[data-key]')?.getAttribute('data-key') ?? null : null);
+  const focusRow = (key: string) => scroller.current?.querySelector<HTMLElement>(`[role="row"][data-key="${CSS.escape(key)}"]`)?.focus();
+  const listHidden = () => isHidden(scroller.current?.closest('.gf-list-detail__list'));
+  const closeHelp = () => {
+    setHelping(false);
+    const from = helpFrom.current;
+    (from?.isConnected && from !== document.body ? from : helpButton.current)?.focus();
+  };
+  const toggleHelp = () => {
+    if (helping) return closeHelp();
+    helpFrom.current = document.activeElement as HTMLElement | null;
+    setHelping(true);
+  };
+  const closeLabels = () => {
+    const from = labelsFor?.from;
+    setLabelsFor(null);
+    (from?.isConnected ? from : labelsButton.current ?? searchBox.current)?.focus();
+  };
+  const press = (key: ShortcutKey) => {
+    const now = shown.current;
+    if (key === '?') return toggleHelp();
+    if (now.onTemplates || now.problem || !now.list) return;
+    const rows = now.list.conversations;
+    const focused = rowKeyOf(document.activeElement);
+    if (key === 'j' || key === 'k') {
+      const at = rows.findIndex((row) => row.key === (focused ?? now.open?.key));
+      const next = rows[at < 0 ? 0 : Math.min(rows.length - 1, Math.max(0, at + (key === 'j' ? 1 : -1)))];
+      if (!next) return;
+      if (listHidden()) show(next.key);
+      else focusRow(next.key);
+      return;
+    }
+    // Reading the list of shortcuts, or in the trash, the others do nothing.
+    if (inTrash || document.activeElement?.closest('.msgr-help')) return;
+    const row = rows.find((one) => one.key === focused);
+    const open = now.open?.deletedAt === null ? now.open : null;
+    if (key === 'x') {
+      const one = row ?? rows.find((other) => other.key === open?.key);
+      if (one && !listHidden()) setSelected((keys) => new Set(keys.has(one.key) ? [...keys].filter((other) => other !== one.key) : [...keys, one.key]));
+      return;
+    }
+    if (key === 'r') {
+      const one = row ?? open;
+      if (!one) return;
+      if (one.key !== open?.key) show(one.key);
+      setAsked({ view: viewOf(one), what: 'reply' });
+      return;
+    }
+    // Everyone selected, else the row with the focus, else the open conversation. While the list is hidden its selection is too.
+    const isPicked = picked.length > 0 && !listHidden();
+    const targets = isPicked ? picked : row ? [row] : open ? [open] : [];
+    if (!targets.length) return;
+    if (key === 'e') changeMany(targets, { status: 'closed' }, isPicked);
+    if (key === '#' && now.list.features.trash) changeMany(targets, { trash: true }, isPicked);
+    if (key === 'l' && now.list.features.labels) {
+      if (isPicked || row) setLabelsFor({ key: isPicked ? null : row!.key, from: document.activeElement as HTMLElement | null });
+      else setAsked({ view: viewOf(targets[0]!), what: 'labels' });
+    }
+  };
+  useShortcuts(shortcutsOn && list?.features.batch === true, accessRoot, press);
+
   // What had the focus is gone, so the focus goes to what happened, and Undo when there is one. Someone already doing something else keeps theirs.
   useLayoutEffect(() => {
     const at = document.activeElement;
+    const next = nextRow.current;
+    nextRow.current = null;
+    // Someone going through the list by keyboard goes on from the next row. The list draws its rows a moment after this.
+    if (next !== null) {
+      const frame = requestAnimationFrame(() => { if (!document.activeElement || document.activeElement === document.body) focusRow(next); });
+      return () => cancelAnimationFrame(frame);
+    }
     if (notice && (!at || at === document.body || at.closest('.msgr-trashbar'))) (noticeBox.current?.querySelector<HTMLElement>('button') ?? noticeBox.current)?.focus();
   }, [notice]);
 
@@ -521,12 +677,18 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     if (view === 'templates') return;
     // The same person can have one conversation in the trash and another outside it.
     if ((view === 'trash') !== inTrash) setOpen(null);
-    if (view !== query.status) setQuery((now) => ({ ...now, status: view }));
+    if (view === query.status) return;
+    // Someone in the trash can have the same key as outside it.
+    setSelected(new Set());
+    setLabelsFor(null);
+    setQuery((now) => ({ ...now, status: view }));
   };
 
   const show = (key: string) => {
     const row = list?.conversations.find((item) => item.key === key);
     if (!row || row.key === open?.key) return;
+    setLabelsFor(null);
+    setAsked(null);
     listScroll.current = scroller.current?.scrollTop ?? 0;
     setNotice(null);
     if (!moving.current.has(viewOf(row))) setMoves((now) => ({ ...now, [viewOf(row)]: NO_MOVE }));
@@ -572,7 +734,12 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   const templates = useTemplates({ client, active: onTemplates, access, returns, words, reason, backButton });
 
   const rows = list?.conversations ?? [];
+  const canBatch = list?.features.batch === true && !inTrash && !problem && rows.length > 0;
+  const picked = canBatch ? rows.filter((row) => selected.has(row.key)) : [];
+  const labeled = canBatch && labelsFor ? (labelsFor.key === null ? picked : rows.filter((row) => row.key === labelsFor.key)) : [];
   const filtered = Object.entries(query).some(([name, value]) => name !== 'sort' && value !== '' && value !== 'trash');
+  // Everyone it was for has left the list, so it doesn't come back with them.
+  useEffect(() => { if (labelsFor && !labeled.length) setLabelsFor(null); }, [labelsFor, labeled.length]);
   let body: ReactNode;
   if (problem && access !== 'ok') {
     // The notice above says why, and the list comes back by itself.
@@ -598,7 +765,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
             <Button onPress={() => { toFirst.current = true; setAttempt((n) => n + 1); }}>{words.newMessages}</Button>
           </div>
         )}
-        <Rows rows={rows} openKey={open?.key ?? null} drafts={drafts} labelWork={labelWork} nextActions={list.features.nextActions} labels={list.labels} words={words} channelNames={channelNames} locale={locale} onOpen={show} />
+        <Rows rows={rows} openKey={open?.key ?? null} drafts={drafts} labelWork={labelWork} nextActions={list.features.nextActions} labels={list.labels} words={words} channelNames={channelNames} locale={locale} onOpen={show} selected={canBatch ? selected : null} onSelect={setSelected} typeAhead={!(list.features.batch && shortcutsOn)} />
         {(list.nextCursor || list.truncated) && (
           <div className="msgr-more">
             {moreProblem && <p className="gf-error" role="alert">{moreProblem}</p>}
@@ -624,6 +791,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
           : <Confirm label={words.reload} question={words.reloadQuestion} action={words.reload} needed={hasUnsent} words={words} onConfirm={() => window.location.reload()} />)}
       </div>
     )}
+    {helping && list?.features.batch && <ShortcutHelp on={shortcutsOn} features={list.features} words={words} onSwitch={setShortcutsOn} onClose={closeHelp} />}
     <ListDetailLayout
       className="msgr-panes"
       title={title}
@@ -643,8 +811,9 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
             )}
             <Filters query={query} topics={list?.topics ?? []} channels={list?.channels ?? []} labels={list?.labels ?? NO_LABELS} channelNames={channelNames} words={words} searchBox={searchBox} onChange={(change) => setQuery((now) => ({ ...now, ...change }))} />
             {notice && (
-              <div className="msgr-notice" role="status" ref={noticeBox} tabIndex={-1}>
+              <div className="msgr-notice" role={notice.said ? undefined : 'status'} ref={noticeBox} tabIndex={-1} data-failed={notice.failed || undefined}>
                 <span>{notice.text}</span>
+                {notice.batch && <Button variant="ghost" className="msgr-quiet" loading={noticeBusy} onPress={() => void undoMany(notice.batch!)}>{words.undo}</Button>}
                 {notice.undo !== undefined && <Button variant="ghost" className="msgr-quiet" loading={noticeBusy} onPress={() => { const { key, at } = notice.undo!; void fromNotice(() => client.restore(key, at), words.restored, (row) => row.key === key); }}>{words.undo}</Button>}
               </div>
             )}
@@ -653,6 +822,40 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
                 <span className="gf-hint">{fill(words.keptFor, { count: list.trashDays })}</span>
                 <Confirm label={words.emptyTrash} question={words.deleteQuestion} action={words.remove} busy={noticeBusy} words={words} onConfirm={() => void fromNotice(() => client.emptyTrash(), words.deleted, (row) => row.deletedAt !== null)} />
               </div>
+            )}
+            {canBatch && (
+              <BatchBar
+                total={rows.length}
+                count={picked.length}
+                busy={batchBusy}
+                features={list!.features}
+                words={words}
+                onAll={(on) => setSelected(new Set(on ? rows.map(({ key }) => key) : []))}
+                labelsOpen={labelsFor?.key === null}
+                labelButton={labelsButton}
+                onLabels={() => (labelsFor ? closeLabels() : setLabelsFor({ key: null, from: labelsButton.current }))}
+                onClose={() => changeMany(picked, { status: 'closed' }, true)}
+                onTrash={() => changeMany(picked, { trash: true }, true)}
+                helpOpen={helping}
+                helpButton={helpButton}
+                onHelp={toggleHelp}
+              />
+            )}
+            {labeled.length > 0 && (
+              <BatchLabels
+                key={labelsFor!.key ?? ''}
+                id={batchLabelsId}
+                rows={labeled}
+                labels={list!.labels}
+                words={words}
+                reason={reason}
+                onCreate={async (name) => addLabel((await client.createLabel(name)).label)}
+                onApply={(change) => {
+                  closeLabels();
+                  if (change.add.length || change.remove.length) changeMany(labeled, { labels: change }, labelsFor!.key === null);
+                }}
+                onClose={closeLabels}
+              />
             )}
             <div className="msgr-scroll" ref={scroller} aria-busy={busy}>{body}</div>
           </div>
@@ -687,6 +890,8 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
           onMove={(to) => move(open, to)}
           message={moves[viewOf(open)] ?? NO_MOVE}
           onMoveMessage={(id, to, emailed) => void moveMessage(open, id, to, emailed)}
+          asked={asked?.view === viewOf(open) ? asked.what : null}
+          onAsked={() => setAsked(null)}
           onLoaded={loaded}
           onNews={announce}
         />
