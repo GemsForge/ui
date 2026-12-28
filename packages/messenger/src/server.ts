@@ -7,7 +7,7 @@ import {
 import {
   STATUSES, TEMPLATE_FORMATS, TEMPLATE_STATUSES,
   type CompanyLook, type ContactRef, type Conversation, type ConversationDetail, type ConversationList, type Features, type IncomingMessage, type MessengerConfig, type NewReply, type NewTemplate, type ReplyKind, type ReplyPreview, type SentEmail,
-  type Settings, type Status, type StoredMessage, type StoredTemplate, type TemplateFormat, type TemplateList, type TemplatePreview,
+  type Settings, type Status, type StoredMessage, type StoredTemplate, type TemplateFormat, type TemplateList, type TemplatePreview, type Unchanged,
 } from './types.js';
 
 export interface Messenger {
@@ -52,6 +52,12 @@ function safeDecode(value: string): string {
 const isStatus = (value: unknown): value is Status => (STATUSES as readonly unknown[]).includes(value);
 const ids = (messages: readonly StoredMessage[]): string[] => messages.map((message) => message.id);
 const latestOf = (messages: readonly StoredMessage[]): StoredMessage => messages[messages.length - 1]!;
+
+/** A short code for a value: the same value always gets the same one. */
+async function fingerprint(value: unknown): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(value)));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
 
 async function readBody(request: Request): Promise<Record<string, unknown>> {
   const text = await request.text();
@@ -174,7 +180,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
     return { saved: true, status: later.length ? conversationStatus([after, ...later.map((row) => row.status)]) : after };
   }
 
-  async function list(params: URLSearchParams): Promise<ConversationList> {
+  async function list(params: URLSearchParams): Promise<ConversationList | Unchanged> {
     const trashed = params.get('trash') === '1';
     if (trashed) requireFeature('trash');
     const status = params.get('status') || '';
@@ -188,6 +194,8 @@ export function createMessenger(config: MessengerConfig): Messenger {
     const since = isoParam(params, 'since');
     const until = isoParam(params, 'until');
     const cursor = parseCursor(params.get('cursor'));
+    // A screen with more than one page loaded asks for all of it again, so nothing falls between two pages.
+    const loaded = Math.min(Math.trunc(Number(params.get('rows'))) || 0, settings.scanLimit);
 
     const read = (inTrash: boolean) => store.listMessages({ trashed: inTrash, limit: settings.scanLimit + 1 });
     const [active, everTrashed, replies, connected] = await Promise.all([read(false), features.trash ? read(true) : [], store.latestReplies({ trashed }), emailConnected()]);
@@ -211,10 +219,12 @@ export function createMessenger(config: MessengerConfig): Messenger {
       .map(({ row }) => row)
       .filter((row) => !cursor || order(row, cursor) > 0)
       .sort(order);
-    const page = matches.slice(0, settings.pageSize);
+    const page = matches.slice(0, Math.max(settings.pageSize, loaded));
     const values = (pick: (row: Conversation) => string[]) => [...new Set(everyone.flatMap(({ row }) => pick(row)))].sort();
-    return {
+    const opened = params.get('open');
+    const answer: Omit<ConversationList, 'version'> = {
       conversations: page,
+      open: (opened && everyone.find(({ row }) => row.key === opened)?.row) || null,
       nextCursor: matches.length > page.length ? writeCursor(page[page.length - 1]!) : null,
       counts,
       topics: values((row) => row.topics),
@@ -224,6 +234,8 @@ export function createMessenger(config: MessengerConfig): Messenger {
       trashDays: settings.trashDays,
       features,
     };
+    const version = await fingerprint(answer);
+    return params.get('known') === version ? { unchanged: true } : { ...answer, version };
   }
 
   async function detail(contact: ContactRef, trashed: boolean): Promise<ConversationDetail> {
@@ -305,8 +317,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
     if (kind === 'ack' && !about[0]![1]) about[0]![1] = 'there';
     const details: Details = { known: await knownDetails(style, about), given: givenDetails(body) };
     const email = buildEmail({ ...source, ownSubject: thread.subject }, style, details);
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([to, email.subject, email.html, email.plain])));
-    const preview = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+    const preview = await fingerprint([to, email.subject, email.html, email.plain]);
     return { messages, to, threadRef: thread.threadRef, kind, saved: !source.typed, name, format: source.format, email, preview };
   }
 
