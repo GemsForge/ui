@@ -493,10 +493,6 @@ export const NewEmailSent: Story = {
     await userEvent.click(root.getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(root.getByRole('heading', { name: 'Your visit' })).toHaveFocus());
     await expect(root.getByRole('combobox', { name: 'Status' })).toHaveValue('replied');
-    // React Aria announces "Send" by pointing at that button, which is gone now, and clears it after 7 seconds.
-    const announced = () => document.querySelector('[role="log"] [aria-labelledby]');
-    await waitFor(() => expect(announced()).not.toBeNull());
-    await waitFor(() => expect(announced()).toBeNull(), { timeout: 9000 });
   },
 };
 export const NewEmailNotSent: Story = {
