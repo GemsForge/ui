@@ -1,6 +1,6 @@
 {
   "name": "@gemsforge/messenger",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "private": true,
   "type": "module",
   "description": "The shared GemsForge messenger: conversation rules, an API handler for a site's Worker, templates and branded email, React screens, and the storage adapter tests (GemsForge/ui#206, #207, #208). Private until its first release.",
@@ -50,7 +50,7 @@
     "node": ">=20"
   },
   "dependencies": {
-    "@gemsforge/ui": "0.7.0",
+    "@gemsforge/ui": "0.8.0",
     "parse5": "^8.1.1",
     "react-aria-components": "^1.23.0"
   },
