@@ -339,6 +339,8 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   return (
     <ListDetailLayout
       {...rest}
+      // Tooltips open inside the messenger, so they keep a theme the site gives it.
+      data-gf-portal=""
       className={className ? `msgr ${className}` : 'msgr'}
       title={title}
       listLabel={words.list}

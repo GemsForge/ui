@@ -491,7 +491,7 @@ test('the owner can send a template to themselves, saved or not', async (t) => {
 test('icon buttons have a name, and show it on focus', async (t) => {
   const s = await full(t);
   await s.click(s.row('Ada'));
-  for (const el of s.host.querySelectorAll('.msgr-icon button')) assert.ok(el.getAttribute('aria-label'), el.outerHTML);
+  for (const el of s.host.querySelectorAll('.gf-icon-btn')) assert.ok(el.getAttribute('aria-label'), el.outerHTML);
   const back = s.button('Back');
   await act(async () => { document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true })); back.focus(); });
   await settle();
