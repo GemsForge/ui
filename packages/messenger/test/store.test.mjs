@@ -1,7 +1,7 @@
 // The shared storage tests, run against the in-memory store. A site runs the same list against its own store.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMemoryMail, createMemoryMailbox, createMemoryStore, createMemoryTemplates, draftTests, mailboxTests, storeTests, templateStoreTests } from '../dist/testing.js';
+import { createMemoryMail, createMemoryMailbox, createMemoryStore, createMemoryTemplates, draftTests, fileTests, mailboxTests, storeTests, templateStoreTests } from '../dist/testing.js';
 
 for (const { name, run } of storeTests(createMemoryStore)) test(name, run);
 for (const { name, run } of templateStoreTests(createMemoryTemplates)) test(name, run);
@@ -9,6 +9,19 @@ for (const { name, run } of mailboxTests(createMemoryMailbox)) test(name, run);
 for (const { name, run } of mailboxTests(() => createMemoryMailbox({ pageSize: 1 }))) test(`${name} (one at a time)`, run);
 const mailbox = (mail = createMemoryMail()) => ({ mail, sent: () => mail.sent, drafts: () => mail.drafts });
 for (const { name, run } of draftTests(() => mailbox())) test(name, run);
+for (const { name, run } of fileTests(() => mailbox())) test(name, run);
+
+test('the shared tests catch a mail or a mailbox that loses files', async () => {
+  const broken = {
+    'sends each file as it is': (mail) => ({ ...mail, send: ({ files, ...email }) => mail.send({ ...email, files: files?.map((file) => ({ ...file, bytes: file.bytes.map((byte) => byte & 127) })) }) }),
+    'saves each file with a draft': (mail) => ({ ...mail, saveDraft: ({ files: _, ...email }) => mail.saveDraft(email) }),
+  };
+  for (const [rule, damage] of Object.entries(broken)) await assert.rejects(fileTests(() => mailbox(damage(createMemoryMail()))).find(({ name }) => name.endsWith(rule)).run(), undefined, rule);
+  const reading = (damage) => mailboxTests(() => { const { mailbox: box, owner } = createMemoryMailbox(); return { mailbox: { ...box, ...damage(box) }, owner }; }).find(({ name }) => /which files/.test(name)).run();
+  await reading(() => ({}));
+  for (const damage of [(box) => ({ readFile: (ref) => box.readFile(ref, '1') }), (box) => ({ readFile: (...asked) => box.readFile(...asked).catch(() => null) }), () => ({ readFile: async () => new Uint8Array(3) })]) await assert.rejects(reading(damage));
+  assert.equal(mailboxTests(createMemoryMailbox, { files: false }).some(({ name }) => /files/.test(name)), false);
+});
 
 test('the shared tests catch a mailbox that breaks a rule', async () => {
   const broken = {
@@ -63,6 +76,8 @@ test('the shared tests catch a store that breaks a rule', async () => {
     'handles more than 100 labels at once': (store) => ({ ...store, labels: { ...store.labels, saveLabels: async (labels) => { if (labels.length > 50) throw new Error('too many SQL variables'); await store.labels.saveLabels(labels); } } }),
     'finds messages by where they came from': (store) => ({ ...store, labels: { ...store.labels, findBySource: async () => [] } }),
     'keeps the channel of a conversation the owner started': (store) => ({ ...store, insertMessage: (m) => store.insertMessage({ ...m, channel: 'form' }) }),
+    'keeps the details of the files that came with a message, and where they are': (store) => ({ ...store, findMessages: async (...asked) => (await store.findMessages(...asked)).map(({ sourceRef: _, ...row }) => row) }),
+    'keeps the details of the files that went with a reply': (store) => ({ ...store, insertReply: ({ files: _, ...row }) => store.insertReply(row) }),
     'counts new emails up to the limit, and forgets old ones': (store) => ({ ...store, newEmails: { claim: async () => true } }),
     'never counts past the limit when many new emails come at once': (store) => { let count = 0; return { ...store, newEmails: { claim: async (_at, _since, limit) => { const before = count; await null; count = before + 1; return before < limit; } } }; },
     'deletes a message with its replies and events, and nothing else': (store) => ({ ...store, listReplies: async () => [] }),
@@ -84,4 +99,6 @@ test('a site can leave out what its tables do not hold', () => {
   assert.doesNotMatch(names({ labels: false }), /label/);
   assert.match(names(), /new emails/);
   assert.doesNotMatch(names({ newEmails: false }), /new emails|owner started/);
+  assert.match(names(), /files/);
+  assert.doesNotMatch(names({ files: false }), /files/);
 });

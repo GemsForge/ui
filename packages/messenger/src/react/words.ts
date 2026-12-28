@@ -96,6 +96,21 @@ export const DEFAULT_WORDS = {
   notKnown: 'No answer',
   /** Shown beside Send until something is sent, for example which address it sends from. */
   sendHint: '',
+  /** Files that came with a message, or go with a reply. */
+  files: 'Files',
+  attach: 'Attach files',
+  /** `{count}` is how many files are attached now. */
+  attached: 'Files attached: {count}.',
+  removeFile: 'Remove {name}',
+  download: 'Download',
+  /** Under a file the messenger leaves in the mailbox: another type, or too large. */
+  fileInMailbox: 'Open it in your mailbox.',
+  /** `{name}` is the files that weren't attached, `{types}` what is allowed. */
+  fileType: 'Not attached: {name}. Allowed: {types}.',
+  fileEmpty: 'Not attached, because it is empty: {name}.',
+  /** `{size}` is the most for all files together, `{count}` how many. */
+  fileTooLarge: 'Not attached: {name}. Files can be up to {size} in total.',
+  fileTooMany: 'Not attached: {name}. Attach up to {count} files.',
   newEmail: 'New email',
   to: 'To',
   emailText: 'Message',
@@ -200,8 +215,8 @@ export const withDefaults = (own: OwnWords = {}): MessengerWords => ({
   templateStatuses: { ...DEFAULT_WORDS.templateStatuses, ...own.templateStatuses },
 });
 
-export const fill = (text: string, values: { name?: string; count?: number; date?: string }): string =>
-  text.replace(/\{(name|count|date)\}/g, (_, key: 'name' | 'count' | 'date') => String(values[key] ?? ''));
+export const fill = (text: string, values: { name?: string; count?: number; date?: string; types?: string; size?: string }): string =>
+  text.replace(/\{(name|count|date|types|size)\}/g, (_, key: keyof typeof values) => String(values[key] ?? ''));
 
 /** What the owner reads for a detail, for example "First name". */
 export const detailName = (words: MessengerWords, name: string): string => words.details[name] ?? detailLabel(name);

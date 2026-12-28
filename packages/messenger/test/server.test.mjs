@@ -66,7 +66,7 @@ test('a feature that is off is refused by the server', async () => {
   assert.equal(mail.length, 0);
   assert.equal((await store.listMessages({ trashed: false, limit: 9 }))[0].status, 'new');
   assert.equal((await call('PATCH', `${ADA}/status`, { status: 'closed' })).status, 200);
-  assert.deepEqual((await call('GET', '/conversations')).body.features, { replies: false, notes: false, nextActions: false, trash: false, spam: false, templates: false, quickReplies: false, autoReplies: false, labels: false, batch: false, newEmails: false });
+  assert.deepEqual((await call('GET', '/conversations')).body.features, { replies: false, notes: false, nextActions: false, trash: false, spam: false, templates: false, quickReplies: false, autoReplies: false, labels: false, batch: false, newEmails: false, attachments: false });
   assert.throws(() => createMessenger({ store, signIn: () => 'allowed', features: { replies: true } }), /outgoing/);
 });
 

@@ -40,9 +40,11 @@ export interface MessengerClient {
   changeLabels(key: string, change: LabelChange): Promise<{ conversation: Conversation | null }>;
   /** Makes it in the owner's mailbox. Resolves to the one that is there when the name is taken. */
   createLabel(name: string): Promise<{ label: MailLabel }>;
-  reply(key: string, reply: ReplyRequest): Promise<{ status: Status }>;
+  reply(key: string, reply: ReplyRequest, files?: readonly File[]): Promise<{ status: Status }>;
   /** Saves it in the owner's mailbox. `url` opens it, and is empty when the site gave no link. */
-  saveDraft(key: string, reply: ReplyRequest): Promise<{ url: string }>;
+  saveDraft(key: string, reply: ReplyRequest, files?: readonly File[]): Promise<{ url: string }>;
+  /** What is in a file that came with a message, read from the mailbox now. */
+  file(key: string, message: string, id: string, trashed: boolean): Promise<Blob>;
   preview(key: string, reply: ReplyRequest): Promise<ReplyPreview>;
   previewNew(email: NewEmailRequest): Promise<NewEmailPreview>;
   /** Sends a first email to someone. `conversation` is where it is now. */
@@ -83,7 +85,7 @@ export function createClient(basePath: string, send: typeof fetch, onAccess: (ac
   const base = basePath.replace(/\/+$/, '');
   let asked = 0;
   let told = 0;
-  async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  async function request<T>(method: string, path: string, body?: unknown, isFile = false): Promise<T> {
     const id = ++asked;
     const tell = (access: Access) => {
       if (id < told) return;
@@ -98,8 +100,9 @@ export function createClient(basePath: string, send: typeof fetch, onAccess: (ac
         method,
         cache: 'no-store',
         credentials: 'same-origin',
-        headers: { accept: 'application/json', ...(body !== undefined && { 'content-type': 'application/json' }) },
-        ...(body !== undefined && { body: JSON.stringify(body) }),
+        // The browser names the type of a form itself, with the line that splits it.
+        headers: { accept: 'application/json', ...(body !== undefined && !(body instanceof FormData) && { 'content-type': 'application/json' }) },
+        ...(body !== undefined && { body: body instanceof FormData ? body : JSON.stringify(body) }),
       });
       // The status is enough: a site's own sign-in check may answer without JSON.
       if (response.status === 401) tell('signed-out');
@@ -109,7 +112,9 @@ export function createClient(basePath: string, send: typeof fetch, onAccess: (ac
         else tell('refused');
       }
       refused = response.status === 401 || response.status === 403;
-      data = await response.json();
+      // A sign-in page answers 200 too, and must not be saved as the file.
+      if (isFile && response.ok && !/^attachment\b/i.test(response.headers.get('content-disposition') ?? '')) throw new TypeError('Not a file.');
+      data = await (isFile && response.ok ? response.blob() : response.json());
     } catch {
       throw new RequestError('', false, refused);
     }
@@ -123,6 +128,14 @@ export function createClient(basePath: string, send: typeof fetch, onAccess: (ac
     return data as T;
   }
   const at = (key: string, action = ''): string => `/conversations/${encodeURIComponent(key)}${action}`;
+  /** A reply alone is JSON. With files it is a form: the same JSON in `reply`, and each file in `files`. */
+  const withFiles = (reply: ReplyRequest, files: readonly File[] = []): ReplyRequest | FormData => {
+    if (!files.length) return reply;
+    const form = new FormData();
+    form.append('reply', JSON.stringify(reply));
+    for (const file of files) form.append('files', file, file.name);
+    return form;
+  };
   const listed = <T>({ status, q, topic, channel, label, since, until, sort }: ListQuery, more: Record<string, string | null | undefined>): Promise<T> => {
     const params = new URLSearchParams();
     const values = { ...(status === 'trash' ? { trash: '1' } : { status }), q, topic, channel, label, since: dayStart(since), until: dayStart(until, 1), sort: sort === 'recent' ? '' : sort, ...more };
@@ -140,8 +153,9 @@ export function createClient(basePath: string, send: typeof fetch, onAccess: (ac
     setNextAction: (key, text) => request('PUT', at(key, '/next-action'), { text }),
     changeLabels: (key, change) => request('PATCH', at(key, '/labels'), change),
     createLabel: (name) => request('POST', '/labels', { name }),
-    reply: (key, reply) => request('POST', at(key, '/replies'), reply),
-    saveDraft: (key, reply) => request('POST', at(key, '/drafts'), reply),
+    reply: (key, reply, files) => request('POST', at(key, '/replies'), withFiles(reply, files)),
+    saveDraft: (key, reply, files) => request('POST', at(key, '/drafts'), withFiles(reply, files)),
+    file: (key, message, id, trashed) => request('GET', at(key, `/messages/${encodeURIComponent(message)}/files/${encodeURIComponent(id)}${trashed ? '?trash=1' : ''}`), undefined, true),
     preview: (key, reply) => request('POST', at(key, '/preview'), reply),
     previewNew: (email) => request('POST', '/emails/preview', email),
     sendNew: (email) => request('POST', '/emails', email),

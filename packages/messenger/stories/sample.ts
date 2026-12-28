@@ -6,12 +6,16 @@ import type { CompanyLook, MessengerConfig, NewMessage, NewTemplate, Status } fr
 const ago = (minutes: number): string => new Date(Date.now() - minutes * 60_000).toISOString();
 const DAY = 1440;
 
-const PEOPLE: (Pick<NewMessage, 'name' | 'topic' | 'text' | 'channel'> & { email?: string; phone?: string; minutes: number; status: Status; labels?: string[] })[] = [
+/** Made-up files: enough of each kind for the server to know it, then filled up to a size. */
+const pdf = (size: number): Uint8Array => { const bytes = new Uint8Array(size).fill(32); bytes.set(new TextEncoder().encode('%PDF-1.4\n')); return bytes; };
+const photo = (size: number): Uint8Array => { const bytes = new Uint8Array(size); bytes.set([0xff, 0xd8, 0xff, 0xe0]); return bytes; };
+
+const PEOPLE: (Pick<NewMessage, 'name' | 'topic' | 'text' | 'channel'> & { email?: string; phone?: string; minutes: number; status: Status; labels?: string[]; files?: { name: string; bytes: Uint8Array }[] })[] = [
   { name: 'Ada Example', email: 'ada@example.com', topic: 'Workshop dates', text: 'Is there still room for two people on the spring workshop?', channel: 'form', minutes: 3 * DAY, status: 'replied' },
   { name: 'Ada Example', email: 'ada@example.com', topic: 'Workshop dates', text: 'Great, thank you.\n\nWe would both like the morning session. Do we pay now or on the day?', channel: 'email', minutes: 18, status: 'new', labels: ['Workshops', 'Spring'] },
   { name: 'Grace Sample', email: 'grace@example.com', topic: 'Website question', text: 'The opening hours on your page look out of date. Are you open on Saturday?', channel: 'form', minutes: 95, status: 'new' },
   { name: 'Lin Placeholder', phone: '(555) 010-0123', topic: 'Call me back', text: 'I don’t use email much. Please call after three.', channel: 'form', minutes: 6 * 60, status: 'needs-reply', labels: ['Call back'] },
-  { name: 'Omar Testcase', email: 'omar@example.com', topic: 'Quote for a garden sign', text: 'I need one wooden sign, about a metre wide. What would that cost?', channel: 'email', minutes: 1.2 * DAY, status: 'needs-reply', labels: ['Quotes'] },
+  { name: 'Omar Testcase', email: 'omar@example.com', topic: 'Quote for a garden sign', text: 'I need one wooden sign, about a metre wide. What would that cost?', channel: 'email', minutes: 1.2 * DAY, status: 'needs-reply', labels: ['Quotes'], files: [{ name: 'garden-sketch.pdf', bytes: pdf(248_000) }, { name: 'The gate where the sign goes, seen from the road.jpg', bytes: photo(1_840_000) }, { name: 'measurements.zip', bytes: photo(12_400) }] },
   { name: 'Mei Fictional', email: 'mei@example.com', topic: 'Thank you', text: 'The delivery came today and everything fits.', channel: 'email', minutes: 4 * DAY, status: 'replied' },
   { name: 'Sam Sample', email: 'sam@example.com', topic: 'Invoice copy', text: 'Could you send the March invoice again?', channel: 'email', minutes: 12 * DAY, status: 'closed', labels: ['Invoices'] },
   { name: 'Prize Example', email: 'prize@example.com', topic: 'You have won', text: 'Claim your prize today.', channel: 'form', minutes: 13 * DAY, status: 'spam' },
@@ -45,7 +49,7 @@ export interface SampleOptions extends Partial<Pick<MessengerConfig, 'signIn' | 
   intercept?: (method: string, path: string) => Response | Promise<Response> | undefined;
 }
 
-export const ALL_ON = { replies: true, notes: true, nextActions: true, trash: true, spam: true, templates: true, quickReplies: true, labels: true, batch: true, newEmails: true };
+export const ALL_ON = { replies: true, notes: true, nextActions: true, trash: true, spam: true, templates: true, quickReplies: true, labels: true, batch: true, newEmails: true, attachments: true };
 
 /** A fetch that answers from sample data, so nothing leaves the page. */
 export function sampleFetch({ empty = false, extra = 0, intercept, onMessenger, features = ALL_ON, ...config }: SampleOptions = {}): typeof fetch {
@@ -61,10 +65,10 @@ export function sampleFetch({ empty = false, extra = 0, intercept, onMessenger, 
     for (const template of TEMPLATES) await templates.insertTemplate({ ...template, updatedAt: ago(DAY) });
     const old = await store.insertMessage({ name: 'Kai Sampleton', email: 'kai@example.com', phone: null, topic: 'Wrong number', text: 'Sorry, this was meant for someone else.', channel: 'form', at: ago(9 * DAY), status: 'closed', sourceRef: null, threadRef: null });
     await store.setDeleted([old!.id], ago(4 * DAY));
-    for (const { minutes, email = null, phone = null, labels = [], ...person } of PEOPLE) {
+    for (const { minutes, email = null, phone = null, labels = [], files, ...person } of PEOPLE) {
       const [at, held, threadRef] = [ago(minutes), labels.map((name) => labelIds.get(name)!), person.channel === 'email' ? `thread:${email}` : null];
-      const sourceRef = threadRef && await owner.receive({ ...person, email: email!, at, threadRef, labels: held });
-      const row = await store.insertMessage({ ...person, email, phone, at, sourceRef, threadRef });
+      const sourceRef = threadRef && await owner.receive({ ...person, email: email!, at, threadRef, labels: held }, files);
+      const row = await store.insertMessage({ ...person, email, phone, at, sourceRef, threadRef, ...(files && { files: files.map(({ name, bytes }, i) => ({ id: String(i + 1), name, size: bytes.length })) }) });
       if (!sourceRef) await store.labels!.changeLabels([row!.id], { add: held, remove: [] });
       if (person.name === 'Ada Example' && person.status === 'replied') {
         await store.insertReply({ messageId: row!.id, at: ago(2.8 * DAY), kind: 'reply', to: 'ada@example.com', subject: 'Re: Workshop dates', text: 'Hi Ada, yes, there are four places left. Morning or afternoon?', sourceRef: null, threadRef: null });
@@ -87,7 +91,9 @@ export function sampleFetch({ empty = false, extra = 0, intercept, onMessenger, 
     const replaced = await intercept?.(method, url.pathname);
     if (replaced) return replaced;
     // A browser won't let a page set Origin on a real Request, so this stands in for the one a server receives.
-    const request = { url: url.href, method, headers: new Headers({ origin: url.origin }), text: async () => String(init.body ?? '') };
+    const sent = new Response(init.body ?? null);
+    const headers = new Headers({ origin: url.origin, 'content-type': sent.headers.get('content-type') ?? '' });
+    const request = { url: url.href, method, headers, body: sent.body, text: () => sent.text() };
     return (await messenger.handle(request as unknown as Request)) ?? new Response('{}', { status: 404 });
   };
 }

@@ -705,6 +705,137 @@ function visible(t, state) {
   return async (now) => { state.now = now; await act(async () => document.dispatchEvent(new window.Event('visibilitychange'))); await settle(); };
 }
 
+const FILES = { ...ON, attachments: true };
+const pdf = (name, size = 2000) => { const all = new Uint8Array(size); all.set(new TextEncoder().encode('%PDF-1.4')); return Object.assign(new File([all], name, { type: 'application/pdf' }), { all }); };
+/** Omar wrote with a file. `pick` chooses files as the computer's own window would. */
+async function withFiles(t, over = {}) {
+  const { mailbox, owner } = createMemoryMailbox();
+  const mail = createMemoryMail();
+  const s = await site(t, {
+    mailbox, outgoing: mail, features: FILES, people: [],
+    ready: async (messenger) => {
+      await owner.receive({ name: 'Omar Testcase', email: 'omar@example.com', topic: 'Quote', at: minutesAgo(5) }, [{ name: 'sketch.pdf', bytes: pdf('').all }, { name: 'all.zip', bytes: new Uint8Array(12_000) }]);
+      await messenger.sync();
+    }, ...over,
+  });
+  await s.click(s.row('Omar'));
+  const input = () => s.host.querySelector('input[type=file]');
+  const pick = async (...files) => {
+    Object.defineProperty(input(), 'files', { configurable: true, value: files });
+    await act(async () => input().dispatchEvent(new window.Event('change', { bubbles: true })));
+    await settle();
+  };
+  const attached = () => [...s.host.querySelectorAll('.msgr-files--attached li')].map((el) => el.textContent.trim());
+  const until = async (check) => { for (let i = 0; i < 60 && !check(); i++) await settle(20); assert.ok(check(), check.toString()); };
+  return { ...s, mail, owner, input, pick, attached, until };
+}
+
+test('files that came with a message are listed, and one is saved under its own name', async (t) => {
+  const s = await withFiles(t);
+  const list = s.host.querySelector('.msgr-timeline .msgr-files');
+  assert.equal(list.getAttribute('aria-label'), 'Files');
+  assert.deepEqual([...list.children].map((el) => el.textContent), ['Download sketch.pdf 2 kB', 'all.zip 12 kBOpen it in your mailbox.']);
+  assert.equal(list.querySelectorAll('button').length, 1, 'only one of them can be opened here');
+  const saved = [];
+  const blobs = [];
+  const [make, revoke, press] = [URL.createObjectURL, URL.revokeObjectURL, window.HTMLAnchorElement.prototype.click];
+  URL.createObjectURL = (blob) => { blobs.push(blob); return 'blob:made-up'; };
+  URL.revokeObjectURL = () => {};
+  // The address is given up a minute later; the test doesn't wait for that.
+  const wait = globalThis.setTimeout;
+  globalThis.setTimeout = (work, ms, ...rest) => (ms === 60_000 ? 0 : wait(work, ms, ...rest));
+  t.after(() => { globalThis.setTimeout = wait; });
+  window.HTMLAnchorElement.prototype.click = function click() { saved.push([this.getAttribute('href'), this.download]); };
+  t.after(() => { [URL.createObjectURL, URL.revokeObjectURL, window.HTMLAnchorElement.prototype.click] = [make, revoke, press]; });
+  await s.click(s.button('Download sketch.pdf'));
+  await s.until(() => saved.length === 1);
+  assert.deepEqual(saved, [['blob:made-up', 'sketch.pdf']]);
+  assert.deepEqual([blobs[0].type, blobs[0].size], ['application/octet-stream', 2000]);
+  assert.equal(document.querySelector('a[download]'), null, 'nothing is left behind');
+});
+
+test('a file that can not be opened says why, beside it, and can be tried again', async (t) => {
+  const s = await withFiles(t);
+  await s.owner.goDown(true);
+  await s.click(s.button('Download sketch.pdf'));
+  await s.until(() => s.host.querySelector('.msgr-files [role="alert"]'));
+  assert.equal(s.host.querySelector('.msgr-files [role="alert"]').textContent, 'The mailbox didn’t give the file. Please try again.');
+  assert.ok(s.button('Download sketch.pdf'));
+});
+
+test('a sign-in page is never saved as the file', async (t) => {
+  const s = await withFiles(t, { intercept: (_method, path) => (path.includes('/files/') ? new Response('<!doctype html>Sign in', { headers: { 'content-type': 'text/html' } }) : undefined) });
+  const { createObjectURL } = URL;
+  URL.createObjectURL = () => assert.fail('it was saved');
+  t.after(() => { URL.createObjectURL = createObjectURL; });
+  await s.click(s.button('Download sketch.pdf'));
+  await s.until(() => s.host.querySelector('.msgr-files [role="alert"]'));
+});
+
+test('files are attached, removed and sent with the reply', async (t) => {
+  const s = await withFiles(t);
+  assert.match(s.input().accept, /^\.pdf,\.jpg,/);
+  await s.type(s.box(), 'Here is the quote.');
+  await s.pick(pdf('quote.pdf'), pdf('terms.pdf', 3000), pdf('extra.pdf'));
+  assert.deepEqual(s.attached(), ['quote.pdf 2 kB', 'terms.pdf 3 kB', 'extra.pdf 2 kB']);
+  assert.match(s.host.querySelector('.msgr-send [role="status"]').textContent, /Files attached: 3\./);
+  await s.click(s.button('Remove terms.pdf'));
+  assert.equal(document.activeElement, s.button('Remove extra.pdf'), 'the focus goes to the one that took its place');
+  await s.click(s.button('Remove extra.pdf'));
+  assert.equal(document.activeElement, s.button('Remove quote.pdf'));
+  await s.click(s.button('Send'));
+  await s.until(() => s.mail.sent.length === 1 && s.text().includes('Sent.'));
+  assert.deepEqual(s.mail.sent[0].files.map(({ name, bytes }) => [name, bytes.length]), [['quote.pdf', 2000]]);
+  assert.deepEqual(s.attached(), []);
+  await s.until(() => s.host.querySelector('.msgr-said--mine .msgr-files')?.textContent === 'quote.pdf 2 kB');
+  assert.equal(s.host.querySelector('.msgr-said--mine .msgr-files button'), null, 'what was sent is only named');
+});
+
+test('removing the last file gives the focus back to the button', async (t) => {
+  const s = await withFiles(t);
+  await s.pick(pdf('quote.pdf'));
+  await s.click(s.button('Remove quote.pdf'));
+  assert.equal(document.activeElement, s.button('Attach files'));
+});
+
+test('a file that can not go is refused at once, and the others are kept', async (t) => {
+  const s = await withFiles(t, { settings: { maxFileBytes: 5000 } });
+  await s.pick(pdf('quote.pdf'), new File(['MZ'], 'setup.pdf.exe'), new File([], 'empty.pdf'), pdf('large.pdf', 4000));
+  assert.deepEqual(s.attached(), ['quote.pdf 2 kB']);
+  const alert = s.host.querySelector('.msgr-box [role="alert"]').textContent;
+  assert.match(alert, /Not attached: setup\.pdf\.exe\. Allowed: pdf, .*Not attached, because it is empty: empty\.pdf\..*Not attached: large\.pdf\. Files can be up to 5 kB in total\./);
+});
+
+test('a reply that fails keeps its files, also after a note and after looking at someone else', async (t) => {
+  let fail = true;
+  const s = await withFiles(t, { intercept: (_method, path) => (fail && path.endsWith('/replies') ? refuse('The email wasn’t sent. Please try again.', 502) : undefined) });
+  await s.type(s.box(), 'Here is the quote.');
+  await s.pick(pdf('quote.pdf'));
+  await s.click(s.button('Send'));
+  await s.until(() => s.host.querySelector('.msgr-box [role="alert"]'));
+  assert.deepEqual([s.box().value, s.attached()], ['Here is the quote.', ['quote.pdf 2 kB']]);
+  await s.type(s.box(), 'Ask about the price first.');
+  await s.click(s.button('Private note'));
+  await s.until(() => s.box().value === '');
+  assert.deepEqual(s.attached(), ['quote.pdf 2 kB'], 'a note takes no files');
+  await s.click(s.button('Back'));
+  await s.click(s.row('Omar'));
+  assert.deepEqual(s.attached(), ['quote.pdf 2 kB']);
+  fail = false;
+  await s.type(s.box(), 'Here it is.');
+  await s.click(s.button('Preview'));
+  await s.until(() => s.host.querySelector('.msgr-check .msgr-files')?.textContent === 'quote.pdf 2 kB');
+  await s.until(() => !off(s.button('Send')));
+  await s.click(s.button('Send'));
+  await s.until(() => s.mail.sent.length === 1);
+  assert.equal(s.mail.sent[0].files.length, 1);
+});
+
+test('with attachments off, or no way to send files, nothing about them is shown', async (t) => {
+  const s = await withFiles(t, { features: ON });
+  assert.deepEqual([s.input(), s.host.querySelector('.msgr-files'), s.button('Attach files')], [null, null, undefined]);
+});
+
 test('a new message appears by itself, is counted, and is announced once', async (t) => {
   const s = await site(t, { props: SOON });
   await wrote(s, 'Noor Newcomer');

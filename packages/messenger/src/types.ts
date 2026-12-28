@@ -5,6 +5,7 @@
  * Every time (`at`, `deletedAt`) is ISO 8601 in UTC with milliseconds, as `Date.toISOString()` writes it,
  * so times compare as strings. An adapter converts whatever its tables hold.
  */
+import type { FileRules, FileType } from './files.js';
 
 /** Where a conversation stands. */
 export const STATUSES = ['new', 'needs-reply', 'replied', 'closed', 'spam'] as const;
@@ -15,6 +16,27 @@ export const REPLY_KINDS = ['reply', 'ack', 'auto-ack'] as const;
 export type ReplyKind = (typeof REPLY_KINDS)[number];
 
 export type EventKind = 'note' | 'status' | 'next-action' | 'draft';
+
+/** A file's name and size in bytes. The messenger never keeps what is in it. */
+export interface FileInfo {
+  name: string;
+  size: number;
+}
+/** A file that came with an email. */
+export interface ReceivedFile extends FileInfo {
+  /**
+   * Finds the file in its email again, also months later. Gmail's `attachmentId` changes each time it is asked for, so use the
+   * `partId` there.
+   */
+  id: string;
+}
+/** A file to send. The server has checked its name, size, type and contents. */
+export interface OutgoingFile {
+  name: string;
+  /** For example `application/pdf`. */
+  type: string;
+  bytes: Uint8Array;
+}
 
 /** One message someone sent to the site. */
 export interface StoredMessage {
@@ -34,10 +56,12 @@ export interface StoredMessage {
   deletedAt: string | null;
   /** The email thread it belongs to, when the site's email service has one. */
   threadRef: string | null;
-  /** The `sourceRef` it was stored with. Only needed with `MessengerStore.labels`. */
+  /** The `sourceRef` it was stored with. Only needed with `MessengerStore.labels` or `features.attachments`. */
   sourceRef?: string | null;
   /** The ids of its labels. Only needed with `MessengerStore.labels`. */
   labels?: string[];
+  /** The files that came with it: only their details. Only needed when `features.attachments` is on. */
+  files?: ReceivedFile[];
 }
 
 /** A message about to be stored. `sourceRef` identifies it at its source, so it is never stored twice. */
@@ -53,6 +77,8 @@ export interface StoredReply {
   subject: string;
   text: string;
   threadRef: string | null;
+  /** The files that went with it: only their details. Only needed when `features.attachments` is on. */
+  files?: FileInfo[];
 }
 export type NewReply = Omit<StoredReply, 'id'> & { sourceRef: string | null };
 
@@ -219,6 +245,8 @@ export interface OutgoingEmail {
   html: string;
   /** Thread to answer in, when there is one. */
   threadRef: string | null;
+  /** Files to send with it. Left out when there are none, and always without `sendsFiles`. */
+  files?: OutgoingFile[];
 }
 
 /** A site's way to send email. */
@@ -230,6 +258,8 @@ export interface OutgoingMail {
    * opens it. Throw when it was not saved. Leave it out when the mailbox can't save drafts, and the screens don't offer it.
    */
   saveDraft?(email: OutgoingEmail): Promise<{ url: string }>;
+  /** Set it to true once `send`, and `saveDraft` when there is one, put `files` in the email. Until then the screens offer no files. */
+  sendsFiles?: boolean;
 }
 
 /** A message arriving from a form or a mailbox. */
@@ -243,6 +273,8 @@ export interface IncomingMessage {
   at?: string;
   sourceRef?: string | null;
   threadRef?: string | null;
+  /** The files that came with it. Leave out pictures that are part of the email's own text, such as a logo. */
+  files?: ReceivedFile[];
 }
 
 /** An email the owner sent outside the messenger, found in the mailbox. */
@@ -254,10 +286,21 @@ export interface SentEmail {
   kind?: ReplyKind;
   sourceRef: string;
   threadRef?: string | null;
+  files?: FileInfo[];
+}
+
+/** Where the files of received email are read. */
+export interface FileSource {
+  /**
+   * What is in one file, read from the mailbox now. `sourceRef` is the email's, `fileId` the `id` it was reported with. Resolves to
+   * null when the email or the file is no longer there. Throw when the mailbox didn't answer. Leave it out when the site can't
+   * read files; the screens then only say which there were.
+   */
+  readFile?(sourceRef: string, fileId: string): Promise<Uint8Array | null>;
 }
 
 /** A site's mailbox, read on a schedule by `messenger.sync()`. Leave drafts out of `sent`: one counts once the owner sends it. */
-export interface IncomingMail {
+export interface IncomingMail extends FileSource {
   fetch(): Promise<{ received: IncomingMessage[]; sent: SentEmail[] }>;
 }
 
@@ -284,6 +327,8 @@ export interface MailboxEmail {
   place: 'inbox' | 'archive' | 'gone';
   /** Report email in these tabs too: the messenger leaves out what shouldn't show. */
   category?: MailCategory | null;
+  /** The files that came with it. Leave out pictures that are part of the email's own text, such as a logo. */
+  files?: ReceivedFile[];
 }
 
 export interface MailboxChanges {
@@ -308,7 +353,7 @@ export interface LabelChange {
  * The owner's whole inbox, with labels that go both ways. The mailbox keeps every email and label; the messenger only holds what
  * it needs to list and match them. It never deletes, archives or marks anything in the mailbox. Throw when something didn't work.
  */
-export interface Mailbox {
+export interface Mailbox extends FileSource {
   /** The owner's own labels. */
   listLabels(): Promise<MailLabel[]>;
   createLabel(name: string): Promise<MailLabel>;
@@ -350,6 +395,11 @@ export interface Features {
   batch: boolean;
   /** Writing first to someone, at any address. */
   newEmails: boolean;
+  /**
+   * Files that came with an email, and files sent with a reply. They are not scanned for viruses, and email is not a safe way to
+   * send tax or identity papers: a secure client portal is.
+   */
+  attachments: boolean;
 }
 
 export interface MessengerConfig {
@@ -402,6 +452,10 @@ export interface Settings {
   pickedLabel: string;
   /** Most new emails in an hour. One that couldn't be sent counts too. Replies aren't counted. */
   newEmailsPerHour: number;
+  /** Most bytes for all files of one reply together, and for one file to open here. At most `MAX_FILE_BYTES` (10 MB). */
+  maxFileBytes: number;
+  /** The types of file that can be opened and sent, by the ending of their name. Only from `FILE_TYPES`, which is also the default. */
+  fileTypes: readonly FileType[];
 }
 
 /** One row of the conversation list. */
@@ -429,10 +483,15 @@ export interface Conversation {
   deletedAt: string | null;
 }
 
+/** A file that came with a message. `canOpen` is false for one the messenger leaves in the mailbox: another type, or too large. */
+export interface TimelineFile extends ReceivedFile {
+  canOpen: boolean;
+}
+
 export type TimelineItem =
   /** `emailed` is true when it came by email, so the site's mailbox has a copy of its own. */
-  | { type: 'message'; id: string; at: string; topic: string; text: string; channel: string; emailed: boolean }
-  | { type: 'reply'; id: string; at: string; kind: ReplyKind; to: string; subject: string; text: string }
+  | { type: 'message'; id: string; at: string; topic: string; text: string; channel: string; emailed: boolean; files?: TimelineFile[] }
+  | { type: 'reply'; id: string; at: string; kind: ReplyKind; to: string; subject: string; text: string; files?: FileInfo[] }
   | { type: 'event'; id: string; at: string; kind: EventKind; text: string };
 
 export interface ConversationList {
@@ -468,6 +527,8 @@ export interface ConversationDetail {
   canReply: boolean;
   /** Whether a reply can be saved as a draft in the owner's mailbox now. */
   canDraft: boolean;
+  /** What can be attached to a reply now, or null when nothing can. */
+  attach: FileRules | null;
   /** Quick replies that can be sent now. */
   quickReplies: Pick<QuickReply, 'id' | 'label'>[];
   /** False while the site's email account needs connecting. */

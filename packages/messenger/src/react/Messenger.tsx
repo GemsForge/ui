@@ -43,7 +43,7 @@ export interface MessengerProps extends Omit<HTMLAttributes<HTMLDivElement>, 'ti
 const SEARCH_DELAY = 250;
 /** How often to look for a new sign-in when a site turned the checks off. */
 const SIGN_IN_SECONDS = 60;
-const NO_DRAFT: Draft = { text: '', subject: null };
+const NO_DRAFT: Draft = { text: '', subject: null, files: [] };
 const NO_LABELS: MailLabel[] = [];
 const NO_WORK: LabelWork = { wanted: {} };
 const NO_MOVE: MessageMove = {};
@@ -357,11 +357,14 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     if (kind !== 'note') return send(conversation, { text: draft.text, ...(draft.subject && { subject: draft.subject }) }, true, kind);
     return deliver(key, kind, () => client.addNote(key, draft.text), true);
   };
-  const send = (conversation: Conversation, reply: ReplyRequest, typed: boolean, as: Outcome): Promise<string> =>
-    deliver(conversation.key, as, async () => {
-      if (as === 'draft') return (await client.saveDraft(conversation.key, reply)).url;
-      update({ ...conversation, status: (await client.reply(conversation.key, reply)).status });
+  const send = (conversation: Conversation, reply: ReplyRequest, typed: boolean, as: Outcome): Promise<string> => {
+    // A quick reply is chosen before anything is attached, so it never takes files along.
+    const files = reply.quickReply === undefined ? drafts[conversation.key]?.files : undefined;
+    return deliver(conversation.key, as, async () => {
+      if (as === 'draft') return (await client.saveDraft(conversation.key, reply, files)).url;
+      update({ ...conversation, status: (await client.reply(conversation.key, reply, files)).status });
     }, typed);
+  };
   const outcomes = {
     reply: { done: words.sent, unknown: words.sendUnknown },
     draft: { done: words.draftSaved, unknown: words.draftUnknown },
@@ -375,7 +378,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     let problem = '';
     try {
       const link = await save();
-      changeDraft(key, { ...(typed && NO_DRAFT), busy: undefined, notice: outcomes[kind].done, ...(typeof link === 'string' && { link }) });
+      changeDraft(key, { ...(typed && { text: '', subject: null }), ...(kind !== 'note' && { files: [] }), busy: undefined, notice: outcomes[kind].done, ...(typeof link === 'string' && { link }) });
       reload(key, false);
     } catch (error) {
       problem = reason(error, outcomes[kind].unknown);
@@ -784,7 +787,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     }
   }, [access]);
   /** Whether a reload would lose something typed: a reply, a template, or a field that is open now. */
-  const hasUnsent = (): boolean => templates.unsaved || hasWords(newEmail) || Object.values(drafts).some((draft) => draft.text.trim() || draft.subject !== null)
+  const hasUnsent = (): boolean => templates.unsaved || hasWords(newEmail) || Object.values(drafts).some((draft) => draft.text.trim() || draft.subject !== null || draft.files.length > 0)
     || !onTemplates && [...(accessRoot.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('.gf-list-detail__detail :is(input, textarea)') ?? [])].some((field) => field.value.trim());
 
   const backButton = (onBack: () => void) => (

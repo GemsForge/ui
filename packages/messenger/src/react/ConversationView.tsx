@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useId, useRef, useState, type 
 import { Button, Field, TextField } from '@gemsforge/ui';
 import { LIMITS, OPEN_STATUSES, isWebLink, readStatusChange } from '../rules.js';
 import { STATUSES, type Conversation, type ConversationDetail, type MailLabel, type ReplyRequest, type Status, type TimelineItem } from '../types.js';
+import { AttachButton, AttachedFiles, FileList, addFiles } from './Files.js';
 import { RequestError, type MessengerClient } from './client.js';
 import { LabelPicker, LabelTags, labelsWith } from './Labels.js';
 import { Confirm, DraftLink, Failed, Head, IconButton, Loading } from './parts.js';
@@ -18,6 +19,8 @@ export interface Draft {
   text: string;
   /** Null, or blank, keeps the subject that holds the email thread together. */
   subject: string | null;
+  /** Files that go with it. They stay in the page until it is sent. */
+  files: readonly File[];
   busy?: Outcome | 'note' | undefined;
   failed?: Outcome | 'note' | undefined;
   /** True when no answer came, so it may have worked after all. */
@@ -324,6 +327,8 @@ export function ConversationView({ conversation, trashed, client, version, stays
         <SavedReply
           preview={preview}
           checking={checking}
+          files={checking.source === 'quickReply' ? [] : draft.files}
+          locale={locale}
           typed={{ text: draft.text, ...(draft.subject && { subject: draft.subject }) }}
           client={client}
           words={words}
@@ -346,6 +351,8 @@ export function ConversationView({ conversation, trashed, client, version, stays
             words={words}
             channelNames={channelNames}
             locale={locale}
+            readFile={(message, id) => client.file(key, message, id, trashed)}
+            reason={reason}
             // Not `loading`: that announces the button itself, which is gone once the message has moved.
             moveMessage={detail.features.trash && (!trashed || conversation.messageCount > 1) ? (item) => (
               <IconButton quiet icon={trashed ? 'restore' : 'trash'} label={trashed ? words.restoreMessage : words.trashMessage} disabled={still || draft.busy !== undefined} onPress={() => onMoveMessage(item.id, trashed ? 'restore' : 'trash', item.emailed)} />
@@ -353,7 +360,7 @@ export function ConversationView({ conversation, trashed, client, version, stays
           />
           {trashed
             ? conversation.deletedAt && <p className="msgr-box gf-hint">{fill(words.deletesOn, { date: deletionDay(conversation.deletedAt, detail.trashDays, locale) })}</p>
-            : <Composer box={box} detail={detail} draft={draft} words={words} onDraft={onDraft} onSubmit={onSubmit} onCheck={setChecking} />}
+            : <Composer box={box} detail={detail} draft={draft} words={words} locale={locale} onDraft={onDraft} onSubmit={onSubmit} onCheck={setChecking} />}
         </>
       )}
     </div>
@@ -397,11 +404,14 @@ interface TimelineProps {
   words: MessengerWords;
   channelNames: Readonly<Record<string, string>>;
   locale: string | undefined;
+  /** Reads a file that came with a message. */
+  readFile: (message: string, id: string) => Promise<Blob>;
+  reason: (error: unknown) => string;
   /** The button that moves one message; left out when that isn't possible. */
   moveMessage: ((item: MessageItem) => ReactNode) | undefined;
 }
 
-function Timeline({ detail, place, words, channelNames, locale, moveMessage }: TimelineProps) {
+function Timeline({ detail, place, words, channelNames, locale, readFile, reason, moveMessage }: TimelineProps) {
   const { conversation, features } = detail;
   // A feature that is off isn't shown, even when it left something behind.
   const timeline = detail.timeline.filter((item) => item.type !== 'event' || item.kind === 'status' || item.kind === 'draft' || (item.kind === 'note' ? features.notes : features.nextActions));
@@ -450,7 +460,9 @@ function Timeline({ detail, place, words, channelNames, locale, moveMessage }: T
       <li key={`${item.type}:${item.id}`} className={`msgr-said${mine ? ' msgr-said--mine' : ''}${item.type === 'event' ? ' msgr-said--note' : ''}`} data-said={item.type}>
         <div className="msgr-said__top"><strong>{who}</strong> <span>{time}{item.type === 'message' && moveMessage?.(item)}</span></div>
         {about && <p className="gf-hint">{about}</p>}
-        <p className="msgr-text">{item.text}</p>
+        {item.text && <p className="msgr-text">{item.text}</p>}
+        {item.type === 'message' && item.files && <FileList files={item.files} words={words} locale={locale} read={(id) => readFile(item.id, id)} reason={reason} />}
+        {item.type === 'reply' && item.files && <FileList files={item.files} words={words} locale={locale} />}
       </li>
     );
   };
@@ -467,22 +479,25 @@ interface ComposerProps {
   detail: ConversationDetail;
   draft: Draft;
   words: MessengerWords;
+  locale: string | undefined;
   onDraft: (change: Partial<Draft>) => void;
   onSubmit: (kind: Outcome | 'note') => void;
   onCheck: (checking: Checking) => void;
 }
 
-function Composer({ box, detail, draft, words, onDraft, onSubmit, onCheck }: ComposerProps) {
-  const { canReply, canDraft, features, emailConnected, replySubject, quickReplies, conversation } = detail;
+function Composer({ box, detail, draft, words, locale, onDraft, onSubmit, onCheck }: ComposerProps) {
+  const { canReply, canDraft, attach, features, emailConnected, replySubject, quickReplies, conversation } = detail;
   const [subjectShown, setSubjectShown] = useState(draft.subject !== null);
+  const attachButton = useRef<HTMLButtonElement>(null);
   const name = firstName(conversation.name);
   const cannot = features.replies && !canReply ? (conversation.email && !emailConnected ? words.notConnected : words.noEmail) : '';
   if (!canReply && !features.notes) return cannot ? <p className="msgr-box gf-hint">{cannot}</p> : null;
   const edit = (change: Partial<Draft>) => onDraft({ ...change, failed: undefined, problem: '', notice: '', link: '' });
   const working = draft.busy !== undefined;
   const blocked = working || !draft.text.trim();
-  // A quick reply only says "got it", so it is offered while an answer is owed and nothing is typed.
-  const quick = !draft.text && OPEN_STATUSES.includes(conversation.status) ? quickReplies : [];
+  const setFiles = (files: File[], problem = '') => onDraft({ files, failed: undefined, problem, notice: fill(words.attached, { count: files.length }), link: '' });
+  // A quick reply only says "got it", so it is offered while an answer is owed and nothing is typed or attached.
+  const quick = !draft.text && !draft.files.length && OPEN_STATUSES.includes(conversation.status) ? quickReplies : [];
   return (
     <div className="msgr-box" ref={box}>
       {draft.problem && <p className="gf-alert gf-alert--danger" role="alert">{draft.problem}</p>}
@@ -503,11 +518,25 @@ function Composer({ box, detail, draft, words, onDraft, onSubmit, onCheck }: Com
         value={draft.text}
         onChange={(text) => edit({ text })}
       />
+      {attach && draft.files.length > 0 && (
+        <AttachedFiles
+          files={draft.files}
+          busy={working}
+          words={words}
+          locale={locale}
+          onRemove={(file) => {
+            const left = draft.files.filter((one) => one !== file);
+            setFiles(left);
+            if (!left.length) attachButton.current?.focus();
+          }}
+        />
+      )}
       <div className="msgr-send">
         {canReply && (
           <div className="msgr-tools">
             {!subjectShown && <Button variant="ghost" className="msgr-quiet" onPress={() => setSubjectShown(true)}>{words.subject}</Button>}
             {features.templates && <Button variant="ghost" className="msgr-quiet" disabled={working} focusableWhenDisabled onPress={() => onCheck({ source: 'template', id: '', title: words.template })}>{words.template}</Button>}
+            {attach && <AttachButton buttonRef={attachButton} rules={attach} busy={working} words={words} onPick={(picked) => { const { files, problem } = addFiles(draft.files, picked, attach, words, locale); setFiles(files, problem); }} />}
             <Button variant="ghost" className="msgr-quiet" disabled={blocked} focusableWhenDisabled onPress={() => onCheck({ source: 'typed', id: '', title: words.preview })}>{words.preview}</Button>
           </div>
         )}

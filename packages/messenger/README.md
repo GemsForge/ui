@@ -2,7 +2,7 @@
 
 **One messenger for every GemsForge site.** The rules and the API live here, so an improvement made once reaches every site that installs it. Each site keeps its own database, email service and sign-in.
 
-**Status:** core, server (#206), screens (#207), templates, quick replies, trash and branded replies (#208), drafts (#215), deleting one message (#216), new messages without reloading (#218), saying when the sign-in ended (#230), the owner's inbox with its labels (#209; no site has a mailbox for it yet), several at once and keyboard shortcuts (#210), writing to someone first (#217). It is marked `private`, so it is never published yet. The whole plan is in [#205](https://github.com/GemsForge/ui/issues/205).
+**Status:** core, server (#206), screens (#207), templates, quick replies, trash and branded replies (#208), drafts (#215), deleting one message (#216), new messages without reloading (#218), saying when the sign-in ended (#230), the owner's inbox with its labels (#209; no site has a mailbox for it yet), several at once and keyboard shortcuts (#210), writing to someone first (#217), files (#219; no site has a mailbox for it yet). It is marked `private`, so it is never published yet. The whole plan is in [#205](https://github.com/GemsForge/ui/issues/205).
 
 ## What is in it
 
@@ -156,6 +156,55 @@ createMessenger({
 - **When it fails,** what was typed stays and the screen says it wasn't sent.
 - **Replies are unchanged:** they go only to the conversation's own address.
 - **Not saved until sent:** a new email lives only in the open page. It can't go to the mailbox as a draft.
+
+## Files
+
+**`features: { attachments: true }`** shows which files came with an email, downloads one when the owner asks for it, and lets them attach files to a reply. **Example** (synthetic):
+
+```js
+createMessenger({
+  store: createSiteStore(env.DB), // keeps `files` on messages and replies
+  mailbox: createSiteMailbox(env), // with `readFile`, and `files` on each email
+  outgoing: { send, saveDraft, sendsFiles: true },
+  features: { replies: true, labels: true, attachments: true },
+  settings: { fileTypes: ['pdf', 'jpg', 'png'], maxFileBytes: 5_000_000 },
+  signIn,
+});
+```
+
+> **Before you turn it on:** files are **not scanned for viruses**. Email is also not a safe way to exchange tax papers, identity papers or anything else sensitive: use a secure client portal for those.
+
+```mermaid
+sequenceDiagram
+  participant O as Owner
+  participant M as Messenger
+  participant B as Mailbox
+  B-->>M: sync: names and sizes only
+  O->>M: presses plan.pdf
+  M->>M: checks sign-in, type and size
+  M->>B: readFile
+  B-->>M: the file
+  M->>M: checks what is really in it
+  M-->>O: saves it as plan.pdf
+```
+
+**Caption:** a file stays in the mailbox until the owner opens it, and the messenger never keeps a copy.
+
+- **Allowed:** PDF, photos (`jpg`, `jpeg`, `png`, `gif`, `webp`, `heic`, `heif`) and Office files (`doc`, `docx`, `xls`, `xlsx`, `ppt`, `pptx`), up to 10 MB for all files of one reply and for each file opened here, and up to 20 files in a reply (owner decision, 27 Dec 2026, [#219](https://github.com/GemsForge/ui/issues/219)). A site can only be stricter; anything looser stops `createMessenger()` with an error.
+- **Checked on the server:** the type by the last ending of the name and by what is in the file. **Example:** `plan.pdf.exe` is an `exe`, and a program renamed to `plan.pdf` is refused too. Old Office files can still hold macros; leave `doc`, `xls` and `ppt` out of `fileTypes` to refuse those.
+- **Always saved, never shown:** a download can't run in the page. Only a signed-in owner gets one.
+- **Not allowed here?** The name and size still show, with *Open it in your mailbox*.
+- **Misleading names** are cleaned: hidden characters that turn text around, folders and line breaks go.
+- **Sending:** files go with a typed reply, a template or a draft, never with a quick reply. A reply still needs words. When it fails, the text and the files stay. They live only in the open page until they are sent.
+- **Not for new emails, automatic replies or contact forms.** A sent file is listed by name; open it in the mailbox.
+- **Only email that arrives after** you turn it on shows its files.
+
+**What the site adds:**
+
+- **`readFile(sourceRef, fileId)`** in `mailbox` or `incoming` gives the file's bytes, or null when it is gone. Throw when the mailbox didn't answer. Leave it out and files are only named.
+- **`files: [{ id, name, size }]`** on each received email, and `[{ name, size }]` on sent ones. The `id` must still work months later. **Example:** in Gmail use the `partId`, because `attachmentId` changes each time. Leave out pictures inside the text, such as a logo.
+- **`sendsFiles: true`** in `outgoing`, once `send` and `saveDraft` put `files` (`name`, `type`, `bytes`) in the email. Without it nothing can be attached, so no file is ever lost silently.
+- **Room for it:** a request can be a little over 10 MB. Email services add about a third to a file, so check that yours takes 14 MB.
 
 ## Delete one message
 
@@ -312,7 +361,9 @@ import { Messenger } from '@gemsforge/messenger/react';
 | `POST /batch` | `{ keys, status }`, `{ keys, trash: true }` or `{ keys, labels: { add, remove } }`, for up to 50 conversations. Answers 200 with `done`, `failed` (`key` and `error` of each that did not change) and `undo` | `batch`, and `trash`, `labels` or `spam` |
 | `POST /batch/undo` | `{ undo }` from that answer, whole or in part. The same answer, with an empty `undo`. What is in `failed` can be sent again | the same |
 | `POST /labels` | `{ name }`. Makes a label in the mailbox, or answers with the one that has this name | `labels` |
+| `GET /conversations/:key/messages/:id/files/:file` | One file that came with a message, to save (`?trash=1` for one in the trash). 404 when it is gone, 413 when it is too large, 415 for a type that isn't allowed | `attachments` |
 | `POST /conversations/:key/replies` | Typed: `{ text, subject?, kind?, preview? }`; `kind` is `reply` or `ack`. Saved: `{ template, details?, preview }` or `{ quickReply, preview }` | `replies`, and `templates` or `quickReplies` |
+| The same with files | A form (`multipart/form-data`): that body as JSON in `reply`, and each file in `files`. Also for `/drafts` | `attachments`, with `outgoing.sendsFiles` |
 | `POST /conversations/:key/drafts` | The same body, except a quick reply or `ack`. Saves it in the owner's mailbox and answers with `url`. Sends nothing | the same, with `outgoing.saveDraft` |
 | `POST /conversations/:key/preview` | The same body without `preview`. Answers with the exact email, what is missing and its `preview` code. Sends nothing | the same |
 | `POST /conversations/:key/trash` and `/restore` | Into the trash, and back. `trash` answers with `at`; `/restore?at=` with that time brings back only what that call moved | `trash` |
@@ -350,9 +401,11 @@ for (const { name, run } of storeTests(() => createSiteStore(emptyTestDatabase()
 
 - **Labels** are a part of the store, `labels`, needed only with a `mailbox`. It keeps the names, which message has which, and where the last sync stopped. `changeLabels` adds and removes; it never replaces the whole list, so two changes at once are both kept. `saveCursor(cursor, since)` saves only while the stored one is still `since`, in one statement. **Example:** `UPDATE … SET cursor = ? WHERE cursor IS ?`. Without a mailbox, leave it out: `storeTests(createStore, { labels: false })`.
 - **New emails** are a part of the store too, `newEmails`, needed only with that feature. `claim(at, since, limit)` counts one more, in one statement. **Example:** `INSERT INTO new_emails (at) SELECT ?1 WHERE (SELECT COUNT(*) FROM new_emails WHERE at > ?2) < ?3`, and it worked when one row was added. Without the feature, leave it out: `storeTests(createStore, { newEmails: false })`.
+- **Files** are details only, `files` on messages and replies, needed only with `attachments`. **Example:** a `files` text column that holds them as JSON. `findMessages` must then return each message's `sourceRef` too. Without the feature, leave it out: `storeTests(createStore, { files: false })`.
 - **Keep `channel` as it is given.** A conversation the owner starts is held by a stored message with the channel `messenger:started`. A table that limits its channels must allow it; the screens never show it.
 - **Templates** have their own small contract, `TemplateStore`, and their own tests: `templateStoreTests(() => createSiteTemplates(emptyTestDatabase()))`. Keep one table per site, so a change on one site can't reach another.
 - **Drafts** have their own tests too: `draftTests(() => ({ mail, sent, drafts }))`, over a stand-in for the email service. `sent()` and `drafts()` return what it got. Never point it at a real mailbox.
+- **Sending files** has its own tests: `fileTests(() => ({ mail, sent, drafts }))`, over the same stand-in. `mailboxTests` checks `readFile`; without it, use `mailboxTests(createInbox, { files: false })`.
 - **Tables without phone numbers, or without a next action?** Say so, and leave the feature off: `storeTests(createStore, { phoneContacts: false, nextActions: false })`. Use `drafts: false` when there is no `saveDraft`.
 
 ## Develop

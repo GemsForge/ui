@@ -696,6 +696,62 @@
     overflow-wrap: anywhere;
     white-space: pre-wrap;
   }
+  /* Files: a button for one that can be downloaded, only words for the rest */
+  .msgr-files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .msgr-text + .msgr-files {
+    margin-top: var(--space-2);
+  }
+  .msgr-files > li {
+    max-width: 100%;
+  }
+  .msgr .msgr-file {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: 100%;
+    font-size: var(--fs-caption);
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .msgr-file small {
+    font-size: inherit;
+    font-weight: normal;
+    white-space: nowrap;
+  }
+  .msgr .msgr-file.gf-btn {
+    padding-inline: var(--space-3);
+  }
+  .msgr-file__why {
+    display: block;
+    font-size: var(--fs-caption);
+  }
+  .msgr-files > li > .gf-alert {
+    margin-top: var(--space-2);
+  }
+  /* Before sending: at most two rows and a bit, so Send stays in sight. */
+  .msgr-files--attached {
+    max-height: 7rem;
+    overflow-y: auto;
+  }
+  .msgr-files--attached > li {
+    display: inline-flex;
+    align-items: center;
+    padding-inline-start: var(--space-3);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-ctl);
+  }
+  /* The list scrolls, which would cut the ring off */
+  .msgr-files--attached .gf-icon-btn:focus-visible {
+    outline-offset: calc(-1 * var(--focus-width));
+  }
   .msgr-event {
     color: var(--muted);
     font-size: var(--fs-caption);

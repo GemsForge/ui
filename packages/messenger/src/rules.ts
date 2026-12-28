@@ -1,5 +1,5 @@
 /** The messenger's rules: grouping, statuses, search and sorting. Pure, so screens and servers share them. */
-import { STATUSES, type ContactRef, type Conversation, type MailboxEmail, type MailLabel, type QuickReply, type Status, type StoredEvent, type StoredMessage, type StoredReply, type TimelineItem } from './types.js';
+import { STATUSES, type ContactRef, type Conversation, type MailboxEmail, type MailLabel, type QuickReply, type Status, type StoredEvent, type StoredMessage, type ReceivedFile, type StoredReply, type TimelineItem } from './types.js';
 
 export const STATUS_LABELS: Record<Status, string> = {
   new: 'New',
@@ -100,7 +100,7 @@ export function summarize(messages: readonly StoredMessage[], lastReplyAt: strin
     topic: latest.topic,
     topics: unique(rows.map((row) => row.topic)),
     channels: unique(written(rows).map((row) => row.channel)),
-    preview: latest.text.replace(/\s+/g, ' ').trim().slice(0, PREVIEW_LENGTH),
+    preview: (latest.text || (latest.files ?? []).map(({ name }) => name).join(', ')).replace(/\s+/g, ' ').trim().slice(0, PREVIEW_LENGTH),
     previewIsYours: isStarted(latest),
     lastAt: lastReplyAt && lastReplyAt > latest.at ? lastReplyAt : latest.at,
     waitingSince: rows.find((row) => OPEN_STATUSES.includes(row.status))?.at ?? null,
@@ -167,15 +167,16 @@ export const compareConversations = (sort: Sort): ((a: SortPoint, b: SortPoint) 
 
 /**
  * Messages, replies and history in one list, oldest first. At the same moment: message, reply, history. A conversation the owner
- * started shows that email once: as the stored reply, or from its place when the reply is missing.
+ * started shows that email once: as the stored reply, or from its place when the reply is missing. Files are left out without
+ * `canOpen`, which says whether one that came with a message can be opened here.
  */
-export function buildTimeline(messages: readonly StoredMessage[], replies: readonly StoredReply[], events: readonly StoredEvent[]): TimelineItem[] {
+export function buildTimeline(messages: readonly StoredMessage[], replies: readonly StoredReply[], events: readonly StoredEvent[], canOpen?: ((message: StoredMessage, file: ReceivedFile) => boolean) | null): TimelineItem[] {
   const rank = { message: 0, reply: 1, event: 2 } as const;
   const lost = messages.filter((row) => isStarted(row) && !replies.some((reply) => reply.subject === row.topic));
   const items: TimelineItem[] = [
     ...lost.map((row) => ({ type: 'reply' as const, id: `started:${row.id}`, at: row.at, kind: 'reply' as const, to: row.email ?? '', subject: row.topic, text: row.text })),
-    ...oldestFirst(written(messages)).map((row) => ({ type: 'message' as const, id: row.id, at: row.at, topic: row.topic, text: row.text, channel: row.channel, emailed: row.threadRef !== null })),
-    ...oldestFirst(replies).map((row) => ({ type: 'reply' as const, id: row.id, at: row.at, kind: row.kind, to: row.to, subject: row.subject, text: row.text })),
+    ...oldestFirst(written(messages)).map((row) => ({ type: 'message' as const, id: row.id, at: row.at, topic: row.topic, text: row.text, channel: row.channel, emailed: row.threadRef !== null, ...(canOpen && row.files?.length && { files: row.files.map((file) => ({ ...file, canOpen: canOpen(row, file) })) }) })),
+    ...oldestFirst(replies).map((row) => ({ type: 'reply' as const, id: row.id, at: row.at, kind: row.kind, to: row.to, subject: row.subject, text: row.text, ...(canOpen && row.files?.length && { files: row.files }) })),
     ...oldestFirst(events).map((row) => ({ type: 'event' as const, id: row.id, at: row.at, kind: row.kind, text: row.text })),
   ];
   return items.sort((a, b) => compare(a.at, b.at) || rank[a.type] - rank[b.type]);
