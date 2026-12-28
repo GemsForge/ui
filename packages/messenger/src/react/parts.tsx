@@ -20,7 +20,10 @@ export function EmailFrame({ html, title, busy = false }: { html: string; title:
 const ICONS = {
   back: 'M12 4l-6 6 6 6',
   close: 'M10 2.8a7.2 7.2 0 1 0 0 14.4 7.2 7.2 0 0 0 0-14.4M6.8 10.2l2.3 2.3 4.2-4.7',
+  clear: 'M5 5l10 10M15 5L5 15',
   copy: 'M7 7h9.5v9.5H7zM13 7V3.5H3.5V13H7',
+  keys: 'M2.5 5h15v10h-15zM5 8.2h1.4M8.2 8.2h1.4M11.4 8.2h1.4M14 8.2h1M6 11.8h8',
+  labels: 'M3 3h6.6l7.4 7.4-6.6 6.6L3 9.6zM6 6.5h1.4',
   restore: 'M7.5 4L4 7.5 7.5 11M4 7.5h7.5a4.25 4.25 0 0 1 0 8.5H7',
   trash: 'M3.5 5.5h13M8 5.5v-2h4v2M5 5.5l.8 11h8.4l.8-11M8.4 8.5v5M11.6 8.5v5',
   remove: 'M3.5 5.5h13M8 5.5v-2h4v2M5 5.5l.8 11h8.4l.8-11M8.2 9l3.6 4M11.8 9l-3.6 4',
@@ -43,7 +46,7 @@ export const ViewIcon = ({ of, size = 18 }: { of: keyof typeof VIEW_ICONS; size?
 );
 
 /** The shared icon button, with the messenger's own icons. */
-export function IconButton({ icon, quiet = false, buttonRef, ...props }: { icon: IconName; /** Without a border, for a button that repeats. */ quiet?: boolean; buttonRef?: RefObject<HTMLButtonElement | null> } & Pick<IconButtonProps, 'label' | 'tone' | 'disabled' | 'loading' | 'onPress'>) {
+export function IconButton({ icon, quiet = false, buttonRef, ...props }: { icon: IconName; /** Without a border, for a button that repeats. */ quiet?: boolean; buttonRef?: RefObject<HTMLButtonElement | null> } & Pick<IconButtonProps, 'label' | 'tone' | 'disabled' | 'loading' | 'onPress' | 'aria-expanded' | 'aria-controls'>) {
   const drawing = <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><path d={ICONS[icon]} /></svg>;
   return <SharedIconButton {...props} ref={buttonRef} icon={drawing} variant={quiet ? 'quiet' : 'outline'} tone={props.tone ?? (quiet ? 'primary' : 'neutral')} />;
 }

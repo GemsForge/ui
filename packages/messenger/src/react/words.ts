@@ -25,6 +25,25 @@ export const DEFAULT_WORDS = {
   /** In the filter, for a label that is no longer in the mailbox. */
   labelGone: 'Deleted label',
   done: 'Done',
+  apply: 'Apply',
+  selectAll: 'Select all',
+  selected: '{count} selected',
+  clearSelection: 'Clear selection',
+  /** What a batch did. */
+  closedMany: '{count} closed.',
+  trashedMany: '{count} moved to trash.',
+  labeledMany: 'Labels changed on {count}.',
+  undone: 'Undone.',
+  /** `{name}` is everyone it didn't work for. */
+  notChanged: 'Not changed: {name}.',
+  /** When no answer came, so nobody knows. */
+  maybeChanged: 'No answer from the site. Check these: {name}.',
+  shortcuts: 'Keyboard shortcuts',
+  useShortcuts: 'Use keyboard shortcuts',
+  keyMove: 'Next or previous',
+  keySelect: 'Select',
+  keyReply: 'Reply',
+  keyHelp: 'Show this list',
   any: 'Any',
   since: 'From',
   until: 'To',
@@ -142,6 +161,7 @@ export const DEFAULT_WORDS = {
     'automatic reply': 'Automatic reply',
     'message deleted': 'Message deleted',
     'message restored': 'Message restored',
+    undone: 'Undone',
   } as Readonly<Record<StatusReason, string>>,
   templateStatuses: { on: 'On', off: 'Off', archived: 'Archived' } as Readonly<Record<TemplateStatus, string>>,
   /** Names for details, for example `{ tax_year: 'Year' }`. One left out is made from its key. */

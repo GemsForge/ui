@@ -334,6 +334,8 @@ export interface Features {
   autoReplies: boolean;
   /** The labels of the owner's mailbox, on every message. */
   labels: boolean;
+  /** Changing several conversations at once, and keyboard shortcuts. */
+  batch: boolean;
 }
 
 export interface MessengerConfig {
@@ -454,6 +456,28 @@ export interface ConversationDetail {
   /** Days before something in the trash is deleted. */
   trashDays: number;
   features: Features;
+}
+
+/** One change for several conversations. */
+export type BatchChange = { status: Status } | { trash: true } | { labels: LabelChange };
+
+/** What brings one conversation back to how it was before a batch. Made by the server; the screens only send it back. */
+export interface BatchUndo {
+  key: string;
+  /** When it went to the trash. */
+  at?: string;
+  /** The status it got, and the ids of the messages that had another one. */
+  status?: { to: Status; from: Partial<Record<Status, string[]>> };
+  /** The labels each message got or lost. */
+  labels?: { ids: string[]; add: string[]; remove: string[] }[];
+}
+
+/** What a batch did. Each conversation is in `done` or in `failed`. */
+export interface BatchResult {
+  done: string[];
+  failed: { key: string; error: string }[];
+  /** Empty for a conversation that was already as asked, and after an undo. */
+  undo: BatchUndo[];
 }
 
 /** What to send, or save as a draft: typed `text`, a `template` or a `quickReply`, never more than one. */

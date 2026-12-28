@@ -289,7 +289,7 @@
   }
   .msgr-row {
     display: grid;
-    gap: 2px;
+    grid-template-columns: minmax(0, 1fr);
     padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
     border-bottom: 1px solid var(--line);
     cursor: pointer;
@@ -308,6 +308,53 @@
   .msgr-row[data-focus-visible] {
     outline: var(--focus-width) solid var(--focus);
     outline-offset: calc(-1 * var(--focus-width));
+  }
+  .msgr-row__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  /* With a checkbox. Its target is the whole start of the row. */
+  .msgr-row:has(.msgr-pick) {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding-block: 0;
+    padding-inline-start: 0;
+  }
+  .msgr-row:has(.msgr-pick) > * > .msgr-row__body {
+    padding-block: var(--space-3);
+  }
+  .msgr-pick {
+    display: flex;
+    justify-content: center;
+    width: calc(var(--target-min) + var(--space-1));
+    min-height: var(--target-min);
+    padding-block-start: var(--space-3);
+    cursor: pointer;
+  }
+  .msgr-pick__box {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border: 1px solid var(--control-line);
+    border-radius: 3px;
+    background: var(--surface);
+    color: transparent;
+  }
+  .msgr-pick[data-selected] .msgr-pick__box {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .msgr-pick[data-focus-visible] .msgr-pick__box {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: 2px;
+  }
+  .msgr-row[data-selected] {
+    background: var(--tint);
+  }
+  .msgr-row[data-selected] :is(time, .msgr-row__preview, .msgr-row__meta) {
+    color: var(--ink);
   }
   .msgr-row__top {
     display: flex;
@@ -531,11 +578,17 @@
   }
   .msgr-picker__find {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
     gap: var(--space-2);
   }
   .msgr-picker__find > .gf-field {
-    flex: 1;
+    flex: 1 1 12rem;
+  }
+  .msgr-picker__do {
+    display: flex;
+    gap: var(--space-2);
   }
   .msgr-picker ul {
     display: grid;
@@ -561,7 +614,7 @@
     flex: none;
     width: 1.25rem;
     height: 1.25rem;
-    margin: 0 0 0 var(--space-1);
+    margin: 0 0 0 var(--space-2);
     accent-color: var(--accent);
   }
   .msgr .msgr-picker__new {
@@ -699,6 +752,83 @@
     padding: var(--space-1) var(--space-3);
     border-bottom: 1px solid var(--line);
   }
+  /* Above the rows: select all, and what to do with what is selected. */
+  .msgr-batch {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0 var(--space-3) 0 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .msgr-batch__all {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    min-height: var(--target-min);
+    cursor: pointer;
+  }
+  .msgr-batch__all input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    margin-inline: calc((var(--target-min) + var(--space-1) - 20px) / 2);
+    accent-color: var(--accent);
+  }
+  .msgr-help {
+    flex: none;
+    display: grid;
+    gap: var(--space-2);
+    max-height: 60%;
+    margin-block-end: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    overflow-y: auto;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-card);
+    background: var(--surface);
+  }
+  .msgr-help__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  .msgr-help .msgr-title {
+    margin: 0;
+  }
+  .msgr-help dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+  }
+  .msgr-help dl > div {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .msgr-help dl[data-off] {
+    color: var(--muted);
+  }
+  .msgr-help dt {
+    display: flex;
+    gap: var(--space-1);
+    min-width: 4rem;
+  }
+  .msgr-help dd {
+    margin: 0;
+  }
+  .msgr-help kbd {
+    min-width: 1.75rem;
+    padding: 2px var(--space-2);
+    border: 1px solid var(--control-line);
+    border-radius: 3px;
+    background: var(--surface-2);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: var(--fs-caption);
+    text-align: center;
+  }
   .msgr-notice {
     background: var(--tint);
     color: var(--ink);
@@ -709,10 +839,12 @@
     padding-inline: var(--space-4) var(--space-3);
   }
   .msgr-notice[data-failed] {
+    flex-wrap: nowrap;
     background: var(--danger-bg);
     color: var(--danger);
   }
-  .msgr-notice:focus-visible {
+  .msgr-notice:focus-visible,
+  .msgr-help:focus-visible {
     outline-offset: calc(-1 * var(--focus-width));
   }
 
