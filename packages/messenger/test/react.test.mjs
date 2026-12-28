@@ -223,8 +223,8 @@ test('loading, empty and error states, and Try again', async (t) => {
   const empty = await site(t, { people: [] });
   assert.match(empty.text(), /No messages yet/);
   let down = true;
-  const s = await site(t, { intercept: (_method, path) => (down && !path.includes('/open') ? refuse('Sign in to read messages.', 401) : undefined) });
-  assert.match(s.host.querySelector('[role="alert"]').textContent, /Couldn’t load messages.*Sign in to read messages/);
+  const s = await site(t, { intercept: (_method, path) => (down && !path.includes('/open') ? refuse('Something went wrong.') : undefined) });
+  assert.match(s.host.querySelector('[role="alert"]').textContent, /Couldn’t load messages.*Something went wrong/);
   down = false;
   await s.click(s.button('Try again'));
   assert.equal(names(s).length, 3);
@@ -1308,4 +1308,214 @@ test('a check never pulls the focus to Undo later', async (t) => {
   await settle(250);
   assert.match(talk(s), /Brand new/);
   assert.ok(document.activeElement === document.body);
+});
+
+// An ended sign-in (GemsForge/ui#230).
+/** A site whose sign-in the test can end and start again. */
+const signedIn = async (t, options = {}) => {
+  const now = { signIn: 'allowed' };
+  const s = await site(t, { signIn: () => now.signIn, ...options, props: { refreshSeconds: 0.05, signInHref: '/sign-in', ...options.props } });
+  return Object.assign(s, { now, alerts: () => [...s.host.querySelectorAll('[role="alert"]')].map((el) => el.textContent) });
+};
+// Two waits, because `act` shows what the first answer changed only when it ends.
+const comesBack = async () => { await act(async () => document.dispatchEvent(new window.Event('visibilitychange'))); await settle(60); await settle(); };
+
+test('an ended sign-in is said once, keeps everything, and goes away after signing in', async (t) => {
+  const s = await signedIn(t);
+  await s.click(s.row('Ada'));
+  await s.type(s.box(), 'Half a reply');
+  const timeline = s.host.querySelector('.msgr-timeline').textContent;
+  s.now.signIn = 'signed-out';
+  await settle(150);
+  assert.deepEqual(s.alerts(), ['You’re signed out.']);
+  const notice = s.host.querySelector('.msgr-access');
+  assert.equal(notice.closest('.gf-list-detail'), null, 'outside both panes');
+  const link = notice.querySelector('a');
+  assert.deepEqual([link.getAttribute('href'), link.target, link.rel], ['/sign-in', '_blank', 'noopener noreferrer']);
+  await settle(200);
+  assert.equal(s.host.querySelector('.msgr-access'), notice, 'not said again');
+  assert.equal(names(s).length, 3);
+  assert.equal(s.box().value, 'Half a reply');
+  assert.equal(s.host.querySelector('.msgr-timeline').textContent, timeline);
+
+  await act(async () => { s.box().focus(); link.focus(); });
+  await s.messenger.receive({ name: 'Noor Newcomer', email: 'noor@example.com', text: 'Hello', channel: 'form' });
+  s.now.signIn = 'allowed';
+  await comesBack();
+  assert.deepEqual(s.alerts(), []);
+  assert.equal(document.activeElement, s.box(), 'the focus returns to the reply');
+  assert.equal(s.box().value, 'Half a reply');
+  assert.match(s.text(), /Noor Newcomer|New messages/);
+});
+
+test('an account that may not read the messages gets its own words, also in the trash', async (t) => {
+  const s = await signedIn(t);
+  await s.click(s.button('Trash'));
+  s.now.signIn = 'forbidden';
+  await settle(150);
+  assert.deepEqual(s.alerts(), ['This account can’t read these messages.']);
+  assert.equal(s.host.querySelector('.msgr-access a, .msgr-access button'), null);
+  s.now.signIn = 'allowed';
+  await comesBack();
+  assert.deepEqual(s.alerts(), []);
+});
+
+test('a trash that was turned off, a server error and no answer say nothing about the sign-in', async (t) => {
+  let answer = () => undefined;
+  const s = await signedIn(t, { intercept: (method, path) => (method === 'GET' ? answer(path) : undefined) });
+  await s.click(s.button('Trash'));
+  for (const next of [(path) => (path.includes('trash=1') ? refuse('This feature is not turned on for this site.', 403) : undefined), () => refuse('Broken'), () => { throw new Error('offline'); }]) {
+    answer = next;
+    await comesBack();
+    await settle(100);
+    assert.equal(s.host.querySelector('.msgr-access'), null);
+  }
+});
+
+test('signed out from the start: only the notice, then the list by itself', async (t) => {
+  for (const refreshSeconds of [0.05, 0]) {
+    const now = { signIn: 'signed-out' };
+    const s = await site(t, { signIn: () => now.signIn, props: { refreshSeconds, signInHref: '/sign-in' } });
+    assert.equal(s.host.querySelectorAll('[role="alert"]').length, 1);
+    assert.doesNotMatch(s.text(), /Couldn’t load/);
+    now.signIn = 'allowed';
+    await comesBack();
+    assert.equal(names(s).length, 3, `with refreshSeconds ${refreshSeconds}`);
+    assert.equal(s.host.querySelector('[role="alert"]'), null);
+  }
+});
+
+test('a conversation and a list that failed while signed out load after signing in', async (t) => {
+  const s = await signedIn(t);
+  s.now.signIn = 'signed-out';
+  await s.click(s.row('Grace'));
+  assert.match(s.text(), /Couldn’t open this conversation/);
+  await s.click(s.button('Needs reply'));
+  await settle(100);
+  s.now.signIn = 'allowed';
+  await comesBack();
+  assert.match(s.host.querySelector('.msgr-timeline').textContent, /Open on Saturday/);
+  assert.doesNotMatch(s.text(), /Couldn’t/);
+  assert.match(s.text(), /Nothing found/);
+});
+
+test('a reply refused by an ended sign-in shows the notice at once, also for an answer without JSON', async (t) => {
+  const s = await signedIn(t, { props: { refreshSeconds: 0 }, intercept: (method, path) => (method === 'POST' && path.endsWith('/replies') ? new Response('no', { status: 401 }) : undefined) });
+  await s.click(s.row('Ada'));
+  await s.type(s.box(), 'Hello Ada');
+  await s.click(s.button('Send'));
+  assert.ok(s.host.querySelector('.msgr-access'));
+  assert.equal(s.box().value, 'Hello Ada');
+});
+
+test('an answer asked for before the sign-in ended does not hide the notice', async (t) => {
+  let late;
+  const s = await signedIn(t, { props: { refreshSeconds: 0 }, hold: (method, path) => (late === undefined && path.endsWith('/open') ? new Promise((resolve) => { late = resolve; }) : undefined) });
+  await act(async () => s.row('Ada').click());
+  await settle();
+  s.now.signIn = 'signed-out';
+  await s.click(s.button('Closed'));
+  assert.ok(s.host.querySelector('.msgr-access'));
+  s.now.signIn = 'signed-out';
+  await act(async () => late());
+  await settle();
+  assert.ok(s.host.querySelector('.msgr-access'));
+});
+
+test('without a sign-in page the page can be reloaded, and it asks first when text would be lost', async (t) => {
+  const s = await signedIn(t, { props: { signInHref: undefined } });
+  await s.click(s.row('Ada'));
+  await s.type(s.box(), 'Half a reply');
+  await s.click(s.row('Grace'));
+  s.now.signIn = 'signed-out';
+  await settle(150);
+  await s.click(s.button('Reload page'));
+  assert.match(s.host.querySelector('.msgr-access').textContent, /Unsent text will be lost\./);
+  assert.equal(document.activeElement.textContent, 'Cancel');
+  await s.click(s.button('Cancel'));
+  assert.ok(s.button('Reload page'));
+
+  // jsdom can't reload, and says so: that is the sign that nothing was asked.
+  const none = await signedIn(t, { props: { signInHref: undefined } });
+  none.now.signIn = 'signed-out';
+  await settle(150);
+  await none.click(none.button('Reload page'));
+  assert.doesNotMatch(none.text(), /Unsent text/);
+});
+
+test('a list that failed while signed out comes back, whichever answer shows the sign-in is back', async (t) => {
+  const s = await signedIn(t, { props: { refreshSeconds: 0 } });
+  await s.click(s.row('Ada'));
+  await s.type(s.box(), 'Booked.');
+  s.now.signIn = 'signed-out';
+  await s.click(s.button('Needs reply'));
+  assert.equal(names(s).length, 0);
+  s.now.signIn = 'allowed';
+  await s.click(s.button('Send'));
+  await settle(60);
+  assert.deepEqual(s.alerts(), []);
+  assert.doesNotMatch(s.text(), /Couldn’t load|Loading/);
+});
+
+test('templates chosen while signed out show only the notice, then load', async (t) => {
+  const now = { signIn: 'allowed' };
+  const s = await full(t, { signIn: () => now.signIn, props: { refreshSeconds: 0.05 } });
+  now.signIn = 'signed-out';
+  await s.click(s.button('Templates'));
+  assert.equal(s.host.querySelectorAll('[role="alert"]').length, 1);
+  assert.doesNotMatch(s.text(), /Couldn’t load templates/);
+  now.signIn = 'allowed';
+  await comesBack();
+  assert.equal(s.host.querySelector('[role="alert"]'), null);
+  assert.ok(s.host.querySelector('.msgr-inbox [role="row"]'));
+});
+
+test('New messages pressed while signed out keeps the rows', async (t) => {
+  const s = await signedIn(t);
+  await act(async () => s.row('Ada').focus());
+  await s.messenger.receive({ name: 'Noor Newcomer', email: 'noor@example.com', text: 'Hello', channel: 'form' });
+  await settle(150);
+  s.now.signIn = 'signed-out';
+  await s.click(s.button('New messages'));
+  assert.equal(names(s).length, 3);
+  assert.deepEqual(s.alerts(), ['You’re signed out.']);
+  await s.click(s.button('Closed'));
+  assert.equal(names(s).length, 0);
+  await s.click(s.button('All'));
+  assert.equal(names(s).length, 3, 'back to the list that is still here');
+});
+
+test('the focus is never lost with the notice', async (t) => {
+  const s = await signedIn(t);
+  await s.click(s.button('Trash'));
+  s.now.signIn = 'signed-out';
+  await settle(150);
+  await act(async () => { document.activeElement.blur(); s.host.querySelector('.msgr-access a').focus(); });
+  s.now.signIn = 'forbidden';
+  await comesBack();
+  assert.deepEqual(s.alerts(), ['This account can’t read these messages.']);
+  assert.notEqual(document.activeElement, document.body);
+});
+
+test('moving a message without a sign-in keeps the conversation and everything typed in it', async (t) => {
+  for (const [signIn, notice] of [['signed-out', 'You’re signed out.'], ['forbidden', 'This account can’t read these messages.']]) {
+    const now = { signIn: 'allowed' };
+    const s = await full(t, { people: TWICE, signIn: () => now.signIn, props: { refreshSeconds: 0.3 } });
+    await s.click(s.row('Ada'));
+    await s.type(s.box(), 'Half a reply');
+    await s.click(s.button('Add next action'));
+    const next = [...s.host.querySelectorAll('.msgr-talk input')].find((el) => el !== s.box());
+    await s.type(next, 'Call Ada');
+    now.signIn = signIn;
+    await s.click(bins(s)[1]);
+    await settle(500);
+    assert.match(s.host.querySelector('.msgr-access').textContent, new RegExp(notice));
+    assert.match(talk(s), /Sent by mistake/);
+    assert.equal(s.box().value, 'Half a reply');
+    now.signIn = 'allowed';
+    await comesBack();
+    assert.equal(s.host.querySelector('.msgr-access'), null);
+    assert.ok(next.isConnected && next.value === 'Call Ada', signIn);
+    assert.equal(s.box().value, 'Half a reply');
+  }
 });

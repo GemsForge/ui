@@ -2,7 +2,7 @@
 
 **One messenger for every GemsForge site.** The rules and the API live here, so an improvement made once reaches every site that installs it. Each site keeps its own database, email service and sign-in.
 
-**Status:** core, server (#206), screens (#207), templates, quick replies, trash and branded replies (#208), drafts (#215), deleting one message (#216), new messages without reloading (#218). It is marked `private`, so it is never published yet. The whole plan is in [#205](https://github.com/GemsForge/ui/issues/205).
+**Status:** core, server (#206), screens (#207), templates, quick replies, trash and branded replies (#208), drafts (#215), deleting one message (#216), new messages without reloading (#218), saying when the sign-in ended (#230). It is marked `private`, so it is never published yet. The whole plan is in [#205](https://github.com/GemsForge/ui/issues/205).
 
 ## What is in it
 
@@ -127,6 +127,7 @@ import { Messenger } from '@gemsforge/messenger/react';
 <Messenger
   title="Messages"
   connectHref="/settings/email"
+  signInHref="/sign-in"
   channelNames={{ form: 'Contact form', email: 'Email' }}
   words={{ send: 'Send reply', statuses: { 'needs-reply': 'Waiting' } }}
 />
@@ -139,6 +140,7 @@ import { Messenger } from '@gemsforge/messenger/react';
 | `words` | The site's own words; the rest keep their defaults (`DEFAULT_WORDS`). `{name}`, `{count}` and `{date}` are filled in. `details` names the site's own details, and `reasons` the reasons shown beside a status in the history |
 | `channelNames` | Names for the site's channels |
 | `connectHref` | Where the owner connects email |
+| `signInHref` | The site's sign-in page, for when the sign-in ends while the page is open. It opens in a new tab. Without it the notice offers **Reload page** |
 | `locale` | Language for dates, for example `en-GB` |
 | `refreshSeconds` | Seconds between checks for new messages (default 60). `0` turns them off |
 
@@ -161,10 +163,21 @@ import { Messenger } from '@gemsforge/messenger/react';
 
 - **Nothing moves:** rows change in place. New ones join the list only while it is at the top and nobody is using it; otherwise a **New messages** button shows them. **Example:** the owner is reading row 30 when Ada writes; row 30 stays where it is.
 - **The open conversation** gets the new message too. Its place and any unsent text stay, and it stays New: a check never marks anything as read.
-- **When a check fails** nothing is said, and the wait doubles, up to eight times as long. A hidden page never asks.
+- **When a check fails** because the site can't be reached or has an error, nothing is said, and the wait doubles, up to eight times as long. A hidden page never asks.
 - **Sorted another way?** Someone who writes from further down than what is loaded, or outside the filter, gets no button. If their conversation wasn't already New, the number of new messages goes up and it is announced. If it was, nothing says so until the list is loaded again.
 - **What it costs:** each check reads the site's database like loading the list does. Only the answer is smaller when nothing changed. Raise `refreshSeconds` to read less.
 - **Email takes longer:** it shows after the site's own `messenger.sync()` has read the mailbox.
+
+## When the sign-in ends
+
+**A notice above the messages** says the owner is signed out, at the next check or as soon as they do something. The next check is within a minute, or later while earlier ones failed. With `refreshSeconds` at `0` it shows only when they do something. **Example:** Robin's sign-in ends at noon with a reply half typed. By 12:01 the notice shows; Robin signs in in the new tab, comes back, and the notice is gone with the reply still there.
+
+- **What stays:** the list, the open conversation and anything typed. Choosing another list while signed out shows only the notice until the sign-in is back.
+- **What goes away by itself:** the notice, at the first check that works. One runs at once when the owner comes back to the page. This also runs where `refreshSeconds` is `0`, but only while signed out.
+- **Reload page** asks first when something typed would be lost.
+- **An account that may not read the messages** gets its own words, because signing in again as the same person won't help.
+- **What your site must do:** let the messenger answer. `signIn` returns `'signed-out'` (a 401) or anything but `'allowed'` (a 403 on the list). A 401 for any other reason would show the notice wrongly.
+- **Don't redirect the API to a sign-in page.** The messenger can't tell that page from a broken answer, so it says nothing. **Example:** leave `/api/messenger` out of the middleware that redirects signed-out visitors.
 
 ## The rules
 

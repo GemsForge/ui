@@ -70,6 +70,12 @@ export const DEFAULT_WORDS = {
   noEmail: 'No email address.',
   notConnected: 'Email isn’t connected.',
   connect: 'Connect',
+  signedOut: 'You’re signed out.',
+  /** The link opens a new tab, so what is on screen stays. */
+  signIn: 'Sign in (new tab)',
+  reload: 'Reload page',
+  reloadQuestion: 'Unsent text will be lost.',
+  refused: 'This account can’t read these messages.',
   trash: 'Trash',
   toTrash: 'Move to trash',
   trashed: 'Moved to trash.',
