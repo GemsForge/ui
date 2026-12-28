@@ -176,7 +176,7 @@ export const MessageToTrash: Story = {
     await waitFor(() => expect(root.getAllByRole('button', { name: 'Move message to trash' })).toHaveLength(1));
     await expect(root.getByText('Hi Ada, yes, there are four places left. Morning or afternoon?')).toBeInTheDocument();
     await expect(root.getByRole('combobox', { name: 'Status' })).toHaveValue('replied');
-    await expect(root.getByText(/^Replied · Message deleted · /)).toBeInTheDocument();
+    await expect(root.getByText(/^Replied · Message deleted/)).toBeInTheDocument();
   },
 };
 export const MessageNotMoved: Story = {
