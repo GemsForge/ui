@@ -272,7 +272,7 @@ test('the messenger changes nothing in the mailbox but labels, and only when ask
   await s.call('POST', `${ADA}/messages/${timeline[0].id}/trash`, {});
   await s.call('DELETE', '/trash');
   await s.messenger.sync();
-  assert.deepEqual([...new Set(touched)].sort(), ['changes', 'listLabels']);
+  assert.deepEqual([...new Set(touched)].sort(), ['answers', 'changes', 'listLabels']);
   assert.equal((await s.list()).conversations.length, 0, 'and what was deleted here does not come back');
 });
 
@@ -383,4 +383,52 @@ test('what is past its time in the trash is left alone', async () => {
   await s.store.setDeleted([row.id], '2026-01-07T09:00:00.000Z');
   assert.equal((await s.call('PATCH', `${ADA}/labels`, { add: [label.id] })).status, 200);
   assert.deepEqual(await s.owner.labelsOf(old), []);
+});
+
+test('answers count whatever order the email came in, also after a sync that stopped halfway', async () => {
+  const s = setup({ pageSize: 1 });
+  await s.owner.send({ at: '2026-01-06T09:00:00.000Z' });
+  await s.owner.receive({ at: '2026-01-05T09:00:00.000Z' });
+  await s.owner.receive({ at: '2026-01-03T09:00:00.000Z' });
+  const { changes } = s.mailbox;
+  let calls = 0;
+  s.mailbox.changes = async (since) => { if (++calls === 2) throw new Error('timeout'); return changes(since); };
+  await assert.rejects(s.messenger.sync());
+  await s.messenger.sync();
+  assert.equal((await s.list()).conversations[0].status, 'replied');
+});
+
+test('an old email picked after it was answered arrives as Replied, with the answer', async () => {
+  const s = setup();
+  const picked = await s.owner.addLabel('Messenger');
+  const ref = await s.owner.receive({ category: 'updates', threadRef: 'thread:old', at: '2026-01-02T09:00:00.000Z' });
+  await s.owner.send({ threadRef: 'thread:old', at: '2026-01-03T09:00:00.000Z', text: 'It is on its way.' });
+  await s.messenger.sync();
+  assert.equal((await s.list()).conversations.length, 0);
+  await s.owner.changeLabels(ref, { add: [picked.id] });
+  assert.deepEqual(await s.messenger.sync(), { received: 1, sent: 1 });
+  assert.equal((await s.list()).conversations[0].status, 'replied');
+  assert.match(JSON.stringify((await s.call('GET', ADA)).body.timeline), /on its way/);
+  await s.owner.receive({ threadRef: 'thread:old', at: '2026-01-04T09:00:00.000Z' });
+  await s.messenger.sync();
+  assert.equal((await s.list()).conversations[0].status, 'new', 'a newer message is still owed an answer');
+});
+
+for (const pageSize of [1, 50]) test(`two syncs at the same moment leave no old label (${pageSize} at a time)`, async () => {
+  let hold;
+  const s = setup({ pageSize, change: (box) => ({ changes: async (since) => { const page = await box.changes(since); await hold?.(); return page; } }) });
+  const label = await s.owner.addLabel('Invoices');
+  const ref = await s.owner.receive();
+  await s.messenger.sync();
+  await s.owner.changeLabels(ref, { add: [label.id] });
+  let release;
+  hold = () => { hold = undefined; return new Promise((done) => { release = done; }); };
+  const slow = s.messenger.sync();
+  while (!release) await new Promise((done) => setTimeout(done, 1));
+  await s.owner.changeLabels(ref, { remove: [label.id] });
+  await s.messenger.sync();
+  release();
+  await slow;
+  await s.messenger.sync();
+  assert.deepEqual(await s.labelsOf(), []);
 });

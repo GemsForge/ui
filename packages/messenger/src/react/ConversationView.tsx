@@ -47,8 +47,8 @@ export type WantedLabels = Readonly<Record<string, boolean>>;
 export interface LabelWork {
   /** Not saved yet. */
   wanted: WantedLabels;
-  /** What went wrong, and what to do again: these changes, or making a label with this name. */
-  failed?: { text: string; wanted: WantedLabels; create?: string } | undefined;
+  /** What went wrong last, and everything to do again: these changes, and labels to make with these names. */
+  failed?: { text: string; wanted: WantedLabels; create: readonly string[] } | undefined;
 }
 
 /** What can happen to a whole conversation. `remove` is for good. */
@@ -196,7 +196,7 @@ export function ConversationView({ conversation, trashed, client, version, stays
     triedAgain.current = false;
     if (!document.activeElement || document.activeElement === document.body) (labelBox.current?.querySelector('input') ?? labelButton.current)?.focus();
   }, [labelWork.failed]);
-  const canRetry = labelWork.failed && (labelWork.failed.create !== undefined || labels?.some(({ id }) => id in labelWork.failed!.wanted));
+  const canRetry = labelWork.failed && (labelWork.failed.create.length > 0 || labels?.some(({ id }) => id in labelWork.failed!.wanted));
   const shownLabels = (labels ?? []).filter(({ id }) => labelWork.wanted[id] ?? conversation.labels.includes(id)).map(({ id }) => id);
   const has = labelsWith(labels ?? [], conversation.labels);
   const move = async (to: Move) => {

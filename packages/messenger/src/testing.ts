@@ -80,7 +80,11 @@ export function createMemoryStore(): MessengerStore {
         messages = messages.map((row) => (ids.includes(row.id) ? { ...row, labels: [...new Set([...(row.labels ?? []), ...add])].filter((label) => !remove.includes(label)) } : row));
       },
       async readCursor() { return cursor; },
-      async saveCursor(next) { cursor = next; },
+      async saveCursor(next, since) {
+        if (cursor !== since) return false;
+        cursor = next;
+        return true;
+      },
     },
   };
 }
@@ -187,10 +191,17 @@ export function createMemoryMailbox({ pageSize = 50 } = {}): { mailbox: Mailbox;
         check();
         return sourceRefs.flatMap((sourceRef) => (emails.has(sourceRef) ? [{ sourceRef, labels: [...emails.get(sourceRef)!.labels] }] : []));
       },
+      async answers(threadRefs) {
+        check();
+        return [...sent.values()].filter(({ threadRef }) => threadRef && threadRefs.includes(threadRef)).map((email) => ({ ...email }));
+      },
       async changes(since) {
         check();
         const restarted = since !== null && Number(since) < forgotten;
         const from = since === null || restarted ? forgotten : Number(since);
+        // From the beginning it goes by time, not by when each one changed.
+        const time = (sourceRef: string): string => (emails.get(sourceRef) ?? sent.get(sourceRef))?.at ?? '';
+        if (from === forgotten) changed = [...changed.slice(0, from), ...changed.slice(from).sort((a, b) => time(a).localeCompare(time(b)))];
         const to = Math.min(from + pageSize, changed.length);
         const found = [...new Set(changed.slice(from, to))].flatMap((sourceRef) => emails.get(sourceRef) ?? []);
         const left = [...new Set(changed.slice(from, to))].flatMap((sourceRef) => sent.get(sourceRef) ?? []);
@@ -528,8 +539,10 @@ function addLabelTests(
   });
   add('remembers where the last sync stopped', async (store) => {
     same(await labelsOf(store).readCursor(), null, 'before the first sync');
-    await labelsOf(store).saveCursor('100');
-    await labelsOf(store).saveCursor('101');
+    same(await labelsOf(store).saveCursor('100', null), true, 'the first save');
+    same(await labelsOf(store).saveCursor('101', '100'), true, 'the next save');
+    same(await labelsOf(store).saveCursor('102', '100'), false, 'a save from a sync that fell behind');
+    same(await labelsOf(store).saveCursor('102', null), false, 'a save from a first sync that fell behind');
     same(await labelsOf(store).readCursor(), '101', 'cursor');
   });
   if (!can.sourceRefs) return;
@@ -613,6 +626,32 @@ export function mailboxTests(createInbox: () => TestInbox | Promise<TestInbox>):
         await owner.move(ref, place);
         same((await after())?.place, place, 'place');
       }
+    }],
+    ['starts with the oldest email, received or sent', async ({ mailbox, owner }) => {
+      await owner.send({ at: TIMES[2] });
+      await owner.receive({ at: TIMES[1] });
+      await owner.receive({ at: TIMES[0] });
+      let [cursor, latest] = [null as string | null, ''];
+      for (let page = 0; page < 1000; page++) {
+        const next = await mailbox.changes(cursor);
+        const times = [...next.emails, ...next.sent].map(({ at }) => at).sort();
+        same(times.length > 0 && times[0]! < latest, false, 'an older email on a later page');
+        latest = times.at(-1) ?? latest;
+        cursor = next.cursor;
+        if (!next.more) break;
+      }
+      same(latest, TIMES[2], 'time of the last one');
+    }],
+    ['finds what the owner answered in a thread, and never a draft', async ({ mailbox, owner }) => {
+      const ref = await owner.receive({ threadRef: 'thread:asked' });
+      const other = await owner.receive({ threadRef: 'thread:other' });
+      const threads = new Map([...(await readAll(mailbox, null)).emails].map(([sourceRef, { threadRef }]) => [sourceRef, threadRef]));
+      const threadRef = threads.get(ref)!;
+      same(await mailbox.answers([threadRef]), [], 'answers before there is one');
+      await owner.draft({ threadRef });
+      const answer = await owner.send({ threadRef, to: 'ada@example.com', at: TIMES[2] });
+      same((await mailbox.answers([threadRef, threads.get(other)!])).map(({ sourceRef, to, at }) => [sourceRef, to, at]), [[answer, 'ada@example.com', TIMES[2]]], 'answers');
+      same((await mailbox.answers([threads.get(other)!])).length, 0, 'answers in another thread');
     }],
     ['reports email the owner sent, once, and never a draft', async ({ mailbox, owner }) => {
       await owner.draft({ text: 'Not yet' });

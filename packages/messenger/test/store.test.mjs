@@ -32,10 +32,12 @@ test('the shared tests catch a mailbox whose labels go wrong', async () => {
     'throws when the mailbox does not answer, and works again after': (box) => ({ changeLabels: (...change) => box.changeLabels(...change).catch(() => {}) }),
     'reports email the owner sent, once, and never a draft': (box) => ({ changes: async (since) => ({ ...(await box.changes(since)), sent: [] }) }),
     'reports an email that is archived, deleted, brought back or moved to another tab': (box) => ({ changes: async (since) => { const page = await box.changes(since); return { ...page, emails: page.emails.filter((email) => email.place === 'inbox') }; } }),
+    'finds what the owner answered in a thread, and never a draft': () => ({ answers: async () => [] }),
+    'starts with the oldest email, received or sent': (box) => ({ changes: async (since) => { const all = []; for (let at = null, page; !page || page.more; at = page.cursor) { page = await box.changes(at); all.unshift(page); } const i = Number(since ?? 0); return { ...all[i], cursor: String(i + 1), more: i + 1 < all.length }; } }),
     'starts again, and says so, when it forgot what changed': (box) => ({ changes: async (since) => ({ ...(await box.changes(since)), restarted: false }) }),
   };
   for (const [rule, damage] of Object.entries(broken)) {
-    const found = mailboxTests(() => { const { mailbox: box, owner } = createMemoryMailbox(); return { mailbox: { ...box, ...damage(box) }, owner }; }).find(({ name }) => name.endsWith(rule));
+    const found = mailboxTests(() => { const { mailbox: box, owner } = createMemoryMailbox({ pageSize: 1 }); return { mailbox: { ...box, ...damage(box) }, owner }; }).find(({ name }) => name.endsWith(rule));
     await assert.rejects(found.run(), undefined, rule);
   }
 });

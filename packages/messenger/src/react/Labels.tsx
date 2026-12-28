@@ -9,8 +9,8 @@ import { fill, type MessengerWords } from './words.js';
 export const labelsWith = (labels: readonly MailLabel[], ids: readonly string[]): MailLabel[] => labels.filter((label) => ids.includes(label.id));
 
 const HUES = 8;
-/** A color for a label, always the same one. Labels made after each other get different ones. */
-export const hueOf = (id: string): number => [...id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % HUES;
+/** A color for a label, always the same one. Ids that count up, as a mailbox gives them, get a different one each time. */
+export const hueOf = (id: string): number => [...id].reduce((sum, char) => (sum * 10 + char.charCodeAt(0)) % HUES, 0);
 
 /** A tag in the label's color. The name beside it says which label it is, so the color never has to. */
 const LabelIcon = ({ id }: { id: string }) => (
@@ -45,6 +45,7 @@ export interface LabelPickerProps {
 /** Every label as a checkbox, which changes at once, with one field to find a label or make a new one. */
 export function LabelPicker({ id, labels, on, busy, words, onChange, onCreate, onClose }: LabelPickerProps) {
   const [text, setText] = useState('');
+  const form = useRef<HTMLFormElement>(null);
   const [creating, setCreating] = useState(false);
   const field = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   useLayoutEffect(() => { field.current?.focus(); }, []);
@@ -65,10 +66,12 @@ export function LabelPicker({ id, labels, on, busy, words, onChange, onCreate, o
     setCreating(false);
     if (!made) return;
     setText('');
-    field.current?.focus();
+    // Unless the owner has gone on to something else.
+    const at = document.activeElement;
+    if (!at || at === document.body || form.current?.contains(at)) field.current?.focus();
   };
   return (
-    <form className="msgr-picker" id={id} aria-label={words.labels} aria-busy={busy || creating} onSubmit={(event) => { event.preventDefault(); void submit(); }} onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); onClose(); } }}>
+    <form ref={form} className="msgr-picker" id={id} aria-label={words.labels} aria-busy={busy || creating} onSubmit={(event) => { event.preventDefault(); void submit(); }} onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); onClose(); } }}>
       <div className="msgr-picker__find">
         <TextField ref={field} label={words.findLabel} showLabel={false} placeholder={words.findLabel} readOnly={creating} maxLength={LIMITS.label} value={text} onChange={setText} />
         <Button variant="outline" tone="neutral" onPress={onClose}>{words.done}</Button>

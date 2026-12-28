@@ -17,7 +17,7 @@ export interface Messenger {
   receive(message: IncomingMessage): Promise<StoredMessage | null>;
   /** Stores an email the owner sent elsewhere. False when it is already stored or the person has no conversation. */
   recordSentEmail(email: SentEmail): Promise<boolean>;
-  /** Reads the site's mailbox, with its labels. Call it from a scheduled job, one at a time. Safe to run again after it failed. */
+  /** Reads the site's mailbox, with its labels. Call it from a scheduled job. Safe to run again after it failed, and while another one runs. */
   sync(): Promise<{ received: number; sent: number }>;
   /** Deletes messages that have been in the trash for `trashDays`. Call it from a scheduled job. */
   purgeTrash(): Promise<number>;
@@ -533,43 +533,54 @@ export function createMessenger(config: MessengerConfig): Messenger {
     const labels = store.labels!;
     let known = await syncLabels();
     let since = await labels.readCursor();
-    /** Sent email to someone without a conversation yet: the message it answers may be on a later page. */
-    let waiting: SentEmail[] = [];
     for (;;) {
       const { emails, sent, cursor, more, restarted } = await mailbox!.changes(since);
       known = await labelsFor(emails, known);
       if (restarted) await recheckLabels(known);
       const picked = labelNamed(known, settings.pickedLabel);
-      const stored = emails.length ? await labels.findBySource(emails.map((email) => email.sourceRef)) : [];
+      const refs = emails.map((email) => email.sourceRef);
+      const stored = emails.length ? await labels.findBySource(refs) : [];
       const isStored = new Set(stored.map((row) => row.sourceRef));
+      const shows = emails.filter((email) => isStored.has(email.sourceRef) || showsEmail(email, picked));
+      // An email can show long after the owner answered it, for example once it is picked. Its thread knows.
+      const answers = shows.length ? await mailbox!.answers([...new Set(shows.map((email) => email.threadRef))]) : [];
+      const answered = new Map([...sent, ...answers].map((email) => [email.sourceRef, email]));
       // Oldest first, and what people wrote before what the owner answered, so each reply finds the message it answers.
-      for (const email of byTime(emails)) {
-        if (isStored.has(email.sourceRef) || !showsEmail(email, picked)) continue;
+      for (const email of byTime(shows)) {
+        if (isStored.has(email.sourceRef)) continue;
         const { labels: _, place: __, category: ___, ...message } = email;
-        const row = await receive({ ...message, name: senderName(message.name, message.email) });
+        const row = await take({ ...message, name: senderName(message.name, message.email) }, [...answered.values()]);
         if (!row) continue;
         result.received++;
         stored.push({ ...row, sourceRef: email.sourceRef });
       }
       await takeLabels(stored, emails, known);
-      const wrote = new Set(stored.map((row) => normalizeEmail(row.email)));
-      const due = waiting.filter((email) => wrote.has(normalizeEmail(email.to)));
-      waiting = waiting.filter((email) => !due.includes(email));
-      for (const email of byTime([...due, ...sent])) {
-        if (await recordSentEmail(email)) result.sent++;
-        else waiting.push(email);
-      }
+      for (const email of byTime([...answered.values()])) if (await recordSentEmail(email)) result.sent++;
       // Last, so a sync that failed halfway does the same part again.
-      await labels.saveCursor(cursor);
+      const isFirst = await labels.saveCursor(cursor, since);
+      // Another sync got further meanwhile, so what was read here may be old by now.
+      if (!isFirst) await readAgain(restarted ? null : refs);
       if (!more) return;
-      if (cursor === since) throw new Error('Messenger: `mailbox.changes` says there is more, but its cursor didn’t move.');
-      since = cursor;
+      if (isFirst && cursor === since) throw new Error('Messenger: `mailbox.changes` says there is more, but its cursor didn’t move.');
+      since = isFirst ? cursor : await labels.readCursor();
+    }
+  }
+  /** Makes these emails, or all with null, hold the labels they have now, also when yet another sync gets in between. */
+  async function readAgain(refs: string[] | null): Promise<void> {
+    for (let tries = 0; tries < 5; tries++) {
+      const at = await store.labels!.readCursor();
+      const known = await syncLabels();
+      if (refs) await matchLabels(await store.labels!.findBySource(refs), known);
+      else await recheckLabels(known);
+      if (await store.labels!.readCursor() === at) return;
     }
   }
   /** After a gap nobody can tell which labels changed, so every email in the list is looked up again. */
   async function recheckLabels(known: MailLabel[]): Promise<void> {
     const lists = await Promise.all([false, ...(features.trash ? [true] : [])].map((trashed) => store.listMessages({ trashed, limit: settings.scanLimit })));
-    const emails = inMailbox(lists.flat());
+    await matchLabels(inMailbox(lists.flat()), known);
+  }
+  async function matchLabels(emails: StoredMessage[], known: MailLabel[]): Promise<void> {
     if (!emails.length) return;
     const held = await mailbox!.readLabels(emails.map((row) => row.sourceRef!));
     await takeLabels(emails, held, await labelsFor(held, known));
@@ -832,7 +843,9 @@ export function createMessenger(config: MessengerConfig): Messenger {
     return change(contact, match[2] ?? '', method, request, url.searchParams);
   }
 
-  async function receive(input: IncomingMessage): Promise<StoredMessage | null> {
+  const receive = (input: IncomingMessage): Promise<StoredMessage | null> => take(input);
+  /** With `answers`, a message the owner has answered since arrives as Replied: by one of these, or by a reply stored earlier. */
+  async function take(input: IncomingMessage, answers?: SentEmail[]): Promise<StoredMessage | null> {
     const email = normalizeEmail(input.email).slice(0, LIMITS.email) || null;
     const phone = cleanLine(input.phone ?? '', LIMITS.phone) || null;
     let text = cleanText(input.text);
@@ -843,6 +856,10 @@ export function createMessenger(config: MessengerConfig): Messenger {
       const contact = contactOf({ id: '', email, phone });
       const earlier = oldestFirst([...(await messagesOf(contact, false)), ...(await messagesOf(contact, true))]);
       status = arrivalStatus(earlier[earlier.length - 1]?.status);
+      if (answers && input.at && status === 'new') {
+        const replies = [...answers.filter((row) => normalizeEmail(row.to) === email).map((row) => ({ kind: 'reply', ...row })), ...(earlier.length ? await store.listReplies(ids(earlier)) : [])];
+        if (replies.some((row) => row.kind === 'reply' && Date.parse(row.at) >= Date.parse(input.at!))) status = 'replied';
+      }
     }
     return store.insertMessage({
       at: input.at ? new Date(input.at).toISOString() : now(),

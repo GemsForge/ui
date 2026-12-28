@@ -13,6 +13,7 @@ import { Messenger } from '../dist/react/index.js';
 import { readEmail } from '../dist/react/EmailEditor.js';
 import { dayStart, fullTime, shortTime } from '../dist/react/time.js';
 import { withDefaults } from '../dist/react/words.js';
+import { hueOf } from '../dist/react/Labels.js';
 
 const ON = { replies: true, notes: true, nextActions: true, trash: true, spam: true };
 const ORIGIN = 'https://site.example.com';
@@ -1581,7 +1582,7 @@ test('a label that was not changed goes back, says so, and can be tried again', 
   s.button('Try again').focus();
   await s.click(s.button('Try again'));
   assert.equal(s.host.querySelector('[role="alert"]'), null);
-  assert.deepEqual(s.chips(), ['Invoices', 'Website']);
+  assert.deepEqual(s.chips(), ['Family', 'Invoices', 'Website']);
   assert.equal(document.activeElement, s.find(), 'the focus is not lost with the button');
 });
 
@@ -1668,4 +1669,44 @@ test('each list and each status has its own picture beside its name', async (t) 
   assert.equal(new Set(drawn).size, views.length);
   assert.ok(views.every((view) => /[a-z]/i.test(view.textContent)));
   assert.ok(s.row('Grace').querySelector('.gf-badge svg[aria-hidden="true"]'));
+});
+
+test('two label changes that both fail are both offered again', async (t) => {
+  const s = await labeled(t);
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Labels'));
+  await s.owner.goDown(true);
+  await s.click(s.boxFor('Family'));
+  await s.click(s.boxFor('Invoices'));
+  await s.owner.goDown(false);
+  await s.click(s.button('Try again'));
+  assert.deepEqual([s.chips(), s.button('Try again')], [['Family'], undefined]);
+});
+
+test('a label that worked does not hide one that failed', async (t) => {
+  const s = await labeled(t);
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Labels'));
+  await s.owner.goDown(true);
+  await s.click(s.boxFor('Family'));
+  await s.owner.goDown(false);
+  await s.click(s.boxFor('Invoices'));
+  assert.ok(s.button('Try again'), 'Family is still not saved');
+  await s.click(s.button('Try again'));
+  assert.deepEqual(s.chips(), ['Family']);
+});
+
+test('an answer from before a label change does not bring the old labels back', async (t) => {
+  let release;
+  const s = await labeled(t, { hold: (method, path) => (method === 'GET' && /conversations\/[^/?]+/.test(path) && !release ? new Promise((done) => { release = done; }) : undefined) });
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Labels'));
+  await s.click(s.boxFor('Family'));
+  await act(async () => release());
+  await settle();
+  assert.deepEqual(s.chips(), ['Family', 'Invoices']);
+});
+
+test('labels whose ids count up never have the color of the one before', () => {
+  for (let i = 1; i < 1200; i++) assert.notEqual(hueOf(`Label_${i}`), hueOf(`Label_${i + 1}`), String(i));
 });

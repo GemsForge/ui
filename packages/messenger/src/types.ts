@@ -128,7 +128,11 @@ export interface LabelStore {
   changeLabels(messageIds: string[], change: LabelChange): Promise<void>;
   /** Where the last sync stopped, or null before the first. */
   readCursor(): Promise<string | null>;
-  saveCursor(cursor: string): Promise<void>;
+  /**
+   * Saves only while the stored one is still `since`, in one statement, and resolves to whether it did. That is how two syncs at
+   * the same moment notice each other.
+   */
+  saveCursor(cursor: string, since: string | null): Promise<boolean>;
 }
 
 /** `text` is typed words, `html` is the owner's own code inside the company look, and `page` is a whole email of their own. */
@@ -300,9 +304,12 @@ export interface Mailbox {
   changeLabels(sourceRefs: string[], change: LabelChange): Promise<void>;
   /** The labels these emails have now. Leaves out one that is no longer in the mailbox. May get hundreds. */
   readLabels(sourceRefs: string[]): Promise<{ sourceRef: string; labels: string[] }[]>;
+  /** Email the owner sent in these threads, whenever that was. Leave drafts out. Skips a thread that is gone. May get hundreds. */
+  answers(threadRefs: string[]): Promise<SentEmail[]>;
   /**
    * Every email that arrived, or whose labels, category or place in the inbox changed, after `since`. Also what the messenger
-   * changed itself. With null it starts from the beginning: the adapter chooses how far back that is.
+   * changed itself. With null it starts from the beginning: the adapter chooses how far back that is. Oldest first across the
+   * pages, sent email included: an answer on an earlier page than the message it answers would be lost.
    */
   changes(since: string | null): Promise<MailboxChanges>;
 }
