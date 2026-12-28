@@ -256,6 +256,10 @@
     bottom: auto;
     align-items: flex-start;
   }
+  /* At the start of the conversation, clear of the trash button at the end of each message. */
+  .msgr-timeline > .msgr-fresh {
+    justify-content: flex-start;
+  }
   .msgr-fresh > * {
     flex: none;
     pointer-events: auto;

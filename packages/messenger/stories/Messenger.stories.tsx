@@ -160,9 +160,14 @@ export const NewMessageWhileReading: Story = {
     await userEvent.type(root.getByLabelText('Your reply to Ada'), 'Hi Ada, the morning');
     timeline.scrollTop = 40;
     await writes('Ada Example', 'Workshop dates', 'One more: can I bring a friend?');
-    await within(timeline).findByRole('button', { name: 'New messages' }, { timeout: 5000 });
+    const news = await within(timeline).findByRole('button', { name: 'New messages' }, { timeout: 5000 });
     await expect(timeline.scrollTop).toBe(40);
     await expect(root.getByLabelText('Your reply to Ada')).toHaveValue('Hi Ada, the morning');
+    // It floats clear of every message's trash button, however far the conversation is scrolled.
+    const end = news.getBoundingClientRect().right;
+    const trash = within(timeline).getAllByRole('button').filter((button) => button !== news);
+    await expect(trash.length).toBeGreaterThan(0);
+    for (const button of trash) await expect(button.getBoundingClientRect().left).toBeGreaterThanOrEqual(end);
   },
 };
 const signIn: { now: 'allowed' | 'signed-out' | 'forbidden' } = { now: 'allowed' };
