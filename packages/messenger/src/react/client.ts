@@ -19,7 +19,8 @@ export const NO_FILTERS: ListQuery = { status: '', q: '', topic: '', channel: ''
 
 /** `answered` is false when no usable answer came back, so nobody knows whether the change was made. */
 export class RequestError extends Error {
-  constructor(message: string, readonly answered: boolean) {
+  /** `refused`: the site answered that this owner may not, for example because they are signed out. */
+  constructor(message: string, readonly answered: boolean, readonly refused = false) {
     super(message);
   }
 }
@@ -79,6 +80,7 @@ export function createClient(basePath: string, send: typeof fetch, onAccess: (ac
     };
     let response: Response;
     let data: unknown = null;
+    let refused = false;
     try {
       response = await send(base + path, {
         method,
@@ -94,15 +96,16 @@ export function createClient(basePath: string, send: typeof fetch, onAccess: (ac
         if (path.includes('trash=1')) void request('GET', '/conversations').catch(() => {});
         else tell('refused');
       }
+      refused = response.status === 401 || response.status === 403;
       data = await response.json();
     } catch {
-      throw new RequestError('', false);
+      throw new RequestError('', false, refused);
     }
-    if (typeof data !== 'object' || data === null) throw new RequestError('', false);
+    if (typeof data !== 'object' || data === null) throw new RequestError('', false, refused);
     if (!response.ok) {
       const { error } = data as { error?: unknown };
-      if (typeof error !== 'string') throw new RequestError('', false);
-      throw new RequestError(error, true);
+      if (typeof error !== 'string') throw new RequestError('', false, refused);
+      throw new RequestError(error, true, refused);
     }
     tell('ok');
     return data as T;

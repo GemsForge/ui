@@ -1486,3 +1486,26 @@ test('the focus is never lost with the notice', async (t) => {
   assert.deepEqual(s.alerts(), ['This account can’t read these messages.']);
   assert.notEqual(document.activeElement, document.body);
 });
+
+test('moving a message without a sign-in keeps the conversation and everything typed in it', async (t) => {
+  for (const [signIn, notice] of [['signed-out', 'You’re signed out.'], ['forbidden', 'This account can’t read these messages.']]) {
+    const now = { signIn: 'allowed' };
+    const s = await full(t, { people: TWICE, signIn: () => now.signIn, props: { refreshSeconds: 0.3 } });
+    await s.click(s.row('Ada'));
+    await s.type(s.box(), 'Half a reply');
+    await s.click(s.button('Add next action'));
+    const next = [...s.host.querySelectorAll('.msgr-talk input')].find((el) => el !== s.box());
+    await s.type(next, 'Call Ada');
+    now.signIn = signIn;
+    await s.click(bins(s)[1]);
+    await settle(500);
+    assert.match(s.host.querySelector('.msgr-access').textContent, new RegExp(notice));
+    assert.match(talk(s), /Sent by mistake/);
+    assert.equal(s.box().value, 'Half a reply');
+    now.signIn = 'allowed';
+    await comesBack();
+    assert.equal(s.host.querySelector('.msgr-access'), null);
+    assert.ok(next.isConnected && next.value === 'Call Ada', signIn);
+    assert.equal(s.box().value, 'Half a reply');
+  }
+});
