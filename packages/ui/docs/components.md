@@ -143,6 +143,19 @@ h(SegmentedToggle, {
 - **Region it changes:** pass that region's id as `controls`.
 - **In a `gf-stack`:** wrap it in a `<div>`, or the stack stretches its border across the full width.
 
+## IconButton
+
+```js
+h(IconButton, { icon: trashIcon, label: 'Move to trash', tone: 'danger', onPress: moveToTrash });
+h(IconButton, { icon: copyIcon, label: 'Copy', variant: 'quiet', onPress: copy });   // no border, for a button that repeats
+```
+
+- **When:** a well-known icon, or little room (GemsForge/ui#239). Otherwise use `Button` with text.
+- **Name:** `label` is required. It is read out, and shows in a tooltip on hover and keyboard focus. Touch screens show no tooltip.
+- **Icon:** pass your own, 18 to 20px, drawn in `currentColor`. The library has no icon set.
+- **Not available:** `disabled` keeps the button focusable, so its name can still be read; presses do nothing.
+- **Theme:** the tooltip opens in the nearest element with `data-theme` or `data-mode`, otherwise in the page's body. If you theme part of a page with your own CSS variables only, add `data-gf-portal` to that element.
+
 ## Moving the tax client admin to these components
 
 The tax client admin (`GemsForge-LLC/tax-client-platform`, `admin/components/ui`) is the seed set. It keeps its client theme (`espresso`, `ivory` or `onyx`) and swaps imports one component at a time:
@@ -156,6 +169,7 @@ The tax client admin (`GemsForge-LLC/tax-client-platform`, `admin/components/ui`
 | `Button variant="link"` | A plain link (`<a>`), or `Button variant="ghost"` for an action |
 | `Button tone="danger"` | `tone="danger"`, with the variant as above |
 | `Button size="small"`, `fullWidth`, `loading`, `icon` | No small size (44px minimum); `fullWidth`, `loading`, `startIcon` |
+| `IconButton icon="trash"` | `IconButton icon={<svg … />}`: pass the icon itself; 44px at every width |
 | `TextField hideLabel`, `onChange(value)` | `showLabel={false}`, `onChange(value)` (same signature) |
 | `Card title hint lead quiet` | Same props; `quiet` becomes `variant="quiet"` |
 | `Badge tone="new" / "contacted" / "closed"` | `Tag tone="info"` / `"accent"` / `"neutral"` (map to taste) |

@@ -1,8 +1,7 @@
 'use client';
 // Small parts the messenger's screens share.
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Tooltip, TooltipTrigger } from 'react-aria-components';
-import { Button, type ButtonProps } from '@gemsforge/ui';
+import { Button, IconButton as SharedIconButton, type IconButtonProps } from '@gemsforge/ui';
 import type { MessengerWords } from './words.js';
 
 /** Runs before anything in the email: only its own styles and pictures load, and a link does nothing. */
@@ -43,20 +42,10 @@ export const ViewIcon = ({ of, size = 18 }: { of: keyof typeof VIEW_ICONS; size?
   <svg className="msgr-pic" viewBox="0 0 20 20" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={size < 16 ? 2.2 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={VIEW_ICONS[of]} /></svg>
 );
 
-/** A button with an icon only. Its name is read out, and shows on hover and keyboard focus. */
-export function IconButton({ icon, label, quiet = false, buttonRef, ...props }: { icon: IconName; label: string; /** Without a border, for a button that repeats. */ quiet?: boolean; buttonRef?: RefObject<HTMLButtonElement | null> } & Pick<ButtonProps, 'tone' | 'disabled' | 'loading' | 'onPress'>) {
-  const [root, setRoot] = useState<HTMLElement | null>(null);
-  const place = useRef<HTMLSpanElement>(null);
-  // The name opens inside the messenger, so it keeps the site's theme.
-  useEffect(() => setRoot(place.current?.closest<HTMLElement>('.msgr') ?? null), []);
-  return (
-    <span className="msgr-icon" ref={place}>
-      <TooltipTrigger delay={400}>
-        <Button {...props} ref={buttonRef} variant={quiet ? 'ghost' : 'outline'} className={quiet ? 'msgr-quiet' : undefined} tone={props.tone ?? 'neutral'} label={label} focusableWhenDisabled startIcon={<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><path d={ICONS[icon]} /></svg>} />
-        <Tooltip className="msgr-tip" placement="bottom" offset={6} UNSTABLE_portalContainer={root ?? undefined}>{label}</Tooltip>
-      </TooltipTrigger>
-    </span>
-  );
+/** The shared icon button, with the messenger's own icons. */
+export function IconButton({ icon, quiet = false, buttonRef, ...props }: { icon: IconName; /** Without a border, for a button that repeats. */ quiet?: boolean; buttonRef?: RefObject<HTMLButtonElement | null> } & Pick<IconButtonProps, 'label' | 'tone' | 'disabled' | 'loading' | 'onPress'>) {
+  const drawing = <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><path d={ICONS[icon]} /></svg>;
+  return <SharedIconButton {...props} ref={buttonRef} icon={drawing} variant={quiet ? 'quiet' : 'outline'} tone={props.tone ?? (quiet ? 'primary' : 'neutral')} />;
 }
 
 export interface ConfirmProps {
