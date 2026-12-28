@@ -92,18 +92,22 @@ sequenceDiagram
 
 **Caption:** the mailbox changes first and the messenger follows, so a change that failed never shows as done.
 
-- **What shows:** email in the inbox, except the Promotions, Social and Updates tabs (owner decision, 27 Dec 2026, [#209](https://github.com/GemsForge/ui/issues/209)). `settings.pickedLabel` names a label that shows an email whichever tab it is in. Once an email is in the messenger it stays.
+- **What shows:** email in the inbox, never the mailbox's own spam or trash, and not the Promotions, Social and Updates tabs (owner decision, 27 Dec 2026, [#209](https://github.com/GemsForge/ui/issues/209)). `settings.pickedLabel` names a label that shows an email whichever tab it is in, or when it is archived. Once an email is in the messenger it stays.
 - **A label belongs to the conversation.** Ticking one puts it on every message of that person, also those in the trash, and on each of their emails in the mailbox; unticking takes it off all of them. A later email arrives with only the labels it has in the mailbox. **Example:** Ada wrote twice by email and once by the form. Ticking *Invoices* labels both emails there, and the form message only here.
+- **Its look:** an outline and a tag in one of eight colors made from the site's accent, while a status is filled. The name is always there too. The messenger picks the color, and a label keeps it. It isn't the color the label has in the mailbox.
 - **Changed on both sides?** Only the ticked label is sent, so one the owner added in the mailbox meanwhile stays. If both sides changed the same label, the mailbox decides.
-- **When it fails,** the screen says so and offers **Try again**. The messenger then reads what the mailbox really holds. If that fails too, the next sync puts it right.
+- **When it fails,** the screen says so and offers **Try again**, also after you opened someone else. The messenger then reads what the mailbox really holds. If that fails too, the next sync puts it right.
 - **New names and deleted labels** come over with the next sync, also on form messages.
-- **Automatic replies** go only to form messages and to email with the picked label, never to email that shows because the inbox is connected.
+- **Automatic replies** go only to form messages and to email with the picked label, never to email that shows because the inbox is connected. One to a form message starts its own email thread.
+- **Picked after you answered it?** An email that shows only later arrives as New, without the answer you already sent. Mark it Replied yourself.
 - **Only labels change in the mailbox.** The messenger never deletes, archives or marks an email there. Take `mailbox` away and every email and label is still in it.
-- **Safe to read:** email is shown as plain text, so no image loads and no code runs. The sender's real address is under the name, and a name that looks like another address is replaced by the real one.
+- **Safe to read:** email is shown as plain text, so no image loads and no code runs. The sender's real address is under the name, and a name that holds another address is replaced by the real one.
 
 **Write a mailbox:** the contract is `Mailbox` in [`src/types.ts`](src/types.ts).
 
 - **`changes(since)`** gives every email that arrived or whose labels, tab or place in the inbox changed, with a `cursor` for next time. Take the cursor before reading the emails. Include what the messenger changed itself.
+- **Every tab, archived email and deleted email** are reported too, with `category` and `place`. The messenger decides what shows.
+- **One sync at a time.** Two at once can leave an old label on a message until that email changes again. **Example:** skip a scheduled run while the last one is still going.
 - **Forgot what changed?** Gmail remembers about a week. Start from the beginning and set `restarted: true`; the labels of every email in the list are then looked up again.
 - **`sourceRef`:** if `incoming` already stored email from this mailbox, keep the same ones and stop using `incoming`, or everything arrives twice.
 - **Labels only:** Gmail's permission to change labels can also move email to the trash. Nothing in the contract asks for that, so don't build it.
@@ -291,7 +295,7 @@ import { storeTests } from '@gemsforge/messenger/testing';
 for (const { name, run } of storeTests(() => createSiteStore(emptyTestDatabase()))) test(name, run);
 ```
 
-- **Labels** are a part of the store, `labels`, needed only with a `mailbox`. It keeps the names, which message has which, and where the last sync stopped. Without a mailbox, leave it out: `storeTests(createStore, { labels: false })`.
+- **Labels** are a part of the store, `labels`, needed only with a `mailbox`. It keeps the names, which message has which, and where the last sync stopped. `changeLabels` adds and removes; it never replaces the whole list, so two changes at once are both kept. Without a mailbox, leave it out: `storeTests(createStore, { labels: false })`.
 - **Templates** have their own small contract, `TemplateStore`, and their own tests: `templateStoreTests(() => createSiteTemplates(emptyTestDatabase()))`. Keep one table per site, so a change on one site can't reach another.
 - **Drafts** have their own tests too: `draftTests(() => ({ mail, sent, drafts }))`, over a stand-in for the email service. `sent()` and `drafts()` return what it got. Never point it at a real mailbox.
 - **Tables without phone numbers, or without a next action?** Say so, and leave the feature off: `storeTests(createStore, { phoneContacts: false, nextActions: false })`. Use `drafts: false` when there is no `saveDraft`.

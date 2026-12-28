@@ -15,10 +15,10 @@
       "components": [
         { "component": "TextField", "props": { "kind": "search", "showLabel": false }, "content": "Search" },
         { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Filters: order, topic, source, labels, dates" },
-        { "component": "Tag", "content": "Each row's status and up to three labels (outlined, so they look apart from a status), or a template's On, Off or Archived" },
+        { "component": "Tag", "content": "Each row's status and up to three labels (outlined, each with a tag icon in its own color, so they look apart from a status), or a template's On, Off or Archived" },
         { "component": "Button", "content": "Templates: New template" }
       ],
-      "content": "Statuses with counts, then one row per person: name, time, topic, first words, status, labels, source, next action. Trash and Templates come after the statuses. Trash adds how long things are kept and Empty trash; Templates replaces the search and rows with its own. A New messages button floats over the rows when showing them would move the list"
+      "content": "Statuses, each with a picture and a count (tiles on a phone), then one row per person: name, time, topic, first words, status, labels, source, next action. Trash and Templates come after the statuses. Trash adds how long things are kept and Empty trash; Templates replaces the search and rows with its own. A New messages button floats over the rows when showing them would move the list"
     },
     "detail": {
       "components": [

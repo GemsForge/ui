@@ -2,16 +2,27 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Button, Tag, TextField } from '@gemsforge/ui';
 import { LIMITS, labelNamed } from '../rules.js';
-import type { LabelChange, MailLabel } from '../types.js';
+import type { MailLabel } from '../types.js';
 import { fill, type MessengerWords } from './words.js';
 
 /** The labels with these ids, by name. One the site no longer has is left out. */
 export const labelsWith = (labels: readonly MailLabel[], ids: readonly string[]): MailLabel[] => labels.filter((label) => ids.includes(label.id));
 
+const HUES = 8;
+/** A color for a label, always the same one. Labels made after each other get different ones. */
+export const hueOf = (id: string): number => [...id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % HUES;
+
+/** A tag in the label's color. The name beside it says which label it is, so the color never has to. */
+const LabelIcon = ({ id }: { id: string }) => (
+  <svg className="msgr-label__icon" data-hue={hueOf(id)} viewBox="0 0 20 20" width="16" height="16" fill="currentColor" aria-hidden="true">
+    <path fillRule="evenodd" d="M3.5 2h6.2a1.5 1.5 0 0 1 1.06.44l7.3 7.3a1.5 1.5 0 0 1 0 2.12l-6.2 6.2a1.5 1.5 0 0 1-2.12 0L2.44 10.76A1.5 1.5 0 0 1 2 9.7V3.5A1.5 1.5 0 0 1 3.5 2zM6.3 4.7a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2z" />
+  </svg>
+);
+
 /** Names of labels. `most` leaves the rest as a number. */
 export const LabelTags = ({ labels, most = labels.length }: { labels: MailLabel[]; most?: number }) => (
   <>
-    {labels.slice(0, most).map(({ id, name }) => <Tag key={id} className="msgr-label">{name}</Tag>)}
+    {labels.slice(0, most).map(({ id, name }) => <Tag key={id} className="msgr-label" data-hue={hueOf(id)}><LabelIcon id={id} /><span>{name}</span></Tag>)}
     {labels.length > most && <span>+{labels.length - most}</span>}
   </>
 );
@@ -20,12 +31,13 @@ export interface LabelPickerProps {
   id: string;
   /** Every label there is. */
   labels: MailLabel[];
-  /** The ids of the ones on this conversation. */
+  /** The ids of the ones on this conversation, as they were asked for. */
   on: string[];
+  /** True while something isn't saved yet. More can be ticked meanwhile. */
   busy: boolean;
   words: MessengerWords;
-  /** Each resolves to whether it worked. */
-  onChange: (change: LabelChange) => Promise<boolean>;
+  onChange: (id: string, on: boolean) => void;
+  /** Resolves to whether it was made. */
   onCreate: (name: string) => Promise<boolean>;
   onClose: () => void;
 }
@@ -33,35 +45,32 @@ export interface LabelPickerProps {
 /** Every label as a checkbox, which changes at once, with one field to find a label or make a new one. */
 export function LabelPicker({ id, labels, on, busy, words, onChange, onCreate, onClose }: LabelPickerProps) {
   const [text, setText] = useState('');
-  /** The label that is changing, shown as it was asked for until the answer is there. */
-  const [changing, setChanging] = useState<{ id: string; on: boolean } | null>(null);
+  const [creating, setCreating] = useState(false);
   const field = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   useLayoutEffect(() => { field.current?.focus(); }, []);
 
   const typed = text.trim();
   const found = labels.filter(({ name }) => name.toLowerCase().includes(typed.toLowerCase()));
   const exact = labelNamed(labels, typed);
-  const put = async (label: MailLabel, isOn: boolean): Promise<void> => {
-    if (busy) return;
-    setChanging({ id: label.id, on: isOn });
-    await onChange(isOn ? { add: [label.id], remove: [] } : { add: [], remove: [label.id] });
-    setChanging(null);
-  };
   /** Enter, or the button: the label with this name, made first when there is none. */
   const submit = async (): Promise<void> => {
-    if (busy || !typed) return;
+    if (creating || !typed) return;
     if (exact) {
-      if (!on.includes(exact.id)) await put(exact, true);
+      if (!on.includes(exact.id)) onChange(exact.id, true);
       setText('');
-    } else if (await onCreate(typed)) {
-      setText('');
-      field.current?.focus();
+      return;
     }
+    setCreating(true);
+    const made = await onCreate(typed);
+    setCreating(false);
+    if (!made) return;
+    setText('');
+    field.current?.focus();
   };
   return (
-    <form className="msgr-picker" id={id} aria-label={words.labels} aria-busy={busy} onSubmit={(event) => { event.preventDefault(); void submit(); }} onKeyDown={(event) => { if (event.key === 'Escape') onClose(); }}>
+    <form className="msgr-picker" id={id} aria-label={words.labels} aria-busy={busy || creating} onSubmit={(event) => { event.preventDefault(); void submit(); }} onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); onClose(); } }}>
       <div className="msgr-picker__find">
-        <TextField ref={field} label={words.findLabel} showLabel={false} placeholder={words.findLabel} maxLength={LIMITS.label} value={text} onChange={setText} />
+        <TextField ref={field} label={words.findLabel} showLabel={false} placeholder={words.findLabel} readOnly={creating} maxLength={LIMITS.label} value={text} onChange={setText} />
         <Button variant="outline" tone="neutral" onPress={onClose}>{words.done}</Button>
       </div>
       {found.length > 0 && (
@@ -69,7 +78,8 @@ export function LabelPicker({ id, labels, on, busy, words, onChange, onCreate, o
           {found.map((label) => (
             <li key={label.id}>
               <label>
-                <input type="checkbox" checked={changing?.id === label.id ? changing.on : on.includes(label.id)} aria-disabled={busy || undefined} onChange={(event) => void put(label, event.currentTarget.checked)} />
+                <input type="checkbox" checked={on.includes(label.id)} onChange={(event) => onChange(label.id, event.currentTarget.checked)} />
+                <LabelIcon id={label.id} />
                 <span>{label.name}</span>
               </label>
             </li>
@@ -78,7 +88,7 @@ export function LabelPicker({ id, labels, on, busy, words, onChange, onCreate, o
       )}
       {/* Not `loading`: that announces the button itself, which is gone once the label is there. */}
       {typed && !exact
-        ? <Button type="submit" variant="outline" className="msgr-picker__new" disabled={busy} focusableWhenDisabled>{fill(words.createLabel, { name: typed })}</Button>
+        ? <Button type="submit" variant="outline" className="msgr-picker__new" disabled={creating} focusableWhenDisabled>{fill(words.createLabel, { name: typed })}</Button>
         : !labels.length && <p className="gf-hint">{words.noLabels}</p>}
     </form>
   );

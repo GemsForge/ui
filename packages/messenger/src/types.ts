@@ -113,7 +113,8 @@ export interface MailLabel {
 
 /**
  * What the site remembers about the labels, so the list never waits for the mailbox. The mailbox stays the home of every label.
- * With it, `listMessages` and `findMessages` also return each message's `sourceRef` and `labels`.
+ * With it, `listMessages` and `findMessages` also return each message's `sourceRef` and `labels`. Any list here may hold hundreds:
+ * split it if the database limits bound values.
  */
 export interface LabelStore {
   listLabels(): Promise<MailLabel[]>;
@@ -123,8 +124,8 @@ export interface LabelStore {
   deleteLabels(ids: string[]): Promise<void>;
   /** The messages stored with these `sourceRef`s, in the trash too. */
   findBySource(sourceRefs: string[]): Promise<StoredMessage[]>;
-  /** Replaces the labels of each message. */
-  setLabels(changes: { messageId: string; labels: string[] }[]): Promise<void>;
+  /** Puts labels on these messages and takes others off. Any other label stays, also one that something else just added. */
+  changeLabels(messageIds: string[], change: LabelChange): Promise<void>;
   /** Where the last sync stopped, or null before the first. */
   readCursor(): Promise<string | null>;
   saveCursor(cursor: string): Promise<void>;
@@ -263,14 +264,15 @@ export interface MailboxEmail {
   channel: string;
   /** The ids of the owner's own labels on it. Leave out the mailbox's own ones, such as Inbox or Unread. */
   labels: string[];
-  /** False when it is archived, or in the mailbox's own spam or trash. */
-  inbox: boolean;
+  /** `gone` is the mailbox's own spam or trash. The messenger never takes that in. */
+  place: 'inbox' | 'archive' | 'gone';
+  /** Report email in these tabs too: the messenger leaves out what shouldn't show. */
   category?: MailCategory | null;
 }
 
 export interface MailboxChanges {
   emails: MailboxEmail[];
-  /** Email the owner sent. Leave drafts out. */
+  /** Email the owner sent after `since`. Leave drafts out. */
   sent: SentEmail[];
   /** Where to go on from. Take it before reading the emails, so a change made meanwhile is reported next time. */
   cursor: string;

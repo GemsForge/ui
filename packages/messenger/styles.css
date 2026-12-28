@@ -102,6 +102,13 @@
     font: inherit;
     cursor: pointer;
   }
+  .msgr-pic {
+    flex: none;
+  }
+  .msgr-view__name {
+    flex: 1;
+    text-align: start;
+  }
   .msgr-view:hover {
     background: var(--dark-hover);
   }
@@ -119,9 +126,24 @@
     box-shadow: 0 0 0 2px var(--focus-on-dark);
   }
   @container msgr (max-width: 719px) {
+    /* On a phone the lists are tiles: a picture, how many, and the name below. */
+    .msgr-views {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr));
+      padding-inline: var(--space-2);
+    }
     .msgr-view {
-      gap: var(--space-1);
-      padding: 0 var(--space-2);
+      flex-wrap: wrap;
+      justify-content: center;
+      align-content: center;
+      gap: 2px var(--space-1);
+      padding: var(--space-1) 2px;
+      font-size: var(--fs-caption);
+    }
+    .msgr-view__name {
+      flex: 1 0 100%;
+      order: 1;
+      text-align: center;
     }
   }
   .msgr-count {
@@ -140,7 +162,7 @@
       grid-template-columns: clamp(480px, 42%, 680px) minmax(0, 1fr);
     }
     .msgr-list {
-      grid-template: minmax(0, 1fr) / clamp(150px, 12.5cqi, 190px) minmax(0, 1fr);
+      grid-template: minmax(0, 1fr) / clamp(172px, 12.5cqi, 190px) minmax(0, 1fr);
     }
     .msgr-views {
       flex-flow: column nowrap;
@@ -440,15 +462,53 @@
   .msgr-next > .msgr-quiet:first-child {
     margin-inline-start: calc(-1 * var(--space-4));
   }
-  /* Labels: their names look apart from a status, which is filled. */
+  /* Labels look apart from a status: outlined, with a tag in their own color. */
   .msgr .msgr-label {
-    display: inline-block;
     max-width: 14rem;
-    overflow: hidden;
     background: transparent;
-    color: inherit;
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--hue);
+  }
+  .msgr-label > span {
+    overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  /* The theme's own accent, turned around the color wheel at the same lightness, so it suits every site and stays readable. */
+  .msgr-label,
+  .msgr-label__icon {
+    --hue: var(--accent-text);
+  }
+  @supports (color: oklch(from red l c h)) {
+    .msgr-label,
+    .msgr-label__icon {
+      --hue: oklch(from var(--accent-text) l max(c, 0.11) calc(h + var(--turn, 0)));
+    }
+  }
+  .msgr-label__icon {
+    flex: none;
+    color: var(--hue);
+  }
+  .msgr [data-hue='1'] {
+    --turn: 45;
+  }
+  .msgr [data-hue='2'] {
+    --turn: 90;
+  }
+  .msgr [data-hue='3'] {
+    --turn: 135;
+  }
+  .msgr [data-hue='4'] {
+    --turn: 180;
+  }
+  .msgr [data-hue='5'] {
+    --turn: 225;
+  }
+  .msgr [data-hue='6'] {
+    --turn: 270;
+  }
+  .msgr [data-hue='7'] {
+    --turn: 315;
   }
   .msgr-labels {
     display: flex;

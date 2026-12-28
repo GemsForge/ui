@@ -37,7 +37,7 @@ export interface MessengerClient {
   addNote(key: string, text: string): Promise<unknown>;
   setNextAction(key: string, text: string): Promise<{ nextAction: string }>;
   /** On every message of this person, and in the owner's mailbox. */
-  changeLabels(key: string, change: LabelChange): Promise<unknown>;
+  changeLabels(key: string, change: LabelChange): Promise<{ conversation: Conversation | null }>;
   /** Makes it in the owner's mailbox. Resolves to the one that is there when the name is taken. */
   createLabel(name: string): Promise<{ label: MailLabel }>;
   reply(key: string, reply: ReplyRequest): Promise<{ status: Status }>;

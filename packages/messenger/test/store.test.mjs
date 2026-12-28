@@ -30,6 +30,8 @@ test('the shared tests catch a mailbox whose labels go wrong', async () => {
     'changes labels in the mailbox, and reports that too': () => ({ changeLabels: async () => {} }),
     'keeps a label the owner put on meanwhile': (box) => ({ changeLabels: async (refs, { add }) => { const now = await box.readLabels(refs); await box.changeLabels(refs, { add, remove: now.flatMap((row) => row.labels).filter((id) => !add.includes(id)) }); } }),
     'throws when the mailbox does not answer, and works again after': (box) => ({ changeLabels: (...change) => box.changeLabels(...change).catch(() => {}) }),
+    'reports email the owner sent, once, and never a draft': (box) => ({ changes: async (since) => ({ ...(await box.changes(since)), sent: [] }) }),
+    'reports an email that is archived, deleted, brought back or moved to another tab': (box) => ({ changes: async (since) => { const page = await box.changes(since); return { ...page, emails: page.emails.filter((email) => email.place === 'inbox') }; } }),
     'starts again, and says so, when it forgot what changed': (box) => ({ changes: async (since) => ({ ...(await box.changes(since)), restarted: false }) }),
   };
   for (const [rule, damage] of Object.entries(broken)) {
@@ -55,7 +57,8 @@ test('the shared tests catch a store that breaks a rule', async () => {
     'gives replies and events to another message, and keeps them when the first is deleted': (store) => ({ ...store, moveHistory: async () => {} }),
     'never stores a deleted email again': (store) => { let gone = false; return { ...store, deleteMessages: async (ids) => { gone = true; await store.deleteMessages(ids); }, insertMessage: (m) => store.insertMessage(gone ? { ...m, sourceRef: null } : m) }; },
     'takes a deleted label off every message': (store) => ({ ...store, labels: { ...store.labels, listLabels: async () => [], deleteLabels: async () => {} } }),
-    'replaces the labels of the messages it is given, and no others': (store) => ({ ...store, labels: { ...store.labels, setLabels: async () => {} } }),
+    'changes the labels of the messages it is given, and nothing else': (store) => ({ ...store, labels: { ...store.labels, changeLabels: async () => {} } }),
+    'handles more than 100 labels at once': (store) => ({ ...store, labels: { ...store.labels, saveLabels: async (labels) => { if (labels.length > 50) throw new Error('too many SQL variables'); await store.labels.saveLabels(labels); } } }),
     'finds messages by where they came from': (store) => ({ ...store, labels: { ...store.labels, findBySource: async () => [] } }),
     'deletes a message with its replies and events, and nothing else': (store) => ({ ...store, listReplies: async () => [] }),
   };

@@ -4,6 +4,7 @@ import { Button, Field, TextField } from '@gemsforge/ui';
 import { LIMITS, SORTS, type Sort } from '../rules.js';
 import type { ConversationList, Features, MailLabel } from '../types.js';
 import { NO_FILTERS, type ListQuery, type View } from './client.js';
+import { ViewIcon } from './parts.js';
 import type { MessengerWords } from './words.js';
 
 const VIEWS = ['new', 'needs-reply', 'replied', 'closed'] as const;
@@ -28,7 +29,8 @@ export function Views({ view: shown, counts, features, words, onChange }: ViewsP
     <div className="msgr-views" role="group" aria-label={words.show}>
       {views.map(([value, label, count]) => (
         <button key={value} type="button" className="msgr-view" aria-pressed={shown === value} onClick={() => onChange(value)}>
-          <span>{label}</span> {count !== undefined && <span className="msgr-count">{count}</span>}
+          <ViewIcon of={value} />
+          <span className="msgr-view__name">{label}</span> {count !== undefined && <span className="msgr-count">{count}</span>}
         </button>
       ))}
     </div>

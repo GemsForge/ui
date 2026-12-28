@@ -6,7 +6,7 @@ import {
 } from './rules.js';
 import {
   STATUSES, TEMPLATE_FORMATS, TEMPLATE_STATUSES,
-  type CompanyLook, type ContactRef, type Conversation, type ConversationDetail, type ConversationList, type Features, type IncomingMessage, type MailboxEmail, type MailLabel, type MessengerConfig, type NewReply, type NewTemplate, type ReplyKind, type ReplyPreview, type SentEmail,
+  type CompanyLook, type ContactRef, type Conversation, type ConversationDetail, type ConversationList, type Features, type IncomingMessage, type LabelChange, type MailLabel, type MessengerConfig, type NewReply, type NewTemplate, type ReplyKind, type ReplyPreview, type SentEmail,
   type Settings, type Status, type StoredMessage, type StoredTemplate, type TemplateFormat, type TemplateList, type TemplatePreview, type Unchanged,
 } from './types.js';
 
@@ -17,7 +17,7 @@ export interface Messenger {
   receive(message: IncomingMessage): Promise<StoredMessage | null>;
   /** Stores an email the owner sent elsewhere. False when it is already stored or the person has no conversation. */
   recordSentEmail(email: SentEmail): Promise<boolean>;
-  /** Reads the site's mailbox, with its labels. Call it from a scheduled job. Safe to run again after it failed. */
+  /** Reads the site's mailbox, with its labels. Call it from a scheduled job, one at a time. Safe to run again after it failed. */
   sync(): Promise<{ received: number; sent: number }>;
   /** Deletes messages that have been in the trash for `trashDays`. Call it from a scheduled job. */
   purgeTrash(): Promise<number>;
@@ -408,8 +408,8 @@ export function createMessenger(config: MessengerConfig): Messenger {
     const isPrivate = (row: StoredMessage): boolean => Boolean(mailbox) && row.threadRef !== null && !(picked && row.labels?.includes(picked.id));
     if (isPrivate(latest)) return false;
     if (replies.some((row) => row.at >= latest.at || (row.kind === 'auto-ack' && row.at >= daysAgo(1)))) return false;
-    const privateThreads = new Set(messages.filter(isPrivate).map((row) => row.threadRef));
-    const thread = replyThread(messages.filter((row) => !isPrivate(row)), replies.filter((row) => !privateThreads.has(row.threadRef)));
+    // With a mailbox, a stored reply can be one the owner wrote in a private thread.
+    const thread = replyThread(messages.filter((row) => !isPrivate(row)), mailbox ? [] : replies);
     const style = await look();
     const known = await knownDetails(style, [['first_name', safeFirstName(latest.name) || 'there'], ['email', to]]);
     const email = buildEmail({ subject, ownSubject: thread.subject, body: text, format: 'text' }, style, { known });
@@ -435,15 +435,25 @@ export function createMessenger(config: MessengerConfig): Messenger {
     if (changed.length) await store.labels!.saveLabels(changed);
     return now;
   }
-  const sameLabels = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((id) => b.includes(id));
+  /** The labels there are, read again when one of these emails has a label made since. */
+  const labelsFor = async (held: { labels: string[] }[], known: MailLabel[]): Promise<MailLabel[]> =>
+    (held.some(({ labels }) => labels.some((id) => !known.some((label) => label.id === id))) ? syncLabels() : known);
   /** Makes stored messages hold the labels their emails have in the mailbox. */
   async function takeLabels(messages: StoredMessage[], held: { sourceRef: string; labels: string[] }[], known: MailLabel[]): Promise<void> {
     const bySource = new Map(held.map((row) => [row.sourceRef, row.labels.filter((id) => known.some((label) => label.id === id))]));
-    const changes = messages.flatMap((row) => {
-      const labels = row.sourceRef ? bySource.get(row.sourceRef) : undefined;
-      return labels && !sameLabels(labels, row.labels ?? []) ? [{ messageId: row.id, labels }] : [];
-    });
-    if (changes.length) await store.labels!.setLabels(changes);
+    // Messages that need the same change go together.
+    const changes = new Map<string, { change: LabelChange; messageIds: string[] }>();
+    for (const row of messages) {
+      const [now, before] = [row.sourceRef ? bySource.get(row.sourceRef) : undefined, row.labels ?? []];
+      if (!now) continue;
+      const change = { add: now.filter((id) => !before.includes(id)).sort(), remove: before.filter((id) => !now.includes(id)).sort() };
+      if (!change.add.length && !change.remove.length) continue;
+      const key = JSON.stringify(change);
+      const same = changes.get(key);
+      if (same) same.messageIds.push(row.id);
+      else changes.set(key, { change, messageIds: [row.id] });
+    }
+    for (const { messageIds, change } of changes.values()) await store.labels!.changeLabels(messageIds, change);
   }
   /** The messages whose email is in the owner's mailbox. A form message has no thread. */
   const inMailbox = (messages: StoredMessage[]): StoredMessage[] => messages.filter((row) => row.threadRef !== null && row.sourceRef);
@@ -481,7 +491,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
     if (!add.length && !remove.length) throw new Refusal(422, 'Choose a label.');
     if (add.some((id) => remove.includes(id))) throw new Refusal(422, 'Add or remove a label, not both.');
     const messages = await existing(contact);
-    let every = [...messages, ...(await inTrash(messages))];
+    let every = [...messages, ...(await inTrash(messages)).filter(inTime)];
     const checkLabels = async (): Promise<void> => {
       const known = await store.labels!.listLabels();
       if ([...add, ...remove].some((id) => !known.some((label) => label.id === id))) throw new Refusal(404, 'That label no longer exists.');
@@ -503,7 +513,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
         every = every.filter((row) => !emails.includes(row));
       }
     }
-    if (every.length) await store.labels!.setLabels(every.map((row) => ({ messageId: row.id, labels: [...new Set([...(row.labels ?? []), ...add])].filter((id) => !remove.includes(id)) })));
+    if (every.length) await store.labels!.changeLabels(ids(every), { add, remove });
     return reply({ conversation: await summaryOf(contact, false) });
   }
   /** Part of a failed change may have worked. Shows what the mailbox holds now; null when that can't be read either, and the next sync does it. */
@@ -511,7 +521,7 @@ export function createMessenger(config: MessengerConfig): Messenger {
     try {
       const known = await syncLabels();
       const held = await mailbox!.readLabels(refs);
-      await takeLabels(emails, held, known);
+      await takeLabels(emails, held, await labelsFor(held, known));
       return held;
     } catch (error) {
       onError(error);
@@ -523,10 +533,11 @@ export function createMessenger(config: MessengerConfig): Messenger {
     const labels = store.labels!;
     let known = await syncLabels();
     let since = await labels.readCursor();
+    /** Sent email to someone without a conversation yet: the message it answers may be on a later page. */
+    let waiting: SentEmail[] = [];
     for (;;) {
       const { emails, sent, cursor, more, restarted } = await mailbox!.changes(since);
-      // A label made since the list was read.
-      if (emails.some((email) => email.labels.some((id) => !known.some((label) => label.id === id)))) known = await syncLabels();
+      known = await labelsFor(emails, known);
       if (restarted) await recheckLabels(known);
       const picked = labelNamed(known, settings.pickedLabel);
       const stored = emails.length ? await labels.findBySource(emails.map((email) => email.sourceRef)) : [];
@@ -534,14 +545,20 @@ export function createMessenger(config: MessengerConfig): Messenger {
       // Oldest first, and what people wrote before what the owner answered, so each reply finds the message it answers.
       for (const email of byTime(emails)) {
         if (isStored.has(email.sourceRef) || !showsEmail(email, picked)) continue;
-        const { labels: _, inbox: __, category: ___, ...message } = email;
+        const { labels: _, place: __, category: ___, ...message } = email;
         const row = await receive({ ...message, name: senderName(message.name, message.email) });
         if (!row) continue;
         result.received++;
         stored.push({ ...row, sourceRef: email.sourceRef });
       }
       await takeLabels(stored, emails, known);
-      for (const email of byTime(sent)) if (await recordSentEmail(email)) result.sent++;
+      const wrote = new Set(stored.map((row) => normalizeEmail(row.email)));
+      const due = waiting.filter((email) => wrote.has(normalizeEmail(email.to)));
+      waiting = waiting.filter((email) => !due.includes(email));
+      for (const email of byTime([...due, ...sent])) {
+        if (await recordSentEmail(email)) result.sent++;
+        else waiting.push(email);
+      }
       // Last, so a sync that failed halfway does the same part again.
       await labels.saveCursor(cursor);
       if (!more) return;
@@ -553,7 +570,9 @@ export function createMessenger(config: MessengerConfig): Messenger {
   async function recheckLabels(known: MailLabel[]): Promise<void> {
     const lists = await Promise.all([false, ...(features.trash ? [true] : [])].map((trashed) => store.listMessages({ trashed, limit: settings.scanLimit })));
     const emails = inMailbox(lists.flat());
-    if (emails.length) await takeLabels(emails, await mailbox!.readLabels(emails.map((row) => row.sourceRef!)), known);
+    if (!emails.length) return;
+    const held = await mailbox!.readLabels(emails.map((row) => row.sourceRef!));
+    await takeLabels(emails, held, await labelsFor(held, known));
   }
 
   const oneOf = <T extends string>(options: readonly T[], value: unknown, message: string): T => {

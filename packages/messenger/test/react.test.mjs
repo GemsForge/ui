@@ -1609,3 +1609,63 @@ test('labels that are off are not shown', async (t) => {
   await s.click(s.row('Grace'));
   assert.deepEqual([s.button('Labels'), s.chips()], [undefined, []]);
 });
+
+test('what is ticked while another label is being saved is saved next', async (t) => {
+  const s = await labeled(t, { hold: (method, path) => (path.endsWith('/labels') ? new Promise((done) => setTimeout(done, 60)) : undefined) });
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Labels'));
+  await act(async () => s.boxFor('Family').click());
+  await act(async () => s.boxFor('Invoices').click());
+  assert.deepEqual([s.boxFor('Invoices').checked, s.boxFor('Family').checked], [false, true], 'both show at once');
+  await settle(250);
+  assert.deepEqual([s.chips(), await s.owner.labelsOf(s.ref)], [['Family'], [s.family.id]]);
+});
+
+test('a label that failed after the owner went to someone else says so, and can be tried again there', async (t) => {
+  let release;
+  const s = await labeled(t, { hold: (method, path) => (path.endsWith('/labels') && !release ? new Promise((done) => { release = done; }) : undefined) });
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Labels'));
+  await s.owner.goDown(true);
+  await act(async () => s.boxFor('Family').click());
+  await s.click(s.row('Ada'));
+  await act(async () => release());
+  await settle();
+  assert.match(s.host.querySelector('.msgr-notice').textContent, /wasn’t changed/);
+  assert.match(s.row('Grace').getAttribute('aria-label'), /Label not changed/);
+  assert.equal(s.host.querySelector('.msgr-talk [role="alert"]'), null, 'not on Ada');
+  await s.owner.goDown(false);
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Try again'));
+  assert.deepEqual(s.chips(), ['Family', 'Invoices']);
+  assert.doesNotMatch(s.row('Grace').getAttribute('aria-label'), /Label not changed/);
+});
+
+test('a label that is gone is not offered again', async (t) => {
+  const s = await labeled(t);
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Labels'));
+  await s.owner.deleteLabel(s.family.id);
+  await s.click(s.boxFor('Family'));
+  assert.match(s.host.querySelector('.msgr-talk [role="alert"]').textContent, /no longer exists/);
+  assert.deepEqual([s.button('Try again'), s.boxFor('Family')], [undefined, undefined]);
+});
+
+test('each label keeps a color of its own', async (t) => {
+  const s = await labeled(t);
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Labels'));
+  const hue = (el) => el.querySelector('.msgr-label__icon').getAttribute('data-hue');
+  const [invoices, family] = ['Invoices', 'Family'].map((name) => hue(s.boxFor(name).closest('label')));
+  assert.notEqual(invoices, family);
+  assert.equal(hue(s.host.querySelector('.msgr-labels .msgr-label')), invoices, 'the same everywhere');
+});
+
+test('each list and each status has its own picture beside its name', async (t) => {
+  const s = await labeled(t);
+  const views = [...s.host.querySelectorAll('.msgr-view')];
+  const drawn = views.map((view) => view.querySelector('svg[aria-hidden="true"] path').getAttribute('d'));
+  assert.equal(new Set(drawn).size, views.length);
+  assert.ok(views.every((view) => /[a-z]/i.test(view.textContent)));
+  assert.ok(s.row('Grace').querySelector('.gf-badge svg[aria-hidden="true"]'));
+});

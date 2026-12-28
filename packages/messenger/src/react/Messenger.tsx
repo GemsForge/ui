@@ -7,7 +7,7 @@ import { Button, ListDetailLayout } from '@gemsforge/ui';
 import { compareConversations } from '../rules.js';
 import type { Conversation, ConversationList, MailLabel, ReplyRequest, Status } from '../types.js';
 import { NO_FILTERS, RequestError, createClient, type Access, type ListQuery, type View } from './client.js';
-import { ConversationView, type Draft, type MessageMove, type Move, type Outcome } from './ConversationView.js';
+import { ConversationView, type Draft, type LabelWork, type MessageMove, type Move, type Outcome, type WantedLabels } from './ConversationView.js';
 import { Filters, Views } from './Filters.js';
 import { Confirm, Failed, IconButton, Loading } from './parts.js';
 import { useRefresh } from './refresh.js';
@@ -41,6 +41,7 @@ const SEARCH_DELAY = 250;
 const SIGN_IN_SECONDS = 60;
 const NO_DRAFT: Draft = { text: '', subject: null };
 const NO_LABELS: MailLabel[] = [];
+const NO_WORK: LabelWork = { wanted: {} };
 const NO_MOVE: MessageMove = {};
 /** The same person can have one conversation in the trash and another outside it. */
 const viewOf = ({ key, deletedAt }: Conversation): string => `${deletedAt === null ? 'open' : 'trash'}:${key}`;
@@ -126,6 +127,10 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   const say = (text: string) => setSaid((now) => ({ id: now.id + 1, text }));
 
   /** What happened to one message, by conversation. */
+  /** Label changes, by conversation. The ref holds what the state shows, for the loop that saves them. */
+  const [labelWork, setLabelWork] = useState<Readonly<Record<string, LabelWork>>>({});
+  const labelNow = useRef(labelWork);
+  const labeling = useRef(new Set<string>());
   const [moves, setMoves] = useState<Readonly<Record<string, MessageMove>>>({});
   const moving = useRef(new Set<string>());
 
@@ -381,9 +386,63 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     const [id, check] = [request.current, landed.current];
     client.list(query).then((next) => { if (id === request.current && check === landed.current) setList((now) => now && { ...now, counts: next.counts, labels: next.labels }); }, () => {});
   };
-  const onLabels = (made?: MailLabel) => {
-    if (!made) refreshCounts();
-    else setList((now) => now && { ...now, labels: [...now.labels.filter(({ id }) => id !== made.id), made].sort((a, b) => a.name.localeCompare(b.name, 'en')) });
+  const workOn = (key: string): LabelWork => labelNow.current[key] ?? NO_WORK;
+  const setWork = (key: string, work: LabelWork) => {
+    labelNow.current = { ...labelNow.current, [key]: work };
+    setLabelWork(labelNow.current);
+  };
+  /** Like `submit`, label changes run here, so changing conversation can't lose one or what went wrong with it. */
+  const label = (key: string, change: WantedLabels) => {
+    setWork(key, { wanted: { ...workOn(key).wanted, ...change } });
+    void saveLabels(key);
+  };
+  /** One change at a time for each person. What is ticked meanwhile goes in the next one. */
+  const saveLabels = async (key: string) => {
+    if (labeling.current.has(key)) return;
+    labeling.current.add(key);
+    let error: unknown = null;
+    while (!error && Object.keys(workOn(key).wanted).length) {
+      const asked = workOn(key).wanted;
+      const pick = (on: boolean) => Object.keys(asked).filter((id) => asked[id] === on);
+      try {
+        const { conversation } = await client.changeLabels(key, { add: pick(true), remove: pick(false) });
+        if (conversation) update(conversation);
+        setWork(key, { ...workOn(key), wanted: Object.fromEntries(Object.entries(workOn(key).wanted).filter(([id, on]) => asked[id] !== on)) });
+      } catch (caught) {
+        error = caught;
+        labelsFailed(key, {}, { text: reason(caught), wanted: workOn(key).wanted });
+      }
+    }
+    labeling.current.delete(key);
+    if (!error) return;
+    // Part of it may have worked in the mailbox. The site found out, so this shows what it holds now.
+    refreshCounts();
+    client.detail(key).then(({ conversation }) => { if (!labeling.current.has(key)) update(conversation); }, () => {});
+  };
+  /** `wanted` is what still goes on. */
+  const labelsFailed = (key: string, wanted: WantedLabels, failed: NonNullable<LabelWork['failed']>) => {
+    setWork(key, { wanted, failed });
+    if (openView.current !== `open:${key}`) setNotice({ text: failed.text });
+  };
+  const createLabel = async (key: string, name: string): Promise<boolean> => {
+    setWork(key, { wanted: workOn(key).wanted });
+    try {
+      const { label: made } = await client.createLabel(name);
+      setList((now) => now && { ...now, labels: [...now.labels.filter(({ id }) => id !== made.id), made].sort((a, b) => a.name.localeCompare(b.name, 'en')) });
+      label(key, { [made.id]: true });
+      return true;
+    } catch (error) {
+      labelsFailed(key, workOn(key).wanted, { text: reason(error), wanted: {}, create: name });
+      return false;
+    }
+  };
+  /** Does what failed again, without labels that are gone by now. */
+  const retryLabels = (key: string) => {
+    const { failed } = workOn(key);
+    if (!failed) return;
+    const wanted = Object.fromEntries(Object.entries(failed.wanted).filter(([id]) => shown.current.list?.labels.some((one) => one.id === id)));
+    label(key, wanted);
+    if (failed.create !== undefined) void createLabel(key, failed.create);
   };
   /** Moves one message to the trash or back. Like `submit`, it runs here, so changing conversation can't lose the answer or do it twice. */
   const moveMessage = async (conversation: Conversation, id: string, to: 'trash' | 'restore' | 'undo', emailed: boolean) => {
@@ -524,7 +583,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
             <Button onPress={() => { toFirst.current = true; setAttempt((n) => n + 1); }}>{words.newMessages}</Button>
           </div>
         )}
-        <Rows rows={rows} openKey={open?.key ?? null} drafts={drafts} nextActions={list.features.nextActions} labels={list.labels} words={words} channelNames={channelNames} locale={locale} onOpen={show} />
+        <Rows rows={rows} openKey={open?.key ?? null} drafts={drafts} labelWork={labelWork} nextActions={list.features.nextActions} labels={list.labels} words={words} channelNames={channelNames} locale={locale} onOpen={show} />
         {(list.nextCursor || list.truncated) && (
           <div className="msgr-more">
             {moreProblem && <p className="gf-error" role="alert">{moreProblem}</p>}
@@ -595,7 +654,10 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
           arrivals={arrivals}
           draft={drafts[open.key] ?? NO_DRAFT}
           labels={list?.features.labels ? list.labels : null}
-          onLabels={onLabels}
+          labelWork={labelWork[open.key] ?? NO_WORK}
+          onLabel={(id, on) => label(open.key, { [id]: on })}
+          onCreateLabel={(name) => createLabel(open.key, name)}
+          onRetryLabels={() => retryLabels(open.key)}
           words={words}
           channelNames={channelNames}
           locale={locale}

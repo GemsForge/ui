@@ -34,7 +34,8 @@ test('inbox email shows without a label, and the noise does not', async () => {
   const s = setup();
   await s.owner.receive();
   for (const category of ['promotions', 'social', 'updates']) await s.owner.receive({ category, email: `${category}@example.com` });
-  await s.owner.receive({ inbox: false, email: 'archived@example.com' });
+  await s.owner.receive({ place: 'archive', email: 'archived@example.com' });
+  await s.owner.receive({ place: 'gone', email: 'spam@example.com' });
   assert.deepEqual(await s.messenger.sync(), { received: 1, sent: 0 });
   assert.deepEqual((await s.list()).conversations.map((row) => [row.key, row.status]), [['email:ada@example.com', 'new']]);
   assert.deepEqual(await s.messenger.sync(), { received: 0, sent: 0 }, 'and only once');
@@ -51,7 +52,7 @@ test('email the owner picked shows in any category, also when it is picked later
   await s.owner.changeLabels(later, { remove: [picked.id] });
   await s.messenger.sync();
   assert.deepEqual([(await s.list()).conversations.length, await s.labelsOf('email:grace@example.com')], [2, []], 'it stays, without the label');
-  assert.equal(showsEmail({ inbox: true, labels: [] }, undefined), true);
+  assert.equal(showsEmail({ place: 'inbox', labels: [] }, undefined), true);
 });
 
 test('a label goes both ways', async () => {
@@ -180,10 +181,10 @@ test('a sync that fails halfway does the same part again', async () => {
   const label = await s.owner.addLabel('Invoices');
   await s.owner.receive({ labels: [label.id] });
   await s.owner.receive({ email: 'grace@example.com' });
-  const { setLabels } = s.store.labels;
-  s.store.labels.setLabels = async () => { throw new Error('database down'); };
+  const { changeLabels } = s.store.labels;
+  s.store.labels.changeLabels = async () => { throw new Error('database down'); };
   await assert.rejects(s.messenger.sync(), /database down/);
-  s.store.labels.setLabels = setLabels;
+  s.store.labels.changeLabels = changeLabels;
   assert.deepEqual(await s.messenger.sync(), { received: 1, sent: 0 });
   assert.deepEqual([await s.labelsOf(), (await s.list()).conversations.length], [['Invoices'], 2]);
 });
@@ -301,7 +302,7 @@ test('a sender cannot pass for another address', async () => {
   assert.equal(senderName('Ada Example', 'ada@example.com'), 'Ada Example');
   assert.equal(senderName('bank@example.org', 'Odd@example.com'), 'odd@example.com');
   const s = setup();
-  await s.owner.receive({ name: 'Your Bank <help@bank.example>', email: 'odd@example.com', text: '<img src="https://track.example/x.png"><script>1</script>' });
+  await s.owner.receive({ name: 'Your Bank <help＠bank.example>', email: 'odd@example.com', text: '<img src="https://track.example/x.png"><script>1</script>' });
   await s.messenger.sync();
   const [row] = (await s.list()).conversations;
   assert.deepEqual([row.name, row.email], ['odd@example.com', 'odd@example.com']);
@@ -312,4 +313,74 @@ test('a site that forgot a part is told so', () => {
   const { mailbox } = createMemoryMailbox();
   assert.throws(() => createMessenger({ store: createMemoryStore(), signIn: () => 'allowed', features: { labels: true } }), /mailbox/);
   assert.throws(() => createMessenger({ store, mailbox, signIn: () => 'allowed' }), /store needs `labels`/);
+});
+
+test('email in the mailbox’s own spam or trash never shows and is never answered, whatever its labels', async () => {
+  const s = setup();
+  const picked = await s.owner.addLabel('Messenger');
+  const ref = await s.owner.receive({ place: 'gone', labels: [picked.id] });
+  assert.equal((await s.messenger.sync()).received, 0);
+  assert.equal(await s.messenger.autoReply({ to: 'ada@example.com', text: 'Got it.' }), false);
+  await s.owner.move(ref, 'archive');
+  assert.equal((await s.messenger.sync()).received, 1, 'picked and archived does show');
+});
+
+test('an automatic reply stays out of a thread the owner started', async () => {
+  const s = setup();
+  await s.form();
+  await s.owner.send({ subject: 'Our dinner', threadRef: 'thread:private', at: '2026-01-05T09:00:00Z' });
+  await s.messenger.sync();
+  await s.form({ topic: 'Quote', at: '2026-01-06T09:00:00Z' });
+  assert.equal(await s.messenger.autoReply({ to: 'ada@example.com', text: 'Got it.' }), true);
+  assert.deepEqual(s.mail.map(({ subject, threadRef }) => [subject, threadRef]), [['Re: Quote', null]]);
+});
+
+test('an answer read before the message it answers still counts', async () => {
+  const s = setup({ pageSize: 1 });
+  await s.owner.send({ at: '2026-01-06T09:00:00Z' });
+  await s.owner.receive({ at: '2026-01-05T09:00:00.000Z' });
+  assert.deepEqual(await s.messenger.sync(), { received: 1, sent: 1 });
+  assert.equal((await s.list()).conversations[0].status, 'replied');
+});
+
+test('two changes at the same moment are both kept', async () => {
+  const s = setup();
+  const [a, b] = [await s.owner.addLabel('A'), await s.owner.addLabel('B')];
+  await s.form();
+  await s.messenger.sync();
+  await Promise.all([a, b].map(({ id }) => s.call('PATCH', `${ADA}/labels`, { add: [id] })));
+  assert.deepEqual(await s.labelsOf(), ['A', 'B']);
+});
+
+test('a label the owner added in the mailbox a moment before a change here is kept', async () => {
+  let before = async () => {};
+  const s = setup({ change: (box) => ({ changeLabels: async (...change) => { await before(); await box.changeLabels(...change); } }) });
+  const [a, b, ref] = [await s.owner.addLabel('A'), await s.owner.addLabel('B'), await s.owner.receive()];
+  await s.messenger.sync();
+  before = async () => { before = async () => {}; await s.owner.changeLabels(ref, { add: [b.id] }); await s.messenger.sync(); };
+  await s.call('PATCH', `${ADA}/labels`, { add: [a.id] });
+  assert.deepEqual(await s.labelsOf(), ['A', 'B']);
+});
+
+test('after a gap, a label made meanwhile is not lost', async () => {
+  const s = setup();
+  const ref = await s.owner.receive();
+  await s.messenger.sync();
+  await s.owner.forgetChanges();
+  const { changes, readLabels } = s.mailbox;
+  s.mailbox.changes = async (since) => ({ ...(await changes(since)), emails: [] });
+  s.mailbox.readLabels = async (refs) => { const label = await s.owner.addLabel('Invoices'); await s.owner.changeLabels(ref, { add: [label.id] }); return readLabels(refs); };
+  await s.messenger.sync();
+  assert.deepEqual(await s.labelsOf(), ['Invoices']);
+});
+
+test('what is past its time in the trash is left alone', async () => {
+  const s = setup();
+  const [label, old] = [await s.owner.addLabel('Invoices'), await s.owner.receive()];
+  await s.owner.receive({ at: '2026-01-06T09:00:00.000Z' });
+  await s.messenger.sync();
+  const [row] = await s.store.labels.findBySource([old]);
+  await s.store.setDeleted([row.id], '2026-01-07T09:00:00.000Z');
+  assert.equal((await s.call('PATCH', `${ADA}/labels`, { add: [label.id] })).status, 200);
+  assert.deepEqual(await s.owner.labelsOf(old), []);
 });

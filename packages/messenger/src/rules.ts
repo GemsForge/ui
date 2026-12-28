@@ -129,12 +129,12 @@ export const labelNamed = (labels: readonly MailLabel[], name: string): MailLabe
   (name.trim() ? labels.find((label) => label.name.trim().toLowerCase() === name.trim().toLowerCase()) : undefined);
 
 const NOT_PERSONAL: readonly unknown[] = ['promotions', 'social', 'updates'];
-/** Whether an email shows in the messenger: personal email in the inbox, and anything the owner picked with a label. */
-export const showsEmail = (email: Pick<MailboxEmail, 'inbox' | 'category' | 'labels'>, picked: MailLabel | undefined): boolean =>
-  (picked !== undefined && email.labels.includes(picked.id)) || (email.inbox && !NOT_PERSONAL.includes(email.category));
+/** Whether an email shows in the messenger: personal email in the inbox, and anything the owner picked with a label, except spam and trash. */
+export const showsEmail = (email: Pick<MailboxEmail, 'place' | 'category' | 'labels'>, picked: MailLabel | undefined): boolean =>
+  email.place !== 'gone' && ((picked !== undefined && email.labels.includes(picked.id)) || (email.place === 'inbox' && !NOT_PERSONAL.includes(email.category)));
 
 /** The name to show for an email's sender. Anyone can call themselves anything, so a name that looks like another address is not used. */
-export const senderName = (name: string, email: string): string => (name.includes('@') && normalizeEmail(name) !== normalizeEmail(email) ? normalizeEmail(email) : name);
+export const senderName = (name: string, email: string): string => (name.normalize('NFKC').includes('@') && normalizeEmail(name) !== normalizeEmail(email) ? normalizeEmail(email) : name);
 
 export const SORTS = ['recent', 'oldest', 'name', 'waiting'] as const;
 export type Sort = (typeof SORTS)[number];

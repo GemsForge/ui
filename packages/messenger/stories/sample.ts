@@ -65,7 +65,7 @@ export function sampleFetch({ empty = false, extra = 0, intercept, onMessenger, 
       const [at, held, threadRef] = [ago(minutes), labels.map((name) => labelIds.get(name)!), person.channel === 'email' ? `thread:${email}` : null];
       const sourceRef = threadRef && await owner.receive({ ...person, email: email!, at, threadRef, labels: held });
       const row = await store.insertMessage({ ...person, email, phone, at, sourceRef, threadRef });
-      if (!sourceRef) await store.labels!.setLabels([{ messageId: row!.id, labels: held }]);
+      if (!sourceRef) await store.labels!.changeLabels([row!.id], { add: held, remove: [] });
       if (person.name === 'Ada Example' && person.status === 'replied') {
         await store.insertReply({ messageId: row!.id, at: ago(2.8 * DAY), kind: 'reply', to: 'ada@example.com', subject: 'Re: Workshop dates', text: 'Hi Ada, yes, there are four places left. Morning or afternoon?', sourceRef: null, threadRef: null });
         await store.insertEvent({ messageId: row!.id, at: ago(2.8 * DAY), kind: 'status', text: 'Needs reply → Replied (you replied)' });
