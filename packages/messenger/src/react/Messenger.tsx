@@ -186,6 +186,15 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     });
   }, []);
 
+  const loaded = (next: Conversation, left = false) => {
+    if (left) {
+      // A check may have brought something newer meanwhile. The next one looks again, whatever this answer says.
+      known.current = '';
+      if (shown.current.list?.conversations.some((row) => viewOf(row) === viewOf(next) && row.lastAt > next.lastAt)) return;
+    }
+    update(next);
+  };
+
   /** True while the owner is somewhere in the list, so new rows would move what they are reading or about to press. */
   const inUse = (): boolean => {
     const box = scroller.current;
@@ -522,7 +531,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
           onMove={(to) => move(open, to)}
           message={moves[viewOf(open)] ?? NO_MOVE}
           onMoveMessage={(id, to, emailed) => void moveMessage(open, id, to, emailed)}
-          onLoaded={update}
+          onLoaded={loaded}
           onNews={announce}
         />
       ) : (

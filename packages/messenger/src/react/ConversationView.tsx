@@ -68,7 +68,8 @@ export interface ConversationViewProps {
   /** What happened to one of its messages. */
   message: MessageMove;
   onMoveMessage: (id: string, to: 'trash' | 'restore' | 'undo', emailed: boolean) => void;
-  onLoaded: (conversation: Conversation) => void;
+  /** `left` when the owner had already gone somewhere else, so the list may hold something newer. */
+  onLoaded: (conversation: Conversation, left?: boolean) => void;
   /** Someone wrote since it was opened, and a load just showed it. */
   onNews: (conversation: Conversation) => void;
   /** True when the last `version` moved a message, so nothing scrolls. */
@@ -89,6 +90,11 @@ export function ConversationView({ conversation, trashed, client, version, stays
   const loads = useRef(0);
   const opening = useRef<Promise<unknown> | null | undefined>(undefined);
 
+  const left = useRef(false);
+  useEffect(() => {
+    left.current = false;
+    return () => { left.current = true; };
+  }, []);
   const arrived = useRef(arrivals);
   const loadedVersion = useRef(version);
   /** Set until the result of something the owner did is on screen. `sent` when it added what they typed. */
@@ -97,7 +103,10 @@ export function ConversationView({ conversation, trashed, client, version, stays
   const seen = useRef<Set<string> | null>(null);
   /** Goes up with each such result, so the messages scroll to it. Nothing else may move them. */
   const [place, setPlace] = useState({ id: 0, sent: false });
+  /** What the site last answered, so not what was only taken away here. */
+  const answered = useRef<ConversationDetail | null>(null);
   const showDetail = (next: ConversationDetail) => {
+    answered.current = next;
     setDetail(next);
     const sent = owed.current === 'sent';
     if (owed.current) setPlace(({ id }) => ({ id: id + 1, sent }));
@@ -144,8 +153,8 @@ export function ConversationView({ conversation, trashed, client, version, stays
       const load = ++loads.current;
       const next = await client.detail(key);
       if (load !== loads.current) return true;
-      showDetail(next);
-      onLoaded(next.conversation);
+      if (!left.current) showDetail(next);
+      onLoaded(next.conversation, left.current);
       return true;
     } catch (error) {
       setChangeProblem(reason(error));
@@ -172,7 +181,10 @@ export function ConversationView({ conversation, trashed, client, version, stays
   const told = useRef(message);
   const focusBar = useRef(false);
   useLayoutEffect(() => {
+    // The load after the move is the last chance: a later check never takes the focus.
+    let last = detail === answered.current;
     if (told.current !== message) {
+      last = false;
       told.current = message;
       focusBar.current = Boolean(message.text);
       const { gone } = message;
@@ -181,7 +193,7 @@ export function ConversationView({ conversation, trashed, client, version, stays
     const at = document.activeElement;
     if (!focusBar.current) return;
     // Still on the message that is going: wait for it. Anywhere else, the focus is the owner's.
-    focusBar.current = Boolean(at?.closest('.msgr-timeline'));
+    focusBar.current = !last && Boolean(at?.closest('.msgr-timeline'));
     if (at && at !== document.body) return;
     (bar.current?.querySelector<HTMLElement>('button') ?? bar.current)?.focus();
   }, [message, detail]);
