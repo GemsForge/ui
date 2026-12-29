@@ -224,6 +224,9 @@ export const NewMessageWhileReading: Story = {
     const trash = within(timeline).getAllByRole('button').filter((button) => button !== news);
     await expect(trash.length).toBeGreaterThan(0);
     for (const button of trash) await expect(button.getBoundingClientRect().left).toBeGreaterThanOrEqual(end);
+    // Also when a long time no longer fits beside the name. A name as wide as the message wraps it at any time of day.
+    for (const name of timeline.querySelectorAll<HTMLElement>('.msgr-said__top > strong')) name.style.flexBasis = '100%';
+    for (const button of trash) await expect(button.getBoundingClientRect().left).toBeGreaterThanOrEqual(end);
   },
 };
 const signIn: { now: 'allowed' | 'signed-out' | 'forbidden' } = { now: 'allowed' };
