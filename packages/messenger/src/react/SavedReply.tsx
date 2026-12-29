@@ -131,7 +131,7 @@ export function SavedReply({ preview, hint, files = [], locale, checking, typed,
             {hint && <p className="gf-hint">{hint}</p>}
             {email.removed.length > 0 && <p className="gf-hint">{fill(words.removedCode, { name: email.removed.join(', ') })}</p>}
             {files.length > 0 && <FileList files={files.map(({ name, size }) => ({ name: cleanFileName(name), size }))} words={words} locale={locale} />}
-            <EmailFrame html={email.html} title={words.preview} busy={shown.for !== wanted} />
+            <EmailFrame html={email.html} bare={email.bare} title={words.preview} busy={shown.for !== wanted} />
           </>
         )}
       </div>

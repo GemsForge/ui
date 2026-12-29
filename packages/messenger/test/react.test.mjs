@@ -540,6 +540,28 @@ test('a template can be previewed before it is saved, and nothing typed is lost'
   assert.deepEqual([s.mail.length, (await s.templates.listTemplates()).length], [0, 2], 'nothing was sent or saved');
 });
 
+test('without a company look a preview says so and gives the words room, on screen only', async (t) => {
+  const open = async (look) => {
+    const s = await full(t, { look, testTo: 'owner@example.com' });
+    await s.click(s.button('Templates'));
+    await s.click(s.button('New template'));
+    const editing = s.frame().srcdoc;
+    await s.click(s.button('Send a test to me'));
+    await s.click(s.button('Preview'));
+    return { editing, shown: s.host.querySelector('.msgr-check iframe').srcdoc, said: s.host.querySelector('.msgr-check').textContent, sent: s.mail[0].html };
+  };
+  for (const look of [() => null, { name: 'Example Studio', design: '{{message}}' }]) {
+    const { editing, shown, said, sent } = await open(look);
+    assert.match(editing, /html\{padding/);
+    assert.match(shown, /html\{padding/);
+    assert.match(said, /No company look is connected, so only the words show\./);
+    assert.doesNotMatch(sent, /html\{padding/, 'the email itself stays as it is');
+  }
+  const { editing, shown, said } = await open(LOOK);
+  assert.doesNotMatch(editing + shown, /html\{padding/);
+  assert.doesNotMatch(said, /No company look/);
+});
+
 test('a template preview marks details the site does not know, and a failed one can be tried again', async (t) => {
   let down = false;
   const s = await full(t, { intercept: (_, path) => (down && path.endsWith('/templates/preview') ? refuse('Down for now.') : undefined) });

@@ -178,6 +178,8 @@ export const DEFAULT_WORDS = {
   previewHint: 'Sample details.',
   /** The same, when the template has details the site doesn't know. */
   previewAsked: 'Highlighted details are asked for before sending.',
+  /** The same, when the site has no company look to put around the words. An empty one shows nothing. */
+  previewBare: 'No company look is connected, so only the words show.',
   backToEditing: 'Back to editing',
   quickReply: 'Quick replies',
   editFirst: 'Edit',
