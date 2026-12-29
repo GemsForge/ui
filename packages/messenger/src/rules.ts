@@ -1,5 +1,5 @@
 /** The messenger's rules: grouping, statuses, search and sorting. Pure, so screens and servers share them. */
-import { STATUSES, type ContactRef, type Conversation, type QuickReply, type Status, type StoredEvent, type StoredMessage, type StoredReply, type TimelineItem } from './types.js';
+import { STATUSES, type ContactRef, type Conversation, type MailboxEmail, type MailLabel, type QuickReply, type Status, type StoredEvent, type StoredMessage, type ReceivedFile, type StoredReply, type TimelineItem } from './types.js';
 
 export const STATUS_LABELS: Record<Status, string> = {
   new: 'New',
@@ -12,7 +12,7 @@ export const STATUS_LABELS: Record<Status, string> = {
 /** Statuses that still owe the person an answer. */
 export const OPEN_STATUSES: readonly Status[] = ['new', 'needs-reply'];
 
-export const LIMITS = { name: 100, email: 254, phone: 40, topic: 200, message: 20_000, subject: 200, reply: 20_000, note: 5_000, nextAction: 280, search: 100, templateName: 80, templateBody: 50_000, detail: 2_000 } as const;
+export const LIMITS = { name: 100, email: 254, phone: 40, topic: 200, message: 20_000, subject: 200, reply: 20_000, note: 5_000, nextAction: 280, label: 100, labelRead: 300, search: 100, templateName: 80, templateBody: 50_000, detail: 2_000, batch: 50 } as const;
 
 const EMAIL = /^[^\s@<>()",;:]+@[^\s@<>()",;:]+\.[A-Za-z]{2,}$/;
 const PREVIEW_LENGTH = 160;
@@ -20,6 +20,15 @@ const PREVIEW_LENGTH = 160;
 export const isEmail = (value: string): boolean => value.length <= LIMITS.email && EMAIL.test(value);
 export const normalizeEmail = (value: string | null | undefined): string => (value ?? '').trim().toLowerCase();
 export const phoneDigits = (value: string | null | undefined): string => (value ?? '').replace(/\D/g, '');
+
+/**
+ * The `channel` of a stored message that nobody sent: it holds the place of a conversation the owner started with an email.
+ * The email itself is stored as a reply.
+ */
+export const STARTED = 'messenger:started';
+export const isStarted = (message: Pick<StoredMessage, 'channel'>): boolean => message.channel === STARTED;
+/** What this person really wrote. */
+export const written = <T extends Pick<StoredMessage, 'channel'>>(messages: readonly T[]): T[] => messages.filter((row) => !isStarted(row));
 
 /** Who a message is from: email first, then phone, then the message alone. */
 export function contactOf(message: Pick<StoredMessage, 'id' | 'email' | 'phone'>): ContactRef {
@@ -55,13 +64,17 @@ export function conversationStatus(statuses: readonly Status[]): Status {
 /** Status of a message arriving now. Anything new needs attention, except from someone already marked as spam. */
 export const arrivalStatus = (latest: Status | undefined): Status => (latest === 'spam' ? 'spam' : 'new');
 
-/** History line for a status change, for example "New → Needs reply (opened)". */
-export const statusChange = (from: Status, to: Status, why: string): string => `${STATUS_LABELS[from]} → ${STATUS_LABELS[to]} (${why})`;
+/** Why a status changed, as the history saves it. */
+export type StatusReason = 'opened' | 'set by you' | 'you replied' | 'you replied by email' | 'automatic reply' | 'message deleted' | 'message restored' | 'undone';
 
-/** The status a history line says the conversation moved to, so a screen can show it in the site's words. Null for any other text. */
-export function readStatusChange(text: string): Status | null {
-  const label = / → (.+) \([^()]*\)$/.exec(text)?.[1];
-  return STATUSES.find((status) => STATUS_LABELS[status] === label) ?? null;
+/** History line for a status change, for example "New → Needs reply (opened)". */
+export const statusChange = (from: Status, to: Status, why: StatusReason): string => `${STATUS_LABELS[from]} → ${STATUS_LABELS[to]} (${why})`;
+
+/** What a history line says the conversation moved to, and why, so a screen can show both in the site's words. Null for any other text. */
+export function readStatusChange(text: string): { status: Status; why: string } | null {
+  const [, label, why = ''] = / → (.+) \(([^()]*)\)$/.exec(text) ?? [];
+  const status = STATUSES.find((one) => STATUS_LABELS[one] === label);
+  return status ? { status, why } : null;
 }
 
 const unique = (values: readonly string[]): string[] => [...new Set(values.filter(Boolean))];
@@ -86,13 +99,15 @@ export function summarize(messages: readonly StoredMessage[], lastReplyAt: strin
     status: conversationStatus(rows.map((row) => row.status)),
     topic: latest.topic,
     topics: unique(rows.map((row) => row.topic)),
-    channels: unique(rows.map((row) => row.channel)),
-    preview: latest.text.replace(/\s+/g, ' ').trim().slice(0, PREVIEW_LENGTH),
+    channels: unique(written(rows).map((row) => row.channel)),
+    preview: (latest.text || (latest.files ?? []).map(({ name }) => name).join(', ')).replace(/\s+/g, ' ').trim().slice(0, PREVIEW_LENGTH),
+    previewIsYours: isStarted(latest),
     lastAt: lastReplyAt && lastReplyAt > latest.at ? lastReplyAt : latest.at,
     waitingSince: rows.find((row) => OPEN_STATUSES.includes(row.status))?.at ?? null,
-    messageCount: rows.length,
+    messageCount: written(rows).length,
     newCount: rows.filter((row) => row.status === 'new').length,
     nextAction: newest(rows, (row) => row.nextAction) ?? '',
+    labels: unique(rows.flatMap((row) => row.labels ?? [])).sort(),
     // The first to go, when they were trashed at different times.
     deletedAt: rows.reduce<string | null>((first, { deletedAt }) => (deletedAt && (!first || deletedAt < first) ? deletedAt : first), null),
   };
@@ -119,6 +134,18 @@ export function matchesSearch(messages: readonly StoredMessage[], query: string)
     || (digits.length >= 3 && phoneDigits(row.phone).includes(digits)));
 }
 
+/** Finds a label by its name. Mailboxes don't allow two that differ only in capitals. */
+export const labelNamed = (labels: readonly MailLabel[], name: string): MailLabel | undefined =>
+  (name.trim() ? labels.find((label) => label.name.trim().toLowerCase() === name.trim().toLowerCase()) : undefined);
+
+const NOT_PERSONAL: readonly unknown[] = ['promotions', 'social', 'updates'];
+/** Whether an email shows in the messenger: personal email in the inbox, and anything the owner picked with a label, except spam and trash. */
+export const showsEmail = (email: Pick<MailboxEmail, 'place' | 'category' | 'labels'>, picked: MailLabel | undefined): boolean =>
+  email.place !== 'gone' && ((picked !== undefined && email.labels.includes(picked.id)) || (email.place === 'inbox' && !NOT_PERSONAL.includes(email.category)));
+
+/** The name to show for an email's sender. Anyone can call themselves anything, so a name that looks like another address is not used. */
+export const senderName = (name: string, email: string): string => (name.normalize('NFKC').includes('@') && normalizeEmail(name) !== normalizeEmail(email) ? normalizeEmail(email) : name);
+
 export const SORTS = ['recent', 'oldest', 'name', 'waiting'] as const;
 export type Sort = (typeof SORTS)[number];
 /** The parts of a conversation its place in the list depends on. */
@@ -138,12 +165,18 @@ const COMPARE: Record<Sort, (a: SortPoint, b: SortPoint) => number> = {
 };
 export const compareConversations = (sort: Sort): ((a: SortPoint, b: SortPoint) => number) => COMPARE[sort];
 
-/** Messages, replies and history in one list, oldest first. At the same moment: message, reply, history. */
-export function buildTimeline(messages: readonly StoredMessage[], replies: readonly StoredReply[], events: readonly StoredEvent[]): TimelineItem[] {
+/**
+ * Messages, replies and history in one list, oldest first. At the same moment: message, reply, history. A conversation the owner
+ * started shows that email once: as the stored reply, or from its place when the reply is missing. Files are left out without
+ * `canOpen`, which says whether one that came with a message can be opened here.
+ */
+export function buildTimeline(messages: readonly StoredMessage[], replies: readonly StoredReply[], events: readonly StoredEvent[], canOpen?: ((message: StoredMessage, file: ReceivedFile) => boolean) | null): TimelineItem[] {
   const rank = { message: 0, reply: 1, event: 2 } as const;
+  const lost = messages.filter((row) => isStarted(row) && !replies.some((reply) => reply.subject === row.topic));
   const items: TimelineItem[] = [
-    ...oldestFirst(messages).map((row) => ({ type: 'message' as const, id: row.id, at: row.at, topic: row.topic, text: row.text, channel: row.channel, emailed: row.threadRef !== null })),
-    ...oldestFirst(replies).map((row) => ({ type: 'reply' as const, id: row.id, at: row.at, kind: row.kind, to: row.to, subject: row.subject, text: row.text })),
+    ...lost.map((row) => ({ type: 'reply' as const, id: `started:${row.id}`, at: row.at, kind: 'reply' as const, to: row.email ?? '', subject: row.topic, text: row.text })),
+    ...oldestFirst(written(messages)).map((row) => ({ type: 'message' as const, id: row.id, at: row.at, topic: row.topic, text: row.text, channel: row.channel, emailed: row.threadRef !== null, ...(canOpen && row.files?.length && { files: row.files.map((file) => ({ ...file, canOpen: canOpen(row, file) })) }) })),
+    ...oldestFirst(replies).map((row) => ({ type: 'reply' as const, id: row.id, at: row.at, kind: row.kind, to: row.to, subject: row.subject, text: row.text, ...(canOpen && row.files?.length && { files: row.files }) })),
     ...oldestFirst(events).map((row) => ({ type: 'event' as const, id: row.id, at: row.at, kind: row.kind, text: row.text })),
   ];
   return items.sort((a, b) => compare(a.at, b.at) || rank[a.type] - rank[b.type]);

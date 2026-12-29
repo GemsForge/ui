@@ -1,8 +1,7 @@
 'use client';
 // Small parts the messenger's screens share.
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Tooltip, TooltipTrigger } from 'react-aria-components';
-import { Button, type ButtonProps } from '@gemsforge/ui';
+import { Button, IconButton as SharedIconButton, type IconButtonProps } from '@gemsforge/ui';
 import type { MessengerWords } from './words.js';
 
 /** Runs before anything in the email: only its own styles and pictures load, and a link does nothing. */
@@ -19,29 +18,45 @@ export function EmailFrame({ html, title, busy = false }: { html: string; title:
 }
 
 const ICONS = {
+  attach: 'M15.5 9.2l-5.9 5.9a3.4 3.4 0 0 1-4.8-4.8l6.3-6.3a2.3 2.3 0 0 1 3.2 3.2l-6.2 6.2a1.1 1.1 0 0 1-1.6-1.6l5.4-5.4',
   back: 'M12 4l-6 6 6 6',
   close: 'M10 2.8a7.2 7.2 0 1 0 0 14.4 7.2 7.2 0 0 0 0-14.4M6.8 10.2l2.3 2.3 4.2-4.7',
+  clear: 'M5 5l10 10M15 5L5 15',
   copy: 'M7 7h9.5v9.5H7zM13 7V3.5H3.5V13H7',
+  keys: 'M2.5 5h15v10h-15zM5 8.2h1.4M8.2 8.2h1.4M11.4 8.2h1.4M14 8.2h1M6 11.8h8',
+  labels: 'M3 3h6.6l7.4 7.4-6.6 6.6L3 9.6zM6 6.5h1.4',
   restore: 'M7.5 4L4 7.5 7.5 11M4 7.5h7.5a4.25 4.25 0 0 1 0 8.5H7',
   trash: 'M3.5 5.5h13M8 5.5v-2h4v2M5 5.5l.8 11h8.4l.8-11M8.4 8.5v5M11.6 8.5v5',
   remove: 'M3.5 5.5h13M8 5.5v-2h4v2M5 5.5l.8 11h8.4l.8-11M8.2 9l3.6 4M11.8 9l-3.6 4',
 };
 export type IconName = keyof typeof ICONS;
 
-/** A button with an icon only. Its name is read out, and shows on hover and keyboard focus. */
-export function IconButton({ icon, label, quiet = false, buttonRef, ...props }: { icon: IconName; label: string; /** Without a border, for a button that repeats. */ quiet?: boolean; buttonRef?: RefObject<HTMLButtonElement | null> } & Pick<ButtonProps, 'tone' | 'disabled' | 'loading' | 'onPress'>) {
-  const [root, setRoot] = useState<HTMLElement | null>(null);
-  const place = useRef<HTMLSpanElement>(null);
-  // The name opens inside the messenger, so it keeps the site's theme.
-  useEffect(() => setRoot(place.current?.closest<HTMLElement>('.msgr') ?? null), []);
-  return (
-    <span className="msgr-icon" ref={place}>
-      <TooltipTrigger delay={400}>
-        <Button {...props} ref={buttonRef} variant={quiet ? 'ghost' : 'outline'} className={quiet ? 'msgr-quiet' : undefined} tone={props.tone ?? 'neutral'} label={label} focusableWhenDisabled startIcon={<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><path d={ICONS[icon]} /></svg>} />
-        <Tooltip className="msgr-tip" placement="bottom" offset={6} UNSTABLE_portalContainer={root ?? undefined}>{label}</Tooltip>
-      </TooltipTrigger>
-    </span>
-  );
+const DOWN = 'M10 3v9.5M6 8.8l4 4 4-4M4 16.5h12';
+const PAGE = 'M5 2.5h6.5L15.5 6.5V17.5H5zM11 2.5V7h4.5';
+/** A picture beside a file's name: `down` for one that can be downloaded. */
+export const FileIcon = ({ down = false }: { down?: boolean }) => (
+  <svg className="msgr-pic" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={down ? DOWN : PAGE} /></svg>
+);
+
+const VIEW_ICONS = {
+  '': 'M3 11.5l2.2-7h9.6l2.2 7v4.5H3zM3 11.5h4l1 2h4l1-2h4',
+  new: 'M3 5h14v10.5H3zM3 5.5l7 5.5 7-5.5',
+  'needs-reply': 'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14M10 6v4.3l2.8 1.7',
+  replied: 'M7.5 4.5L3.5 8.5l4 4M3.5 8.5h7.5a5.5 5.5 0 0 1 5.5 5.5v1.5',
+  closed: ICONS.close,
+  spam: 'M7 3h6l4 4v6l-4 4H7l-4-4V7zM10 6.5v4M10 13.4v.1',
+  trash: ICONS.trash,
+  templates: 'M5 3h7l3.5 3.5V17H5zM8 9h4.5M8 12.5h4.5',
+};
+/** The picture of a status or a list. Always next to its name. */
+export const ViewIcon = ({ of, size = 18 }: { of: keyof typeof VIEW_ICONS; size?: number }) => (
+  <svg className="msgr-pic" viewBox="0 0 20 20" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={size < 16 ? 2.2 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={VIEW_ICONS[of]} /></svg>
+);
+
+/** The shared icon button, with the messenger's own icons. */
+export function IconButton({ icon, quiet = false, buttonRef, ...props }: { icon: IconName; /** Without a border, for a button that repeats. */ quiet?: boolean; buttonRef?: RefObject<HTMLButtonElement | null> } & Pick<IconButtonProps, 'label' | 'tone' | 'disabled' | 'loading' | 'onPress' | 'aria-expanded' | 'aria-controls'>) {
+  const drawing = <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><path d={ICONS[icon]} /></svg>;
+  return <SharedIconButton {...props} ref={buttonRef} icon={drawing} variant={quiet ? 'quiet' : 'outline'} tone={props.tone ?? (quiet ? 'primary' : 'neutral')} />;
 }
 
 export interface ConfirmProps {
@@ -53,12 +68,14 @@ export interface ConfirmProps {
   /** The button that does it. */
   action: string;
   busy?: boolean;
+  /** Asked when it is pressed. False does it at once, because nothing would be lost. Always asks when left out. */
+  needed?: () => boolean;
   words: MessengerWords;
   onConfirm: () => void;
 }
 
 /** A button that asks once more, in place, before something that can't be undone. */
-export function Confirm({ label, icon, question, action, busy = false, words, onConfirm }: ConfirmProps) {
+export function Confirm({ label, icon, question, action, busy = false, needed, words, onConfirm }: ConfirmProps) {
   const [asking, setAsking] = useState(false);
   const cancel = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -70,7 +87,7 @@ export function Confirm({ label, icon, question, action, busy = false, words, on
     asked.current = asking;
   }, [asking]);
   if (!asking && icon) return <IconButton buttonRef={opener} icon={icon} label={label} tone="danger" loading={busy} onPress={() => setAsking(true)} />;
-  if (!asking) return <Button ref={opener} variant="outline" tone="danger" loading={busy} onPress={() => setAsking(true)}>{label}</Button>;
+  if (!asking) return <Button ref={opener} variant="outline" tone={needed ? 'neutral' : 'danger'} loading={busy} onPress={() => (!needed || needed() ? setAsking(true) : onConfirm())}>{label}</Button>;
   return (
     <div className="msgr-confirm" role="group" aria-label={question} onKeyDown={(event) => { if (event.key === 'Escape') setAsking(false); }}>
       <strong>{question}</strong>

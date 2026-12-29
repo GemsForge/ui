@@ -1,13 +1,21 @@
 'use client';
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Button, Field, TextField } from '@gemsforge/ui';
 import { LIMITS, OPEN_STATUSES, isWebLink, readStatusChange } from '../rules.js';
-import { STATUSES, type Conversation, type ConversationDetail, type ReplyRequest, type Status, type TimelineItem } from '../types.js';
-import type { MessengerClient } from './client.js';
+import { STATUSES, type Conversation, type ConversationDetail, type MailLabel, type ReplyRequest, type Status, type TimelineItem } from '../types.js';
+import { AttachButton, AttachedFiles, FileList, addFiles } from './Files.js';
+import { RequestError, type MessengerClient } from './client.js';
+import { LabelPicker, LabelTags, labelsWith } from './Labels.js';
 import { Confirm, DraftLink, Failed, Head, IconButton, Loading } from './parts.js';
 import { SavedReply, type Checking } from './SavedReply.js';
 import { deletionDay, fullTime } from './time.js';
-import { fill, firstName, type MessengerWords } from './words.js';
+import { fill, firstName, reasonName, type MessengerWords } from './words.js';
+
+/** A link from a conversation to one of the site's own pages. */
+export interface ConversationLink {
+  label: string;
+  href: string;
+}
 
 /** What an email can become: sent now, or a draft in the owner's mailbox. */
 export type Outcome = 'reply' | 'draft';
@@ -17,6 +25,8 @@ export interface Draft {
   text: string;
   /** Null, or blank, keeps the subject that holds the email thread together. */
   subject: string | null;
+  /** Files that go with it. They stay in the page until it is sent. */
+  files: readonly File[];
   busy?: Outcome | 'note' | undefined;
   failed?: Outcome | 'note' | undefined;
   /** True when no answer came, so it may have worked after all. */
@@ -40,6 +50,19 @@ export interface MessageMove {
   undo?: string | undefined;
 }
 
+/** Which labels should be on, or off, by id. */
+export type WantedLabels = Readonly<Record<string, boolean>>;
+/** The label changes of one conversation. */
+export interface LabelWork {
+  /** Not saved yet. */
+  wanted: WantedLabels;
+  /** What went wrong last, and everything to do again: these changes, and labels to make with these names. */
+  failed?: { text: string; wanted: WantedLabels; create: readonly string[] } | undefined;
+}
+
+/** Something to go to in the open conversation. */
+export type Asked = 'reply' | 'labels';
+
 /** What can happen to a whole conversation. `remove` is for good. */
 export type Move = 'trash' | 'restore' | 'remove';
 
@@ -49,7 +72,21 @@ export interface ConversationViewProps {
   trashed: boolean;
   client: MessengerClient;
   version: number;
+  /** Goes up when the site has something new here. That load never replaces what is on screen with an error. */
+  arrivals: number;
   draft: Draft;
+  /** Every label there is, or null when the site has none. */
+  labels: MailLabel[] | null;
+  /** The label changes under way here, and what went wrong with them. */
+  labelWork: LabelWork;
+  onLabel: (id: string, on: boolean) => void;
+  /** Resolves to whether it was made. */
+  onCreateLabel: (name: string) => Promise<boolean>;
+  onRetryLabels: () => void;
+  /** Leaves what failed as it is. */
+  onDropLabels: () => void;
+  /** The site's own links for this conversation. */
+  links: ((conversation: Conversation) => readonly ConversationLink[]) | undefined;
   words: MessengerWords;
   channelNames: Readonly<Record<string, string>>;
   locale: string | undefined;
@@ -66,11 +103,19 @@ export interface ConversationViewProps {
   /** What happened to one of its messages. */
   message: MessageMove;
   onMoveMessage: (id: string, to: 'trash' | 'restore' | 'undo', emailed: boolean) => void;
-  onLoaded: (conversation: Conversation) => void;
+  /** `left` when the owner had already gone somewhere else, so the list may hold something newer. */
+  onLoaded: (conversation: Conversation, left?: boolean) => void;
+  /** Someone wrote since it was opened, and a load just showed it. */
+  onNews: (conversation: Conversation) => void;
+  /** What a shortcut asked for here, until `onAsked` says it was done. */
+  asked: Asked | null;
+  onAsked: () => void;
+  /** True when the last `version` moved a message, so nothing scrolls. */
+  stays: boolean;
 }
 
 /** One person: who they are, everything said, the next action, and the reply box. */
-export function ConversationView({ conversation, trashed, client, version, draft, words, channelNames, locale, heading, back, reason, onDraft, onSubmit, onSend, onMove, message, onMoveMessage, onLoaded }: ConversationViewProps) {
+export function ConversationView({ conversation, trashed, client, version, stays, arrivals, onNews, draft, labels, labelWork, onLabel, onCreateLabel, onRetryLabels, onDropLabels, links, words, channelNames, locale, heading, back, reason, onDraft, onSubmit, onSend, onMove, message, onMoveMessage, onLoaded, asked, onAsked }: ConversationViewProps) {
   const { key, name, topic, email, phone, status, nextAction } = conversation;
   const [detail, setDetail] = useState<ConversationDetail | null>(null);
   const [problem, setProblem] = useState('');
@@ -83,8 +128,40 @@ export function ConversationView({ conversation, trashed, client, version, draft
   const loads = useRef(0);
   const opening = useRef<Promise<unknown> | null | undefined>(undefined);
 
+  const left = useRef(false);
+  useEffect(() => {
+    left.current = false;
+    return () => { left.current = true; };
+  }, []);
+  const arrived = useRef(arrivals);
+  const loadedVersion = useRef(version);
+  /** Set until the result of something the owner did is on screen. `sent` when it added what they typed. */
+  const owed = useRef<'' | 'done' | 'sent'>('done');
+  /** Every message shown here since it was opened. */
+  const seen = useRef<Set<string> | null>(null);
+  /** Goes up with each such result, so the messages scroll to it. Nothing else may move them. */
+  const [place, setPlace] = useState({ id: 0, sent: false });
+  /** What the site last answered, so not what was only taken away here. */
+  const answered = useRef<ConversationDetail | null>(null);
+  const showDetail = (next: ConversationDetail) => {
+    answered.current = next;
+    setDetail(next);
+    const sent = owed.current === 'sent';
+    if (owed.current) setPlace(({ id }) => ({ id: id + 1, sent }));
+    owed.current = '';
+    const ids = next.timeline.filter((item) => item.type === 'message').map((item) => item.id);
+    if (seen.current && !trashed && ids.some((id) => !seen.current!.has(id))) onNews(next.conversation);
+    seen.current = new Set([...(seen.current ?? []), ...ids]);
+  };
   useEffect(() => {
     let current = true;
+    const fromSite = arrived.current !== arrivals;
+    const changed = loadedVersion.current !== version;
+    loadedVersion.current = version;
+    const quiet = fromSite && !changed && detail !== null && !problem;
+    arrived.current = arrivals;
+    if (changed) owed.current = stays ? owed.current : 'sent';
+    else if (!fromSite) owed.current ||= 'done';
     void (async () => {
       try {
         // Opening a new conversation marks it as read, once. If that fails it still opens, and stays New.
@@ -93,16 +170,18 @@ export function ConversationView({ conversation, trashed, client, version, draft
         const load = ++loads.current;
         const next = await client.detail(key, trashed);
         if (!current || load !== loads.current) return;
-        setDetail(next);
+        showDetail(next);
         setProblem('');
         onLoaded(next.conversation);
       } catch (error) {
-        if (current) setProblem(reason(error));
+        // Without a sign-in the notice says what is wrong, and what is on screen stays, with everything typed in it.
+        const keep = error instanceof RequestError && error.refused && detail && !problem;
+        if (current && !quiet && !keep) setProblem(reason(error));
       }
     })();
     return () => { current = false; };
     // Only these load it again: `status` changes because of the load itself.
-  }, [client, key, version, attempt]);
+  }, [client, key, version, attempt, arrivals]);
 
   /** Saves a change to the conversation, then loads what the site now holds. */
   const change = async (save: () => Promise<unknown>): Promise<boolean> => {
@@ -110,11 +189,12 @@ export function ConversationView({ conversation, trashed, client, version, draft
     setChangeProblem('');
     try {
       await save();
+      owed.current ||= 'done';
       const load = ++loads.current;
       const next = await client.detail(key);
       if (load !== loads.current) return true;
-      setDetail(next);
-      onLoaded(next.conversation);
+      if (!left.current) showDetail(next);
+      onLoaded(next.conversation, left.current);
       return true;
     } catch (error) {
       setChangeProblem(reason(error));
@@ -124,6 +204,20 @@ export function ConversationView({ conversation, trashed, client, version, draft
     }
   };
   const setStatus = (next: Status) => void change(() => client.setStatus(key, next));
+  const [picking, setPicking] = useState(false);
+  const pickerId = useId();
+  const labelButton = useRef<HTMLButtonElement>(null);
+  const labelBox = useRef<HTMLDivElement>(null);
+  // Either button goes away when it is pressed, and the focus with it.
+  const triedAgain = useRef(false);
+  useLayoutEffect(() => {
+    if (!triedAgain.current || labelWork.failed) return;
+    triedAgain.current = false;
+    if (!document.activeElement || document.activeElement === document.body) (labelBox.current?.querySelector('input') ?? labelButton.current)?.focus();
+  }, [labelWork.failed]);
+  const canRetry = labelWork.failed && (labelWork.failed.create.length > 0 || labels?.some(({ id }) => id in labelWork.failed!.wanted));
+  const shownLabels = (labels ?? []).filter(({ id }) => labelWork.wanted[id] ?? conversation.labels.includes(id)).map(({ id }) => id);
+  const has = labelsWith(labels ?? [], conversation.labels);
   const move = async (to: Move) => {
     if (still) return;
     setBusy(true);
@@ -141,7 +235,10 @@ export function ConversationView({ conversation, trashed, client, version, draft
   const told = useRef(message);
   const focusBar = useRef(false);
   useLayoutEffect(() => {
+    // The load after the move is the last chance: a later check never takes the focus.
+    let last = detail === answered.current;
     if (told.current !== message) {
+      last = false;
       told.current = message;
       focusBar.current = Boolean(message.text);
       const { gone } = message;
@@ -150,7 +247,7 @@ export function ConversationView({ conversation, trashed, client, version, draft
     const at = document.activeElement;
     if (!focusBar.current) return;
     // Still on the message that is going: wait for it. Anywhere else, the focus is the owner's.
-    focusBar.current = Boolean(at?.closest('.msgr-timeline'));
+    focusBar.current = !last && Boolean(at?.closest('.msgr-timeline'));
     if (at && at !== document.body) return;
     (bar.current?.querySelector<HTMLElement>('button') ?? bar.current)?.focus();
   }, [message, detail]);
@@ -163,6 +260,16 @@ export function ConversationView({ conversation, trashed, client, version, draft
     wasChecking.current = checking !== null;
   }, [checking]);
 
+  // A reply can be asked for before the conversation has loaded.
+  useEffect(() => {
+    if (!asked || (asked === 'reply' && !detail && !problem)) return;
+    if (asked === 'reply') box.current?.querySelector('textarea')?.focus();
+    else if (picking) labelBox.current?.querySelector('input')?.focus();
+    else setPicking(true);
+    onAsked();
+  }, [asked, detail, problem]);
+
+  const preview = useCallback((reply: ReplyRequest) => client.preview(key, reply), [client, key]);
   const features = detail?.features;
   const statuses = STATUSES.filter((value) => value !== 'spam' || features?.spam || status === 'spam');
   return (
@@ -189,10 +296,30 @@ export function ConversationView({ conversation, trashed, client, version, draft
         ))}
       >
         <p className="gf-hint">
-          {[topic && name, email].filter(Boolean).join(' · ')}
+          {[topic && name !== email && name, email].filter(Boolean).join(' · ')}
           {phone && <>{(topic || email) && ' · '}<a href={`tel:${phone.replace(/[^\d+]/g, '')}`}>{phone}</a></>}
         </p>
+        {labels && (has.length > 0 || !trashed) && (
+          <div className="msgr-labels">
+            <LabelTags labels={has} />
+            {!trashed && <Button ref={labelButton} variant="ghost" className="msgr-quiet" aria-expanded={picking} aria-controls={picking ? pickerId : undefined} onPress={() => setPicking(!picking)}>{words.labels}</Button>}
+          </div>
+        )}
       </Head>
+      {labels && picking && !trashed && (
+        <div ref={labelBox}>
+          <LabelPicker id={pickerId} labels={labels} on={shownLabels} busy={Object.keys(labelWork.wanted).length > 0} words={words} onChange={onLabel} onCreate={onCreateLabel} onClose={() => { setPicking(false); labelButton.current?.focus(); }} />
+        </div>
+      )}
+      {labels && labelWork.failed && !trashed && (
+        <div className="gf-alert gf-alert--danger msgr-note-bar" role="alert">
+          <span>{labelWork.failed.text}</span>
+          <div className="msgr-note-actions">
+            {canRetry && <Button variant="outline" tone="neutral" onPress={() => { triedAgain.current = true; onRetryLabels(); }}>{words.retry}</Button>}
+            <Button variant="ghost" className="msgr-quiet" onPress={() => { triedAgain.current = true; onDropLabels(); }}>{words.dismiss}</Button>
+          </div>
+        </div>
+      )}
       {changeProblem && <p className="gf-alert gf-alert--danger msgr-note-bar" role="alert">{changeProblem}</p>}
       {message.text && (
         <div className="msgr-notice" role={message.failed ? 'alert' : 'status'} ref={bar} tabIndex={-1} data-failed={message.failed || undefined}>
@@ -206,8 +333,10 @@ export function ConversationView({ conversation, trashed, client, version, draft
         <Loading words={words} />
       ) : checking && detail.canReply ? (
         <SavedReply
-          to={key}
+          preview={preview}
           checking={checking}
+          files={checking.source === 'quickReply' ? [] : draft.files}
+          locale={locale}
           typed={{ text: draft.text, ...(draft.subject && { subject: draft.subject }) }}
           client={client}
           words={words}
@@ -226,9 +355,12 @@ export function ConversationView({ conversation, trashed, client, version, draft
           {detail.features.nextActions && !trashed && <NextAction value={nextAction} busy={busy} words={words} onSave={(text) => change(() => client.setNextAction(key, text))} />}
           <Timeline
             detail={detail}
+            place={place}
             words={words}
             channelNames={channelNames}
             locale={locale}
+            readFile={(message, id) => client.file(key, message, id, trashed)}
+            reason={reason}
             // Not `loading`: that announces the button itself, which is gone once the message has moved.
             moveMessage={detail.features.trash && (!trashed || conversation.messageCount > 1) ? (item) => (
               <IconButton quiet icon={trashed ? 'restore' : 'trash'} label={trashed ? words.restoreMessage : words.trashMessage} disabled={still || draft.busy !== undefined} onPress={() => onMoveMessage(item.id, trashed ? 'restore' : 'trash', item.emailed)} />
@@ -236,7 +368,7 @@ export function ConversationView({ conversation, trashed, client, version, draft
           />
           {trashed
             ? conversation.deletedAt && <p className="msgr-box gf-hint">{fill(words.deletesOn, { date: deletionDay(conversation.deletedAt, detail.trashDays, locale) })}</p>
-            : <Composer box={box} detail={detail} draft={draft} words={words} onDraft={onDraft} onSubmit={onSubmit} onCheck={setChecking} />}
+            : <Composer box={box} detail={detail} links={links?.(conversation) ?? NO_LINKS} draft={draft} words={words} locale={locale} onDraft={onDraft} onSubmit={onSubmit} onCheck={setChecking} />}
         </>
       )}
     </div>
@@ -275,73 +407,108 @@ function NextAction({ value, busy, words, onSave }: { value: string; busy: boole
 type MessageItem = Extract<TimelineItem, { type: 'message' }>;
 interface TimelineProps {
   detail: ConversationDetail;
+  /** Changes when the result of something the owner did is on screen. */
+  place: { id: number; sent: boolean };
   words: MessengerWords;
   channelNames: Readonly<Record<string, string>>;
   locale: string | undefined;
+  /** Reads a file that came with a message. */
+  readFile: (message: string, id: string) => Promise<Blob>;
+  reason: (error: unknown) => string;
   /** The button that moves one message; left out when that isn't possible. */
   moveMessage: ((item: MessageItem) => ReactNode) | undefined;
 }
 
-function Timeline({ detail, words, channelNames, locale, moveMessage }: TimelineProps) {
+function Timeline({ detail, place, words, channelNames, locale, readFile, reason, moveMessage }: TimelineProps) {
   const { conversation, features } = detail;
   // A feature that is off isn't shown, even when it left something behind.
   const timeline = detail.timeline.filter((item) => item.type !== 'event' || item.kind === 'status' || item.kind === 'draft' || (item.kind === 'note' ? features.notes : features.nextActions));
   const box = useRef<HTMLDivElement>(null);
-  const latest = timeline[timeline.length - 1];
-  // Starts at the latest thing said, from its first line, and goes there again when something is added.
+  const [fresh, setFresh] = useState(false);
+  const latest = (which = '[data-said]') => [...(box.current?.querySelectorAll<HTMLElement>(which) ?? [])].pop();
+  const received = () => latest('[data-said="message"]');
+  const inView = (item: HTMLElement) => box.current!.scrollTop + box.current!.clientHeight >= item.offsetTop + Math.min(item.offsetHeight, 120);
+  const goTo = (item: HTMLElement | undefined) => {
+    if (box.current && item) box.current.scrollTop = item.offsetTop - 16;
+    setFresh(false);
+  };
+  // Starts at the latest thing said, from its first line, and goes there after the owner adds something. What arrives by
+  // itself, a message, an automatic reply or a change made elsewhere, never moves what they are reading.
+  const last = timeline[timeline.length - 1];
+  const lastId = last ? `${last.type}:${last.id}` : '';
+  const messages = timeline.filter((item) => item.type === 'message').map((item) => item.id);
+  const before = useRef({ place: -1, lastId: '' });
+  const known = useRef(new Set<string>());
   useLayoutEffect(() => {
-    const said = box.current?.querySelectorAll<HTMLElement>('[data-said]');
-    const last = said?.[said.length - 1];
-    if (box.current && last) box.current.scrollTop = last.offsetTop - 16;
-  }, [latest && `${latest.type}:${latest.id}`]);
+    const was = before.current;
+    before.current = { place: place.id, lastId };
+    const wrote = messages.some((id) => !known.current.has(id));
+    for (const id of messages) known.current.add(id);
+    // What they sent may be here already, from a check that came before its answer.
+    if (was.place !== place.id && (place.sent || was.lastId !== lastId)) {
+      goTo(latest());
+      return;
+    }
+    const item = received();
+    if (wrote && item && !inView(item)) setFresh(true);
+  }, [lastId, messages.join(), place]);
 
   const entry = (item: TimelineItem) => {
     const time = <time dateTime={item.at}>{fullTime(item.at, words, locale)}</time>;
     if (item.type === 'event' && item.kind !== 'note') {
       if (item.kind === 'draft') return <li key={`event:${item.id}`} className="msgr-event">{words.draftLine} · {isWebLink(item.text) && <><DraftLink url={item.text} words={words} /> · </>}{time}</li>;
       const moved = item.kind === 'status' ? readStatusChange(item.text) : null;
-      const text = item.kind === 'next-action' ? (item.text === '(cleared)' ? words.nextCleared : `${words.next}: ${item.text}`) : moved ? words.statuses[moved] : item.text;
+      const text = item.kind === 'next-action' ? (item.text === '(cleared)' ? words.nextCleared : `${words.next}: ${item.text}`) : moved ? [words.statuses[moved.status], reasonName(words, moved.why)].filter(Boolean).join(' · ') : item.text;
       return <li key={`event:${item.id}`} className="msgr-event">{text} · {time}</li>;
     }
     const mine = item.type !== 'message';
     const who = item.type === 'message' ? conversation.name : item.type === 'event' ? words.note : item.kind === 'reply' ? words.you : item.kind === 'ack' ? words.ack : words.autoAck;
     const about = item.type === 'message' ? [conversation.topics.length > 1 && item.topic, conversation.channels.length > 1 && (channelNames[item.channel] ?? item.channel)].filter(Boolean).join(' · ') : '';
     return (
-      <li key={`${item.type}:${item.id}`} className={`msgr-said${mine ? ' msgr-said--mine' : ''}${item.type === 'event' ? ' msgr-said--note' : ''}`} data-said>
+      <li key={`${item.type}:${item.id}`} className={`msgr-said${mine ? ' msgr-said--mine' : ''}${item.type === 'event' ? ' msgr-said--note' : ''}`} data-said={item.type}>
         <div className="msgr-said__top"><strong>{who}</strong> <span>{time}{item.type === 'message' && moveMessage?.(item)}</span></div>
         {about && <p className="gf-hint">{about}</p>}
-        <p className="msgr-text">{item.text}</p>
+        {item.text && <p className="msgr-text">{item.text}</p>}
+        {item.type === 'message' && item.files && <FileList files={item.files} words={words} locale={locale} read={(id) => readFile(item.id, id)} reason={reason} />}
+        {item.type === 'reply' && item.files && <FileList files={item.files} words={words} locale={locale} />}
       </li>
     );
   };
   return (
-    <div className="msgr-timeline" ref={box} role="region" aria-label={words.messages} tabIndex={0}>
+    <div className="msgr-timeline" ref={box} role="region" aria-label={words.messages} tabIndex={0} onScroll={() => { const item = fresh && received(); if (item && inView(item)) setFresh(false); }}>
       <ol>{timeline.map(entry)}</ol>
+      {fresh && <div className="msgr-fresh"><Button onPress={() => { goTo(received()); box.current?.focus({ preventScroll: true }); }}>{words.newMessages}</Button></div>}
     </div>
   );
 }
 
+const NO_LINKS: readonly ConversationLink[] = [];
+
 interface ComposerProps {
   box: RefObject<HTMLDivElement | null>;
   detail: ConversationDetail;
+  links: readonly ConversationLink[];
   draft: Draft;
   words: MessengerWords;
+  locale: string | undefined;
   onDraft: (change: Partial<Draft>) => void;
   onSubmit: (kind: Outcome | 'note') => void;
   onCheck: (checking: Checking) => void;
 }
 
-function Composer({ box, detail, draft, words, onDraft, onSubmit, onCheck }: ComposerProps) {
-  const { canReply, canDraft, features, emailConnected, replySubject, quickReplies, conversation } = detail;
+function Composer({ box, detail, links, draft, words, locale, onDraft, onSubmit, onCheck }: ComposerProps) {
+  const { canReply, canDraft, attach, features, emailConnected, replySubject, quickReplies, conversation } = detail;
   const [subjectShown, setSubjectShown] = useState(draft.subject !== null);
+  const attachButton = useRef<HTMLButtonElement>(null);
   const name = firstName(conversation.name);
   const cannot = features.replies && !canReply ? (conversation.email && !emailConnected ? words.notConnected : words.noEmail) : '';
   if (!canReply && !features.notes) return cannot ? <p className="msgr-box gf-hint">{cannot}</p> : null;
   const edit = (change: Partial<Draft>) => onDraft({ ...change, failed: undefined, problem: '', notice: '', link: '' });
   const working = draft.busy !== undefined;
   const blocked = working || !draft.text.trim();
-  // A quick reply only says "got it", so it is offered while an answer is owed and nothing is typed.
-  const quick = !draft.text && OPEN_STATUSES.includes(conversation.status) ? quickReplies : [];
+  const setFiles = (files: File[], problem = '') => onDraft({ files, failed: undefined, problem, notice: fill(words.attached, { count: files.length }), link: '' });
+  // A quick reply only says "got it", so it is offered while an answer is owed and nothing is typed or attached.
+  const quick = !draft.text && !draft.files.length && OPEN_STATUSES.includes(conversation.status) ? quickReplies : [];
   return (
     <div className="msgr-box" ref={box}>
       {draft.problem && <p className="gf-alert gf-alert--danger" role="alert">{draft.problem}</p>}
@@ -362,12 +529,27 @@ function Composer({ box, detail, draft, words, onDraft, onSubmit, onCheck }: Com
         value={draft.text}
         onChange={(text) => edit({ text })}
       />
+      {attach && draft.files.length > 0 && (
+        <AttachedFiles
+          files={draft.files}
+          busy={working}
+          words={words}
+          locale={locale}
+          onRemove={(file) => {
+            const left = draft.files.filter((one) => one !== file);
+            setFiles(left);
+            if (!left.length) attachButton.current?.focus();
+          }}
+        />
+      )}
       <div className="msgr-send">
-        {canReply && (
+        {(canReply || links.length > 0) && (
           <div className="msgr-tools">
-            {!subjectShown && <Button variant="ghost" className="msgr-quiet" onPress={() => setSubjectShown(true)}>{words.subject}</Button>}
-            {features.templates && <Button variant="ghost" className="msgr-quiet" disabled={working} focusableWhenDisabled onPress={() => onCheck({ source: 'template', id: '', title: words.template })}>{words.template}</Button>}
-            <Button variant="ghost" className="msgr-quiet" disabled={blocked} focusableWhenDisabled onPress={() => onCheck({ source: 'typed', id: '', title: words.preview })}>{words.preview}</Button>
+            {canReply && !subjectShown && <Button variant="ghost" className="msgr-quiet" onPress={() => setSubjectShown(true)}>{words.subject}</Button>}
+            {canReply && features.templates && <Button variant="ghost" className="msgr-quiet" disabled={working} focusableWhenDisabled onPress={() => onCheck({ source: 'template', id: '', title: words.template })}>{words.template}</Button>}
+            {attach && <AttachButton buttonRef={attachButton} rules={attach} busy={working} words={words} onPick={(picked) => { const { files, problem } = addFiles(draft.files, picked, attach, words, locale); setFiles(files, problem); }} />}
+            {canReply && <Button variant="ghost" className="msgr-quiet" disabled={blocked} focusableWhenDisabled onPress={() => onCheck({ source: 'typed', id: '', title: words.preview })}>{words.preview}</Button>}
+            {links.map(({ label, href }) => <Button key={href} variant="ghost" className="msgr-quiet" href={href}>{label}</Button>)}
           </div>
         )}
         <p className="gf-hint" role="status">{draft.notice || cannot || (canReply ? words.sendHint : '')}{draft.link && isWebLink(draft.link) && <>{' '}<DraftLink url={draft.link} words={words} /></>}</p>

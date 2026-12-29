@@ -24,6 +24,8 @@ export { FormActions } from './FormActions/index.js';
 export type { FormActionsProps } from './FormActions/index.js';
 export { Icon } from './Icon/index.js';
 export type { IconProps } from './Icon/index.js';
+export { IconButton } from './IconButton/index.js';
+export type { IconButtonProps, IconButtonVariant } from './IconButton/index.js';
 export { ProcessMap } from './ProcessMap/index.js';
 export { processMapReach } from './ProcessMap/helpers.js';
 export type { ProcessMapColumn, ProcessMapDetail, ProcessMapIcon, ProcessMapLink, ProcessMapNode, ProcessMapProps, ProcessMapStatus, ProcessMapStatusLabel } from './ProcessMap/index.js';

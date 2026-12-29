@@ -21,6 +21,12 @@
   .msgr p {
     margin: 0;
   }
+  .msgr-panes {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
   /* Room for a site's header, and on a phone its bottom navigation too. */
   @media (max-width: 899px) {
     .msgr {
@@ -96,6 +102,13 @@
     font: inherit;
     cursor: pointer;
   }
+  .msgr-pic {
+    flex: none;
+  }
+  .msgr-view__name {
+    flex: 1;
+    text-align: start;
+  }
   .msgr-view:hover {
     background: var(--dark-hover);
   }
@@ -113,9 +126,24 @@
     box-shadow: 0 0 0 2px var(--focus-on-dark);
   }
   @container msgr (max-width: 719px) {
+    /* On a phone the lists are tiles: a picture, how many, and the name below. */
+    .msgr-views {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr));
+      padding-inline: var(--space-2);
+    }
     .msgr-view {
-      gap: var(--space-1);
-      padding: 0 var(--space-2);
+      flex-wrap: wrap;
+      justify-content: center;
+      align-content: center;
+      gap: 2px var(--space-1);
+      padding: var(--space-1) 2px;
+      font-size: var(--fs-caption);
+    }
+    .msgr-view__name {
+      flex: 1 0 100%;
+      order: 1;
+      text-align: center;
     }
   }
   .msgr-count {
@@ -134,7 +162,7 @@
       grid-template-columns: clamp(480px, 42%, 680px) minmax(0, 1fr);
     }
     .msgr-list {
-      grid-template: minmax(0, 1fr) / clamp(150px, 12.5cqi, 190px) minmax(0, 1fr);
+      grid-template: minmax(0, 1fr) / clamp(172px, 12.5cqi, 190px) minmax(0, 1fr);
     }
     .msgr-views {
       flex-flow: column nowrap;
@@ -146,6 +174,16 @@
     }
   }
 
+  .msgr-access {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    margin-block-end: var(--space-2);
+    padding-block: var(--space-1);
+    min-height: var(--target-min);
+  }
   .msgr-connect {
     grid-template-columns: 1fr auto;
     align-items: center;
@@ -153,12 +191,25 @@
     padding-block: var(--space-1);
     min-height: var(--target-min);
   }
+  /* On a phone the question has its own line, above its two buttons. */
+  @container msgr (max-width: 719px) {
+    .msgr-access .msgr-confirm,
+    .msgr-access .msgr-confirm strong {
+      flex: 1 0 100%;
+    }
+  }
+  .msgr-access a,
   .msgr-connect a {
     display: inline-flex;
     align-items: center;
     min-height: var(--target-min);
     color: inherit;
     font-weight: var(--fw-strong);
+  }
+  /* Above the search, which has the line below both. */
+  .msgr-new {
+    display: grid;
+    padding: var(--space-3) var(--space-3) 0;
   }
   .msgr-find {
     padding: var(--space-3);
@@ -173,10 +224,7 @@
     grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--space-2);
   }
-  .msgr-search .gf-btn,
-  .msgr-send .gf-btn,
-  .msgr-actions .gf-btn,
-  .msgr-next .gf-btn {
+  :is(.msgr-search, .msgr-send, .msgr-actions, .msgr-next) .gf-btn:not(.gf-icon-btn) {
     padding-inline: var(--space-4);
   }
   .msgr-filters {
@@ -186,10 +234,41 @@
     gap: var(--space-3) var(--space-2);
     margin-top: var(--space-3);
   }
+  /* A date keeps to its column, also in a narrow list. */
+  .msgr-filters input[type='date'] {
+    width: 100%;
+    min-width: 0;
+    padding-inline: var(--space-2);
+  }
   .msgr-scroll {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+  }
+  /* "New messages" floats over the list or the conversation, so showing it moves nothing. */
+  .msgr-fresh {
+    position: sticky;
+    bottom: var(--space-2);
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    height: 0;
+    pointer-events: none;
+  }
+  .msgr-fresh--top {
+    top: var(--space-2);
+    bottom: auto;
+    align-items: flex-start;
+  }
+  /* At the start of the conversation, clear of the trash button at the end of each message. */
+  .msgr-timeline > .msgr-fresh {
+    justify-content: flex-start;
+  }
+  .msgr-fresh > * {
+    flex: none;
+    pointer-events: auto;
+    box-shadow: var(--sh-2);
   }
   .msgr-more {
     display: grid;
@@ -215,7 +294,7 @@
   }
   .msgr-row {
     display: grid;
-    gap: 2px;
+    grid-template-columns: minmax(0, 1fr);
     padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
     border-bottom: 1px solid var(--line);
     cursor: pointer;
@@ -234,6 +313,53 @@
   .msgr-row[data-focus-visible] {
     outline: var(--focus-width) solid var(--focus);
     outline-offset: calc(-1 * var(--focus-width));
+  }
+  .msgr-row__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  /* With a checkbox. Its target is the whole start of the row. */
+  .msgr-row:has(.msgr-pick) {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding-block: 0;
+    padding-inline-start: 0;
+  }
+  .msgr-row:has(.msgr-pick) > * > .msgr-row__body {
+    padding-block: var(--space-3);
+  }
+  .msgr-pick {
+    display: flex;
+    justify-content: center;
+    width: calc(var(--target-min) + var(--space-1));
+    min-height: var(--target-min);
+    padding-block-start: var(--space-3);
+    cursor: pointer;
+  }
+  .msgr-pick__box {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border: 1px solid var(--control-line);
+    border-radius: 3px;
+    background: var(--surface);
+    color: transparent;
+  }
+  .msgr-pick[data-selected] .msgr-pick__box {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .msgr-pick[data-focus-visible] .msgr-pick__box {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: 2px;
+  }
+  .msgr-row[data-selected] {
+    background: var(--tint);
+  }
+  .msgr-row[data-selected] :is(time, .msgr-row__preview, .msgr-row__meta) {
+    color: var(--ink);
   }
   .msgr-row__top {
     display: flex;
@@ -338,22 +464,6 @@
     justify-content: flex-end;
     gap: var(--space-2);
   }
-  .msgr-icon {
-    display: inline-flex;
-  }
-  .msgr-icon .gf-btn {
-    min-width: var(--target-min);
-    padding-inline: var(--space-2);
-  }
-  /* The name of an icon button, on hover and focus */
-  .msgr-tip {
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--r-ctl);
-    background: var(--dark);
-    color: var(--on-dark);
-    font-size: var(--fs-caption);
-    pointer-events: none;
-  }
   .msgr-confirm {
     display: flex;
     flex-wrap: wrap;
@@ -369,6 +479,10 @@
   }
   .msgr .msgr-quiet:hover {
     background: var(--surface-2);
+  }
+  .msgr-note-bar:has(button) {
+    grid-template-columns: 1fr auto;
+    align-items: center;
   }
   .msgr .msgr-note-bar {
     margin: var(--space-3) var(--space-4) 0;
@@ -390,6 +504,129 @@
   }
   .msgr-next > .msgr-quiet:first-child {
     margin-inline-start: calc(-1 * var(--space-4));
+  }
+  /* Labels look apart from a status: outlined, with a tag in their own color. */
+  .msgr .msgr-label {
+    max-width: 14rem;
+    background: transparent;
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--hue);
+  }
+  .msgr-label > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* The theme's own accent, turned around the color wheel at the same lightness, so it suits every site and stays readable. */
+  .msgr-label,
+  .msgr-label__icon {
+    --hue: var(--accent-text);
+  }
+  @supports (color: oklch(from red l c h)) {
+    .msgr-label,
+    .msgr-label__icon {
+      --hue: oklch(from var(--accent-text) l max(c, 0.11) calc(h + var(--turn, 0)));
+    }
+  }
+  .msgr-label__icon {
+    flex: none;
+    color: var(--hue);
+  }
+  .msgr [data-hue='1'] {
+    --turn: 45;
+  }
+  .msgr [data-hue='2'] {
+    --turn: 90;
+  }
+  .msgr [data-hue='3'] {
+    --turn: 135;
+  }
+  .msgr [data-hue='4'] {
+    --turn: 180;
+  }
+  .msgr [data-hue='5'] {
+    --turn: 225;
+  }
+  .msgr [data-hue='6'] {
+    --turn: 270;
+  }
+  .msgr [data-hue='7'] {
+    --turn: 315;
+  }
+  .msgr-labels {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+  }
+  .msgr-labels > .gf-btn {
+    padding-inline: var(--space-4);
+  }
+  .msgr-labels > .msgr-quiet:only-child {
+    margin-inline-start: calc(-1 * var(--space-4));
+  }
+  .msgr-note-bar:has(.msgr-note-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .msgr-note-actions {
+    display: flex;
+    gap: var(--space-2);
+  }
+  .msgr-picker {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .msgr-picker__find {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+  }
+  .msgr-picker__find > .gf-field {
+    flex: 1 1 12rem;
+  }
+  .msgr-picker__do {
+    display: flex;
+    gap: var(--space-2);
+  }
+  .msgr-picker ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+    max-height: calc(4 * var(--target-min));
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+  }
+  .msgr-picker label {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--target-min);
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .msgr-picker label > span {
+    min-width: 0;
+  }
+  .msgr-picker input[type='checkbox'] {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0 0 0 var(--space-2);
+    accent-color: var(--accent);
+  }
+  .msgr .msgr-picker__new {
+    justify-self: start;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
   .msgr-timeline {
     position: relative;
@@ -440,16 +677,18 @@
     justify-content: space-between;
     gap: 0 var(--space-4);
   }
+  /* Stays at the end when a long time puts it on a line of its own, so the trash button never moves to the left. */
   .msgr-said__top > span {
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
+    margin-inline-start: auto;
   }
-  .msgr-said__top .msgr-icon {
+  .msgr-said__top .gf-icon-btn {
     margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-3)) calc(-1 * var(--space-1)) 0;
   }
   /* Inside the button, so it never covers the words */
-  .msgr-said__top .msgr-icon .gf-btn:focus-visible {
+  .msgr-said__top .gf-icon-btn:focus-visible {
     outline-offset: calc(-1 * var(--focus-width));
   }
   .msgr-said__top time {
@@ -458,6 +697,62 @@
   .msgr-text {
     overflow-wrap: anywhere;
     white-space: pre-wrap;
+  }
+  /* Files: a button for one that can be downloaded, only words for the rest */
+  .msgr-files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .msgr-text + .msgr-files {
+    margin-top: var(--space-2);
+  }
+  .msgr-files > li {
+    max-width: 100%;
+  }
+  .msgr .msgr-file {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: 100%;
+    font-size: var(--fs-caption);
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .msgr-file small {
+    font-size: inherit;
+    font-weight: normal;
+    white-space: nowrap;
+  }
+  .msgr .msgr-file.gf-btn {
+    padding-inline: var(--space-3);
+  }
+  .msgr-file__why {
+    display: block;
+    font-size: var(--fs-caption);
+  }
+  .msgr-files > li > .gf-alert {
+    margin-top: var(--space-2);
+  }
+  /* Before sending: at most two rows and a bit, so Send stays in sight. */
+  .msgr-files--attached {
+    max-height: 7rem;
+    overflow-y: auto;
+  }
+  .msgr-files--attached > li {
+    display: inline-flex;
+    align-items: center;
+    padding-inline-start: var(--space-3);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-ctl);
+  }
+  /* The list scrolls, which would cut the ring off */
+  .msgr-files--attached .gf-icon-btn:focus-visible {
+    outline-offset: calc(-1 * var(--focus-width));
   }
   .msgr-event {
     color: var(--muted);
@@ -520,6 +815,83 @@
     padding: var(--space-1) var(--space-3);
     border-bottom: 1px solid var(--line);
   }
+  /* Above the rows: select all, and what to do with what is selected. */
+  .msgr-batch {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0 var(--space-3) 0 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .msgr-batch__all {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    min-height: var(--target-min);
+    cursor: pointer;
+  }
+  .msgr-batch__all input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    margin-inline: calc((var(--target-min) + var(--space-1) - 20px) / 2);
+    accent-color: var(--accent);
+  }
+  .msgr-help {
+    flex: none;
+    display: grid;
+    gap: var(--space-2);
+    max-height: 60%;
+    margin-block-end: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    overflow-y: auto;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-card);
+    background: var(--surface);
+  }
+  .msgr-help__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+  .msgr-help .msgr-title {
+    margin: 0;
+  }
+  .msgr-help dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+  }
+  .msgr-help dl > div {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .msgr-help dl[data-off] {
+    color: var(--muted);
+  }
+  .msgr-help dt {
+    display: flex;
+    gap: var(--space-1);
+    min-width: 4rem;
+  }
+  .msgr-help dd {
+    margin: 0;
+  }
+  .msgr-help kbd {
+    min-width: 1.75rem;
+    padding: 2px var(--space-2);
+    border: 1px solid var(--control-line);
+    border-radius: 3px;
+    background: var(--surface-2);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: var(--fs-caption);
+    text-align: center;
+  }
   .msgr-notice {
     background: var(--tint);
     color: var(--ink);
@@ -530,10 +902,12 @@
     padding-inline: var(--space-4) var(--space-3);
   }
   .msgr-notice[data-failed] {
+    flex-wrap: nowrap;
     background: var(--danger-bg);
     color: var(--danger);
   }
-  .msgr-notice:focus-visible {
+  .msgr-notice:focus-visible,
+  .msgr-help:focus-visible {
     outline-offset: calc(-1 * var(--focus-width));
   }
 

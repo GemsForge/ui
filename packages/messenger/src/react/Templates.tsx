@@ -4,7 +4,7 @@ import { GridList, GridListItem } from 'react-aria-components';
 import { Button, Field, Tag, TextField, type TagTone } from '@gemsforge/ui';
 import { LIMITS } from '../rules.js';
 import { TEMPLATE_STATUSES, type StoredTemplate, type TemplateList, type TemplateStatus } from '../types.js';
-import type { MessengerClient, TemplateWords } from './client.js';
+import type { Access, MessengerClient, TemplateWords } from './client.js';
 import { EmailEditor, type EmailEditorHandle } from './EmailEditor.js';
 import { Confirm, Failed, Head, IconButton, Loading } from './parts.js';
 import { detailName, fill, type MessengerWords } from './words.js';
@@ -25,15 +25,20 @@ export interface TemplatesOptions {
   client: MessengerClient;
   /** True while the templates are on screen. They load then. */
   active: boolean;
+  /** Without a sign-in the notice above says what is wrong. `returns` goes up when it is back, and the templates load again. */
+  access: Access;
+  returns: number;
   words: MessengerWords;
   reason: (error: unknown) => string;
   backButton: (onBack: () => void) => ReactNode;
 }
 
 /** The templates' list and editor, for the messenger's two panes. What is typed is kept while the owner looks elsewhere. */
-export function useTemplates({ client, active, words, reason, backButton }: TemplatesOptions): { list: ReactNode; detail: ReactNode; open: boolean } {
+export function useTemplates({ client, active, access, returns, words, reason, backButton }: TemplatesOptions): { list: ReactNode; detail: ReactNode; open: boolean; unsaved: boolean } {
   const [saved, setSaved] = useState<TemplateList | null>(null);
   const [problem, setProblem] = useState('');
+  /** `returns` when the templates last failed to load. */
+  const [problemAt, setProblemAt] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
   /** Changes not saved yet, for each template. */
@@ -52,11 +57,11 @@ export function useTemplates({ client, active, words, reason, backButton }: Temp
     let current = true;
     client.templates().then(
       (list) => { if (current) { setSaved(list); setProblem(''); } },
-      (error: unknown) => { if (current) setProblem(reason(error)); },
+      (error: unknown) => { if (!current) return; setProblem(reason(error)); setProblemAt(returns); },
     );
     return () => { current = false; };
     // `reason` only reads words, which never need a new request.
-  }, [client, active, attempt]);
+  }, [client, active, attempt, returns]);
 
   const setDraft = (id: string, draft: TemplateWords | null) => setDrafts(({ [id]: _, ...rest }) => (draft ? { ...rest, [id]: draft } : rest));
   const put = (template: StoredTemplate) => setSaved((now) => now && {
@@ -100,7 +105,10 @@ export function useTemplates({ client, active, words, reason, backButton }: Temp
   const draft = openId === null ? undefined : drafts[openId];
 
   let list: ReactNode;
-  if (problem) list = <Failed title={words.templatesFailed} problem={problem} words={words} onRetry={() => { setProblem(''); setAttempt((n) => n + 1); }} />;
+  // Templates that loaded before stay on screen while signed out.
+  if (problem && access !== 'ok' && !saved) list = null;
+  else if (problem && access === 'ok' && problemAt !== returns) list = <Loading words={words} />;
+  else if (problem && access === 'ok') list = <Failed title={words.templatesFailed} problem={problem} words={words} onRetry={() => { setProblem(''); setAttempt((n) => n + 1); }} />;
   else if (!saved) list = <Loading words={words} />;
   else if (!rows.length) list = <p className="msgr-state">{words.noTemplates}</p>;
   else {
@@ -126,6 +134,7 @@ export function useTemplates({ client, active, words, reason, backButton }: Temp
 
   return {
     open: openId !== null,
+    unsaved: Object.keys(drafts).length > 0,
     list: (
       <div className="msgr-inbox" ref={pane}>
         <div className="msgr-find">

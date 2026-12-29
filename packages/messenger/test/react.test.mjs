@@ -8,11 +8,12 @@ import { createElement as h, StrictMode, act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { createMessenger } from '../dist/server.js';
-import { createMemoryMail, createMemoryStore, createMemoryTemplates } from '../dist/testing.js';
+import { createMemoryMail, createMemoryMailbox, createMemoryStore, createMemoryTemplates } from '../dist/testing.js';
 import { Messenger } from '../dist/react/index.js';
 import { readEmail } from '../dist/react/EmailEditor.js';
 import { dayStart, fullTime, shortTime } from '../dist/react/time.js';
 import { withDefaults } from '../dist/react/words.js';
+import { hueOf } from '../dist/react/Labels.js';
 
 const ON = { replies: true, notes: true, nextActions: true, trash: true, spam: true };
 const ORIGIN = 'https://site.example.com';
@@ -20,7 +21,7 @@ const minutesAgo = (n) => new Date(Date.now() - n * 60_000).toISOString();
 const settle = (ms = 30) => act(async () => new Promise((resolve) => setTimeout(resolve, ms)));
 
 /** Mounts the messenger on a site with synthetic people. `intercept` may answer a request itself; `hold` delays a finished answer. */
-async function site(t, { props = {}, intercept, hold, people, strict = false, ...config } = {}) {
+async function site(t, { props = {}, ready, intercept, hold, people, strict = false, ...config } = {}) {
   const store = createMemoryStore();
   const mail = [];
   const messenger = createMessenger({ store, signIn: () => 'allowed', features: ON, onError: () => {}, outgoing: { send: async (email) => { mail.push(email); } }, ...config });
@@ -29,6 +30,7 @@ async function site(t, { props = {}, intercept, hold, people, strict = false, ..
     { name: 'Grace Sample', email: 'grace@example.com', topic: 'Hours', text: 'Open on Saturday?', channel: 'email', at: minutesAgo(10) },
     { name: 'Lin Placeholder', phone: '(555) 010-0123', topic: 'Call me', text: 'After three, please.', channel: 'form', at: minutesAgo(15) },
   ]) await messenger.receive(person);
+  await ready?.(messenger);
   const calls = [];
   const send = async (path, init = {}) => {
     calls.push(`${init.method} ${path}`);
@@ -209,6 +211,21 @@ test('email not connected: a notice with the way to connect, and no Send', async
   assert.ok(s.button('Private note'), 'notes still work');
 });
 
+test('a site’s own links show beside the reply tools, also when email isn’t connected', async (t) => {
+  const links = ({ email, name }) => (email ? [{ label: 'Invoices', href: `/invoices?to=${encodeURIComponent(email)}` }, { label: `About ${name}`, href: '/people/1' }] : []);
+  const own = (s) => [...s.host.querySelectorAll('.msgr-tools a')].map((el) => [el.textContent, el.getAttribute('href')]);
+  const ada = [['Invoices', '/invoices?to=ada%40example.com'], ['About Ada Example', '/people/1']];
+  for (const emailConnected of [() => true, () => false]) {
+    const s = await site(t, { emailConnected, props: { links } });
+    await s.click(s.row('Ada'));
+    assert.deepEqual(own(s), ada);
+    assert.equal(Boolean(s.button('Preview')), emailConnected());
+  }
+  const s = await site(t, { props: { links } });
+  await s.click(s.row('Lin'));
+  assert.equal(s.host.querySelector('.msgr-tools'), null, 'none for someone it gives none');
+});
+
 test('someone with only a phone number can be called and noted, not emailed', async (t) => {
   const s = await site(t);
   await s.click(s.row('Lin'));
@@ -223,8 +240,8 @@ test('loading, empty and error states, and Try again', async (t) => {
   const empty = await site(t, { people: [] });
   assert.match(empty.text(), /No messages yet/);
   let down = true;
-  const s = await site(t, { intercept: (_method, path) => (down && !path.includes('/open') ? refuse('Sign in to read messages.', 401) : undefined) });
-  assert.match(s.host.querySelector('[role="alert"]').textContent, /Couldn’t load messages.*Sign in to read messages/);
+  const s = await site(t, { intercept: (_method, path) => (down && !path.includes('/open') ? refuse('Something went wrong.') : undefined) });
+  assert.match(s.host.querySelector('[role="alert"]').textContent, /Couldn’t load messages.*Something went wrong/);
   down = false;
   await s.click(s.button('Try again'));
   assert.equal(names(s).length, 3);
@@ -290,6 +307,16 @@ test('a site changes the words, and history follows them', async (t) => {
   assert.ok(s.button('Send reply'));
   assert.match(s.host.querySelector('.msgr-event').textContent, /^Waiting · /);
   assert.doesNotMatch(s.text(), /Needs reply/);
+});
+
+test('the history says why a status changed, in the site\'s words', async (t) => {
+  const s = await site(t, { props: { words: { reasons: { 'message restored': 'Put back' } } } });
+  const [message] = await s.store.findMessages({ by: 'email', value: 'ada@example.com' }, { trashed: false });
+  const events = ['Replied → Closed (set by you)', 'Needs reply → Replied (you replied)', 'Needs reply → Replied (you replied by email)', 'Needs reply → Replied (message deleted)', 'Replied → Needs reply (message restored)', 'New → Closed (moved from the old site)', 'New → Closed (toString)', 'New → Closed ()'];
+  for (const [i, text] of events.entries()) await s.store.insertEvent({ messageId: message.id, at: new Date(Date.now() + i).toISOString(), kind: 'status', text });
+  await s.click(s.row('Ada'));
+  const lines = [...s.host.querySelectorAll('.msgr-event')].map((el) => el.textContent.slice(0, -el.querySelector('time').textContent.length));
+  assert.deepEqual(lines.toSorted(), ['Needs reply · Opened · ', 'Closed · Set by you · ', 'Replied · ', 'Replied · From your mailbox · ', 'Replied · Message deleted · ', 'Needs reply · Put back · ', 'Closed · moved from the old site · ', 'Closed · toString · ', 'Closed · '].toSorted());
 });
 
 test('no brand and no fixed colours are built in', () => {
@@ -491,7 +518,7 @@ test('the owner can send a template to themselves, saved or not', async (t) => {
 test('icon buttons have a name, and show it on focus', async (t) => {
   const s = await full(t);
   await s.click(s.row('Ada'));
-  for (const el of s.host.querySelectorAll('.msgr-icon button')) assert.ok(el.getAttribute('aria-label'), el.outerHTML);
+  for (const el of s.host.querySelectorAll('.gf-icon-btn')) assert.ok(el.getAttribute('aria-label'), el.outerHTML);
   const back = s.button('Back');
   await act(async () => { document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true })); back.focus(); });
   await settle();
@@ -682,6 +709,390 @@ test('Save draft is not shown for a quick reply, or where the mailbox can not do
   assert.equal(without.button('Save draft'), undefined);
 });
 
+// New messages without reloading (GemsForge/ui#218). Scroll positions are checked in the browser by the NewMessages stories.
+const SOON = { refreshSeconds: 0.05 };
+const checks = (s) => s.calls.filter((call) => /^GET \/api\/messenger\/conversations(\?|$)/.test(call)).length;
+const wrote = (s, name, text = 'One more thing.') => s.messenger.receive({ name, email: `${name.split(' ')[0].toLowerCase()}@example.com`, topic: 'News', text, channel: 'email' });
+const heard = (s) => s.host.querySelector('[data-msgr-said]').textContent;
+function visible(t, state) {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state.now });
+  t.after(() => delete document.visibilityState);
+  return async (now) => { state.now = now; await act(async () => document.dispatchEvent(new window.Event('visibilitychange'))); await settle(); };
+}
+
+const FILES = { ...ON, attachments: true };
+const pdf = (name, size = 2000) => { const all = new Uint8Array(size); all.set(new TextEncoder().encode('%PDF-1.4')); return Object.assign(new File([all], name, { type: 'application/pdf' }), { all }); };
+/** Omar wrote with a file. `pick` chooses files as the computer's own window would. */
+async function withFiles(t, over = {}) {
+  const { mailbox, owner } = createMemoryMailbox();
+  const mail = createMemoryMail();
+  const s = await site(t, {
+    mailbox, outgoing: mail, features: FILES, people: [],
+    ready: async (messenger) => {
+      await owner.receive({ name: 'Omar Testcase', email: 'omar@example.com', topic: 'Quote', at: minutesAgo(5) }, [{ name: 'sketch.pdf', bytes: pdf('').all }, { name: 'all.zip', bytes: new Uint8Array(12_000) }]);
+      await messenger.sync();
+    }, ...over,
+  });
+  await s.click(s.row('Omar'));
+  const input = () => s.host.querySelector('input[type=file]');
+  const pick = async (...files) => {
+    Object.defineProperty(input(), 'files', { configurable: true, value: files });
+    await act(async () => input().dispatchEvent(new window.Event('change', { bubbles: true })));
+    await settle();
+  };
+  const attached = () => [...s.host.querySelectorAll('.msgr-files--attached li')].map((el) => el.textContent.trim());
+  const until = async (check) => { for (let i = 0; i < 60 && !check(); i++) await settle(20); assert.ok(check(), check.toString()); };
+  return { ...s, mail, owner, input, pick, attached, until };
+}
+
+test('files that came with a message are listed, and one is saved under its own name', async (t) => {
+  const s = await withFiles(t);
+  const list = s.host.querySelector('.msgr-timeline .msgr-files');
+  assert.equal(list.getAttribute('aria-label'), 'Files');
+  assert.deepEqual([...list.children].map((el) => el.textContent), ['Download sketch.pdf 2 kB', 'all.zip 12 kBOpen it in your mailbox.']);
+  assert.equal(list.querySelectorAll('button').length, 1, 'only one of them can be opened here');
+  const saved = [];
+  const blobs = [];
+  const [make, revoke, press] = [URL.createObjectURL, URL.revokeObjectURL, window.HTMLAnchorElement.prototype.click];
+  URL.createObjectURL = (blob) => { blobs.push(blob); return 'blob:made-up'; };
+  URL.revokeObjectURL = () => {};
+  // The address is given up a minute later; the test doesn't wait for that.
+  const wait = globalThis.setTimeout;
+  globalThis.setTimeout = (work, ms, ...rest) => (ms === 60_000 ? 0 : wait(work, ms, ...rest));
+  t.after(() => { globalThis.setTimeout = wait; });
+  window.HTMLAnchorElement.prototype.click = function click() { saved.push([this.getAttribute('href'), this.download]); };
+  t.after(() => { [URL.createObjectURL, URL.revokeObjectURL, window.HTMLAnchorElement.prototype.click] = [make, revoke, press]; });
+  await s.click(s.button('Download sketch.pdf'));
+  await s.until(() => saved.length === 1);
+  assert.deepEqual(saved, [['blob:made-up', 'sketch.pdf']]);
+  assert.deepEqual([blobs[0].type, blobs[0].size], ['application/octet-stream', 2000]);
+  assert.equal(document.querySelector('a[download]'), null, 'nothing is left behind');
+});
+
+test('a file that can not be opened says why, beside it, and can be tried again', async (t) => {
+  const s = await withFiles(t);
+  await s.owner.goDown(true);
+  await s.click(s.button('Download sketch.pdf'));
+  await s.until(() => s.host.querySelector('.msgr-files [role="alert"]'));
+  assert.equal(s.host.querySelector('.msgr-files [role="alert"]').textContent, 'The mailbox didn’t give the file. Please try again.');
+  assert.ok(s.button('Download sketch.pdf'));
+});
+
+test('a sign-in page is never saved as the file', async (t) => {
+  const s = await withFiles(t, { intercept: (_method, path) => (path.includes('/files/') ? new Response('<!doctype html>Sign in', { headers: { 'content-type': 'text/html' } }) : undefined) });
+  const { createObjectURL } = URL;
+  URL.createObjectURL = () => assert.fail('it was saved');
+  t.after(() => { URL.createObjectURL = createObjectURL; });
+  await s.click(s.button('Download sketch.pdf'));
+  await s.until(() => s.host.querySelector('.msgr-files [role="alert"]'));
+});
+
+test('files are attached, removed and sent with the reply', async (t) => {
+  const s = await withFiles(t);
+  assert.match(s.input().accept, /^\.pdf,\.jpg,/);
+  await s.type(s.box(), 'Here is the quote.');
+  await s.pick(pdf('quote.pdf'), pdf('terms.pdf', 3000), pdf('extra.pdf'));
+  assert.deepEqual(s.attached(), ['quote.pdf 2 kB', 'terms.pdf 3 kB', 'extra.pdf 2 kB']);
+  assert.match(s.host.querySelector('.msgr-send [role="status"]').textContent, /Files attached: 3\./);
+  await s.click(s.button('Remove terms.pdf'));
+  assert.equal(document.activeElement, s.button('Remove extra.pdf'), 'the focus goes to the one that took its place');
+  await s.click(s.button('Remove extra.pdf'));
+  assert.equal(document.activeElement, s.button('Remove quote.pdf'));
+  await s.click(s.button('Send'));
+  await s.until(() => s.mail.sent.length === 1 && s.text().includes('Sent.'));
+  assert.deepEqual(s.mail.sent[0].files.map(({ name, bytes }) => [name, bytes.length]), [['quote.pdf', 2000]]);
+  assert.deepEqual(s.attached(), []);
+  await s.until(() => s.host.querySelector('.msgr-said--mine .msgr-files')?.textContent === 'quote.pdf 2 kB');
+  assert.equal(s.host.querySelector('.msgr-said--mine .msgr-files button'), null, 'what was sent is only named');
+});
+
+test('removing the last file gives the focus back to the button', async (t) => {
+  const s = await withFiles(t);
+  await s.pick(pdf('quote.pdf'));
+  await s.click(s.button('Remove quote.pdf'));
+  assert.equal(document.activeElement, s.button('Attach files'));
+});
+
+test('a file that can not go is refused at once, and the others are kept', async (t) => {
+  const s = await withFiles(t, { settings: { maxFileBytes: 5000 } });
+  await s.pick(pdf('quote.pdf'), new File(['MZ'], 'setup.pdf.exe'), new File([], 'empty.pdf'), pdf('large.pdf', 4000));
+  assert.deepEqual(s.attached(), ['quote.pdf 2 kB']);
+  const alert = s.host.querySelector('.msgr-box [role="alert"]').textContent;
+  assert.match(alert, /Not attached: setup\.pdf\.exe\. Allowed: pdf, .*Not attached, because it is empty: empty\.pdf\..*Not attached: large\.pdf\. Files can be up to 5 kB in total\./);
+});
+
+test('a reply that fails keeps its files, also after a note and after looking at someone else', async (t) => {
+  let fail = true;
+  const s = await withFiles(t, { intercept: (_method, path) => (fail && path.endsWith('/replies') ? refuse('The email wasn’t sent. Please try again.', 502) : undefined) });
+  await s.type(s.box(), 'Here is the quote.');
+  await s.pick(pdf('quote.pdf'));
+  await s.click(s.button('Send'));
+  await s.until(() => s.host.querySelector('.msgr-box [role="alert"]'));
+  assert.deepEqual([s.box().value, s.attached()], ['Here is the quote.', ['quote.pdf 2 kB']]);
+  await s.type(s.box(), 'Ask about the price first.');
+  await s.click(s.button('Private note'));
+  await s.until(() => s.box().value === '');
+  assert.deepEqual(s.attached(), ['quote.pdf 2 kB'], 'a note takes no files');
+  await s.click(s.button('Back'));
+  await s.click(s.row('Omar'));
+  assert.deepEqual(s.attached(), ['quote.pdf 2 kB']);
+  fail = false;
+  await s.type(s.box(), 'Here it is.');
+  await s.click(s.button('Preview'));
+  await s.until(() => s.host.querySelector('.msgr-check .msgr-files')?.textContent === 'quote.pdf 2 kB');
+  await s.until(() => !off(s.button('Send')));
+  await s.click(s.button('Send'));
+  await s.until(() => s.mail.sent.length === 1);
+  assert.equal(s.mail.sent[0].files.length, 1);
+});
+
+test('with attachments off, or no way to send files, nothing about them is shown', async (t) => {
+  const s = await withFiles(t, { features: ON });
+  assert.deepEqual([s.input(), s.host.querySelector('.msgr-files'), s.button('Attach files')], [null, null, undefined]);
+});
+
+test('a new message appears by itself, is counted, and is announced once', async (t) => {
+  const s = await site(t, { props: SOON });
+  await wrote(s, 'Noor Newcomer');
+  await settle(120);
+  assert.deepEqual(names(s), ['Noor Newcomer', 'Ada Example', 'Grace Sample', 'Lin Placeholder']);
+  assert.equal(s.button('New').textContent.trim(), 'New 4');
+  assert.equal(heard(s), 'New messages');
+  const region = s.host.querySelector('[data-msgr-said]').firstChild;
+  await settle(150);
+  assert.equal(s.host.querySelector('[data-msgr-said]').firstChild, region, 'not said again');
+  await wrote(s, 'Grace Sample');
+  await settle(120);
+  assert.equal(names(s)[0], 'Grace Sample');
+  assert.notEqual(s.host.querySelector('[data-msgr-said]').firstChild, region, 'the next one is said again');
+});
+
+test('while the list is in use its order stays, and New messages shows them', async (t) => {
+  const s = await site(t, { props: SOON });
+  await act(async () => s.row('Grace').focus());
+  await wrote(s, 'Lin Newcomer');
+  await wrote(s, 'Grace Sample', 'Are you there?');
+  await settle(200);
+  assert.deepEqual(names(s), ['Ada Example', 'Grace Sample', 'Lin Placeholder']);
+  assert.match(s.row('Grace').textContent, /Are you there/, 'a row changes in place');
+  assert.equal(document.activeElement, s.row('Grace'));
+  await act(async () => s.button('New messages').focus());
+  await s.click(s.button('New messages'));
+  assert.deepEqual(names(s), ['Grace Sample', 'Lin Newcomer', 'Ada Example', 'Lin Placeholder']);
+  assert.equal(s.button('New messages'), undefined);
+  await settle();
+  assert.ok(document.activeElement === s.rows()[0], 'the focus goes to the first one');
+});
+
+test('a new message in the open conversation shows there, keeps unsent text, and stays New', async (t) => {
+  const s = await site(t, { props: SOON });
+  await s.click(s.row('Ada'));
+  await s.type(s.box(), 'Half a sent');
+  await act(async () => s.box().focus());
+  const box = s.box();
+  await wrote(s, 'Ada Example', 'Actually, three of us.');
+  await settle(200);
+  assert.match(s.host.querySelector('.msgr-timeline').textContent, /Actually, three of us/);
+  assert.equal(s.box(), box);
+  assert.equal(box.value, 'Half a sent');
+  assert.equal(document.activeElement, box);
+  assert.equal(s.host.querySelector('.msgr-head select').value, 'new');
+  assert.equal(s.button('New').textContent.trim(), 'New 3');
+  assert.equal(s.calls.filter((call) => call.endsWith('/open')).length, 1, 'nothing is marked as read by a check');
+});
+
+test('an open conversation that a filter hides is followed too', async (t) => {
+  const s = await site(t, { props: SOON });
+  await s.click(s.row('Ada'));
+  await s.click(s.button('Needs reply'));
+  assert.deepEqual(names(s), ['Ada Example']);
+  await wrote(s, 'Ada Example', 'Still me.');
+  await settle(200);
+  assert.match(s.host.querySelector('.msgr-timeline').textContent, /Still me/);
+  assert.match(s.row('Ada').textContent, /Still me/, 'its row stays until the list is loaded again');
+});
+
+test('a check that fails changes nothing, and checks slow down', async (t) => {
+  let down = false;
+  const s = await site(t, { props: SOON, intercept: (method) => (down && method === 'GET' ? refuse('Down for now.') : undefined) });
+  await s.click(s.row('Ada'));
+  down = true;
+  const before = checks(s);
+  await settle(900);
+  assert.ok(checks(s) - before <= 5, `${checks(s) - before} checks while down`);
+  assert.ok(checks(s) > before);
+  assert.doesNotMatch(s.text(), /Down for now/);
+  assert.equal(names(s).length, 3);
+  await wrote(s, 'Noor Newcomer');
+  down = false;
+  await settle(600);
+  assert.ok(s.button('New messages'), 'the row pressed before still has the focus');
+});
+
+test('an open conversation that fails to load again stays on screen and is tried again', async (t) => {
+  let down = false;
+  const s = await site(t, { props: SOON, intercept: (method, path) => (down && method === 'GET' && path.includes('/conversations/') ? refuse('Down for now.') : undefined) });
+  await s.click(s.row('Ada'));
+  down = true;
+  await wrote(s, 'Ada Example', 'Hello again.');
+  await settle(200);
+  assert.ok(s.box());
+  assert.doesNotMatch(s.text(), /Down for now/);
+  down = false;
+  await settle(200);
+  assert.match(s.host.querySelector('.msgr-timeline').textContent, /Hello again/);
+});
+
+test('no checks while the page is hidden, and one on coming back', async (t) => {
+  const state = { now: 'visible' };
+  const show = visible(t, state);
+  const s = await site(t, { props: { refreshSeconds: 0.2 } });
+  await show('hidden');
+  await wrote(s, 'Noor Newcomer');
+  const before = checks(s);
+  await settle(500);
+  assert.equal(checks(s), before);
+  await show('visible');
+  assert.equal(checks(s), before + 1);
+  assert.equal(names(s)[0], 'Noor Newcomer');
+});
+
+test('a slow check never undoes a newer change', async (t) => {
+  const late = gate((method, path) => method === 'GET' && path.includes('open='));
+  const s = await site(t, { props: { refreshSeconds: 0.3 }, hold: late.hold });
+  await s.click(s.row('Ada'));
+  await settle(400);
+  assert.ok(s.calls.at(-1).includes('open='), 'a check is waiting');
+  await s.click([...s.host.querySelectorAll('.msgr-actions button')].find((el) => el.getAttribute('aria-label') === 'Close'));
+  await late.go();
+  assert.match(s.row('Ada').textContent, /Closed/);
+  assert.equal(s.host.querySelector('.msgr-head select').value, 'closed');
+  assert.equal(s.button('Closed').textContent.trim(), 'Closed 1');
+});
+
+test('loaded pages stay loaded, and a row from a page not loaded is not called new', async (t) => {
+  const people = Array.from({ length: 7 }, (_, i) => ({ name: `Person ${i}`, email: `p${i}@example.com`, text: 'Hello', channel: 'form', at: minutesAgo(i + 1) }));
+  const s = await site(t, { people, props: SOON, settings: { pageSize: 3 } });
+  await s.click(s.button('Show more'));
+  await s.click(s.row('Person 0'));
+  await s.click(s.button('Move to trash'));
+  await settle(120);
+  assert.deepEqual(names(s), [1, 2, 3, 4, 5].map((i) => `Person ${i}`));
+  await wrote(s, 'Noor Newcomer');
+  await settle(120);
+  assert.deepEqual(names(s), ['Noor Newcomer', ...[1, 2, 3, 4].map((i) => `Person ${i}`)]);
+  await s.click(s.button('Show more'));
+  assert.deepEqual(names(s), ['Noor Newcomer', ...[1, 2, 3, 4, 5, 6].map((i) => `Person ${i}`)]);
+});
+
+test('checks can be turned off', async (t) => {
+  const s = await site(t, { props: { refreshSeconds: 0 } });
+  const before = checks(s);
+  await settle(200);
+  assert.equal(checks(s), before);
+});
+
+test('someone moved to the trash elsewhere joins it without being called new', async (t) => {
+  const s = await site(t, { props: SOON });
+  await s.click(s.button('Trash'));
+  await s.store.setDeleted((await s.store.findMessages({ by: 'email', value: 'ada@example.com' }, { trashed: false })).map((row) => row.id), minutesAgo(0));
+  await settle(200);
+  assert.deepEqual(names(s), ['Ada Example']);
+  assert.notEqual(heard(s), 'New messages');
+});
+
+const crowd = (count, name = 'Person', start = 1) => Array.from({ length: count }, (_, i) => ({ name: `${name} ${i}`, email: `${name.toLowerCase()}${i}@example.com`, text: 'Hello', channel: 'form', at: minutesAgo(start + i) }));
+const allNames = async (s) => { while (s.button('Show more')) await s.click(s.button('Show more')); return names(s); };
+
+test('more people than a page writing at once are all reachable', async (t) => {
+  for (const [before, arriving] of [[7, 5], [2, 6]]) {
+    const s = await site(t, { people: crowd(before, 'Person', 10), props: SOON, settings: { pageSize: 3 } });
+    for (const person of crowd(arriving, 'Fresh')) await s.messenger.receive(person);
+    await settle(150);
+    assert.equal(new Set(await allNames(s)).size, before + arriving);
+  }
+});
+
+test('in another order, someone on a later page who writes is shown and announced', async (t) => {
+  const s = await site(t, { people: crowd(7), props: SOON, settings: { pageSize: 3 } });
+  await s.click(s.button('Filters'));
+  await s.type([...s.host.querySelectorAll('select')].find((el) => el.labels[0].textContent === 'Sort'), 'name');
+  await s.click(s.button('Show more'));
+  await wroteAs(s, 'Person 4', 'person4@example.com', 'Four again');
+  await settle(150);
+  assert.match(s.row('Person 4').textContent, /Four again/);
+  assert.equal(heard(s), 'New messages');
+  const said = s.host.querySelector('[data-msgr-said]').firstChild;
+  await wroteAs(s, 'Zed Last', 'zed@example.com', 'Beyond what is loaded');
+  await settle(150);
+  assert.notEqual(s.host.querySelector('[data-msgr-said]').firstChild, said, 'said, although the row is not loaded');
+  assert.equal(s.button('New').textContent.trim(), 'New 8');
+});
+const wroteAs = (s, name, email, text) => s.messenger.receive({ name, email, text, channel: 'form' });
+
+test('only the owner’s own actions move the open conversation', async (t) => {
+  const s = await site(t, { props: SOON, features: { ...ON, autoReplies: true }, autoRepliesOn: () => true });
+  await s.click(s.row('Ada'));
+  const box = s.host.querySelector('.msgr-timeline');
+  // jsdom has no layout, so every message sits at 500.
+  for (const el of box.querySelectorAll('[data-said]')) Object.defineProperty(el, 'offsetTop', { value: 500 });
+  const top = Object.getOwnPropertyDescriptor(window.HTMLElement.prototype, 'offsetTop');
+  Object.defineProperty(window.HTMLElement.prototype, 'offsetTop', { configurable: true, get: () => 500 });
+  t.after(() => Object.defineProperty(window.HTMLElement.prototype, 'offsetTop', top));
+  box.scrollTop = 40;
+  await wrote(s, 'Ada Example', 'And one more.');
+  assert.ok(await s.messenger.autoReply({ to: 'ada@example.com', text: 'We got it.' }));
+  await settle(200);
+  assert.match(box.textContent, /And one more.*We got it/);
+  assert.equal(box.scrollTop, 40);
+  await s.messenger.handle(new Request(`${ORIGIN}/api/messenger/conversations/email%3Aada%40example.com/status`, { method: 'PATCH', body: '{"status":"closed"}', headers: { origin: ORIGIN } }));
+  await settle(200);
+  assert.equal(s.host.querySelector('.msgr-head select').value, 'closed');
+  assert.equal(box.scrollTop, 40, 'a change made elsewhere');
+  await s.type(s.box(), 'Mine');
+  await s.click(s.button('Private note'));
+  assert.equal(box.scrollTop, 484);
+});
+
+test('new messages are announced outside the panes, also over the templates', async (t) => {
+  const s = await full(t, { props: SOON });
+  assert.equal(s.host.querySelector('[data-msgr-said]').closest('.msgr'), null);
+  await s.click(s.button('Templates'));
+  await wrote(s, 'Noor Newcomer');
+  await settle(150);
+  assert.equal(heard(s), 'New messages');
+});
+
+test('late counts after a move to the trash do not undo a newer check', async (t) => {
+  let counts;
+  let armed = false;
+  const s = await site(t, { props: { refreshSeconds: 0.2 }, hold: (method, path) => {
+    if (armed && method === 'GET' && path.endsWith('/conversations')) { armed = false; return new Promise((resolve) => { counts = resolve; }); }
+  } });
+  await s.click(s.row('Ada'));
+  armed = true;
+  await s.click(s.button('Move to trash'));
+  await wrote(s, 'Noor Newcomer');
+  await settle(350);
+  assert.equal(s.button('New').textContent.trim(), 'New 3');
+  await act(async () => counts());
+  await settle(300);
+  assert.equal(s.button('New').textContent.trim(), 'New 3');
+});
+
+test('a very long list still tells who wrote, and a page not loaded is not new', async (t) => {
+  const s = await site(t, { people: [...crowd(2), { name: 'Ada', email: 'ada@example.com', text: 'Old', channel: 'form', at: minutesAgo(50) }], props: SOON, settings: { scanLimit: 3 } });
+  await wroteAs(s, 'Ada', 'ada@example.com', 'New words');
+  await settle(150);
+  assert.equal(heard(s), 'New messages');
+  const few = await site(t, { people: crowd(3), props: { refreshSeconds: 0.3 }, settings: { pageSize: 1 } });
+  await few.click(few.row('Person 0'));
+  await few.click(few.button('Move to trash'));
+  await settle(400);
+  assert.deepEqual(names(few), ['Person 1']);
+  assert.notEqual(heard(few), 'New messages');
+});
+
 // Deleting one message (GemsForge/ui#216).
 const TWICE = [
   { name: 'Ada Example', email: 'ada@example.com', topic: 'Workshop', text: 'Is there room?', channel: 'form', at: minutesAgo(50) },
@@ -795,6 +1206,109 @@ test('without the trash, a message has no button', async (t) => {
   assert.equal(bins(s).length, 0);
 });
 
+test('moving one message to the trash and back keeps the place, and a check never calls it new', async (t) => {
+  const s = await full(t, { people: TWICE, props: SOON });
+  await s.click(s.row('Ada'));
+  const box = s.host.querySelector('.msgr-timeline');
+  box.scrollTop = 40;
+  await s.click(bins(s)[0]);
+  await settle(150);
+  assert.equal(box.scrollTop, 40);
+  await s.click(s.button('Undo'));
+  await settle(150);
+  assert.equal(box.scrollTop, 40);
+  assert.equal(bins(s).length, 2);
+  assert.notEqual(heard(s), 'New messages');
+  assert.equal(s.button('New messages'), undefined);
+});
+
+/** jsdom has no layout, so every message sits at 500. */
+const tall = (t) => {
+  const top = Object.getOwnPropertyDescriptor(window.HTMLElement.prototype, 'offsetTop');
+  Object.defineProperty(window.HTMLElement.prototype, 'offsetTop', { configurable: true, get: () => 500 });
+  t.after(() => Object.defineProperty(window.HTMLElement.prototype, 'offsetTop', top));
+};
+const again = (s, text) => s.messenger.receive({ name: 'Ada Example', email: 'ada@example.com', topic: 'Workshop', text, channel: 'form' });
+
+test('moving a message never scrolls, also when that changes the status or someone just wrote', async (t) => {
+  tall(t);
+  const s = await full(t, { people: TWICE, props: SOON });
+  await s.click(s.row('Ada'));
+  const box = s.host.querySelector('.msgr-timeline');
+  box.scrollTop = 40;
+  await again(s, 'One more');
+  await settle(150);
+  await s.click(bins(s)[2]);
+  assert.equal(box.scrollTop, 40, 'the last one, and New goes back to Needs reply');
+  await s.click(s.button('Undo'));
+  await settle(150);
+  assert.equal(box.scrollTop, 40);
+  assert.equal(bins(s).length, 3);
+
+  const quiet = await full(t, { people: TWICE, props: { refreshSeconds: 0 } });
+  await quiet.click(quiet.row('Ada'));
+  const other = quiet.host.querySelector('.msgr-timeline');
+  other.scrollTop = 40;
+  await again(quiet, 'Just before');
+  await quiet.click(bins(quiet)[0]);
+  assert.equal(other.scrollTop, 40);
+  assert.match(talk(quiet), /Just before/);
+  assert.ok([...other.querySelectorAll('button')].some((el) => el.textContent === 'New messages'), 'the button shows what arrived');
+  assert.equal(heard(quiet), 'New messages');
+});
+
+test('a message that arrives with my own reply is announced, and Undo is not', async (t) => {
+  const s = await full(t, { people: TWICE, props: { refreshSeconds: 0 } });
+  await s.click(s.row('Ada'));
+  await s.click(bins(s)[1]);
+  await s.click(s.button('Undo'));
+  assert.notEqual(heard(s), 'New messages');
+  await again(s, 'Wait, cancel that');
+  await s.type(s.box(), 'Booked.');
+  await s.click(s.button('Send'));
+  assert.equal(heard(s), 'New messages');
+});
+
+test('a check while Undo is on its way does not call the message new', async (t) => {
+  const late = gate((_, path) => path.endsWith('/restore'));
+  const s = await full(t, { people: TWICE, props: SOON, hold: late.hold });
+  await s.click(s.row('Ada'));
+  await s.click(bins(s)[1]);
+  await s.click(s.button('Undo'));
+  await settle(150);
+  await late.go();
+  await settle(150);
+  assert.match(talk(s), /Sent by mistake/);
+  assert.notEqual(heard(s), 'New messages');
+});
+
+test('a message restored on another device shows, although Undo is still offered', async (t) => {
+  const s = await full(t, { people: TWICE, props: SOON });
+  await s.click(s.row('Ada'));
+  await s.click(bins(s)[1]);
+  assert.ok(s.button('Undo'));
+  const [path] = s.calls.filter((call) => call.endsWith('/trash')).map((call) => call.split(' ')[1].replace(/trash$/, 'restore'));
+  await s.messenger.handle(new Request(ORIGIN + path, { method: 'POST', body: '{}', headers: { origin: ORIGIN } }));
+  await settle(200);
+  assert.match(talk(s), /Sent by mistake/);
+});
+
+test('my reply scrolls into view, also when a check showed it before its answer came', async (t) => {
+  tall(t);
+  const late = gate((_, path) => path.endsWith('/replies'));
+  const s = await full(t, { props: SOON, hold: late.hold });
+  await s.click(s.row('Ada'));
+  const box = s.host.querySelector('.msgr-timeline');
+  box.scrollTop = 40;
+  await s.type(s.box(), 'Booked.');
+  await s.click(s.button('Send'));
+  await settle(200);
+  assert.match(box.textContent, /Booked\./);
+  assert.equal(box.scrollTop, 40);
+  await late.go();
+  assert.equal(box.scrollTop, 484);
+});
+
 const THRICE = [...TWICE, { name: 'Ada Example', email: 'ada@example.com', topic: 'Workshop', text: 'One more thing', channel: 'form', at: minutesAgo(3) }];
 
 test('a moved message leaves the screen at once, before the rest loads again', async (t) => {
@@ -899,4 +1413,849 @@ test('the focus never jumps to Undo later, when the owner was typing', async (t)
   await setSelect(s, 'closed');
   await settle();
   assert.ok(document.activeElement !== s.button('Undo'));
+});
+
+test('a late answer about someone I left does not undo what a check brought', async (t) => {
+  const late = first((method, path) => changed && method === 'GET' && path.endsWith('email%3Aada%40example.com'));
+  let changed = false;
+  const s = await full(t, { people: TWICE, props: { refreshSeconds: 0.25 }, hold: late.hold });
+  await s.click(s.row('Ada'));
+  changed = true;
+  await setSelect(s, 'closed');
+  await s.click(s.row('Grace'));
+  await again(s, 'Reopened words');
+  await settle(600);
+  assert.match(s.row('Ada').textContent, /Reopened words/);
+  await late.go();
+  assert.match(s.row('Ada').textContent, /Reopened words/);
+  assert.doesNotMatch(s.row('Ada').textContent, /Closed/);
+});
+
+test('a status changed just before I left still shows in the list', async (t) => {
+  const late = first((method, path) => changed && method === 'GET' && path.endsWith('email%3Aada%40example.com'));
+  let changed = false;
+  const s = await full(t, { people: TWICE, props: { refreshSeconds: 0 }, hold: late.hold });
+  await s.click(s.row('Ada'));
+  changed = true;
+  await setSelect(s, 'closed');
+  await s.click(s.row('Grace'));
+  await late.go();
+  assert.match(s.row('Ada').textContent, /Closed/);
+});
+
+test('a check never pulls the focus to Undo later', async (t) => {
+  const late = gate((_, path) => path.includes('/messages/'));
+  const s = await full(t, { people: TWICE, props: SOON, hold: late.hold });
+  await s.click(s.row('Ada'));
+  await s.click(bins(s)[1]);
+  await act(async () => s.host.querySelector('.msgr-timeline').focus());
+  await late.go();
+  await settle(100);
+  await act(async () => document.activeElement.blur());
+  await again(s, 'Brand new');
+  await settle(250);
+  assert.match(talk(s), /Brand new/);
+  assert.ok(document.activeElement === document.body);
+});
+
+// An ended sign-in (GemsForge/ui#230).
+/** A site whose sign-in the test can end and start again. */
+const signedIn = async (t, options = {}) => {
+  const now = { signIn: 'allowed' };
+  const s = await site(t, { signIn: () => now.signIn, ...options, props: { refreshSeconds: 0.05, signInHref: '/sign-in', ...options.props } });
+  return Object.assign(s, { now, alerts: () => [...s.host.querySelectorAll('[role="alert"]')].map((el) => el.textContent) });
+};
+// Two waits, because `act` shows what the first answer changed only when it ends.
+const comesBack = async () => { await act(async () => document.dispatchEvent(new window.Event('visibilitychange'))); await settle(60); await settle(); };
+
+test('an ended sign-in is said once, keeps everything, and goes away after signing in', async (t) => {
+  const s = await signedIn(t);
+  await s.click(s.row('Ada'));
+  await s.type(s.box(), 'Half a reply');
+  const timeline = s.host.querySelector('.msgr-timeline').textContent;
+  s.now.signIn = 'signed-out';
+  await settle(150);
+  assert.deepEqual(s.alerts(), ['You’re signed out.']);
+  const notice = s.host.querySelector('.msgr-access');
+  assert.equal(notice.closest('.gf-list-detail'), null, 'outside both panes');
+  const link = notice.querySelector('a');
+  assert.deepEqual([link.getAttribute('href'), link.target, link.rel], ['/sign-in', '_blank', 'noopener noreferrer']);
+  await settle(200);
+  assert.equal(s.host.querySelector('.msgr-access'), notice, 'not said again');
+  assert.equal(names(s).length, 3);
+  assert.equal(s.box().value, 'Half a reply');
+  assert.equal(s.host.querySelector('.msgr-timeline').textContent, timeline);
+
+  await act(async () => { s.box().focus(); link.focus(); });
+  await s.messenger.receive({ name: 'Noor Newcomer', email: 'noor@example.com', text: 'Hello', channel: 'form' });
+  s.now.signIn = 'allowed';
+  await comesBack();
+  assert.deepEqual(s.alerts(), []);
+  assert.equal(document.activeElement, s.box(), 'the focus returns to the reply');
+  assert.equal(s.box().value, 'Half a reply');
+  assert.match(s.text(), /Noor Newcomer|New messages/);
+});
+
+test('an account that may not read the messages gets its own words, also in the trash', async (t) => {
+  const s = await signedIn(t);
+  await s.click(s.button('Trash'));
+  s.now.signIn = 'forbidden';
+  await settle(150);
+  assert.deepEqual(s.alerts(), ['This account can’t read these messages.']);
+  assert.equal(s.host.querySelector('.msgr-access a, .msgr-access button'), null);
+  s.now.signIn = 'allowed';
+  await comesBack();
+  assert.deepEqual(s.alerts(), []);
+});
+
+test('a trash that was turned off, a server error and no answer say nothing about the sign-in', async (t) => {
+  let answer = () => undefined;
+  const s = await signedIn(t, { intercept: (method, path) => (method === 'GET' ? answer(path) : undefined) });
+  await s.click(s.button('Trash'));
+  for (const next of [(path) => (path.includes('trash=1') ? refuse('This feature is not turned on for this site.', 403) : undefined), () => refuse('Broken'), () => { throw new Error('offline'); }]) {
+    answer = next;
+    await comesBack();
+    await settle(100);
+    assert.equal(s.host.querySelector('.msgr-access'), null);
+  }
+});
+
+test('signed out from the start: only the notice, then the list by itself', async (t) => {
+  for (const refreshSeconds of [0.05, 0]) {
+    const now = { signIn: 'signed-out' };
+    const s = await site(t, { signIn: () => now.signIn, props: { refreshSeconds, signInHref: '/sign-in' } });
+    assert.equal(s.host.querySelectorAll('[role="alert"]').length, 1);
+    assert.doesNotMatch(s.text(), /Couldn’t load/);
+    now.signIn = 'allowed';
+    await comesBack();
+    assert.equal(names(s).length, 3, `with refreshSeconds ${refreshSeconds}`);
+    assert.equal(s.host.querySelector('[role="alert"]'), null);
+  }
+});
+
+test('a conversation and a list that failed while signed out load after signing in', async (t) => {
+  const s = await signedIn(t);
+  s.now.signIn = 'signed-out';
+  await s.click(s.row('Grace'));
+  assert.match(s.text(), /Couldn’t open this conversation/);
+  await s.click(s.button('Needs reply'));
+  await settle(100);
+  s.now.signIn = 'allowed';
+  await comesBack();
+  assert.match(s.host.querySelector('.msgr-timeline').textContent, /Open on Saturday/);
+  assert.doesNotMatch(s.text(), /Couldn’t/);
+  assert.match(s.text(), /Nothing found/);
+});
+
+test('a reply refused by an ended sign-in shows the notice at once, also for an answer without JSON', async (t) => {
+  const s = await signedIn(t, { props: { refreshSeconds: 0 }, intercept: (method, path) => (method === 'POST' && path.endsWith('/replies') ? new Response('no', { status: 401 }) : undefined) });
+  await s.click(s.row('Ada'));
+  await s.type(s.box(), 'Hello Ada');
+  await s.click(s.button('Send'));
+  assert.ok(s.host.querySelector('.msgr-access'));
+  assert.equal(s.box().value, 'Hello Ada');
+});
+
+test('an answer asked for before the sign-in ended does not hide the notice', async (t) => {
+  let late;
+  const s = await signedIn(t, { props: { refreshSeconds: 0 }, hold: (method, path) => (late === undefined && path.endsWith('/open') ? new Promise((resolve) => { late = resolve; }) : undefined) });
+  await act(async () => s.row('Ada').click());
+  await settle();
+  s.now.signIn = 'signed-out';
+  await s.click(s.button('Closed'));
+  assert.ok(s.host.querySelector('.msgr-access'));
+  s.now.signIn = 'signed-out';
+  await act(async () => late());
+  await settle();
+  assert.ok(s.host.querySelector('.msgr-access'));
+});
+
+test('without a sign-in page the page can be reloaded, and it asks first when text would be lost', async (t) => {
+  const s = await signedIn(t, { props: { signInHref: undefined } });
+  await s.click(s.row('Ada'));
+  await s.type(s.box(), 'Half a reply');
+  await s.click(s.row('Grace'));
+  s.now.signIn = 'signed-out';
+  await settle(150);
+  await s.click(s.button('Reload page'));
+  assert.match(s.host.querySelector('.msgr-access').textContent, /Unsent text will be lost\./);
+  assert.equal(document.activeElement.textContent, 'Cancel');
+  await s.click(s.button('Cancel'));
+  assert.ok(s.button('Reload page'));
+
+  // jsdom can't reload, and says so: that is the sign that nothing was asked.
+  const none = await signedIn(t, { props: { signInHref: undefined } });
+  none.now.signIn = 'signed-out';
+  await settle(150);
+  await none.click(none.button('Reload page'));
+  assert.doesNotMatch(none.text(), /Unsent text/);
+});
+
+test('a list that failed while signed out comes back, whichever answer shows the sign-in is back', async (t) => {
+  const s = await signedIn(t, { props: { refreshSeconds: 0 } });
+  await s.click(s.row('Ada'));
+  await s.type(s.box(), 'Booked.');
+  s.now.signIn = 'signed-out';
+  await s.click(s.button('Needs reply'));
+  assert.equal(names(s).length, 0);
+  s.now.signIn = 'allowed';
+  await s.click(s.button('Send'));
+  await settle(60);
+  assert.deepEqual(s.alerts(), []);
+  assert.doesNotMatch(s.text(), /Couldn’t load|Loading/);
+});
+
+test('templates chosen while signed out show only the notice, then load', async (t) => {
+  const now = { signIn: 'allowed' };
+  const s = await full(t, { signIn: () => now.signIn, props: { refreshSeconds: 0.05 } });
+  now.signIn = 'signed-out';
+  await s.click(s.button('Templates'));
+  assert.equal(s.host.querySelectorAll('[role="alert"]').length, 1);
+  assert.doesNotMatch(s.text(), /Couldn’t load templates/);
+  now.signIn = 'allowed';
+  await comesBack();
+  assert.equal(s.host.querySelector('[role="alert"]'), null);
+  assert.ok(s.host.querySelector('.msgr-inbox [role="row"]'));
+});
+
+test('New messages pressed while signed out keeps the rows', async (t) => {
+  const s = await signedIn(t);
+  await act(async () => s.row('Ada').focus());
+  await s.messenger.receive({ name: 'Noor Newcomer', email: 'noor@example.com', text: 'Hello', channel: 'form' });
+  await settle(150);
+  s.now.signIn = 'signed-out';
+  await s.click(s.button('New messages'));
+  assert.equal(names(s).length, 3);
+  assert.deepEqual(s.alerts(), ['You’re signed out.']);
+  await s.click(s.button('Closed'));
+  assert.equal(names(s).length, 0);
+  await s.click(s.button('All'));
+  assert.equal(names(s).length, 3, 'back to the list that is still here');
+});
+
+test('the focus is never lost with the notice', async (t) => {
+  const s = await signedIn(t);
+  await s.click(s.button('Trash'));
+  s.now.signIn = 'signed-out';
+  await settle(150);
+  await act(async () => { document.activeElement.blur(); s.host.querySelector('.msgr-access a').focus(); });
+  s.now.signIn = 'forbidden';
+  await comesBack();
+  assert.deepEqual(s.alerts(), ['This account can’t read these messages.']);
+  assert.notEqual(document.activeElement, document.body);
+});
+
+test('moving a message without a sign-in keeps the conversation and everything typed in it', async (t) => {
+  for (const [signIn, notice] of [['signed-out', 'You’re signed out.'], ['forbidden', 'This account can’t read these messages.']]) {
+    const now = { signIn: 'allowed' };
+    const s = await full(t, { people: TWICE, signIn: () => now.signIn, props: { refreshSeconds: 0.3 } });
+    await s.click(s.row('Ada'));
+    await s.type(s.box(), 'Half a reply');
+    await s.click(s.button('Add next action'));
+    const next = [...s.host.querySelectorAll('.msgr-talk input')].find((el) => el !== s.box());
+    await s.type(next, 'Call Ada');
+    now.signIn = signIn;
+    await s.click(bins(s)[1]);
+    await settle(500);
+    assert.match(s.host.querySelector('.msgr-access').textContent, new RegExp(notice));
+    assert.match(talk(s), /Sent by mistake/);
+    assert.equal(s.box().value, 'Half a reply');
+    now.signIn = 'allowed';
+    await comesBack();
+    assert.equal(s.host.querySelector('.msgr-access'), null);
+    assert.ok(next.isConnected && next.value === 'Call Ada', signIn);
+    assert.equal(s.box().value, 'Half a reply');
+  }
+});
+
+/** A site whose inbox is connected, with two labels. Grace came by email. */
+async function labeled(t, over = {}) {
+  const { mailbox, owner } = createMemoryMailbox();
+  const [invoices, family] = [await owner.addLabel('Invoices'), await owner.addLabel('Family')];
+  const ref = await owner.receive({ name: 'Grace Sample', email: 'grace@example.com', topic: 'Hours', at: minutesAgo(10), labels: [invoices.id] });
+  const s = await site(t, { mailbox, features: { ...ON, labels: true }, people: [{ name: 'Ada Example', email: 'ada@example.com', topic: 'Workshop', text: 'Is there room?', channel: 'form', at: minutesAgo(5) }], ready: (messenger) => messenger.sync(), ...over });
+  const boxFor = (name) => [...s.host.querySelectorAll('.msgr-picker label')].find((el) => el.textContent === name)?.querySelector('input');
+  const chips = () => [...s.host.querySelectorAll('.msgr-labels .msgr-label')].map((el) => el.textContent);
+  return { ...s, owner, mailbox, invoices, family, ref, boxFor, chips, find: () => s.host.querySelector('.msgr-picker input:not([type=checkbox])') };
+}
+
+test('labels show on the row and the conversation, and a checkbox changes them in the mailbox too', async (t) => {
+  const s = await labeled(t);
+  assert.match(s.row('Grace').getAttribute('aria-label'), /Labels: Invoices/);
+  await s.click(s.row('Grace'));
+  assert.deepEqual(s.chips(), ['Invoices']);
+  await s.click(s.button('Labels'));
+  assert.equal(document.activeElement, s.find());
+  assert.deepEqual([s.boxFor('Invoices').checked, s.boxFor('Family').checked], [true, false]);
+  await s.click(s.boxFor('Family'));
+  await s.click(s.boxFor('Invoices'));
+  assert.deepEqual([s.chips(), await s.owner.labelsOf(s.ref)], [['Family'], [s.family.id]]);
+  assert.match(s.row('Grace').getAttribute('aria-label'), /Labels: Family/);
+  await s.click(s.button('Done'));
+  assert.equal(s.find(), null);
+  assert.equal(document.activeElement, s.button('Labels'));
+});
+
+test('a new label is made and put on a contact-form message, and Enter picks one by its name', async (t) => {
+  const s = await labeled(t);
+  await s.click(s.row('Ada'));
+  await s.click(s.button('Labels'));
+  await s.type(s.find(), 'fam');
+  assert.equal(s.boxFor('Invoices'), undefined, 'only what matches');
+  await s.type(s.find(), 'Website');
+  await s.click(s.button('Create “Website”'));
+  assert.deepEqual([s.chips(), s.find().value, s.boxFor('Website').checked], [['Website'], '', true]);
+  assert.equal(document.activeElement, s.find());
+  await s.type(s.find(), ' FAMILY ');
+  assert.equal(s.button('Create'), undefined);
+  await act(async () => s.find().form.requestSubmit());
+  await settle();
+  assert.deepEqual(s.chips(), ['Family', 'Website']);
+});
+
+test('a label that was not changed goes back, says so, and can be tried again', async (t) => {
+  const s = await labeled(t);
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Labels'));
+  await s.owner.goDown(true);
+  await s.click(s.boxFor('Family'));
+  assert.equal(s.boxFor('Family').checked, false);
+  assert.match(s.host.querySelector('[role="alert"]').textContent, /wasn’t changed/);
+  await s.type(s.find(), 'Website');
+  await s.click(s.button('Create'));
+  assert.match(s.host.querySelector('[role="alert"]').textContent, /wasn’t added/);
+  await s.owner.goDown(false);
+  s.button('Try again').focus();
+  await s.click(s.button('Try again'));
+  assert.equal(s.host.querySelector('[role="alert"]'), null);
+  assert.deepEqual(s.chips(), ['Family', 'Invoices', 'Website']);
+  assert.equal(document.activeElement, s.find(), 'the focus is not lost with the button');
+});
+
+test('filters by label, and a label changed in the mailbox shows by itself', async (t) => {
+  const s = await labeled(t, { props: { refreshSeconds: 0.05 } });
+  await s.click(s.row('Grace'));
+  await s.owner.renameLabel(s.invoices.id, 'Bills');
+  await s.owner.changeLabels(s.ref, { add: [s.family.id] });
+  await s.messenger.sync();
+  await settle(200);
+  assert.deepEqual(s.chips(), ['Bills', 'Family']);
+  await s.click(s.button('Filters'));
+  const select = document.getElementById([...s.host.querySelectorAll('label')].find((el) => el.textContent === 'Labels').htmlFor);
+  await s.type(select, s.family.id);
+  assert.deepEqual(names(s), ['Grace Sample']);
+  assert.match(s.button('Filters').textContent, /\(1\)/);
+  await s.owner.deleteLabel(s.family.id);
+  await s.messenger.sync();
+  await settle(200);
+  assert.equal(select.selectedOptions[0].textContent, 'Deleted label');
+});
+
+test('labels that are off are not shown', async (t) => {
+  const s = await labeled(t, { features: ON });
+  await s.click(s.row('Grace'));
+  assert.deepEqual([s.button('Labels'), s.chips()], [undefined, []]);
+});
+
+test('what is ticked while another label is being saved is saved next', async (t) => {
+  const s = await labeled(t, { hold: (method, path) => (path.endsWith('/labels') ? new Promise((done) => setTimeout(done, 60)) : undefined) });
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Labels'));
+  await act(async () => s.boxFor('Family').click());
+  await act(async () => s.boxFor('Invoices').click());
+  assert.deepEqual([s.boxFor('Invoices').checked, s.boxFor('Family').checked], [false, true], 'both show at once');
+  await settle(250);
+  assert.deepEqual([s.chips(), await s.owner.labelsOf(s.ref)], [['Family'], [s.family.id]]);
+});
+
+test('a label that failed after the owner went to someone else says so, and can be tried again there', async (t) => {
+  let release;
+  const s = await labeled(t, { hold: (method, path) => (path.endsWith('/labels') && !release ? new Promise((done) => { release = done; }) : undefined) });
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Labels'));
+  await s.owner.goDown(true);
+  await act(async () => s.boxFor('Family').click());
+  await s.click(s.row('Ada'));
+  await act(async () => release());
+  await settle();
+  assert.match(s.host.querySelector('.msgr-notice').textContent, /wasn’t changed/);
+  assert.match(s.row('Grace').getAttribute('aria-label'), /Label not changed/);
+  assert.equal(s.host.querySelector('.msgr-talk [role="alert"]'), null, 'not on Ada');
+  await s.owner.goDown(false);
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Try again'));
+  assert.deepEqual(s.chips(), ['Family', 'Invoices']);
+  assert.doesNotMatch(s.row('Grace').getAttribute('aria-label'), /Label not changed/);
+});
+
+test('a label that is gone is not offered again', async (t) => {
+  const s = await labeled(t);
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Labels'));
+  await s.owner.deleteLabel(s.family.id);
+  await s.click(s.boxFor('Family'));
+  assert.match(s.host.querySelector('.msgr-talk [role="alert"]').textContent, /no longer exists/);
+  assert.deepEqual([s.button('Try again'), s.boxFor('Family')], [undefined, undefined]);
+});
+
+test('each label keeps a color of its own', async (t) => {
+  const s = await labeled(t);
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Labels'));
+  const hue = (el) => el.querySelector('.msgr-label__icon').getAttribute('data-hue');
+  const [invoices, family] = ['Invoices', 'Family'].map((name) => hue(s.boxFor(name).closest('label')));
+  assert.notEqual(invoices, family);
+  assert.equal(hue(s.host.querySelector('.msgr-labels .msgr-label')), invoices, 'the same everywhere');
+});
+
+test('each list and each status has its own picture beside its name', async (t) => {
+  const s = await labeled(t);
+  const views = [...s.host.querySelectorAll('.msgr-view')];
+  const drawn = views.map((view) => view.querySelector('svg[aria-hidden="true"] path').getAttribute('d'));
+  assert.equal(new Set(drawn).size, views.length);
+  assert.ok(views.every((view) => /[a-z]/i.test(view.textContent)));
+  assert.ok(s.row('Grace').querySelector('.gf-badge svg[aria-hidden="true"]'));
+});
+
+test('two label changes that both fail are both offered again', async (t) => {
+  const s = await labeled(t);
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Labels'));
+  await s.owner.goDown(true);
+  await s.click(s.boxFor('Family'));
+  await s.click(s.boxFor('Invoices'));
+  await s.owner.goDown(false);
+  await s.click(s.button('Try again'));
+  assert.deepEqual([s.chips(), s.button('Try again')], [['Family'], undefined]);
+});
+
+test('a label that worked does not hide one that failed', async (t) => {
+  const s = await labeled(t);
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Labels'));
+  await s.owner.goDown(true);
+  await s.click(s.boxFor('Family'));
+  await s.owner.goDown(false);
+  await s.click(s.boxFor('Invoices'));
+  assert.ok(s.button('Try again'), 'Family is still not saved');
+  await s.click(s.button('Try again'));
+  assert.deepEqual(s.chips(), ['Family']);
+});
+
+test('an answer from before a label change does not bring the old labels back', async (t) => {
+  let release;
+  const s = await labeled(t, { hold: (method, path) => (method === 'GET' && /conversations\/[^/?]+/.test(path) && !release ? new Promise((done) => { release = done; }) : undefined) });
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Labels'));
+  await s.click(s.boxFor('Family'));
+  await act(async () => release());
+  await settle();
+  assert.deepEqual(s.chips(), ['Family', 'Invoices']);
+});
+
+test('labels whose ids count up never have the color of the one before', () => {
+  for (let i = 1; i < 1200; i++) assert.notEqual(hueOf(`Label_${i}`), hueOf(`Label_${i + 1}`), String(i));
+});
+
+test('a label that failed can be dismissed, and is not made after all', async (t) => {
+  const s = await labeled(t);
+  await s.click(s.row('Grace'));
+  await s.click(s.button('Labels'));
+  await s.owner.goDown(true);
+  await s.type(s.find(), 'Websit');
+  await s.click(s.button('Create'));
+  await s.owner.goDown(false);
+  s.button('Dismiss').focus();
+  await s.click(s.button('Dismiss'));
+  assert.equal(s.host.querySelector('.msgr-talk [role="alert"]'), null);
+  assert.doesNotMatch(s.row('Grace').getAttribute('aria-label'), /Label not changed/);
+  assert.equal(document.activeElement, s.find());
+  assert.ok(!(await s.mailbox.listLabels()).some(({ name }) => name === 'Websit'));
+});
+
+const MANY = { ...ON, batch: true };
+/** A site with batches and shortcuts on. `press` types a key where the focus is; `focused` is the row that has it. */
+async function many(t, over = {}, open = site) {
+  const kept = new Map();
+  globalThis.localStorage = { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: (key) => kept.delete(key) };
+  t.after(() => { delete globalThis.localStorage; });
+  const s = await open(t, { features: MANY, ...over });
+  const tick = (name) => s.click(s.row(name).querySelector('.msgr-pick input'));
+  const press = async (key, init = {}, at = document.activeElement ?? document.body) => {
+    let event;
+    await act(async () => { event = new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, composed: true, ...init }); at.dispatchEvent(event); });
+    await settle(50);
+    return event;
+  };
+  const focused = () => document.activeElement.closest('[role="row"]')?.querySelector('.msgr-row__name').textContent;
+  const picked = () => s.rows().filter((el) => el.getAttribute('aria-selected') === 'true').map((el) => el.querySelector('.msgr-row__name').textContent);
+  const bar = () => s.host.querySelector('.msgr-batch');
+  const inBar = (name) => [...bar().querySelectorAll('button')].find((el) => el.getAttribute('aria-label') === name);
+  const notice = () => s.host.querySelector('.msgr-inbox .msgr-notice');
+  const goTo = (name) => act(async () => s.row(name).focus());
+  return { ...s, tick, press, focused, picked, bar, inBar, notice, goTo };
+}
+const batches = (s) => s.calls.filter((call) => call.endsWith('/batch'));
+
+test('selecting shows how many, and Close changes them all with one Undo', async (t) => {
+  const s = await many(t);
+  assert.match(s.bar().textContent, /Select all/);
+  await s.tick('Ada');
+  await s.tick('Grace');
+  assert.deepEqual(s.picked(), ['Ada Example', 'Grace Sample']);
+  assert.match(s.bar().textContent, /2 selected/);
+  assert.ok(!s.host.querySelector('.msgr-talk'), 'selecting opens nobody');
+  s.inBar('Close').focus();
+  await s.click(s.inBar('Close'));
+  assert.equal(batches(s).length, 1);
+  assert.match(s.row('Ada').textContent + s.row('Grace').textContent, /Closed.*Closed/);
+  assert.deepEqual([s.button('New').textContent.trim(), s.button('Closed').textContent.trim()], ['New 1', 'Closed 2']);
+  assert.deepEqual(s.picked(), []);
+  assert.match(s.notice().textContent, /^2 closed\./);
+  assert.ok(document.activeElement === s.button('Undo'));
+  await s.click(s.button('Undo'));
+  assert.match(s.notice().textContent, /^Undone\.$/);
+  assert.equal(s.button('New').textContent.trim(), 'New 3');
+  assert.ok(document.activeElement === s.notice());
+});
+
+test('Select all, Trash and Undo', async (t) => {
+  const s = await many(t);
+  await s.click(s.row('Ada').querySelector('.msgr-row__name'));
+  assert.ok(s.host.querySelector('.msgr-talk'));
+  await s.click(s.bar().querySelector('input'));
+  assert.match(s.bar().textContent, /3 selected/);
+  await s.click(s.inBar('Move to trash'));
+  assert.deepEqual([names(s), Boolean(s.host.querySelector('.msgr-talk'))], [[], false]);
+  assert.match(s.notice().textContent, /3 moved to trash/);
+  assert.ok(document.activeElement === s.button('Undo'));
+  await s.click(s.button('Undo'));
+  assert.equal(names(s).length, 3);
+  await s.click(s.button('Trash'));
+  assert.ok(!s.bar(), 'nothing can be selected in the trash');
+});
+
+test('a batch that failed for someone names them, keeps them selected, and undoes the rest', async (t) => {
+  const s = await many(t, { ready: async () => {} });
+  const { setStatus } = s.store;
+  const [grace] = await s.store.findMessages({ by: 'email', value: 'grace@example.com' }, { trashed: false });
+  s.store.setStatus = async (ids, status) => { if (ids.includes(grace.id) && status === 'closed') throw new Error('down'); return setStatus(ids, status); };
+  await s.click(s.bar().querySelector('input'));
+  await s.click(s.inBar('Close'));
+  assert.match(s.notice().textContent, /^2 closed\. Not changed: Grace Sample\. Something went wrong/);
+  assert.ok(s.notice().dataset.failed);
+  assert.deepEqual(s.picked(), ['Grace Sample']);
+  assert.match(s.row('Grace').textContent, /New/);
+  await s.click(s.button('Undo'));
+  assert.equal(s.button('New').textContent.trim(), 'New 3');
+});
+
+test('no answer to a batch never says it did not work, and loads the list again', async (t) => {
+  const s = await many(t, { hold: async (_method, path) => { if (path.endsWith('/batch')) throw new Error('offline'); } });
+  await s.tick('Ada');
+  await s.click(s.inBar('Close'));
+  assert.match(s.notice().textContent, /^No answer from the site\. Check these: Ada Example\.$/);
+  assert.match(s.row('Ada').textContent, /Closed/, 'it had worked');
+});
+
+test('what a filter hides is no longer selected, also when it comes back', async (t) => {
+  const s = await many(t);
+  await s.click(s.bar().querySelector('input'));
+  const search = s.host.querySelector('input[type="search"]');
+  await s.type(search, 'saturday');
+  await settle(300);
+  assert.match(s.bar().textContent, /1 selected/);
+  await s.type(search, '');
+  await settle(300);
+  assert.deepEqual([names(s).length, s.picked()], [3, ['Grace Sample']]);
+  await s.click(s.inBar('Close'));
+  assert.deepEqual((await s.store.listMessages({ trashed: false, limit: 9 })).filter((row) => row.status === 'closed').map((row) => row.name), ['Grace Sample']);
+});
+
+test('labels for several are saved together, with one Undo', async (t) => {
+  const s = await many(t, { features: { ...MANY, labels: true } }, labeled);
+  await s.click(s.bar().querySelector('input'));
+  await s.click(s.inBar('Labels'));
+  assert.ok(document.activeElement === s.find());
+  assert.deepEqual([s.boxFor('Invoices').checked, s.boxFor('Invoices').indeterminate, s.boxFor('Family').indeterminate], [false, true, false], 'only Grace has Invoices');
+  await s.click(s.boxFor('Invoices'));
+  await s.click(s.boxFor('Family'));
+  await s.type(s.find(), 'Website');
+  await s.click(s.button('Create “Website”'));
+  assert.equal(batches(s).length, 0, 'nothing is saved before Apply');
+  await s.click(s.button('Apply'));
+  assert.equal(batches(s).length, 1);
+  assert.ok(document.activeElement === s.inBar('Labels'));
+  for (const name of ['Ada', 'Grace']) assert.match(s.row(name).getAttribute('aria-label'), /Labels: Family, Invoices, Website/);
+  assert.match(s.notice().textContent, /Labels changed on 2\./);
+  assert.equal(s.picked().length, 2, 'they stay selected');
+  await s.click(s.button('Undo'));
+  assert.match(s.row('Grace').getAttribute('aria-label'), /Labels: Invoices/);
+  assert.doesNotMatch(s.row('Ada').getAttribute('aria-label'), /Labels:/);
+  assert.deepEqual(await s.owner.labelsOf(s.ref), [s.invoices.id]);
+});
+
+test('J and K move, X selects, E closes and # trashes, each on the row with the focus', async (t) => {
+  const s = await many(t);
+  const event = await s.press('j', {}, document.body);
+  assert.ok(event.defaultPrevented);
+  assert.equal(s.focused(), 'Ada Example');
+  await s.press('J');
+  assert.equal(s.focused(), 'Grace Sample');
+  await s.press('k');
+  await s.press('k');
+  assert.equal(s.focused(), 'Ada Example', 'it stops at the first');
+  await s.press('e');
+  assert.match(s.row('Ada').textContent, /Closed/);
+  assert.equal(s.focused(), 'Ada Example');
+  await s.press('#');
+  assert.deepEqual([names(s), s.focused()], [['Grace Sample', 'Lin Placeholder'], 'Grace Sample'], 'on to the next one');
+  assert.match(s.notice().textContent, /1 moved to trash/);
+  await s.press('x');
+  await s.press('j');
+  await s.press('x');
+  assert.deepEqual(s.picked(), ['Grace Sample', 'Lin Placeholder']);
+  await s.press('x');
+  await s.press('e');
+  assert.match(s.row('Grace').textContent, /Closed/);
+  assert.match(s.row('Lin').textContent, /New/, 'only the selected ones');
+  assert.deepEqual(s.picked(), []);
+});
+
+test('closing one after the other faster than the site answers loses none, and twice is once', async (t) => {
+  const s = await many(t, { hold: (_method, path) => (path.endsWith('/batch') ? new Promise((resolve) => setTimeout(resolve, 60)) : undefined) });
+  await s.goTo('Ada');
+  const key = (name) => document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+  await act(async () => { key('e'); key('e'); key('j'); key('e'); });
+  await settle(250);
+  assert.equal(batches(s).length, 2);
+  assert.match(s.row('Ada').textContent + s.row('Grace').textContent, /Closed.*Closed/);
+});
+
+test('R opens the row and goes to the reply, L opens its labels, and both work on the open conversation', async (t) => {
+  const s = await many(t, { features: { ...MANY, labels: true } }, labeled);
+  await s.goTo('Grace');
+  await s.press('r');
+  assert.equal(s.host.querySelector('h2').textContent, 'Hours');
+  assert.ok(document.activeElement === s.box());
+  assert.equal(s.box().value, '');
+  await act(async () => document.activeElement.blur());
+  await s.press('l');
+  assert.ok(s.host.querySelector('.msgr-talk .msgr-picker'), 'the open conversation has its own');
+  await s.click(s.button('Done'));
+  await s.goTo('Ada');
+  await s.press('l');
+  assert.match(s.host.querySelector('.msgr-inbox .msgr-picker').textContent, /^Ada Example/);
+  assert.deepEqual(s.picked(), [], 'it selects nobody');
+  await s.click(s.boxFor('Family'));
+  await act(async () => s.find().form.requestSubmit());
+  await settle();
+  assert.match(s.row('Ada').getAttribute('aria-label'), /Labels: Family/);
+  assert.equal(s.focused(), 'Ada Example');
+});
+
+test('shortcuts never fire while typing, in any field', async (t) => {
+  const s = await many(t, { features: { ...MANY, labels: true } }, labeled);
+  await s.click(s.row('Grace').querySelector('.msgr-row__name'));
+  await s.click(s.button('Subject'));
+  await s.click(s.button('Add next action'));
+  await s.click(s.button('Labels'));
+  await s.click(s.button('Filters'));
+  const before = await s.store.listMessages({ trashed: false, limit: 9 });
+  const fields = [...s.host.querySelectorAll('input:not([type=checkbox]), textarea, select')];
+  assert.ok(fields.length >= 9, `${fields.length} fields`);
+  const editor = document.createElement('div');
+  editor.setAttribute('contenteditable', 'true');
+  s.host.querySelector('.msgr').append(editor);
+  const sent = s.calls.length;
+  for (const field of [...fields, editor]) {
+    for (const key of ['j', 'k', 'x', 'l', 'r', 'e', '#', '?']) assert.equal((await act(async () => { const event = new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }); field.dispatchEvent(event); return event; })).defaultPrevented, false, `${key} in ${field.outerHTML.slice(0, 80)}`);
+  }
+  editor.remove();
+  await settle();
+  assert.equal(s.calls.length, sent);
+  assert.deepEqual([await s.store.listMessages({ trashed: false, limit: 9 }), s.picked(), Boolean(s.host.querySelector('.msgr-help'))], [before, [], false]);
+});
+
+test('the browser’s own shortcuts, and keys pressed elsewhere on the page, are left alone', async (t) => {
+  const s = await many(t);
+  await s.goTo('Ada');
+  for (const init of [{ ctrlKey: true }, { metaKey: true }, { altKey: true }, { shiftKey: true }, { isComposing: true }]) assert.equal((await s.press('e', init)).defaultPrevented, false, JSON.stringify(init));
+  const outside = document.createElement('button');
+  document.body.append(outside);
+  t.after(() => outside.remove());
+  assert.equal((await s.press('e', {}, outside)).defaultPrevented, false);
+  assert.equal(batches(s).length, 0);
+  await s.goTo('Ada');
+  await s.press('#', { altKey: true });
+  assert.equal(names(s).length, 2, 'some keyboards need Alt for #');
+});
+
+test('? lists the shortcuts, and they can be turned off for good', async (t) => {
+  const s = await many(t);
+  await s.goTo('Grace');
+  await s.press('?');
+  const help = () => s.host.querySelector('.msgr-help');
+  assert.ok(document.activeElement === help());
+  assert.deepEqual([...help().querySelectorAll('kbd')].map((el) => el.textContent), ['J', 'K', 'X', 'R', 'E', '#', '?'], 'no L without labels');
+  await s.press('e');
+  assert.equal(batches(s).length, 0, 'reading the list closes nobody');
+  await s.press('?');
+  assert.deepEqual([Boolean(help()), s.focused()], [false, 'Grace Sample']);
+  s.inBar('Keyboard shortcuts').focus();
+  await s.click(s.inBar('Keyboard shortcuts'));
+  await s.click(help().querySelector('input'));
+  await s.click(s.button('Done'));
+  assert.ok(document.activeElement === s.inBar('Keyboard shortcuts'));
+  await s.goTo('Grace');
+  assert.equal((await s.press('e')).defaultPrevented, false);
+  assert.equal(batches(s).length, 0);
+  const again = await site(t, { features: MANY });
+  await act(async () => again.row('Ada').focus());
+  await act(async () => document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'e', bubbles: true, cancelable: true })));
+  await settle();
+  assert.equal(batches(again).length, 0, 'also on the next visit');
+});
+
+test('switched off, there is nothing to select and no shortcut', async (t) => {
+  const s = await many(t, { features: ON });
+  assert.deepEqual([Boolean(s.bar()), Boolean(s.host.querySelector('.msgr-pick')), s.row('Ada').getAttribute('aria-selected')], [false, false, null]);
+  await s.goTo('Ada');
+  assert.equal((await s.press('#')).defaultPrevented, false);
+  assert.equal(names(s).length, 3);
+});
+
+const NEW_ON = { features: { ...ON, templates: true, newEmails: true }, templates: createMemoryTemplates(), look: { name: 'Example Studio' } };
+const fieldOf = (s, label) => document.getElementById([...s.host.querySelectorAll('.msgr-edit label')].find((el) => el.textContent.startsWith(label)).htmlFor);
+const until = async (ready) => { for (let i = 0; i < 100 && !ready(); i++) await settle(20); };
+/** Waits until a new email was sent and the list shows it. */
+const sent = (s) => until(() => !s.host.querySelector('.msgr-edit, .msgr-check') && s.rows().some((el) => /You: |Replied/.test(el.textContent)));
+/** Opens a new email and fills it in. */
+async function compose(s, { to = 'noor@example.com', subject = 'Your visit', text = 'Shall we meet on Monday?' } = {}) {
+  await s.click(s.button('New email'));
+  for (const [label, value] of [['To', to], ['Subject', subject], ['Message', text]]) if (value) await s.type(fieldOf(s, label), value);
+}
+
+test('a new email is checked in the company look, sent once, and opens as a conversation marked Replied', async (t) => {
+  const s = await site(t, NEW_ON);
+  await s.click(s.button('New email'));
+  assert.equal(document.activeElement, fieldOf(s, 'To'), 'typing starts at the address');
+  await s.type(fieldOf(s, 'To'), 'noor@example.com');
+  await s.type(fieldOf(s, 'Subject'), 'Your visit');
+  await s.type(fieldOf(s, 'Message'), 'Shall we meet on Monday?');
+  await s.click(s.button('Preview'));
+  assert.match(s.host.querySelector('iframe').srcdoc, /Example Studio.*Shall we meet on Monday\?/s);
+  assert.match(s.host.querySelector('.msgr-check__subject').textContent, /Your visit.*noor@example\.com/);
+  assert.equal(s.mail.length, 0, 'nothing is sent yet');
+  await act(async () => { s.button('Send').click(); s.button('Send').click(); });
+  await sent(s);
+  assert.deepEqual(s.mail.map(({ to, subject }) => [to, subject]), [['noor@example.com', 'Your visit']]);
+  assert.match(s.row('noor@example.com').textContent, /Your visit.*You: Shall we meet on Monday\?.*Replied/);
+  assert.equal(s.host.querySelector('h2').textContent, 'Your visit');
+  assert.equal(document.activeElement, s.host.querySelector('h2'), 'the focus goes to the conversation');
+  assert.match(s.host.querySelector('.msgr-timeline').textContent, /You.*Shall we meet on Monday\?/);
+  assert.match(s.host.querySelector('.msgr-box').textContent, /Sent\./);
+  await s.click(s.button('New email'));
+  assert.equal(fieldOf(s, 'To').value, '', 'the next one starts empty');
+});
+
+test('what is missing in a new email is said at its field, before anything is asked', async (t) => {
+  const s = await site(t, NEW_ON);
+  await s.click(s.button('New email'));
+  assert.doesNotMatch(s.text(), /Enter one email address/);
+  await s.click(s.button('Preview'));
+  assert.match(s.text(), /Enter one email address\..*Add a subject\..*Write the email first\./);
+  assert.equal(document.activeElement, fieldOf(s, 'To'));
+  await s.type(fieldOf(s, 'To'), 'noor@example.com, eve@example.com');
+  await s.click(s.button('Preview'));
+  assert.match(s.text(), /Enter one email address\./);
+  await s.type(fieldOf(s, 'To'), 'noor@example.com');
+  await s.click(s.button('Preview'));
+  assert.equal(document.activeElement, fieldOf(s, 'Subject'));
+  assert.equal(s.calls.filter((call) => call.includes('/emails')).length, 0);
+});
+
+test('a new email that was not sent keeps its words and says so, also after looking elsewhere', async (t) => {
+  let answer;
+  const s = await site(t, { ...NEW_ON, intercept: (method, path) => (path.endsWith('/emails') ? new Promise((resolve) => { answer = resolve; }) : undefined) });
+  await compose(s);
+  await s.click(s.button('Preview'));
+  await s.click(s.button('Send'));
+  await act(async () => answer(refuse('The email wasn’t sent. Please try again.', 502)));
+  await settle();
+  assert.match(s.host.querySelector('[role="alert"]').textContent, /wasn’t sent/);
+  await s.click(s.button('Send'));
+  await s.click(s.row('Ada'));
+  await act(async () => answer(refuse('The email wasn’t sent. Please try again.', 502)));
+  await settle();
+  assert.match(s.host.querySelector('.msgr-notice').textContent, /New email not sent\..*wasn’t sent/);
+  assert.equal(s.host.querySelector('h2').textContent, 'Workshop', 'the owner stays where they are');
+  await s.click(s.button('New email'));
+  assert.deepEqual(['To', 'Subject', 'Message'].map((label) => fieldOf(s, label).value), ['noor@example.com', 'Your visit', 'Shall we meet on Monday?']);
+  assert.match(s.host.querySelector('.msgr-box').textContent, /wasn’t sent/);
+});
+
+test('a new email that arrives while the owner looks elsewhere does not take them away', async (t) => {
+  let release;
+  const s = await site(t, { ...NEW_ON, hold: (method, path) => (path.endsWith('/emails') ? new Promise((resolve) => { release = resolve; }) : undefined) });
+  await compose(s);
+  await s.click(s.button('Preview'));
+  await s.click(s.button('Send'));
+  await s.click(s.row('Ada'));
+  await act(async () => release());
+  await sent(s);
+  assert.equal(s.host.querySelector('h2').textContent, 'Workshop');
+  assert.match(s.host.querySelector('.msgr-notice').textContent, /Sent to noor@example\.com\./);
+  assert.ok(s.row('noor@example.com'));
+});
+
+test('an email to someone in the list says it joins their conversation', async (t) => {
+  const s = await site(t, NEW_ON);
+  await compose(s, { to: 'ada@example.com' });
+  await s.click(s.button('Preview'));
+  assert.match(s.host.querySelector('.msgr-check').textContent, /Joins your conversation with Ada Example\./);
+  await s.click(s.button('Send'));
+  await sent(s);
+  assert.equal(names(s).filter((name) => name === 'Ada Example').length, 1);
+  assert.match(s.row('Ada').textContent, /Replied/);
+  assert.match(s.host.querySelector('.msgr-timeline').textContent, /Is there room\?.*Shall we meet on Monday\?/);
+});
+
+test('a new email can come from a template, with its own subject and what is missing filled in', async (t) => {
+  const templates = createMemoryTemplates();
+  await templates.insertTemplate({ name: 'Welcome', subject: 'Welcome, {{first_name}}', body: 'Hi {{first_name}}.', format: 'text', status: 'on', updatedAt: minutesAgo(1) });
+  const s = await site(t, { ...NEW_ON, templates });
+  await compose(s, { subject: '', text: '' });
+  await s.click([...s.host.querySelectorAll('.msgr-tools button')].find((el) => el.textContent === 'Template'));
+  await until(() => s.host.querySelector('.msgr-fields input'));
+  assert.doesNotMatch(s.text(), /Add a subject/);
+  await s.type(s.host.querySelector('.msgr-fields input'), 'Noor');
+  await settle(500);
+  await s.click(s.button('Send'));
+  await sent(s);
+  assert.deepEqual(s.mail.map(({ to, subject }) => [to, subject]), [['noor@example.com', 'Welcome, Noor']]);
+});
+
+test('Back keeps a new email, and Discard asks before it throws one away', async (t) => {
+  const s = await site(t, NEW_ON);
+  await compose(s);
+  await s.click(s.button('Back'));
+  assert.equal(document.activeElement, s.button('New email'));
+  await s.click(s.button('New email'));
+  assert.equal(fieldOf(s, 'Subject').value, 'Your visit');
+  await s.click(s.button('Discard'));
+  assert.match(s.text(), /Unsent text will be lost\./);
+  await s.click(s.button('Discard'));
+  assert.equal(s.host.querySelector('.msgr-edit'), null);
+  await s.click(s.button('New email'));
+  assert.equal(fieldOf(s, 'Subject').value, '');
+});
+
+test('New email is there only when the site turned it on, email is connected, and not in the trash', async (t) => {
+  assert.equal((await site(t)).button('New email'), undefined);
+  assert.equal((await site(t, { ...NEW_ON, emailConnected: () => false })).button('New email'), undefined);
+  const s = await site(t, NEW_ON);
+  assert.ok(s.button('New email'));
+  await s.click(s.button('Trash'));
+  assert.equal(s.button('New email'), undefined);
 });

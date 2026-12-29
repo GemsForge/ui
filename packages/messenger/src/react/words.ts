@@ -1,4 +1,4 @@
-import { STATUS_LABELS, detailLabel, type Sort } from '../rules.js';
+import { STATUS_LABELS, detailLabel, type Sort, type StatusReason } from '../rules.js';
 import type { Status, TemplateStatus } from '../types.js';
 
 /**
@@ -17,11 +17,39 @@ export const DEFAULT_WORDS = {
   sort: 'Sort',
   topic: 'Topic',
   channel: 'Source',
+  labels: 'Labels',
+  findLabel: 'Find or add a label',
+  /** `{name}` is what was typed. */
+  createLabel: 'Create “{name}”',
+  noLabels: 'No labels yet.',
+  /** In the filter, for a label that is no longer in the mailbox. */
+  labelGone: 'Deleted label',
+  done: 'Done',
+  apply: 'Apply',
+  selectAll: 'Select all',
+  selected: '{count} selected',
+  clearSelection: 'Clear selection',
+  /** What a batch did. */
+  closedMany: '{count} closed.',
+  trashedMany: '{count} moved to trash.',
+  labeledMany: 'Labels changed on {count}.',
+  undone: 'Undone.',
+  /** `{name}` is everyone it didn't work for. */
+  notChanged: 'Not changed: {name}.',
+  /** When no answer came, so nobody knows. */
+  maybeChanged: 'No answer from the site. Check these: {name}.',
+  shortcuts: 'Keyboard shortcuts',
+  useShortcuts: 'Use keyboard shortcuts',
+  keyMove: 'Next or previous',
+  keySelect: 'Select',
+  keyReply: 'Reply',
+  keyHelp: 'Show this list',
   any: 'Any',
   since: 'From',
   until: 'To',
   more: 'Show more',
   found: '{count} shown',
+  newMessages: 'New messages',
   truncated: 'Older messages aren’t shown.',
   loading: 'Loading…',
   empty: 'No messages yet.',
@@ -37,6 +65,7 @@ export const DEFAULT_WORDS = {
   opened: 'open',
   status: 'Status',
   close: 'Close',
+  dismiss: 'Dismiss',
   you: 'You',
   ack: 'Quick reply',
   autoAck: 'Automatic reply',
@@ -62,13 +91,48 @@ export const DEFAULT_WORDS = {
   openDraft: 'Open draft',
   notSent: 'Not sent',
   notSaved: 'Not saved',
+  labelNotChanged: 'Label not changed',
   /** On a row when no answer came, so nobody knows whether it was sent or saved. */
   notKnown: 'No answer',
   /** Shown beside Send until something is sent, for example which address it sends from. */
   sendHint: '',
+  /** Files that came with a message, or go with a reply. */
+  files: 'Files',
+  attach: 'Attach files',
+  /** `{count}` is how many files are attached now. */
+  attached: 'Files attached: {count}.',
+  removeFile: 'Remove {name}',
+  download: 'Download',
+  /** Under a file the messenger leaves in the mailbox: another type, or too large. */
+  fileInMailbox: 'Open it in your mailbox.',
+  /** `{name}` is the files that weren't attached, `{types}` what is allowed. */
+  fileType: 'Not attached: {name}. Allowed: {types}.',
+  fileEmpty: 'Not attached, because it is empty: {name}.',
+  /** `{size}` is the most for all files together, `{count}` how many. */
+  fileTooLarge: 'Not attached: {name}. Files can be up to {size} in total.',
+  fileTooMany: 'Not attached: {name}. Attach up to {count} files.',
+  newEmail: 'New email',
+  to: 'To',
+  emailText: 'Message',
+  badAddress: 'Enter one email address.',
+  noSubject: 'Add a subject.',
+  noText: 'Write the email first.',
+  /** Above an email to someone who is in the list already. `{name}` is the person. */
+  joins: 'Joins your conversation with {name}.',
+  /** When it was sent while the owner was looking at something else. `{name}` is the address. */
+  newEmailSent: 'Sent to {name}.',
+  newEmailNotSent: 'New email not sent.',
+  discard: 'Discard',
+  discardQuestion: 'Unsent text will be lost.',
   noEmail: 'No email address.',
   notConnected: 'Email isn’t connected.',
   connect: 'Connect',
+  signedOut: 'You’re signed out.',
+  /** The link opens a new tab, so what is on screen stays. */
+  signIn: 'Sign in (new tab)',
+  reload: 'Reload page',
+  reloadQuestion: 'Unsent text will be lost.',
+  refused: 'This account can’t read these messages.',
   trash: 'Trash',
   toTrash: 'Move to trash',
   trashed: 'Moved to trash.',
@@ -116,6 +180,17 @@ export const DEFAULT_WORDS = {
   today: 'Today',
   yesterday: 'Yesterday',
   statuses: STATUS_LABELS as Readonly<Record<Status, string>>,
+  /** Why a status changed, beside it in the history. An empty one shows only the status: a reply sent here is right above it. */
+  reasons: {
+    opened: 'Opened',
+    'set by you': 'Set by you',
+    'you replied': '',
+    'you replied by email': 'From your mailbox',
+    'automatic reply': 'Automatic reply',
+    'message deleted': 'Message deleted',
+    'message restored': 'Message restored',
+    undone: 'Undone',
+  } as Readonly<Record<StatusReason, string>>,
   templateStatuses: { on: 'On', off: 'Off', archived: 'Archived' } as Readonly<Record<TemplateStatus, string>>,
   /** Names for details, for example `{ tax_year: 'Year' }`. One left out is made from its key. */
   details: {} as Readonly<Record<string, string>>,
@@ -124,8 +199,9 @@ export const DEFAULT_WORDS = {
 
 export type MessengerWords = typeof DEFAULT_WORDS;
 /** A site's own words. Anything left out keeps its default. */
-export type OwnWords = Partial<Omit<MessengerWords, 'statuses' | 'sorts' | 'templateStatuses'>> & {
+export type OwnWords = Partial<Omit<MessengerWords, 'statuses' | 'reasons' | 'sorts' | 'templateStatuses'>> & {
   statuses?: Partial<Record<Status, string>>;
+  reasons?: Partial<Record<StatusReason, string>>;
   sorts?: Partial<Record<Sort, string>>;
   templateStatuses?: Partial<Record<TemplateStatus, string>>;
 };
@@ -134,14 +210,18 @@ export const withDefaults = (own: OwnWords = {}): MessengerWords => ({
   ...DEFAULT_WORDS,
   ...own,
   statuses: { ...DEFAULT_WORDS.statuses, ...own.statuses },
+  reasons: { ...DEFAULT_WORDS.reasons, ...own.reasons },
   sorts: { ...DEFAULT_WORDS.sorts, ...own.sorts },
   templateStatuses: { ...DEFAULT_WORDS.templateStatuses, ...own.templateStatuses },
 });
 
-export const fill = (text: string, values: { name?: string; count?: number; date?: string }): string =>
-  text.replace(/\{(name|count|date)\}/g, (_, key: 'name' | 'count' | 'date') => String(values[key] ?? ''));
+export const fill = (text: string, values: { name?: string; count?: number; date?: string; types?: string; size?: string }): string =>
+  text.replace(/\{(name|count|date|types|size)\}/g, (_, key: keyof typeof values) => String(values[key] ?? ''));
 
 /** What the owner reads for a detail, for example "First name". */
 export const detailName = (words: MessengerWords, name: string): string => words.details[name] ?? detailLabel(name);
+
+/** Why a status changed. A reason a site saved itself has no words here, so it is shown as it was saved. */
+export const reasonName = (words: MessengerWords, why: string): string => (Object.hasOwn(words.reasons, why) ? words.reasons[why as StatusReason] : why);
 
 export const firstName = (name: string): string => name.trim().split(/\s+/)[0] || name;

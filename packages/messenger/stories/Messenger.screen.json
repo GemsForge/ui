@@ -1,6 +1,6 @@
 {
   "name": "Messenger",
-  "purpose": "The messenger every site installs (GemsForge/ui#207, #208, #215, #216): read, search and answer everyone who wrote. Synthetic content.",
+  "purpose": "The messenger every site installs (GemsForge/ui#207, #208, #215, #216, #218, #230, #209, #210, #217, #219, #248): read, search and answer everyone who wrote. Synthetic content.",
   "frame": {
     "template": "AppShell",
     "regions": {
@@ -13,37 +13,46 @@
     "title": { "content": "Messages, unless the page already has an h1" },
     "list": {
       "components": [
+        { "component": "Button", "content": "New email, above the search" },
         { "component": "TextField", "props": { "kind": "search", "showLabel": false }, "content": "Search" },
-        { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Filters: order, topic, source, dates" },
-        { "component": "Tag", "content": "Each row's status, or a template's On, Off or Archived" },
+        { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Filters: order, topic, source, labels, dates" },
+        { "component": "Tag", "content": "Each row's status and up to three labels (outlined, each with a tag icon in its own color, so they look apart from a status), or a template's On, Off or Archived" },
+        { "component": "Button", "variant": "ghost", "tone": "neutral", "content": "Above the rows: Select all with a checkbox, and Keyboard shortcuts as an icon. With something selected: how many, then Labels, Close, Move to trash and Clear selection, as icons with a tooltip" },
+        { "component": "Button", "content": "Labels of several: Apply saves them in one go, beside Cancel. A dash marks a label only some of them have" },
         { "component": "Button", "content": "Templates: New template" }
       ],
-      "content": "Statuses with counts, then one row per person: name, time, topic, first words, status, source, next action. Trash and Templates come after the statuses. Trash adds how long things are kept and Empty trash; Templates replaces the search and rows with its own"
+      "content": "Statuses, each with a picture and a count (tiles on a phone), then one row per person: name, time, topic, first words, status, labels, source, next action, with a checkbox at the start. Trash and Templates come after the statuses. Trash adds how long things are kept and Empty trash; Templates replaces the search and rows with its own. A New messages button floats over the rows when showing them would move the list"
     },
     "detail": {
       "components": [
         { "component": "Field", "content": "Status" },
         { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Close" },
+        { "component": "Tag", "content": "The conversation's labels, under the person" },
+        { "component": "Button", "variant": "ghost", "content": "Labels: opens every label as a checkbox, with one field to find or create one, and Done" },
         { "component": "Button", "variant": "ghost", "content": "Add next action" },
         { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Back, Close and Move to trash, as icons with a tooltip. In the trash: Restore and Delete forever" },
         { "component": "Button", "variant": "ghost", "tone": "neutral", "content": "On each message they sent: Move message to trash, as an icon with a tooltip. In the trash, when there is more than one: Restore message" },
         { "component": "Button", "variant": "outline", "tone": "danger", "content": "Delete forever, asked once more in place" },
         { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Quick replies, while an answer is owed and nothing is typed" },
-        { "component": "Button", "variant": "ghost", "content": "Subject, Template, Preview" },
+        { "component": "Button", "variant": "ghost", "content": "Subject, Template, Preview, then the site's own links for this person" },
         { "component": "TextField", "props": { "multiline": true, "showLabel": false }, "content": "Reply box" },
+        { "component": "Button", "variant": "outline", "tone": "neutral", "content": "On each file that came with a message: Download, with its name and size" },
+        { "component": "Button", "variant": "ghost", "tone": "neutral", "content": "Attach files, as an icon with a tooltip, and Remove on each attached file" },
         { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Private note" },
         { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Save draft, when the site's mailbox can" },
-        { "component": "Button", "content": "Send" }
+        { "component": "Button", "content": "Send" },
+        { "component": "TextField", "content": "New email: To, Subject and Message, each with its label" },
+        { "component": "Button", "content": "New email: Template and Discard, then Preview" }
       ],
-      "content": "Topic and person, everything said (oldest first, opened at the latest), then the reply box. Moving one message to the trash leaves the rest, and a line above says so, with Undo. A template, quick reply or preview takes their place: the details to fill in, the exact email in a sandboxed frame, then Cancel, Edit, Save draft and Send. A saved draft adds a line with Open draft to the history. A template opens as its name, its subject and the email itself, edited in place with its details as labels, and Send a test to me; its code is never shown. A switched-off feature isn't shown"
+      "content": "Topic and person, everything said (oldest first, opened at the latest), then the reply box. Moving one message to the trash leaves the rest, and a line above says so, with Undo. A template, quick reply or preview takes their place: the details to fill in, the exact email in a sandboxed frame, then Cancel, Edit, Save draft and Send. A saved draft adds a line with Open draft to the history. A template opens as its name, its subject and the email itself, edited in place with its details as labels, and Send a test to me; its code is never shown. New email takes the whole pane: the form, then the exact email with who it goes to and, when they are already in the list, whose conversation it joins, then Cancel and Send. There is no Send before that check. Discard asks once more when something is typed. Files show under the message they came with; one of another type, or too large, is only named, with Open it in your mailbox. Files to send are listed under the reply box, and again in the preview. A switched-off feature isn't shown"
     },
     "back": { "components": [{ "component": "Button", "variant": "outline", "tone": "neutral", "content": "Back" }] }
   },
   "states": {
     "loading": { "description": "The list says Loading; search and statuses are already usable." },
     "empty": { "description": "No messages yet. With a search or filter on: Nothing found, and Clear. No templates yet and Trash is empty say so." },
-    "error": { "description": "The list, or the conversation, says what went wrong and offers Try again. A reply that wasn't sent, or a draft that wasn't saved, keeps its text and says so. An email that changed since it was checked is shown again." },
-    "success": { "description": "The list and the open conversation. When the site's email isn't connected, a notice above the list offers Connect and Send is not shown." }
+    "error": { "description": "The list, or the conversation, says what went wrong and offers Try again. A reply or new email that wasn't sent, or a draft that wasn't saved, keeps its text and says so. A new email with a bad address, no subject or no words says so at each field and goes to the first one. An email that changed since it was checked is shown again. A file that couldn't be opened says why under it. A file that can't be attached is named above the reply box with what is allowed, and the others are kept. A label that wasn't changed goes back to what the mailbox holds, with Try again. When part of a batch fails, the line above the rows names who did not change, and they stay selected." },
+    "success": { "description": "The list and the open conversation. A new email that was sent opens as its conversation, marked Replied, and its row starts with You. After a batch the line above the rows says how many changed, with one Undo. The list of keyboard shortcuts opens above both panes, with the switch that turns them off. When the site's email isn't connected, a notice above the list offers Connect and Send is not shown. New messages appear by themselves; while the list is in use, or an earlier message is being read, nothing moves and a New messages button shows them. When the owner's sign-in ends, a notice above both panes says so and links to the site's sign-in, or offers Reload page, asked once more when something typed would be lost; what is on screen stays, and the notice goes away once they are signed in. An account that may not read the messages gets its own words." }
   },
   "breakpoints": [
     { "at": "base", "description": "One pane at a time: the list, or the conversation with Back at its top. It switches on the messenger's own width (720px), not the window's." },

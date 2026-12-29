@@ -6,14 +6,14 @@ The shared GemsForge design system: tokens, themes and components that every Gem
 
 | Package | What it is | Status |
 |---|---|---|
-| [`@gemsforge/tokens`](packages/tokens/README.md) | Design tokens, the GemsForge brand theme, client themes, framework-free components (CSS), catalog, brand exports for design tools | **0.10.0** (#233; publishes with the next release), 0.9.0 published |
-| [`@gemsforge/ui`](packages/ui/README.md) | Shared React components built from the tokens | [Component contracts](packages/ui/contracts/README.md) (#2), [theme system](packages/ui/docs/theme.md) (#4), [base components](packages/ui/docs/components.md) (#7, #8), [form kit](packages/ui/docs/forms.md) (#9), [layout templates](packages/ui/docs/layouts.md) (#10), [accessibility checklist](packages/ui/docs/accessibility.md) (#11); **0.8.0** (#233; publishes with the next release), 0.7.0 published |
-| [`@gemsforge/ui-tamagui`](packages/ui-tamagui/README.md) | The GemsForgeAPI Console's Tamagui components, with the GemsForge brand from the tokens | Moved in [#14](https://github.com/GemsForge/ui/issues/14); **0.1.8** (#233; publishes with the next release), 0.1.7 published |
+| [`@gemsforge/tokens`](packages/tokens/README.md) | Design tokens, the GemsForge brand theme, client themes, framework-free components (CSS), catalog, brand exports for design tools | **0.11.0** (#251; publishes with the next release), 0.10.0 published |
+| [`@gemsforge/ui`](packages/ui/README.md) | Shared React components built from the tokens | [Component contracts](packages/ui/contracts/README.md) (#2), [theme system](packages/ui/docs/theme.md) (#4), [base components](packages/ui/docs/components.md) (#7, #8), [form kit](packages/ui/docs/forms.md) (#9), [layout templates](packages/ui/docs/layouts.md) (#10), [accessibility checklist](packages/ui/docs/accessibility.md) (#11); **0.9.0** (#251; publishes with the next release), 0.8.0 published |
+| [`@gemsforge/ui-tamagui`](packages/ui-tamagui/README.md) | The GemsForgeAPI Console's Tamagui components, with the GemsForge brand from the tokens | Moved in [#14](https://github.com/GemsForge/ui/issues/14); **0.1.9** (#251; publishes with the next release), 0.1.8 published |
 | [`@gemsforge/dev-console`](packages/dev-console/README.md) | The dev console: a framework-free `<gf-dev-console>` element showing health, services (PID, port, uptime, start/stop/restart), git branch and staging/master drift, and a synthetic test-client switcher that keeps the active client (#141) | **0.2.1**, published (#173) |
 | [`@gemsforge/dev-companion`](packages/dev-companion/README.md) | `gf-dev`: starts an app's services from `gemsforge.dev.json` and answers the console on loopback only; `./hosted` serves FIT/staging with health and test sign-in, never process controls | **0.1.0**, published (first release in #80, published in #122) |
-| [`@gemsforge/messenger`](packages/messenger/README.md) | The shared messenger: conversation rules, an API for a site's Worker, the React screens, and the tests for a site's storage | Core and server (#206), screens (#207), templates, quick replies and trash (#208), drafts (#215), deleting one message (#216); private, not published yet |
+| [`@gemsforge/messenger`](packages/messenger/README.md) | The shared messenger: conversation rules, an API for a site's Worker, the React screens, and the tests for a site's storage | Core and server (#206), screens (#207), templates, quick replies and trash (#208), drafts (#215), deleting one message (#216), several at once and keyboard shortcuts (#210), writing to someone first (#217), files (#219); **0.1.0** (#251; its first release, publishes with the next release) |
 
-A package marked `private` is never published; the first three are published since [#47](https://github.com/GemsForge/ui/issues/47), and the dev console pair since [#122](https://github.com/GemsForge/ui/issues/122).
+A package marked `private` is never published; the first three are published since [#47](https://github.com/GemsForge/ui/issues/47), and the dev console pair since [#122](https://github.com/GemsForge/ui/issues/122). The messenger is published for the first time with the next release ([#251](https://github.com/GemsForge/ui/issues/251)).
 
 ## Install
 
@@ -33,6 +33,7 @@ The packages are published privately to **GitHub Packages** (`https://npm.pkg.gi
    ```sh
    npm install @gemsforge/tokens
    npm install @gemsforge/ui react-aria-components   # React components (React 18 or 19)
+   npm install @gemsforge/messenger                 # the shared messenger, from its first release (React 18 or 19)
    npm install @gemsforge/ui-tamagui                # Tamagui components (Tamagui 3, React 19, Day.js)
    npm install -D @gemsforge/dev-console @gemsforge/dev-companion   # dev console for local and FIT builds
    ```
@@ -86,7 +87,7 @@ npm run verify   # check generated files are current, build every package, run e
 |---|---|
 | `npm run build` | Builds every package that has a build, tokens first because other packages copy its values: tokens writes `dist/` and `docs/contrast.md`; `@gemsforge/ui` compiles its TypeScript with `tsc` into `dist/` (not committed) |
 | `npm run check` | Fails if a package's committed generated files are out of date, or a component contract is invalid (the ui check builds the package first) |
-| `npm test` | Workspace rules (`test/`), then every package's own tests. The `@gemsforge/ui` tests import the built `dist/`, so run `npm run build` first; `npm run verify` does |
+| `npm test` | Workspace rules (`test/`; for example, no two files may share a name on a disk that ignores letter case, such as a Mac's), then every package's own tests. The `@gemsforge/ui` tests import the built `dist/`, so run `npm run build` first; `npm run verify` does |
 | `npm run typecheck -w @gemsforge/ui` | Type-checks `@gemsforge/ui` without writing `dist/` |
 | `npm run smoke -w @gemsforge/tokens` | Catalog screenshots, axe and keyboard check in every theme and mode (needs `npm i --no-save playwright axe-core`) |
 | `npm run storybook -w @gemsforge/ui` | The [Storybook catalog](packages/ui/docs/catalog.md) at http://localhost:6006 (run `npm run build` first); CI keeps a built copy as the `storybook-catalog` artifact |
