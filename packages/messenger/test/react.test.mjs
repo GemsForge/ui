@@ -211,6 +211,21 @@ test('email not connected: a notice with the way to connect, and no Send', async
   assert.ok(s.button('Private note'), 'notes still work');
 });
 
+test('a site’s own links show beside the reply tools, also when email isn’t connected', async (t) => {
+  const links = ({ email, name }) => (email ? [{ label: 'Invoices', href: `/invoices?to=${encodeURIComponent(email)}` }, { label: `About ${name}`, href: '/people/1' }] : []);
+  const own = (s) => [...s.host.querySelectorAll('.msgr-tools a')].map((el) => [el.textContent, el.getAttribute('href')]);
+  const ada = [['Invoices', '/invoices?to=ada%40example.com'], ['About Ada Example', '/people/1']];
+  for (const emailConnected of [() => true, () => false]) {
+    const s = await site(t, { emailConnected, props: { links } });
+    await s.click(s.row('Ada'));
+    assert.deepEqual(own(s), ada);
+    assert.equal(Boolean(s.button('Preview')), emailConnected());
+  }
+  const s = await site(t, { props: { links } });
+  await s.click(s.row('Lin'));
+  assert.equal(s.host.querySelector('.msgr-tools'), null, 'none for someone it gives none');
+});
+
 test('someone with only a phone number can be called and noted, not emailed', async (t) => {
   const s = await site(t);
   await s.click(s.row('Lin'));

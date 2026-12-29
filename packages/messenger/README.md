@@ -267,6 +267,7 @@ import { Messenger } from '@gemsforge/messenger/react';
 | `channelNames` | Names for the site's channels |
 | `connectHref` | Where the owner connects email |
 | `signInHref` | The site's sign-in page, for when the sign-in ends while the page is open. It opens in a new tab. Without it the notice offers **Reload page** |
+| `links` | The site's own links for the open conversation, shown beside **Subject** and **Template**. **Example:** `links={({ email }) => (email ? [{ label: 'Invoices', href: '/invoices?to=' + encodeURIComponent(email) }] : [])}`. It is a function, so pass it from a client component |
 | `locale` | Language for dates, for example `en-GB` |
 | `refreshSeconds` | Seconds between checks for new messages (default 60). `0` turns them off |
 
