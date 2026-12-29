@@ -7,7 +7,7 @@ import { Button, ListDetailLayout } from '@gemsforge/ui';
 import { compareConversations } from '../rules.js';
 import type { BatchChange, BatchUndo, Conversation, ConversationList, MailLabel, NewEmailRequest, ReplyRequest, Status } from '../types.js';
 import { inParts, tellBatch } from './batch.js';
-import { BatchBar, BatchLabels } from './Batch.js';
+import { BatchBar, BatchLabels } from './BatchTools.js';
 import { NO_FILTERS, RequestError, createClient, type Access, type ListQuery, type View } from './client.js';
 import { ConversationView, type Asked, type Draft, type LabelWork, type MessageMove, type Move, type Outcome, type WantedLabels } from './ConversationView.js';
 import { Filters, Views } from './Filters.js';
