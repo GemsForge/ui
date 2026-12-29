@@ -515,6 +515,44 @@ test('the owner can send a template to themselves, saved or not', async (t) => {
   assert.equal((await s.templates.listTemplates()).length, 2, 'nothing was saved');
 });
 
+test('a template can be previewed before it is saved, and nothing typed is lost', async (t) => {
+  const s = await full(t);
+  await s.click(s.button('Templates'));
+  await s.click(s.button('New template'));
+  await s.type(s.field('Name'), 'Prices');
+  await s.type(s.field('Subject'), 'Prices for {{first_name}}');
+  const editing = s.frame();
+  await s.click(s.button('Preview'));
+  const shown = s.host.querySelector('.msgr-check iframe');
+  assert.match(shown.srcdoc, /Example Studio.*Hi Sam,/s, 'the finished email, for a made-up person');
+  assert.doesNotMatch(shown.srcdoc, /data-msgr-edit/);
+  assert.equal(shown.getAttribute('sandbox'), '', 'nothing in it can run');
+  assert.match(s.host.querySelector('.msgr-check').textContent, /Prices for Sam.*Sample details\.(?! Highlighted)/s);
+  assert.equal(s.host.querySelector('.msgr-edit').hidden, true);
+  assert.equal(document.activeElement.textContent, 'Preview');
+  await s.click(s.button('Back to editing'));
+  assert.equal(s.host.querySelector('.msgr-check'), null);
+  assert.equal(s.host.querySelector('.msgr-edit').hidden, false);
+  assert.equal(s.frame(), editing, 'the same frame, with the words in it');
+  assert.deepEqual([s.field('Name').value, s.field('Subject').value], ['Prices', 'Prices for {{first_name}}']);
+  assert.equal(document.activeElement, s.button('Preview'), 'the focus goes back');
+  assert.deepEqual([s.mail.length, (await s.templates.listTemplates()).length], [0, 2], 'nothing was sent or saved');
+});
+
+test('a template preview marks details the site does not know, and a failed one can be tried again', async (t) => {
+  let down = false;
+  const s = await full(t, { intercept: (_, path) => (down && path.endsWith('/templates/preview') ? refuse('Down for now.') : undefined) });
+  await s.click(s.button('Templates'));
+  await s.click(s.row('Visit'));
+  down = true;
+  await s.click(s.button('Preview'));
+  assert.match(s.host.querySelector('.msgr-check [role=alert]').textContent, /Couldn’t show the preview\..*Down for now\./s);
+  down = false;
+  await s.click(s.button('Try again'));
+  assert.match(s.host.querySelector('.msgr-check iframe').srcdoc, /see you <mark[^>]*>\[Visit day\]<\/mark>/);
+  assert.match(s.host.querySelector('.msgr-check').textContent, /Highlighted details are asked for before sending\./);
+});
+
 test('icon buttons have a name, and show it on focus', async (t) => {
   const s = await full(t);
   await s.click(s.row('Ada'));
