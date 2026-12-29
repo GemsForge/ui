@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
-import type { TemplateFormat } from '../types.js';
+import type { TemplateFormat, TemplatePreview } from '../types.js';
 import { locked } from './parts.js';
 import { detailName, type MessengerWords } from './words.js';
 
@@ -12,7 +12,7 @@ export interface EmailEditorProps {
   /** Not `ref`, which React 18 keeps from components. */
   handle?: Ref<EmailEditorHandle>;
   /** From the server's template preview, already cleaned. A new object replaces what is on screen. */
-  email: { edit: string };
+  email: Pick<TemplatePreview, 'edit' | 'bare'>;
   format: TemplateFormat;
   label: string;
   readOnly: boolean;
@@ -182,13 +182,13 @@ export function EmailEditor({ handle, email, format, label, readOnly, words, onC
   }));
 
   // `key` makes a new frame for a new email, also when its words are the same as before.
-  return <EditorFrame key={keyOf(email)} frame={frame} html={email.edit} label={label} onLoad={load} />;
+  return <EditorFrame key={keyOf(email)} frame={frame} html={email.edit} bare={email.bare} label={label} onLoad={load} />;
 }
 
 const keys = new WeakMap<object, number>();
 let count = 0;
 const keyOf = (email: object): number => { if (!keys.has(email)) keys.set(email, ++count); return keys.get(email)!; };
 
-function EditorFrame({ frame, html, label, onLoad }: { frame: Ref<HTMLIFrameElement>; html: string; label: string; onLoad: () => void }) {
-  return <iframe ref={frame} className="msgr-email" title={label} sandbox="allow-same-origin" referrerPolicy="no-referrer" srcDoc={locked(html)} onLoad={onLoad} />;
+function EditorFrame({ frame, html, bare, label, onLoad }: { frame: Ref<HTMLIFrameElement>; html: string; bare: boolean; label: string; onLoad: () => void }) {
+  return <iframe ref={frame} className="msgr-email" title={label} sandbox="allow-same-origin" referrerPolicy="no-referrer" srcDoc={locked(html, bare)} onLoad={onLoad} />;
 }

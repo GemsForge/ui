@@ -10,6 +10,12 @@ const LOOK = {
 const known = (entries = {}) => ({ known: new Map(Object.entries({ first_name: 'Ada', ...entries })) });
 const build = (source, details = known(), look = LOOK) => buildEmail({ subject: '', ownSubject: 'Re: Hello', body: '', format: 'html', ...source }, look, details);
 
+test('an email is bare when nothing is around its words', () => {
+  const bare = (look, format = 'text') => build({ body: 'x', format }, known(), look).bare;
+  assert.deepEqual([bare(null), bare(null, 'html'), bare({ name: 'A', design: ' {{message}} ' })], [true, true, true]);
+  assert.deepEqual([bare({ name: 'A' }), bare({ ...LOOK, design: '<div>{{message}}</div>' }), bare(null, 'page')], [false, false, false], 'a whole page brings its own look');
+});
+
 test('code that could run or load something is taken out', () => {
   const attacks = [
     '<script>alert(1)</script>', '<SCRIPT SRC=//evil.example/x.js></SCRIPT>', '<img src=x onerror=alert(1)>', '<svg onload=alert(1)><script>alert(1)</script></svg>',

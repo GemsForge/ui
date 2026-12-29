@@ -404,6 +404,20 @@ export const PreviewTemplate: Story = {
     await expect(within(context.canvasElement).getByRole('button', { name: 'Back to editing' })).toBeVisible();
   },
 };
+/** A site without a company look: the words have room, and a line says why nothing is around them. */
+export const PreviewWithoutLook: Story = {
+  render: fullWidth({ sample: { look: { name: 'Example Studio', design: '{{message}}' } } }),
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(within(canvasElement).getByRole('button', { name: 'Templates' })).toBeVisible());
+    await press(canvasElement, 'Templates');
+    await waitFor(() => expect(within(canvasElement).getByRole('button', { name: 'New template' })).not.toHaveAttribute('aria-disabled', 'true'));
+    await press(canvasElement, 'New template');
+    await editor(canvasElement);
+    await press(canvasElement, 'Preview');
+    await expect(await within(canvasElement).findByTitle('Preview')).toBeVisible();
+    await expect(within(canvasElement).getByText('No company look is connected, so only the words show.')).toBeVisible();
+  },
+};
 /** A client site: its own theme and its own words, with nothing changed in the package. */
 export const ClientTheme: Story = {
   render: fullWidth({

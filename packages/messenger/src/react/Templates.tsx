@@ -205,7 +205,7 @@ interface EditorProps extends Work {
 /** Name and subject on top, and under them the email as it looks, to edit in place. Its code is never shown. */
 function TemplateEditor({ template, value, changed, details, canTest, client, words, reason, busy, problem, notice, back, onChange, onCancel, onSave, onTest, onStatus, onCopy, onRemove }: EditorProps) {
   /** The email to edit. A new object loads it into the editor again. */
-  const [email, setEmail] = useState<{ edit: string } | null>(null);
+  const [email, setEmail] = useState<Pick<TemplatePreview, 'edit' | 'bare'> | null>(null);
   const [removed, setRemoved] = useState<string[]>([]);
   const [previewProblem, setPreviewProblem] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -235,7 +235,7 @@ function TemplateEditor({ template, value, changed, details, canTest, client, wo
           setRemoved(next.removed);
           setPreviewProblem('');
           // Never while typing: what is on screen is already the latest.
-          if (own.current !== text) { own.current = text; setEmail({ edit: next.edit }); }
+          if (own.current !== text) { own.current = text; setEmail({ edit: next.edit, bare: next.bare }); }
         },
         (error: unknown) => { if (current && own.current !== text) setPreviewProblem(reason(error)); },
       );
@@ -331,7 +331,8 @@ function Preview({ value, client, words, reason, onClose }: Pick<EditorProps, 'v
             <>
               <p className="msgr-check__subject"><strong>{email.subject}</strong><span className="gf-hint">{[words.previewHint, email.missing.length > 0 && words.previewAsked].filter(Boolean).join(' ')}</span></p>
               {email.removed.length > 0 && <p className="gf-hint">{fill(words.removedCode, { name: email.removed.join(', ') })}</p>}
-              <EmailFrame html={email.html} title={words.preview} />
+              {email.bare && words.previewBare && <p className="gf-hint">{words.previewBare}</p>}
+              <EmailFrame html={email.html} bare={email.bare} title={words.preview} />
             </>
           ) : <Loading words={words} />}
       </div>
