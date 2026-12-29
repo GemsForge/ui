@@ -7,14 +7,21 @@ import type { MessengerWords } from './words.js';
 /** Runs before anything in the email: only its own styles and pictures load, and a link does nothing. */
 const LOCK = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src https:; style-src \'unsafe-inline\'"><base target="_blank">';
 
-export const locked = (html: string): string => (html.includes('<head>') ? html.replace('<head>', `<head>${LOCK}`) : LOCK + html);
+/** Mail apps give an email without a look some space and a readable font. So does the screen; the email itself stays as it is. */
+const ROOM = '<style>html{padding:20px;font:16px/1.6 Arial,Helvetica,sans-serif;color:#222}</style>';
+
+/** `bare` is the server's word that nothing is around the email's words. */
+export const locked = (html: string, bare = false): string => {
+  const first = LOCK + (bare ? ROOM : '');
+  return html.includes('<head>') ? html.replace('<head>', `<head>${first}`) : first + html;
+};
 
 /**
  * An email as the person gets it. The server has already cleaned it; the frame is the second lock. An empty `sandbox` means
  * no scripts, no forms, no pop-ups and no access to the site around it.
  */
-export function EmailFrame({ html, title, busy = false }: { html: string; title: string; busy?: boolean }) {
-  return <iframe className="msgr-email" title={title} sandbox="" referrerPolicy="no-referrer" tabIndex={0} aria-busy={busy} srcDoc={locked(html)} />;
+export function EmailFrame({ html, title, bare, busy = false }: { html: string; title: string; bare: boolean; busy?: boolean }) {
+  return <iframe className="msgr-email" title={title} sandbox="" referrerPolicy="no-referrer" tabIndex={0} aria-busy={busy} srcDoc={locked(html, bare)} />;
 }
 
 const ICONS = {

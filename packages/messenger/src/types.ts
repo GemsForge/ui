@@ -593,6 +593,8 @@ export interface EmailPreview {
   missing: string[];
   /** Unsafe code that was taken out, by name, for example `script`. */
   removed: string[];
+  /** True when nothing is around the words: the site has no company look, or its design is only `{{message}}`. */
+  bare: boolean;
 }
 export interface TemplatePreview extends EmailPreview {
   /** The same email to edit in place: the owner's part is marked `data-msgr-edit`, and each detail in it `data-msgr-detail`. */

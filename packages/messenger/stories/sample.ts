@@ -38,7 +38,7 @@ const TEMPLATES: Omit<NewTemplate, 'updatedAt'>[] = [
   { name: 'Spring offer', subject: 'Spring offer', body: 'Hi {{first_name}},\n\nThe spring offer has ended.', format: 'text', status: 'archived' },
 ];
 
-export interface SampleOptions extends Partial<Pick<MessengerConfig, 'signIn' | 'features' | 'emailConnected' | 'settings' | 'outgoing'>> {
+export interface SampleOptions extends Partial<Pick<MessengerConfig, 'signIn' | 'look' | 'features' | 'emailConnected' | 'settings' | 'outgoing'>> {
   /** No messages and no templates at all. */
   empty?: boolean;
   /** Extra people, for a long list. */

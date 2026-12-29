@@ -250,6 +250,9 @@ export interface BuiltEmail extends EmailPreview {
   plain: string;
 }
 
+/** Whether an email is only its words. A whole page brings its own look. */
+const isBare = (look: CompanyLook | null, format: TemplateFormat): boolean => format !== 'page' && (!look || look.design?.trim() === '{{message}}');
+
 /** One email from its source, filled in, cleaned and in the company look. */
 export function buildEmail({ subject: rawSubject, ownSubject = '', body, format, typed = false }: EmailSource, look: CompanyLook | null, details: Details): BuiltEmail {
   const asked = new Map<string, boolean>();
@@ -285,7 +288,7 @@ export function buildEmail({ subject: rawSubject, ownSubject = '', body, format,
   const signature = look && !look.design && format !== 'page' ? contactLines(look, INK).map((line) => line.text).join('\n') : '';
   return {
     subject, html, text, plain: signature ? `${text}\n\n${signature}` : text,
-    fields: [...asked].map(([name, required]) => ({ name, required })), missing: [...missing], removed,
+    fields: [...asked].map(([name, required]) => ({ name, required })), missing: [...missing], removed, bare: isBare(look, format),
   };
 }
 
