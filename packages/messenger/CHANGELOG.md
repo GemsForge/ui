@@ -4,7 +4,7 @@
 
 ### Minor Changes
 
-- First release (#205): one messenger for every GemsForge site. It holds the conversation rules, an API handler for a site's Worker, the React screens (`./react` and `styles.css`) and the tests a site runs against its own storage (`./testing`). A site keeps its own database, email service and sign-in, and turns on what it uses: replies, drafts, attachments, templates, quick replies, automatic replies, notes, next actions, trash and spam.
+- First release (#205): one messenger for every GemsForge site. It holds the conversation rules, an API handler for a site's Worker, the React screens (`./react` and `styles.css`) and the tests a site runs against its own storage (`./testing`). A site keeps its own database, email service and sign-in, can add its own links to a conversation, and turns on what it uses: replies, drafts, attachments, templates, quick replies, automatic replies, notes, next actions, trash and spam.
 
 ### Patch Changes
 
