@@ -1,5 +1,15 @@
 # @gemsforge/messenger
 
+## 0.2.0
+
+### Minor Changes
+
+- 0ac91b1: The template editor has a **Preview** (#258): the finished email in its look, with sample details filled in, for a saved or unsaved template. Nothing is sent.
+
+### Patch Changes
+
+- 92e8cd7: A template that ends in a detail can be continued: a click or End behind it puts the cursor there, instead of inside the label where keys did nothing (#260).
+
 ## 0.1.0
 
 ### Minor Changes

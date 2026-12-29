@@ -2,7 +2,7 @@
 
 **One messenger for every GemsForge site.** The rules and the API live here, so an improvement made once reaches every site that installs it. Each site keeps its own database, email service and sign-in.
 
-**Status:** core, server (#206), screens (#207), templates, quick replies, trash and branded replies (#208), drafts (#215), deleting one message (#216), new messages without reloading (#218), saying when the sign-in ended (#230), the owner's inbox with its labels (#209; no site has a mailbox for it yet), several at once and keyboard shortcuts (#210), writing to someone first (#217), files (#219; no site has a mailbox for it yet). Its first release is 0.1.0 (#251); until that is published, no site can install it. The whole plan is in [#205](https://github.com/GemsForge/ui/issues/205).
+**Status:** core, server (#206), screens (#207), templates, quick replies, trash and branded replies (#208), drafts (#215), deleting one message (#216), new messages without reloading (#218), saying when the sign-in ended (#230), the owner's inbox with its labels (#209; no site has a mailbox for it yet), several at once and keyboard shortcuts (#210), writing to someone first (#217), files (#219; no site has a mailbox for it yet), previewing a template (#258). Published since 0.1.0 (#256). The whole plan is in [#205](https://github.com/GemsForge/ui/issues/205).
 
 ## What is in it
 
@@ -232,6 +232,7 @@ sequenceDiagram
 - **Details:** `{{first_name}}` is filled in for each person. One the site doesn't know, such as `{{visit_day}}`, is asked for before sending; `{{note?}}` may stay empty. Add your own with `details: () => ({ hours: 'Mon to Fri, 9 to 5' })`.
 - **Known everywhere:** `first_name`, `name`, `email`, `phone`, `topic`, `message`, and from the look `business_name`, `contact_name`, `contact_title`, `business_phone`, `business_email`, `website`, `address`, `logo_url`.
 - **Checked, then sent:** a template or quick reply is sent only with the `preview` code of the exact email the owner saw. If anything changed since, it is refused and shown again.
+- **Preview:** the template editor's **Preview** shows the finished email with a made-up person filled in, saved or not. Details the site doesn't know are highlighted. Nothing is sent.
 - **Test:** set `testTo: 'owner@example.com'` (or a function) and the editor offers **Send a test to me**. It goes only to that address, with a made-up person filled in, and isn't added to any conversation.
 - **Quick replies** say "got it" and never mark a conversation Replied. Replace the built-in three with `quickReplies: [{ id, label, text }]`.
 - **Automatic replies** need `features.autoReplies` and `autoRepliesOn`, which reads the owner's own switch. The site calls `messenger.autoReply({ to, text })` after `receive()`. It answers someone new, and not again within 24 hours. Call it once for each message. It returns `false` when nothing was sent, also when sending failed.

@@ -173,6 +173,12 @@ export const DEFAULT_WORDS = {
   /** `{name}` is the address. */
   testSent: 'Sent to {name}.',
   preview: 'Preview',
+  previewFailed: 'Couldn’t show the preview.',
+  /** Above a template's preview. The person in it is made up. */
+  previewHint: 'Sample details.',
+  /** The same, when the template has details the site doesn't know. */
+  previewAsked: 'Highlighted details are asked for before sending.',
+  backToEditing: 'Back to editing',
   quickReply: 'Quick replies',
   editFirst: 'Edit',
   sameSubject: 'Same as theirs',
