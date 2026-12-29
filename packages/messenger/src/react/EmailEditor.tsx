@@ -30,6 +30,31 @@ const LOOK = `
   [data-msgr-edit]:focus { outline: 2px solid currentColor }
   [data-msgr-detail] { display: inline-block; padding: 0 .45em; border: 1px solid var(--tint-line); border-radius: .4em; background: var(--tint); color: var(--heading); font-weight: bold; line-height: 1.4; user-select: all }`;
 
+/**
+ * An invisible character kept behind a detail that no text follows. A browser has no place for the cursor there, so it
+ * would go inside the detail, where nothing can be typed. It is taken out again when the email is read.
+ */
+const HOLD = '\ufeff';
+const holdPlaces = (region: Element): void => {
+  for (const el of region.querySelectorAll('[data-msgr-detail]')) if (el.nextSibling?.nodeType !== 3 || !el.nextSibling.textContent) el.after(HOLD);
+};
+/** The detail right before the cursor, when only the invisible character is between them. */
+function heldDetail(selection: Selection | null): Element | null {
+  const node = selection?.focusNode;
+  if (node?.nodeType !== 3 || !node.textContent?.startsWith(HOLD) || selection!.focusOffset !== 1) return null;
+  const before = node.previousSibling;
+  return before?.nodeType === 1 && (before as Element).hasAttribute('data-msgr-detail') ? before as Element : null;
+}
+/** The invisible character takes no key press of its own: the arrow passes it, and Backspace takes the detail with it. */
+function skipHold(event: KeyboardEvent, selection: Selection | null): void {
+  if (event.key !== 'ArrowLeft' && event.key !== 'Backspace') return;
+  const detail = heldDetail(selection);
+  if (!detail || (event.key === 'Backspace' && !selection!.isCollapsed)) return;
+  // The browser then does the rest of the key itself, so undo keeps working.
+  if (event.key === 'Backspace') selection!.setBaseAndExtent(detail.parentNode!, [...detail.parentNode!.childNodes].indexOf(detail), selection!.focusNode!, 1);
+  else selection!.modify(event.shiftKey ? 'extend' : 'move', 'backward', 'character');
+}
+
 const isPlain = (region: Element): boolean =>
   [...region.querySelectorAll('*')].every((el) => PLAIN.has(el.tagName) && (el.tagName !== 'SPAN' || el.hasAttribute('data-msgr-detail')));
 
@@ -53,6 +78,8 @@ export function readEmail(region: HTMLElement, format: TemplateFormat): { body: 
   // In a page of its own that loads nothing: an image waiting for its detail must not ask the site for `{{name}}`.
   const inert = region.ownerDocument.implementation.createHTMLDocument('');
   const copy = inert.importNode(region, true);
+  const texts = inert.createTreeWalker(copy, 4 /* text */);
+  while (texts.nextNode()) texts.currentNode.nodeValue = texts.currentNode.nodeValue!.replaceAll(HOLD, '');
   for (const el of copy.querySelectorAll('[data-msgr-detail]')) el.replaceChildren(`{{${el.getAttribute('data-msgr-detail')}}}`);
   if (!copy.textContent?.trim() && !copy.querySelector('img')) return { body: '', format };
   if (format === 'text' && isPlain(copy)) return { body: plainText(copy).replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim(), format };
@@ -88,7 +115,9 @@ export function EmailEditor({ handle, email, format, label, readOnly, words, onC
   const region = (): HTMLElement | null => frame.current?.contentDocument?.querySelector<HTMLElement>('[data-msgr-edit]') ?? null;
   const changed = () => {
     const box = region();
-    if (box) latest.current.onChange(readEmail(box, latest.current.format));
+    if (!box) return;
+    holdPlaces(box);
+    latest.current.onChange(readEmail(box, latest.current.format));
   };
   const lock = () => region()?.setAttribute('contenteditable', String(!latest.current.readOnly));
   useEffect(lock, [readOnly]);
@@ -109,11 +138,13 @@ export function EmailEditor({ handle, email, format, label, readOnly, words, onC
     style.textContent = LOOK;
     doc.head.append(style);
     box.querySelectorAll('[data-msgr-detail]').forEach(makeDetail);
+    holdPlaces(box);
     box.setAttribute('role', 'textbox');
     box.setAttribute('aria-multiline', 'true');
     box.setAttribute('aria-label', label);
     lock();
     box.addEventListener('input', changed);
+    box.addEventListener('keydown', (event) => skipHold(event, doc.getSelection()));
     doc.addEventListener('selectionchange', () => {
       const selection = doc.getSelection();
       if (selection?.rangeCount && box.contains(selection.anchorNode)) place.current = selection.getRangeAt(0).cloneRange();
@@ -137,7 +168,9 @@ export function EmailEditor({ handle, email, format, label, readOnly, words, onC
       }
       range.deleteContents();
       range.insertNode(detail);
-      range.setStartAfter(detail);
+      holdPlaces(box);
+      const behind = detail.nextSibling!;
+      range.setStart(behind, behind.textContent!.startsWith(HOLD) ? 1 : 0);
       range.collapse(true);
       box.focus();
       const selection = doc.getSelection();

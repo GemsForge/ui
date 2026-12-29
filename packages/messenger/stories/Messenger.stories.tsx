@@ -389,6 +389,8 @@ export const NewTemplate: Story = {
     await userEvent.selectOptions(within(canvasElement).getByRole('combobox', { name: 'Add a detail' }), 'topic');
     await press(canvasElement, 'Insert');
     await expect(email).toHaveTextContent('Hi First name,Topic');
+    // An invisible character holds the place for the cursor behind a detail that ends the text.
+    await expect(email.querySelector('[data-msgr-detail=topic]')?.nextSibling?.textContent).toBe('\ufeff');
   },
 };
 /** The finished email, filled in for a made-up person, before it is saved. */
