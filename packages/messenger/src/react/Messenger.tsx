@@ -336,10 +336,11 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   // The button that asked for them is gone by now, and the focus with it.
   useLayoutEffect(() => {
     if (!toFirst.current || busy) return;
-    toFirst.current = false;
     const key = list?.conversations[0]?.key;
-    // The list draws its rows a moment after this.
+    // The list draws its rows a moment after this. A check can change the list before then, and this runs again: the
+    // request stays until the focus was looked at.
     const frame = requestAnimationFrame(() => {
+      toFirst.current = false;
       if (document.activeElement && document.activeElement !== document.body) return;
       const row = key && scroller.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`);
       (row || searchBox.current)?.focus({ preventScroll: true });
