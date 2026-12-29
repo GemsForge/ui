@@ -487,6 +487,7 @@ test('an edited email is saved as text while it can be, and keeps its details', 
   assert.deepEqual(read('<a href="https://example.com" data-msgr-was-href="{{website}}">x</a>', 'html').body, '<a href="{{website}}">x</a>');
   assert.deepEqual(read('<p>x</p>', 'page'), { body: '<body style="color:red"><p>x</p></body>', format: 'page' });
   assert.equal(read('<p><br></p>', 'html').body, '');
+  assert.deepEqual(read(`<p>Hi ${name}\ufeff</p><p>${name}\ufeff, see you</p>`, 'text'), { body: 'Hi {{first_name}}\n\n{{first_name}}, see you', format: 'text' }, 'the place held for the cursor is not saved');
 });
 
 test('the link color a browser adds when a link is moved is not saved, and the owner\'s own is', () => {
