@@ -391,6 +391,17 @@ export const NewTemplate: Story = {
     await expect(email).toHaveTextContent('Hi First name,Topic');
   },
 };
+/** The finished email, filled in for a made-up person, before it is saved. */
+export const PreviewTemplate: Story = {
+  render: fullWidth(),
+  play: async (context) => {
+    await NewTemplate.play!(context);
+    await waitFor(() => expect(within(context.canvasElement).getByRole('button', { name: 'Preview' })).toBeVisible());
+    await press(context.canvasElement, 'Preview');
+    await expect(await within(context.canvasElement).findByTitle('Preview')).toBeVisible();
+    await expect(within(context.canvasElement).getByRole('button', { name: 'Back to editing' })).toBeVisible();
+  },
+};
 /** A client site: its own theme and its own words, with nothing changed in the package. */
 export const ClientTheme: Story = {
   render: fullWidth({

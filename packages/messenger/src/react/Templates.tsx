@@ -3,10 +3,10 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { GridList, GridListItem } from 'react-aria-components';
 import { Button, Field, Tag, TextField, type TagTone } from '@gemsforge/ui';
 import { LIMITS } from '../rules.js';
-import { TEMPLATE_STATUSES, type StoredTemplate, type TemplateList, type TemplateStatus } from '../types.js';
+import { TEMPLATE_STATUSES, type StoredTemplate, type TemplateList, type TemplatePreview, type TemplateStatus } from '../types.js';
 import type { Access, MessengerClient, TemplateWords } from './client.js';
 import { EmailEditor, type EmailEditorHandle } from './EmailEditor.js';
-import { Confirm, Failed, Head, IconButton, Loading } from './parts.js';
+import { Confirm, EmailFrame, Failed, Head, IconButton, Loading } from './parts.js';
 import { detailName, fill, type MessengerWords } from './words.js';
 
 const TONES: Record<TemplateStatus, TagTone> = { on: 'ok', off: 'neutral', archived: 'neutral' };
@@ -210,12 +210,20 @@ function TemplateEditor({ template, value, changed, details, canTest, client, wo
   const [previewProblem, setPreviewProblem] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [detail, setDetail] = useState('');
+  const [previewing, setPreviewing] = useState(false);
+  const previewButton = useRef<HTMLButtonElement>(null);
+  const previewed = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const nameField = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   const editor = useRef<EmailEditorHandle>(null);
   /** The words as last edited here. Any other words are new to the editor, so it loads again. */
   const own = useRef<string | null>(null);
   useLayoutEffect(() => { (template ? heading : nameField).current?.focus(); }, []);
+  // Closing the preview gives the focus back.
+  useLayoutEffect(() => {
+    if (previewed.current && !previewing) previewButton.current?.focus();
+    previewed.current = previewing;
+  }, [previewing]);
 
   const { subject, body: text, format } = value;
   useEffect(() => {
@@ -256,7 +264,9 @@ function TemplateEditor({ template, value, changed, details, canTest, client, wo
           </>
         )}
       />
-      <form className="msgr-edit" onSubmit={(event) => { event.preventDefault(); onSave(value); }}>
+      {previewing && <Preview value={value} client={client} words={words} reason={reason} onClose={() => setPreviewing(false)} />}
+      {/* Hidden, not removed: the email being edited lives in its frame. */}
+      <form className="msgr-edit" hidden={previewing} onSubmit={(event) => { event.preventDefault(); onSave(value); }}>
         <div className="msgr-edit__body">
           <div className="msgr-fields">
             <TextField ref={nameField} label={words.templateName} maxLength={LIMITS.templateName} readOnly={locked} value={value.name} onChange={(name) => change({ name })} />
@@ -279,7 +289,10 @@ function TemplateEditor({ template, value, changed, details, canTest, client, wo
         <div className="msgr-box">
           {problem && <p className="gf-alert gf-alert--danger" role="alert">{problem}</p>}
           <div className="msgr-send">
-            {canTest && <div className="msgr-tools"><Button variant="ghost" className="msgr-quiet" loading={busy === 'test'} disabled={locked && busy !== 'test'} focusableWhenDisabled onPress={() => onTest(value)}>{words.test}</Button></div>}
+            <div className="msgr-tools">
+              <Button ref={previewButton} variant="ghost" className="msgr-quiet" disabled={locked} focusableWhenDisabled onPress={() => setPreviewing(true)}>{words.preview}</Button>
+              {canTest && <Button variant="ghost" className="msgr-quiet" loading={busy === 'test'} disabled={locked && busy !== 'test'} focusableWhenDisabled onPress={() => onTest(value)}>{words.test}</Button>}
+            </div>
             <p className="gf-hint" role="status">{notice}</p>
             {(changed || !template) && <Button variant="outline" tone="neutral" disabled={locked} focusableWhenDisabled onPress={onCancel}>{words.cancel}</Button>}
             <Button type="submit" loading={busy === 'save'} disabled={!changed && !locked} focusableWhenDisabled>{words.save}</Button>
@@ -287,5 +300,46 @@ function TemplateEditor({ template, value, changed, details, canTest, client, wo
         </div>
       </form>
     </div>
+  );
+}
+
+/** The finished email, filled in for a made-up person. Nothing is sent or saved. */
+function Preview({ value, client, words, reason, onClose }: Pick<EditorProps, 'value' | 'client' | 'words' | 'reason'> & { onClose: () => void }) {
+  const [email, setEmail] = useState<TemplatePreview | null>(null);
+  const [problem, setProblem] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { heading.current?.focus(); }, []);
+
+  const { subject, body, format } = value;
+  useEffect(() => {
+    let current = true;
+    client.previewTemplate({ name: '', subject, body, format }).then(
+      (next) => { if (current) setEmail(next); },
+      (error: unknown) => { if (current) setProblem(reason(error)); },
+    );
+    return () => { current = false; };
+    // `reason` only reads words, which never need a new request.
+  }, [client, subject, body, format, attempt]);
+
+  return (
+    <section className="msgr-check" aria-label={words.preview}>
+      <div className="msgr-check__body">
+        <h3 ref={heading} tabIndex={-1}>{words.preview}</h3>
+        {problem ? <Failed title={words.previewFailed} problem={problem} words={words} onRetry={() => { heading.current?.focus(); setProblem(''); setAttempt((n) => n + 1); }} />
+          : email ? (
+            <>
+              <p className="msgr-check__subject"><strong>{email.subject}</strong><span className="gf-hint">{[words.previewHint, email.missing.length > 0 && words.previewAsked].filter(Boolean).join(' ')}</span></p>
+              {email.removed.length > 0 && <p className="gf-hint">{fill(words.removedCode, { name: email.removed.join(', ') })}</p>}
+              <EmailFrame html={email.html} title={words.preview} />
+            </>
+          ) : <Loading words={words} />}
+      </div>
+      <div className="msgr-box">
+        <div className="msgr-send">
+          <Button variant="outline" tone="neutral" onPress={onClose}>{words.backToEditing}</Button>
+        </div>
+      </div>
+    </section>
   );
 }
