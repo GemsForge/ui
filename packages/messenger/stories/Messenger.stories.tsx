@@ -64,6 +64,14 @@ export const EmailNotConnected: Story = {
   render: fullWidth({ connectHref: '#connect', sample: { emailConnected: () => false } }),
   play: ({ canvasElement }) => openRow(canvasElement, /^Grace Sample/),
 };
+/** A site's own tools for this person, beside the reply tools. */
+export const OwnLinks: Story = {
+  render: fullWidth({ links: ({ email }) => (email ? [{ label: 'Invoices', href: `#invoices-${encodeURIComponent(email)}` }] : []) }),
+  play: async ({ canvasElement }) => {
+    await openRow(canvasElement, /^Ada Example/);
+    await expect(await within(canvasElement).findByRole('link', { name: 'Invoices' })).toHaveAttribute('href', '#invoices-ada%40example.com');
+  },
+};
 export const ReplyNotSent: Story = {
   render: fullWidth({ sample: { intercept: (_method, path) => (path.endsWith('/replies') ? failure('The email wasn’t sent. Please try again.', 502) : undefined) } }),
   play: async ({ canvasElement }) => {
