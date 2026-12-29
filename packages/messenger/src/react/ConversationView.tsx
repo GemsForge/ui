@@ -11,6 +11,12 @@ import { SavedReply, type Checking } from './SavedReply.js';
 import { deletionDay, fullTime } from './time.js';
 import { fill, firstName, reasonName, type MessengerWords } from './words.js';
 
+/** A link from a conversation to one of the site's own pages. */
+export interface ConversationLink {
+  label: string;
+  href: string;
+}
+
 /** What an email can become: sent now, or a draft in the owner's mailbox. */
 export type Outcome = 'reply' | 'draft';
 
@@ -79,6 +85,8 @@ export interface ConversationViewProps {
   onRetryLabels: () => void;
   /** Leaves what failed as it is. */
   onDropLabels: () => void;
+  /** The site's own links for this conversation. */
+  links: ((conversation: Conversation) => readonly ConversationLink[]) | undefined;
   words: MessengerWords;
   channelNames: Readonly<Record<string, string>>;
   locale: string | undefined;
@@ -107,7 +115,7 @@ export interface ConversationViewProps {
 }
 
 /** One person: who they are, everything said, the next action, and the reply box. */
-export function ConversationView({ conversation, trashed, client, version, stays, arrivals, onNews, draft, labels, labelWork, onLabel, onCreateLabel, onRetryLabels, onDropLabels, words, channelNames, locale, heading, back, reason, onDraft, onSubmit, onSend, onMove, message, onMoveMessage, onLoaded, asked, onAsked }: ConversationViewProps) {
+export function ConversationView({ conversation, trashed, client, version, stays, arrivals, onNews, draft, labels, labelWork, onLabel, onCreateLabel, onRetryLabels, onDropLabels, links, words, channelNames, locale, heading, back, reason, onDraft, onSubmit, onSend, onMove, message, onMoveMessage, onLoaded, asked, onAsked }: ConversationViewProps) {
   const { key, name, topic, email, phone, status, nextAction } = conversation;
   const [detail, setDetail] = useState<ConversationDetail | null>(null);
   const [problem, setProblem] = useState('');
@@ -360,7 +368,7 @@ export function ConversationView({ conversation, trashed, client, version, stays
           />
           {trashed
             ? conversation.deletedAt && <p className="msgr-box gf-hint">{fill(words.deletesOn, { date: deletionDay(conversation.deletedAt, detail.trashDays, locale) })}</p>
-            : <Composer box={box} detail={detail} draft={draft} words={words} locale={locale} onDraft={onDraft} onSubmit={onSubmit} onCheck={setChecking} />}
+            : <Composer box={box} detail={detail} links={links?.(conversation) ?? NO_LINKS} draft={draft} words={words} locale={locale} onDraft={onDraft} onSubmit={onSubmit} onCheck={setChecking} />}
         </>
       )}
     </div>
@@ -474,9 +482,12 @@ function Timeline({ detail, place, words, channelNames, locale, readFile, reason
   );
 }
 
+const NO_LINKS: readonly ConversationLink[] = [];
+
 interface ComposerProps {
   box: RefObject<HTMLDivElement | null>;
   detail: ConversationDetail;
+  links: readonly ConversationLink[];
   draft: Draft;
   words: MessengerWords;
   locale: string | undefined;
@@ -485,7 +496,7 @@ interface ComposerProps {
   onCheck: (checking: Checking) => void;
 }
 
-function Composer({ box, detail, draft, words, locale, onDraft, onSubmit, onCheck }: ComposerProps) {
+function Composer({ box, detail, links, draft, words, locale, onDraft, onSubmit, onCheck }: ComposerProps) {
   const { canReply, canDraft, attach, features, emailConnected, replySubject, quickReplies, conversation } = detail;
   const [subjectShown, setSubjectShown] = useState(draft.subject !== null);
   const attachButton = useRef<HTMLButtonElement>(null);
@@ -532,12 +543,13 @@ function Composer({ box, detail, draft, words, locale, onDraft, onSubmit, onChec
         />
       )}
       <div className="msgr-send">
-        {canReply && (
+        {(canReply || links.length > 0) && (
           <div className="msgr-tools">
-            {!subjectShown && <Button variant="ghost" className="msgr-quiet" onPress={() => setSubjectShown(true)}>{words.subject}</Button>}
-            {features.templates && <Button variant="ghost" className="msgr-quiet" disabled={working} focusableWhenDisabled onPress={() => onCheck({ source: 'template', id: '', title: words.template })}>{words.template}</Button>}
+            {canReply && !subjectShown && <Button variant="ghost" className="msgr-quiet" onPress={() => setSubjectShown(true)}>{words.subject}</Button>}
+            {canReply && features.templates && <Button variant="ghost" className="msgr-quiet" disabled={working} focusableWhenDisabled onPress={() => onCheck({ source: 'template', id: '', title: words.template })}>{words.template}</Button>}
             {attach && <AttachButton buttonRef={attachButton} rules={attach} busy={working} words={words} onPick={(picked) => { const { files, problem } = addFiles(draft.files, picked, attach, words, locale); setFiles(files, problem); }} />}
-            <Button variant="ghost" className="msgr-quiet" disabled={blocked} focusableWhenDisabled onPress={() => onCheck({ source: 'typed', id: '', title: words.preview })}>{words.preview}</Button>
+            {canReply && <Button variant="ghost" className="msgr-quiet" disabled={blocked} focusableWhenDisabled onPress={() => onCheck({ source: 'typed', id: '', title: words.preview })}>{words.preview}</Button>}
+            {links.map(({ label, href }) => <Button key={href} variant="ghost" className="msgr-quiet" href={href}>{label}</Button>)}
           </div>
         )}
         <p className="gf-hint" role="status">{draft.notice || cannot || (canReply ? words.sendHint : '')}{draft.link && isWebLink(draft.link) && <>{' '}<DraftLink url={draft.link} words={words} /></>}</p>

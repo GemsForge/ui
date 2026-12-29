@@ -9,7 +9,7 @@ import type { BatchChange, BatchUndo, Conversation, ConversationList, MailLabel,
 import { inParts, tellBatch } from './batch.js';
 import { BatchBar, BatchLabels } from './BatchTools.js';
 import { NO_FILTERS, RequestError, createClient, type Access, type ListQuery, type View } from './client.js';
-import { ConversationView, type Asked, type Draft, type LabelWork, type MessageMove, type Move, type Outcome, type WantedLabels } from './ConversationView.js';
+import { ConversationView, type Asked, type ConversationLink, type Draft, type LabelWork, type MessageMove, type Move, type Outcome, type WantedLabels } from './ConversationView.js';
 import { Filters, Views } from './Filters.js';
 import { NO_EMAIL, NewEmail, hasWords, type NewEmailDraft } from './NewEmail.js';
 import { Confirm, Failed, IconButton, Loading } from './parts.js';
@@ -32,6 +32,8 @@ export interface MessengerProps extends Omit<HTMLAttributes<HTMLDivElement>, 'ti
   connectHref?: string;
   /** The site's sign-in page, for when the owner's sign-in ended. It opens in a new tab. Without it they can reload the page. */
   signInHref?: string;
+  /** Links to the site's own tools for the open conversation, shown beside the reply tools. */
+  links?: (conversation: Conversation) => readonly ConversationLink[];
   /** Language for dates and times, for example "en-GB". Defaults to the browser's. */
   locale?: string;
   /** Seconds between checks for new messages while the page is visible. 0 turns them off. Each check reads the site's database. */
@@ -56,7 +58,7 @@ const mark = (row: Conversation): string => `${row.messageCount} ${row.lastAt}`;
 const same = (a: Conversation, b: Conversation): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 /** The list, search, filters and open conversation for one site. */
-export function Messenger({ basePath = '/api/messenger', title, words: ownWords, channelNames = {}, connectHref, signInHref, locale, refreshSeconds = 60, fetch: ownFetch, className, ...rest }: MessengerProps) {
+export function Messenger({ basePath = '/api/messenger', title, words: ownWords, channelNames = {}, connectHref, signInHref, links, locale, refreshSeconds = 60, fetch: ownFetch, className, ...rest }: MessengerProps) {
   const words = useMemo(() => withDefaults(ownWords), [ownWords]);
   const fetchRef = useRef(ownFetch);
   fetchRef.current = ownFetch;
@@ -959,6 +961,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
           onCreateLabel={(name) => createLabel(open.key, name)}
           onRetryLabels={() => void retryLabels(open.key)}
           onDropLabels={() => setWork(open.key, { wanted: workOn(open.key).wanted })}
+          links={links}
           words={words}
           channelNames={channelNames}
           locale={locale}
