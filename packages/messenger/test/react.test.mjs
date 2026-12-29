@@ -945,6 +945,48 @@ test('while the list is in use its order stays, and New messages shows them', as
   assert.ok(document.activeElement === s.rows()[0], 'the focus goes to the first one');
 });
 
+/** Makes every frame take this long, so a check for new messages always lands before the next one. */
+function slowFrames(t, ms) {
+  const { requestAnimationFrame, cancelAnimationFrame } = globalThis;
+  t.after(() => Object.assign(globalThis, { requestAnimationFrame, cancelAnimationFrame }));
+  globalThis.requestAnimationFrame = (run) => setTimeout(() => run(performance.now()), ms);
+  globalThis.cancelAnimationFrame = (id) => clearTimeout(id);
+}
+
+test('New messages moves the focus to the first one, also when a check changes the list first', async (t) => {
+  const s = await site(t, { props: SOON });
+  await act(async () => s.row('Grace').focus());
+  await wrote(s, 'Lin Newcomer');
+  await settle(200);
+  await act(async () => s.button('New messages').focus());
+  slowFrames(t, 150);
+  const before = checks(s);
+  await s.click(s.button('New messages'));
+  assert.equal(document.activeElement, document.body, 'the button is gone, and the focus has not moved yet');
+  await settle(500);
+  assert.ok(checks(s) > before + 1, 'the list was checked meanwhile');
+  assert.equal(names(s)[0], 'Lin Newcomer');
+  assert.ok(document.activeElement === s.rows()[0], 'the focus goes to the first one');
+});
+
+test('New messages never takes the focus from where the owner went meanwhile', async (t) => {
+  const s = await site(t, { props: SOON });
+  await act(async () => s.row('Grace').focus());
+  await wrote(s, 'Lin Newcomer');
+  await settle(200);
+  await act(async () => s.button('New messages').focus());
+  slowFrames(t, 150);
+  await s.click(s.button('New messages'));
+  const search = s.host.querySelector('input[type="search"]');
+  await act(async () => search.focus());
+  await settle(500);
+  assert.ok(document.activeElement === search, 'the search box keeps it');
+  await act(async () => search.blur());
+  await wrote(s, 'Ada Example', 'Later.');
+  await settle(500);
+  assert.equal(document.activeElement, document.body, 'and nothing moves it later');
+});
+
 test('a new message in the open conversation shows there, keeps unsent text, and stays New', async (t) => {
   const s = await site(t, { props: SOON });
   await s.click(s.row('Ada'));
