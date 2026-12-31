@@ -1,6 +1,6 @@
 # @gemsforge/pdf
 
-A small PDF writer for branded letters and forms. It needs no PDF library and no font files, and a page takes about a millisecond, so it fits in a Cloudflare Worker on the free plan. First built for signed letters on a client site, then shared here (#285).
+**What this is:** a small PDF writer for branded letters and forms. It needs no PDF library and no font files, and a page takes about a millisecond, so it fits in a Cloudflare Worker on the free plan. First built for signed letters on a client site, then shared here (#285).
 
 ## What it draws
 
@@ -12,7 +12,7 @@ A small PDF writer for branded letters and forms. It needs no PDF library and no
 | **`note`** | Small print, with an optional heading |
 | **Footer, every page** | Business and title, "Page 1 of 2", and your own line, such as a fingerprint |
 
-Pages break by themselves. The size is US Letter.
+**Pages:** they break by themselves. The size is US Letter.
 
 ## Use
 
@@ -49,10 +49,10 @@ return new Response(file, { headers: { 'content-type': 'application/pdf' } });
 
 ## The logo
 
-`pdfLogo` takes a small color JPEG: up to 200 KB and 1000 pixels a side. It returns `null` for anything else, and the header is then text only.
+**What it takes:** `pdfLogo` takes a small color JPEG: up to 200 KB and 1000 pixels a side. It returns `null` for anything else, and the header is then text only.
 
 **Making one:** do it in the browser when the logo is uploaded, because unpacking a full picture takes a Worker too long. Draw it on a white canvas at most 400 pixels a side, then call `canvas.toBlob(done, 'image/jpeg', 0.95)`. White matters: a JPEG has no see-through parts.
 
 ## What stays in the site
 
-The wording, the saved records, signing, email, sign-in, and where the logo is stored.
+**Not in the package:** the wording, the saved records, signing, email, sign-in, and where the logo is stored.
