@@ -189,8 +189,8 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   const counted = useRef(new Map<string, Status>());
   /** The new messages already announced, by conversation. */
   const announced = useRef(new Map<string, string>());
-  /** True when the owner asked for the new messages, so the focus goes to the first one. */
-  const toFirst = useRef(false);
+  /** The row that gets the focus when the button the owner pressed is gone: New messages, Try again, or the last More. */
+  const toRow = useRef<'first' | { key: string } | null>(null);
   /** What is on screen now, for an answer that comes late. */
   const shown = useRef({ list, open, behind, onTemplates, writing, busy, problem });
   shown.current = { list, open, behind, onTemplates, writing, busy, problem };
@@ -240,6 +240,8 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
       for (const row of added) counted.current.set(row.key, row.status);
       setList({ ...next, conversations: [...list.conversations, ...added] });
       setMoreProblem('');
+      // The More button goes away with the last page.
+      if (!next.nextCursor) toRow.current = { key: (added[0] ?? list.conversations[list.conversations.length - 1]!).key };
       known.current = '';
       say(fill(words.found, { count: list.conversations.length + added.length }));
     } catch (error) {
@@ -339,15 +341,17 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   });
   // The button that asked for them is gone by now, and the focus with it.
   useLayoutEffect(() => {
-    if (!toFirst.current || busy) return;
-    const key = list?.conversations[0]?.key;
+    if (!toRow.current || busy) return;
+    const first = toRow.current === 'first';
+    const key = toRow.current === 'first' ? list?.conversations[0]?.key : toRow.current.key;
     // The list draws its rows a moment after this. A check can change the list before then, and this runs again: the
     // request stays until the focus was looked at.
     const frame = requestAnimationFrame(() => {
-      toFirst.current = false;
+      toRow.current = null;
       if (document.activeElement && document.activeElement !== document.body) return;
       const row = key && scroller.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`);
-      (row || searchBox.current)?.focus({ preventScroll: true });
+      // A row added at the end can be under the edge, so it scrolls into view.
+      (row || searchBox.current)?.focus({ preventScroll: first });
     });
     return () => cancelAnimationFrame(frame);
   }, [list, busy]);
@@ -818,7 +822,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   } else if (problem && problemAt !== returns) {
     body = <Loading words={words} />;
   } else if (problem) {
-    body = <Failed title={words.loadFailed} problem={problem} busy={busy} words={words} onRetry={() => setAttempt((n) => n + 1)} />;
+    body = <Failed title={words.loadFailed} problem={problem} busy={busy} words={words} onRetry={() => { toRow.current = 'first'; setAttempt((n) => n + 1); }} />;
   } else if (!list) {
     body = <Loading words={words} />;
   } else if (!rows.length) {
@@ -833,7 +837,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
       <>
         {behind?.news && (
           <div className="msgr-fresh msgr-fresh--top">
-            <Button onPress={() => { toFirst.current = true; setAttempt((n) => n + 1); }}>{words.newMessages}</Button>
+            <Button onPress={() => { toRow.current = 'first'; setAttempt((n) => n + 1); }}>{words.newMessages}</Button>
           </div>
         )}
         <Rows rows={rows} openKey={open?.key ?? null} drafts={drafts} labelWork={labelWork} nextActions={list.features.nextActions} labels={list.labels} words={words} channelNames={channelNames} locale={locale} onOpen={show} selected={canBatch ? selected : null} onSelect={setSelected} typeAhead={!(list.features.batch && shortcutsOn)} />

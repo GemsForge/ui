@@ -108,7 +108,7 @@ export function useTemplates({ client, active, access, returns, words, reason, b
   // Templates that loaded before stay on screen while signed out.
   if (problem && access !== 'ok' && !saved) list = null;
   else if (problem && access === 'ok' && problemAt !== returns) list = <Loading words={words} />;
-  else if (problem && access === 'ok') list = <Failed title={words.templatesFailed} problem={problem} words={words} onRetry={() => { setProblem(''); setAttempt((n) => n + 1); }} />;
+  else if (problem && access === 'ok') list = <Failed title={words.templatesFailed} problem={problem} words={words} onRetry={() => { newButton.current?.focus(); setProblem(''); setAttempt((n) => n + 1); }} />;
   else if (!saved) list = <Loading words={words} />;
   else if (!rows.length) list = <p className="msgr-state">{words.noTemplates}</p>;
   else {
@@ -283,7 +283,7 @@ function TemplateEditor({ template, value, changed, details, canTest, client, wo
             <Button variant="outline" tone="neutral" disabled={!detail || locked} focusableWhenDisabled onPress={() => editor.current?.insert(detail)}>{words.insert}</Button>
           </div>
           {removed.length > 0 && <p className="gf-alert gf-alert--warn" role="status">{fill(words.removedCode, { name: removed.join(', ') })}</p>}
-          {previewProblem ? <Failed title={words.templatesFailed} problem={previewProblem} words={words} onRetry={() => { setPreviewProblem(''); setAttempt((n) => n + 1); }} />
+          {previewProblem ? <Failed title={words.templatesFailed} problem={previewProblem} words={words} onRetry={() => { heading.current?.focus(); setPreviewProblem(''); setAttempt((n) => n + 1); }} />
             : email ? <EmailEditor handle={editor} email={email} format={format} label={words.templateBody} readOnly={locked} words={words} onChange={(next) => { own.current = next.body; change(next); }} /> : <Loading words={words} />}
         </div>
         <div className="msgr-box">
@@ -294,7 +294,8 @@ function TemplateEditor({ template, value, changed, details, canTest, client, wo
               {canTest && <Button variant="ghost" className="msgr-quiet" loading={busy === 'test'} disabled={locked && busy !== 'test'} focusableWhenDisabled onPress={() => onTest(value)}>{words.test}</Button>}
             </div>
             <p className="gf-hint" role="status">{notice}</p>
-            {(changed || !template) && <Button variant="outline" tone="neutral" disabled={locked} focusableWhenDisabled onPress={onCancel}>{words.cancel}</Button>}
+            {/* Without changes there is nothing to cancel, so the button goes away and the focus moves on first. */}
+            {(changed || !template) && <Button variant="outline" tone="neutral" disabled={locked} focusableWhenDisabled onPress={() => { heading.current?.focus(); onCancel(); }}>{words.cancel}</Button>}
             <Button type="submit" loading={busy === 'save'} disabled={!changed && !locked} focusableWhenDisabled>{words.save}</Button>
           </div>
         </div>
