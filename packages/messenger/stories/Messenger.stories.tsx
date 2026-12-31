@@ -301,6 +301,37 @@ export const SendTemplate: Story = {
     await expect(root.getByTitle('Preview')).toHaveAttribute('sandbox', '');
   },
 };
+/** With `replyTabs`: what is typed as a note stays in its own tab, away from the reply. */
+export const ReplyTabs: Story = {
+  render: fullWidth({ replyTabs: true }),
+  play: async ({ canvasElement }) => {
+    const root = within(canvasElement);
+    await openRow(canvasElement, /^Ada Example/);
+    await userEvent.click(await root.findByRole('tab', { name: 'Private note' }));
+    await userEvent.type(root.getByRole('textbox', { name: 'Private note' }), 'Prefers mornings');
+    await userEvent.click(root.getByRole('tab', { name: 'Reply' }));
+    await expect(root.getByRole('textbox', { name: /Your reply/ })).toHaveValue('');
+  },
+};
+export const ReplyTabsNote: Story = {
+  render: fullWidth({ replyTabs: true }),
+  play: async ({ canvasElement }) => {
+    await openRow(canvasElement, /^Ada Example/);
+    await userEvent.click(await within(canvasElement).findByRole('tab', { name: 'Private note' }));
+  },
+};
+/** The template takes the pane, and the tabs stay in view to go back. */
+export const ReplyTabsTemplate: Story = {
+  render: fullWidth({ replyTabs: true }),
+  play: async ({ canvasElement }) => {
+    const root = within(canvasElement);
+    await openRow(canvasElement, /^Ada Example/);
+    await userEvent.click(await root.findByRole('tab', { name: 'Send a template' }));
+    await userEvent.selectOptions(await root.findByRole('combobox', { name: 'Template' }), 'Book a visit');
+    await root.findByTitle('Preview');
+    await expect(root.getByRole('tab', { name: 'Reply' })).toBeVisible();
+  },
+};
 /** One press shows the acknowledgment; Send sends it, and the conversation still needs a reply. */
 export const QuickReply: Story = {
   render: fullWidth(),

@@ -34,6 +34,8 @@ export interface MessengerProps extends Omit<HTMLAttributes<HTMLDivElement>, 'ti
   signInHref?: string;
   /** Links to the site's own tools for the open conversation, shown beside the reply tools. */
   links?: (conversation: Conversation) => readonly ConversationLink[];
+  /** Shows Reply, Private note and Send a template as tabs above the box, each with its own text. Off unless set. */
+  replyTabs?: boolean;
   /** Language for dates and times, for example "en-GB". Defaults to the browser's. */
   locale?: string;
   /** Seconds between checks for new messages while the page is visible. 0 turns them off. Each check reads the site's database. */
@@ -58,7 +60,7 @@ const mark = (row: Conversation): string => `${row.messageCount} ${row.lastAt}`;
 const same = (a: Conversation, b: Conversation): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 /** The list, search, filters and open conversation for one site. */
-export function Messenger({ basePath = '/api/messenger', title, words: ownWords, channelNames = {}, connectHref, signInHref, links, locale, refreshSeconds = 60, fetch: ownFetch, className, ...rest }: MessengerProps) {
+export function Messenger({ basePath = '/api/messenger', title, words: ownWords, channelNames = {}, connectHref, signInHref, links, replyTabs = false, locale, refreshSeconds = 60, fetch: ownFetch, className, ...rest }: MessengerProps) {
   const words = useMemo(() => withDefaults(ownWords), [ownWords]);
   const fetchRef = useRef(ownFetch);
   fetchRef.current = ownFetch;
@@ -356,9 +358,10 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   const submit = async (conversation: Conversation, kind: Outcome | 'note'): Promise<string> => {
     const { key } = conversation;
     const draft = drafts[key];
-    if (!draft?.text.trim()) return '';
+    const typed = kind === 'note' && replyTabs ? draft?.note : draft?.text;
+    if (!draft || !typed?.trim()) return '';
     if (kind !== 'note') return send(conversation, { text: draft.text, ...(draft.subject && { subject: draft.subject }) }, true, kind);
-    return deliver(key, kind, () => client.addNote(key, draft.text), true);
+    return deliver(key, kind, () => client.addNote(key, typed), true);
   };
   const send = (conversation: Conversation, reply: ReplyRequest, typed: boolean, as: Outcome): Promise<string> => {
     // A quick reply is chosen before anything is attached, so it never takes files along.
@@ -373,7 +376,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     draft: { done: words.draftSaved, unknown: words.draftUnknown },
     note: { done: words.noteSaved, unknown: words.noAnswer },
   };
-  /** Resolves to what went wrong, or "". `typed` empties the reply box afterwards. */
+  /** Resolves to what went wrong, or "". `typed` empties the box it was typed in afterwards. */
   const deliver = async (key: string, kind: Outcome | 'note', save: () => Promise<unknown>, typed: boolean): Promise<string> => {
     if (sending.current.has(key)) return '';
     sending.current.add(key);
@@ -381,7 +384,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     let problem = '';
     try {
       const link = await save();
-      changeDraft(key, { ...(typed && { text: '', subject: null }), ...(kind !== 'note' && { files: [] }), busy: undefined, notice: outcomes[kind].done, ...(typeof link === 'string' && { link }) });
+      changeDraft(key, { ...(typed && (kind === 'note' && replyTabs ? { note: '' } : { text: '', subject: null })), ...(kind !== 'note' && { files: [] }), busy: undefined, notice: outcomes[kind].done, ...(typeof link === 'string' && { link }) });
       reload(key, false);
     } catch (error) {
       problem = reason(error, outcomes[kind].unknown);
@@ -790,7 +793,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     }
   }, [access]);
   /** Whether a reload would lose something typed: a reply, a template, or a field that is open now. */
-  const hasUnsent = (): boolean => templates.unsaved || hasWords(newEmail) || Object.values(drafts).some((draft) => draft.text.trim() || draft.subject !== null || draft.files.length > 0)
+  const hasUnsent = (): boolean => templates.unsaved || hasWords(newEmail) || Object.values(drafts).some((draft) => draft.text.trim() || draft.note?.trim() || draft.subject !== null || draft.files.length > 0)
     || !onTemplates && [...(accessRoot.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('.gf-list-detail__detail :is(input, textarea)') ?? [])].some((field) => field.value.trim());
 
   const backButton = (onBack: () => void) => (
@@ -963,6 +966,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
           onRetryLabels={() => void retryLabels(open.key)}
           onDropLabels={() => setWork(open.key, { wanted: workOn(open.key).wanted })}
           links={links}
+          replyTabs={replyTabs}
           words={words}
           channelNames={channelNames}
           locale={locale}

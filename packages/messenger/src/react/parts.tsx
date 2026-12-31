@@ -60,6 +60,17 @@ export const ViewIcon = ({ of, size = 18 }: { of: keyof typeof VIEW_ICONS; size?
   <svg className="msgr-pic" viewBox="0 0 20 20" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={size < 16 ? 2.2 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={VIEW_ICONS[of]} /></svg>
 );
 
+const LOCKED = 'M5 9h10v8H5zM7 9V6.5a3 3 0 0 1 6 0V9';
+/** The picture on a tab above the reply box. Always next to its name. */
+export const TabIcon = ({ of }: { of: 'reply' | 'note' | 'template' }) => (
+  <svg className="msgr-pic" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={of === 'note' ? LOCKED : VIEW_ICONS[of === 'reply' ? 'new' : 'templates']} /></svg>
+);
+
+/** On the button that emails a reply, with tabs. */
+export const SendIcon = () => (
+  <svg className="msgr-pic" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 3L3 8.5l5.5 3L11.5 17zM17 3l-8.5 8.5" /></svg>
+);
+
 /** The shared icon button, with the messenger's own icons. */
 export function IconButton({ icon, quiet = false, buttonRef, ...props }: { icon: IconName; /** Without a border, for a button that repeats. */ quiet?: boolean; buttonRef?: RefObject<HTMLButtonElement | null> } & Pick<IconButtonProps, 'label' | 'tone' | 'disabled' | 'loading' | 'onPress' | 'aria-expanded' | 'aria-controls'>) {
   const drawing = <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><path d={ICONS[icon]} /></svg>;

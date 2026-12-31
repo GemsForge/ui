@@ -766,6 +766,193 @@
     border-top: 1px solid var(--line);
     background: var(--surface);
   }
+  /* With replyTabs: Reply, Private note and Send a template above the box. A template takes the whole pane. */
+  .msgr-ways {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--surface);
+  }
+  .msgr-ways[data-fills] {
+    flex: 1;
+  }
+  .msgr-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    padding-inline: var(--space-2);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .msgr-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--target-min);
+    padding-inline: var(--space-3);
+    color: var(--muted);
+    box-shadow: inset 0 -2px transparent;
+    cursor: pointer;
+    outline: none;
+  }
+  /* Closer together on a phone, so the three fit on one line with their pictures. */
+  @container msgr (max-width: 479px) {
+    .msgr-tabs {
+      padding-inline: var(--space-1);
+    }
+    .msgr-tab {
+      gap: var(--space-1);
+      padding-inline: var(--space-2);
+      font-size: var(--fs-small);
+    }
+  }
+  @container msgr (max-width: 379px) {
+    .msgr-tab {
+      padding-inline: var(--space-1);
+    }
+    .msgr-letter .gf-btn .msgr-pic {
+      display: none;
+    }
+  }
+  .msgr-ways[data-fills] .msgr-tabs {
+    border-top: 0;
+  }
+  .msgr-tab[data-hovered] {
+    color: var(--ink);
+  }
+  .msgr-tab[data-selected] {
+    color: var(--ink);
+    font-weight: var(--fw-strong);
+    box-shadow: inset 0 -3px var(--accent);
+  }
+  .msgr-tab[data-focus-visible] {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: calc(-1 * var(--focus-width));
+  }
+  .msgr-tab[data-disabled] {
+    opacity: 0.55;
+    cursor: default;
+  }
+  .msgr-way {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    outline: none;
+  }
+  .msgr-way[data-focus-visible] {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: calc(-1 * var(--focus-width));
+  }
+  .msgr-way > .msgr-box {
+    border-top: 0;
+  }
+  /* One sheet, like an email: To, Subject, the words, and what to do with them. */
+  .msgr-letter {
+    display: grid;
+    min-width: 0;
+    border: 1px solid var(--control-line);
+    border-radius: var(--r-card);
+    background: var(--surface);
+  }
+  .msgr-letter__row,
+  .msgr-letter__row .gf-field {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--target-min);
+    margin: 0;
+  }
+  .msgr-letter__row {
+    padding-inline-start: var(--space-4);
+    border-bottom: 1px solid var(--line);
+    font-size: var(--fs-small);
+  }
+  .msgr-letter__row .gf-field {
+    flex: 1;
+    min-width: 0;
+  }
+  .msgr-letter__row .gf-label {
+    flex: none;
+    width: 4rem;
+    color: var(--muted);
+    font-weight: inherit;
+  }
+  .msgr-letter__to {
+    min-width: 0;
+    padding: var(--space-1) var(--space-3);
+    overflow-wrap: anywhere;
+  }
+  .msgr-letter > .gf-field {
+    margin: 0;
+  }
+  .msgr-letter .gf-input {
+    border-color: transparent;
+    background: transparent;
+  }
+  .msgr-letter .gf-input:focus-visible {
+    outline-offset: calc(-1 * var(--focus-width));
+  }
+  .msgr-letter textarea.gf-input {
+    display: block;
+    padding: var(--space-3) var(--space-4);
+  }
+  .msgr-letter > :not(.msgr-letter__row, .gf-field, .msgr-send) {
+    margin: 0 var(--space-4) var(--space-3);
+  }
+  .msgr-letter .msgr-send {
+    padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+    border-top: 1px solid var(--line);
+  }
+  .msgr-letter .gf-hint .msgr-pic {
+    vertical-align: text-bottom;
+    margin-inline-end: var(--space-1);
+  }
+  /* On a phone, room for Send: a shorter label, and quick replies on one line that scrolls. */
+  @container msgr (max-width: 479px) {
+    .msgr-letter__row .gf-label {
+      width: 3.25rem;
+    }
+    .msgr-letter__row,
+    .msgr-letter__row .gf-field {
+      gap: 0;
+    }
+    /* Attach, Preview, Save draft and Send on one line. */
+    .msgr-letter .msgr-send {
+      gap: 0;
+      padding: var(--space-1) var(--space-2);
+    }
+    .msgr-letter .msgr-send > [role='status']:not(:empty) {
+      padding: var(--space-1) var(--space-2);
+    }
+    .msgr-letter .msgr-send > [role='status']:empty {
+      margin: 0;
+    }
+    .msgr-letter .msgr-send:not(:has(.msgr-tools)) > [role='status'] {
+      order: 0;
+      flex: 1;
+    }
+    .msgr-letter .msgr-tools {
+      margin-inline-start: 0;
+    }
+    .msgr-letter .msgr-send .gf-btn {
+      padding-inline: var(--space-2);
+      font-size: var(--fs-small);
+    }
+    .msgr-letter .msgr-send > .gf-btn:last-child {
+      margin-inline-start: var(--space-1);
+      padding-inline: var(--space-3);
+    }
+    .msgr-way .msgr-quick {
+      flex-wrap: nowrap;
+      margin: calc(-1 * var(--space-1));
+      padding: var(--space-1);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .msgr-way .msgr-quick > * {
+      flex: none;
+    }
+  }
   .msgr-box textarea.gf-input {
     min-height: 5.5rem;
     max-height: 40vh;

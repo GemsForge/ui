@@ -35,7 +35,7 @@
         { "component": "Button", "variant": "outline", "tone": "danger", "content": "Delete forever, asked once more in place" },
         { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Quick replies, while an answer is owed and nothing is typed" },
         { "component": "Button", "variant": "ghost", "content": "Subject, Template, Preview, then the site's own links for this person" },
-        { "component": "TextField", "props": { "multiline": true, "showLabel": false }, "content": "Reply box" },
+        { "component": "TextField", "props": { "multiline": true, "showLabel": false }, "content": "Reply box. With replyTabs, the tabs Reply, Private note and Send a template sit above it, and To and Subject are in view; a note and a reply keep their own text, and the note's button is Save note" },
         { "component": "Button", "variant": "outline", "tone": "neutral", "content": "On each file that came with a message: Download, with its name and size" },
         { "component": "Button", "variant": "ghost", "tone": "neutral", "content": "Attach files, as an icon with a tooltip, and Remove on each attached file" },
         { "component": "Button", "variant": "outline", "tone": "neutral", "content": "Private note" },
