@@ -2400,6 +2400,20 @@ test('with replyTabs a note and a reply keep their own text, and a note is never
   assert.equal(s.chosen(), 'Private note', 'it stays in its tab');
 });
 
+test('phoneIcons is off unless set, and every icon keeps its name', async (t) => {
+  const plain = await tabbed(t);
+  assert.equal(plain.host.querySelector('.msgr').hasAttribute('data-phone-icons'), false);
+  const s = await tabbed(t, { props: { phoneIcons: true } });
+  assert.equal(s.host.querySelector('.msgr').hasAttribute('data-phone-icons'), true);
+  await s.click(s.row('Ada'));
+  const words = [...s.host.querySelectorAll('.msgr-word')];
+  for (const name of ['All', 'New', 'Needs reply', 'Reply', 'Private note', 'Send a template', 'Send']) {
+    const word = words.find((el) => el.textContent === name);
+    assert.ok(word, `${name} is still there to be read out`);
+    assert.ok(word.parentElement.querySelector('svg'), `${name} has an icon to stand for it`);
+  }
+});
+
 test('with replyTabs a note that was not saved says so in its own tab only', async (t) => {
   const s = await tabbed(t, { intercept: (method, path) => (method === 'POST' && /note/.test(path) ? refuse('No room.') : undefined) });
   await s.click(s.row('Ada'));

@@ -36,6 +36,8 @@ export interface MessengerProps extends Omit<HTMLAttributes<HTMLDivElement>, 'ti
   links?: (conversation: Conversation) => readonly ConversationLink[];
   /** Shows Reply, Private note and Send a template as tabs above the box, each with its own text. Off unless set. */
   replyTabs?: boolean;
+  /** On a phone, shows the lists, each status, the tabs and Send as their icon alone. Screen readers still hear the names. Off unless set. */
+  phoneIcons?: boolean;
   /** Language for dates and times, for example "en-GB". Defaults to the browser's. */
   locale?: string;
   /** Seconds between checks for new messages while the page is visible. 0 turns them off. Each check reads the site's database. */
@@ -60,7 +62,7 @@ const mark = (row: Conversation): string => `${row.messageCount} ${row.lastAt}`;
 const same = (a: Conversation, b: Conversation): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 /** The list, search, filters and open conversation for one site. */
-export function Messenger({ basePath = '/api/messenger', title, words: ownWords, channelNames = {}, connectHref, signInHref, links, replyTabs = false, locale, refreshSeconds = 60, fetch: ownFetch, className, ...rest }: MessengerProps) {
+export function Messenger({ basePath = '/api/messenger', title, words: ownWords, channelNames = {}, connectHref, signInHref, links, replyTabs = false, phoneIcons = false, locale, refreshSeconds = 60, fetch: ownFetch, className, ...rest }: MessengerProps) {
   const words = useMemo(() => withDefaults(ownWords), [ownWords]);
   const fetchRef = useRef(ownFetch);
   fetchRef.current = ownFetch;
@@ -850,7 +852,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
     {/* Outside both panes, because one of them can be hidden. */}
     <p className="gf-visually-hidden" role="status" data-msgr-said>{!busy && !problem && <span key={said.id}>{said.text}</span>}</p>
     {/* data-gf-portal: tooltips open inside the messenger, so they keep a theme the site gives it. */}
-    <div {...rest} ref={accessRoot} data-gf-portal="" className={className ? `msgr ${className}` : 'msgr'}>
+    <div {...rest} ref={accessRoot} data-gf-portal="" data-phone-icons={phoneIcons || undefined} className={className ? `msgr ${className}` : 'msgr'}>
     {/* Above both panes, so it also shows where only one fits. */}
     {access !== 'ok' && (
       <div className="gf-alert gf-alert--warn msgr-access" ref={accessBox} onFocus={(event) => { if (event.relatedTarget instanceof HTMLElement && !event.currentTarget.contains(event.relatedTarget)) beforeNotice.current = event.relatedTarget; }}>

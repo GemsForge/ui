@@ -953,6 +953,42 @@
       flex: none;
     }
   }
+  /* With phoneIcons, a phone shows the icon alone. The word stays for screen readers. */
+  @container msgr (max-width: 719px) {
+    .msgr[data-phone-icons] :is(.msgr-view, .msgr-tab, .msgr-row .gf-badge, .msgr-send .gf-btn) {
+      position: relative;
+    }
+    .msgr[data-phone-icons] .msgr-word {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .msgr[data-phone-icons] .msgr-views {
+      grid-template-columns: repeat(auto-fit, minmax(var(--target-min), 1fr));
+      gap: 2px;
+    }
+    .msgr[data-phone-icons] .msgr-view {
+      padding: 0;
+    }
+    .msgr[data-phone-icons] .msgr-tab {
+      flex: 1;
+      justify-content: center;
+    }
+    .msgr[data-phone-icons] .msgr-row .gf-badge .msgr-pic {
+      width: 18px;
+      height: 18px;
+    }
+    .msgr[data-phone-icons] .msgr-letter .msgr-send > .gf-btn:last-child {
+      min-width: var(--target-min);
+      padding-inline: var(--space-3);
+    }
+    .msgr[data-phone-icons] .msgr-letter .gf-btn .msgr-pic {
+      display: block;
+    }
+  }
   .msgr-box textarea.gf-input {
     min-height: 5.5rem;
     max-height: 40vh;

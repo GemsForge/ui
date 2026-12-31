@@ -332,6 +332,22 @@ export const ReplyTabsTemplate: Story = {
     await expect(root.getByRole('tab', { name: 'Reply' })).toBeVisible();
   },
 };
+/** With `phoneIcons`: below 720px the lists, statuses, tabs and Send are icons, and keep their names. */
+export const PhoneIcons: Story = {
+  render: fullWidth({ replyTabs: true, phoneIcons: true }),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole('button', { name: /^Needs reply/ })).toBeVisible();
+  },
+};
+export const PhoneIconsReply: Story = {
+  render: fullWidth({ replyTabs: true, phoneIcons: true }),
+  play: async ({ canvasElement }) => {
+    const root = within(canvasElement);
+    await openRow(canvasElement, /^Ada Example/);
+    await expect(await root.findByRole('tab', { name: 'Private note' })).toBeVisible();
+    await expect(root.getByRole('button', { name: 'Send' })).toBeVisible();
+  },
+};
 /** One press shows the acknowledgment; Send sends it, and the conversation still needs a reply. */
 export const QuickReply: Story = {
   render: fullWidth(),
