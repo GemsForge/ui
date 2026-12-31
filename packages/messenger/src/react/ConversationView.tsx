@@ -212,7 +212,19 @@ export function ConversationView({ conversation, trashed, client, version, stays
       setBusy(false);
     }
   };
-  const setStatus = (next: Status) => void change(() => client.setStatus(key, next));
+  const setStatus = (next: Status) => change(() => client.setStatus(key, next));
+  // Close goes away once the conversation is closed, and the focus with it. The status beside it now says so.
+  const statusBox = useRef<HTMLSelectElement>(null);
+  const closing = useRef(false);
+  const close = async () => {
+    closing.current = true;
+    if (!(await setStatus('closed'))) closing.current = false;
+  };
+  useLayoutEffect(() => {
+    if (!closing.current || status !== 'closed') return;
+    closing.current = false;
+    if (!document.activeElement || document.activeElement === document.body) statusBox.current?.focus();
+  }, [status]);
   const [picking, setPicking] = useState(false);
   const pickerId = useId();
   const labelButton = useRef<HTMLButtonElement>(null);
@@ -344,11 +356,11 @@ export function ConversationView({ conversation, trashed, client, version, stays
         ) : (
           <>
             <Field label={words.status} showLabel={false}>
-              <select className="gf-input" value={status} aria-disabled={busy || undefined} onChange={(event) => { if (!busy) setStatus(event.currentTarget.value as Status); }}>
+              <select ref={statusBox} className="gf-input" value={status} aria-disabled={busy || undefined} onChange={(event) => { if (!busy) void setStatus(event.currentTarget.value as Status); }}>
                 {statuses.map((value) => <option key={value} value={value}>{words.statuses[value]}</option>)}
               </select>
             </Field>
-            {status !== 'closed' && <IconButton icon="close" label={words.close} disabled={busy} onPress={() => setStatus('closed')} />}
+            {status !== 'closed' && <IconButton icon="close" label={words.close} disabled={busy} onPress={() => void close()} />}
             {features?.trash && <IconButton icon="trash" label={words.toTrash} disabled={still} onPress={() => void move('trash')} />}
           </>
         ))}
@@ -386,7 +398,7 @@ export function ConversationView({ conversation, trashed, client, version, stays
         </div>
       )}
       {problem ? (
-        <Failed title={words.openFailed} problem={problem} words={words} onRetry={() => { setProblem(''); setAttempt((n) => n + 1); }} />
+        <Failed title={words.openFailed} problem={problem} words={words} onRetry={() => { heading.current?.focus(); setProblem(''); setAttempt((n) => n + 1); }} />
       ) : !detail ? (
         <Loading words={words} />
       ) : checking && detail.canReply ? (
@@ -560,6 +572,13 @@ function Composer({ box, detail, only, links, draft, words, locale, onDraft, onS
   /** With tabs, a note that wasn't saved says so in its own tab. A reply that wasn't sent says so in both. */
   const problem = only === 'reply' && draft.failed === 'note' ? '' : draft.problem;
   const [subjectShown, setSubjectShown] = useState(draft.subject !== null);
+  const subjectField = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+  // The Subject button goes away when it is pressed, so the focus goes to the field it opened.
+  const toSubject = useRef(false);
+  useLayoutEffect(() => {
+    if (toSubject.current) subjectField.current?.focus();
+    toSubject.current = false;
+  }, [subjectShown]);
   const attachButton = useRef<HTMLButtonElement>(null);
   const name = firstName(conversation.name);
   const cannot = features.replies && !detail.canReply ? (conversation.email && !emailConnected ? words.notConnected : words.noEmail) : '';
@@ -578,7 +597,7 @@ function Composer({ box, detail, only, links, draft, words, locale, onDraft, onS
           {quick.map(({ id, label }) => <Button key={id} variant="outline" tone="neutral" disabled={working} focusableWhenDisabled onPress={() => onCheck({ source: 'quickReply', id, title: label })}>{label}</Button>)}
         </div>
       )}
-      {canReply && !only && subjectShown && <TextField label={words.subject} maxLength={LIMITS.subject} readOnly={working} value={draft.subject ?? replySubject} onChange={(subject) => edit({ subject })} />}
+      {canReply && !only && subjectShown && <TextField ref={subjectField} label={words.subject} maxLength={LIMITS.subject} readOnly={working} value={draft.subject ?? replySubject} onChange={(subject) => edit({ subject })} />}
       <div className={only && 'msgr-letter'}>
         {canReply && only && (
           <>
@@ -613,7 +632,7 @@ function Composer({ box, detail, only, links, draft, words, locale, onDraft, onS
         <div className="msgr-send">
           {(canReply || links.length > 0) && (
             <div className="msgr-tools">
-              {canReply && !only && !subjectShown && <Button variant="ghost" className="msgr-quiet" onPress={() => setSubjectShown(true)}>{words.subject}</Button>}
+              {canReply && !only && !subjectShown && <Button variant="ghost" className="msgr-quiet" onPress={() => { toSubject.current = true; setSubjectShown(true); }}>{words.subject}</Button>}
               {canReply && !only && features.templates && <Button variant="ghost" className="msgr-quiet" disabled={working} focusableWhenDisabled onPress={() => onCheck({ source: 'template', id: '', title: words.template })}>{words.template}</Button>}
               {attach && <AttachButton buttonRef={attachButton} rules={attach} busy={working} words={words} onPick={(picked) => { const { files, problem } = addFiles(draft.files, picked, attach, words, locale); setFiles(files, problem); }} />}
               {canReply && <Button variant="ghost" className="msgr-quiet" disabled={blocked} focusableWhenDisabled onPress={() => onCheck({ source: 'typed', id: '', title: words.preview })}>{words.preview}</Button>}

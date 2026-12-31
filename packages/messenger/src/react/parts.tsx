@@ -21,7 +21,22 @@ export const locked = (html: string, bare = false): string => {
  * no scripts, no forms, no pop-ups and no access to the site around it.
  */
 export function EmailFrame({ html, title, bare, busy = false }: { html: string; title: string; bare: boolean; busy?: boolean }) {
-  return <iframe className="msgr-email" title={title} sandbox="" referrerPolicy="no-referrer" tabIndex={0} aria-busy={busy} srcDoc={locked(html, bare)} />;
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [focused, setFocused] = useState(false);
+  // While the focus is inside a frame, this page has none: the browser says so with `blur`, and CSS can't tell.
+  useEffect(() => {
+    const look = () => setFocused(document.activeElement === frame.current);
+    const back = () => setFocused(false);
+    window.addEventListener('blur', look);
+    window.addEventListener('focus', back);
+    document.addEventListener('focusin', back);
+    return () => {
+      window.removeEventListener('blur', look);
+      window.removeEventListener('focus', back);
+      document.removeEventListener('focusin', back);
+    };
+  }, []);
+  return <iframe ref={frame} className="msgr-email" data-focused={focused || undefined} title={title} sandbox="" referrerPolicy="no-referrer" tabIndex={0} aria-busy={busy} srcDoc={locked(html, bare)} />;
 }
 
 const ICONS = {

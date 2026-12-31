@@ -1218,6 +1218,10 @@
     background: Canvas;
     color-scheme: light;
   }
+  .msgr-email[data-focused] {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: 2px;
+  }
   .msgr-email[aria-busy='true'] {
     opacity: 0.6;
   }
