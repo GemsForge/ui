@@ -64,7 +64,7 @@ export function Rows({ rows, openKey, drafts, labelWork, nextActions, labels, wo
             {row.topic && <span className="msgr-row__topic">{row.topic}</span>}
             <span className="msgr-row__preview">{preview}</span>
             <span className="msgr-row__meta">
-              <Tag tone={TONES[row.status]}><ViewIcon of={row.status} size={14} />{words.statuses[row.status]}</Tag>
+              <Tag tone={TONES[row.status]}><ViewIcon of={row.status} size={14} /><span className="msgr-word">{words.statuses[row.status]}</span></Tag>
               {failure && <Tag tone="danger">{failure}</Tag>}
               {labelFailure && <Tag tone="danger">{labelFailure}</Tag>}
               <LabelTags labels={has} most={3} />
