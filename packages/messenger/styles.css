@@ -993,6 +993,13 @@
     min-height: 5.5rem;
     max-height: 40vh;
   }
+  /* With replyTabs on a phone, the reply starts two lines tall and grows with the words, so the conversation has the room. */
+  @container msgr (max-width: 719px) {
+    .msgr-letter textarea.gf-input {
+      field-sizing: content;
+      min-height: 4rem;
+    }
+  }
   /* On a phone the short message gets its own line, so it never pushes Send away from its place. */
   .msgr-send {
     display: flex;
