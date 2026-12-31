@@ -993,12 +993,29 @@
     min-height: 5.5rem;
     max-height: 40vh;
   }
-  /* With replyTabs on a phone, the reply starts two lines tall and grows with the words, so the conversation has the room. */
-  @container msgr (max-width: 719px) {
+  /* With replyTabs, the box grows with the words up to its limit, then scrolls. No handle to drag where that works. */
+  @supports (field-sizing: content) {
     .msgr-letter textarea.gf-input {
       field-sizing: content;
+      resize: none;
+    }
+  }
+  /* On a phone it starts two lines tall, so the conversation has the room. */
+  @container msgr (max-width: 719px) {
+    .msgr-letter textarea.gf-input {
       min-height: 4rem;
     }
+  }
+  /* While someone writes, the buttons stay in sight at the bottom of the pane, however long the reply. */
+  .msgr-talk:has(.msgr-letter) {
+    scroll-padding-block-end: 7rem;
+  }
+  .msgr-letter:is(:focus-within, :has(textarea:not(:placeholder-shown))) .msgr-send {
+    position: sticky;
+    z-index: 1;
+    inset-block-end: 0;
+    border-radius: 0 0 var(--r-card) var(--r-card);
+    background: var(--surface);
   }
   /* On a phone the short message gets its own line, so it never pushes Send away from its place. */
   .msgr-send {
