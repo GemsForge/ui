@@ -2490,3 +2490,118 @@ test('with replyTabs a template still being sent does not pull the owner out of 
     assert.match(s.host.querySelector('.msgr-box').textContent, fail ? /Not sent/ : /Sent/, 'and it says how it went');
   }
 });
+
+// GemsForge/ui#283: a button that goes away when it is pressed passes the focus on. `press` holds the focus first, as a key press does.
+// Not assert.equal: printing two elements that differ takes minutes.
+const hasFocus = (el, why = 'the focus is where it should be') => assert.ok(el && document.activeElement === el, `${why}; it is on ${document.activeElement?.outerHTML.slice(0, 120)}`);
+const press = async (s, el) => { assert.ok(el, 'the control is there'); await act(async () => el.focus()); hasFocus(el); await s.click(el); await settle(60); };
+
+test('Subject moves the focus to the subject field', async (t) => {
+  const s = await site(t);
+  await s.click(s.row('Ada'));
+  await press(s, s.button('Subject'));
+  hasFocus(s.host.querySelector('.msgr-box input'));
+});
+
+test('Close moves the focus to the status, unless the owner has gone on or it failed', async (t) => {
+  let fail = false;
+  let wait;
+  const s = await site(t, { intercept: async (method, path) => {
+    if (method === 'GET' || !path.endsWith('/status')) return undefined;
+    await wait;
+    return fail ? refuse('Not saved.') : undefined;
+  } });
+  const closeButton = () => s.host.querySelector('.msgr-actions button[aria-label="Close"]');
+  await s.click(s.row('Ada'));
+  fail = true;
+  await press(s, closeButton());
+  assert.match(s.text(), /Not saved\./);
+  hasFocus(closeButton(), 'a failed Close keeps the focus');
+  fail = false;
+  await press(s, closeButton());
+  assert.ok(!closeButton());
+  hasFocus(s.host.querySelector('.msgr-actions select'));
+  assert.equal(document.activeElement.value, 'closed');
+
+  await s.click(s.row('Grace'));
+  let release;
+  wait = new Promise((resolve) => { release = resolve; });
+  await press(s, closeButton());
+  await act(async () => s.box().focus());
+  release();
+  await settle(60);
+  assert.ok(!closeButton());
+  hasFocus(s.box(), 'the focus is not taken from the reply box');
+});
+
+test('Clear selection moves the focus to Select all', async (t) => {
+  const s = await site(t, { features: { ...ON, batch: true } });
+  const all = () => s.host.querySelector('.msgr-batch input');
+  await s.click(all());
+  await press(s, s.button('Clear selection'));
+  hasFocus(all());
+  assert.equal(all().checked, false);
+});
+
+test('the last More moves the focus to the first conversation it added, and an earlier one keeps it', async (t) => {
+  const people = Array.from({ length: 25 }, (_, i) => ({ name: `Person ${i + 1}`, email: `p${i + 1}@example.com`, topic: 'Hello', text: 'Hi.', channel: 'form', at: minutesAgo(i + 1) }));
+  const s = await site(t, { people, settings: { pageSize: 10 } });
+  await press(s, s.button('Show more'));
+  assert.equal(s.rows().length, 20);
+  hasFocus(s.button('Show more'));
+  await press(s, s.button('Show more'));
+  assert.equal(s.rows().length, 25);
+  hasFocus(s.rows()[20]);
+});
+
+test('Try again keeps the focus: the list, a conversation and the templates', async (t) => {
+  let broken = '';
+  const s = await full(t, { intercept: (method, path) => (broken && method === 'GET' && new RegExp(broken).test(path) ? refuse('Down.') : undefined) });
+  broken = '/conversations/';
+  await s.click(s.row('Ada'));
+  broken = '';
+  await press(s, s.button('Try again'));
+  assert.ok(s.box(), 'it opened');
+  hasFocus(s.host.querySelector('.msgr-title'));
+
+  broken = '/templates';
+  await s.click(s.button('Templates'));
+  broken = '';
+  await press(s, s.button('Try again'));
+  assert.ok(s.rows().length, 'the templates are there');
+  hasFocus(s.button('New template'));
+
+  broken = '/conversations';
+  const other = await site(t, { intercept: (method) => (broken && method === 'GET' ? refuse('Down.') : undefined) });
+  await press(other, other.button('Try again'));
+  hasFocus(other.button('Try again'), 'still failing');
+  broken = '';
+  await press(other, other.button('Try again'));
+  hasFocus(other.rows()[0]);
+});
+
+test('Cancel on a saved template moves the focus to its title', async (t) => {
+  const s = await full(t);
+  await s.click(s.button('Templates'));
+  await s.click(s.rows()[0]);
+  await s.type(s.host.querySelector('.msgr-fields input'), 'Another name');
+  await press(s, s.button('Cancel'));
+  assert.ok(!s.button('Cancel'));
+  hasFocus(s.host.querySelector('.msgr-title'));
+});
+
+test('an email preview says when the focus is inside it', async (t) => {
+  const s = await full(t);
+  await s.click(s.button('Templates'));
+  await s.click(s.rows()[0]);
+  await s.click(s.button('Preview'));
+  const frame = s.host.querySelector('.msgr-check .msgr-email');
+  const blur = () => act(async () => window.dispatchEvent(new window.Event('blur')));
+  await blur();
+  assert.equal(frame.dataset.focused, undefined, 'leaving the page for another window is not it');
+  await act(async () => frame.focus());
+  await blur();
+  assert.equal(frame.dataset.focused, 'true');
+  await act(async () => s.button('Back to editing').focus());
+  assert.equal(frame.dataset.focused, undefined);
+});

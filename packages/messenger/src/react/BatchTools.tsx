@@ -1,5 +1,5 @@
 'use client';
-import { useState, type RefObject } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import type { Conversation, Features, LabelChange, MailLabel } from '../types.js';
 import { LabelPicker } from './Labels.js';
 import { IconButton } from './parts.js';
@@ -25,10 +25,11 @@ export interface BatchBarProps {
 
 /** Above the rows: select all, then what can be done with what is selected. */
 export function BatchBar({ total, count, busy, features, words, onAll, labelsOpen, labelButton, onLabels, onClose, onTrash, helpOpen, helpButton, onHelp }: BatchBarProps) {
+  const all = useRef<HTMLInputElement | null>(null);
   return (
     <div className="msgr-batch" role="group" aria-label={count ? fill(words.selected, { count }) : words.selectAll}>
       <label className="msgr-batch__all">
-        <input type="checkbox" ref={(box) => { if (box) box.indeterminate = count > 0 && count < total; }} checked={count > 0 && count === total} onChange={(event) => onAll(event.currentTarget.checked)} />
+        <input type="checkbox" ref={(box) => { all.current = box; if (box) box.indeterminate = count > 0 && count < total; }} checked={count > 0 && count === total} onChange={(event) => onAll(event.currentTarget.checked)} />
         <span>{count ? fill(words.selected, { count }) : words.selectAll}</span>
       </label>
       {count > 0 ? (
@@ -36,7 +37,8 @@ export function BatchBar({ total, count, busy, features, words, onAll, labelsOpe
           {features.labels && <IconButton quiet icon="labels" label={words.labels} buttonRef={labelButton} disabled={busy} aria-expanded={labelsOpen} onPress={onLabels} />}
           <IconButton quiet icon="close" label={words.close} disabled={busy} onPress={onClose} />
           {features.trash && <IconButton quiet icon="trash" label={words.toTrash} disabled={busy} onPress={onTrash} />}
-          <IconButton quiet icon="clear" label={words.clearSelection} onPress={() => onAll(false)} />
+          {/* This button goes away with the selection, so the focus moves on first. */}
+          <IconButton quiet icon="clear" label={words.clearSelection} onPress={() => { all.current?.focus(); onAll(false); }} />
         </>
       ) : <IconButton quiet icon="keys" label={words.shortcuts} buttonRef={helpButton} aria-expanded={helpOpen} onPress={onHelp} />}
     </div>

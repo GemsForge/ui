@@ -278,7 +278,7 @@ import { Messenger } from '@gemsforge/messenger/react';
 - **Features** come from the server's `features`, so nothing is set twice. One that is off isn't shown.
 - **Layout** follows the space the messenger gets, not the window. From 720px the list stays on the left and the conversation opens on the right; below that, one shows at a time with **Back**. From 960px the statuses move into their own column.
 - **Height:** it fills the window below a normal header. **Example:** for a taller header, set `--msgr-height: calc(100dvh - 12rem)` on it.
-- **Keyboard:** the list is one Tab stop. Arrows move, Enter opens, and Back returns to the same row. With `features.batch` there are also [shortcuts](#several-at-once-and-shortcuts).
+- **Keyboard:** the list is one Tab stop. Arrows move, Enter opens, and Back returns to the same row. A button that goes away when it is pressed, such as Close or the last More, passes the focus on to what comes next. With `features.batch` there are also [shortcuts](#several-at-once-and-shortcuts).
 - **See it** in the Storybook catalog under *Messenger*, with synthetic people and the real API handler over an in-memory store.
 
 **Adding it to a site that already has its own CSS:**
