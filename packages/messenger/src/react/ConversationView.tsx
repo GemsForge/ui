@@ -7,7 +7,7 @@ import { STATUSES, type Conversation, type ConversationDetail, type MailLabel, t
 import { AttachButton, AttachedFiles, FileList, addFiles } from './Files.js';
 import { RequestError, type MessengerClient } from './client.js';
 import { LabelPicker, LabelTags, labelsWith } from './Labels.js';
-import { Confirm, DraftLink, Failed, Head, IconButton, Loading, TabIcon } from './parts.js';
+import { Confirm, DraftLink, Failed, Head, IconButton, Loading, SendIcon, TabIcon } from './parts.js';
 import { SavedReply, type Checking } from './SavedReply.js';
 import { deletionDay, fullTime } from './time.js';
 import { fill, firstName, reasonName, type MessengerWords } from './words.js';
@@ -571,45 +571,53 @@ function Composer({ box, detail, only, links, draft, words, locale, onDraft, onS
           {quick.map(({ id, label }) => <Button key={id} variant="outline" tone="neutral" disabled={working} focusableWhenDisabled onPress={() => onCheck({ source: 'quickReply', id, title: label })}>{label}</Button>)}
         </div>
       )}
-      {canReply && subjectShown && <TextField label={words.subject} maxLength={LIMITS.subject} readOnly={working} value={draft.subject ?? replySubject} onChange={(subject) => edit({ subject })} />}
-      <TextField
-        multiline
-        rows={3}
-        label={canReply ? fill(words.replyLabel, { name }) : words.note}
-        showLabel={false}
-        placeholder={canReply ? fill(words.replyPlaceholder, { name }) : words.notePlaceholder}
-        maxLength={LIMITS.reply}
-        readOnly={working}
-        value={typed}
-        onChange={(text) => edit(only === 'note' ? { note: text } : { text })}
-      />
-      {attach && draft.files.length > 0 && (
-        <AttachedFiles
-          files={draft.files}
-          busy={working}
-          words={words}
-          locale={locale}
-          onRemove={(file) => {
-            const left = draft.files.filter((one) => one !== file);
-            setFiles(left);
-            if (!left.length) attachButton.current?.focus();
-          }}
-        />
-      )}
-      <div className="msgr-send">
-        {(canReply || links.length > 0) && (
-          <div className="msgr-tools">
-            {canReply && !subjectShown && <Button variant="ghost" className="msgr-quiet" onPress={() => setSubjectShown(true)}>{words.subject}</Button>}
-            {canReply && !only && features.templates && <Button variant="ghost" className="msgr-quiet" disabled={working} focusableWhenDisabled onPress={() => onCheck({ source: 'template', id: '', title: words.template })}>{words.template}</Button>}
-            {attach && <AttachButton buttonRef={attachButton} rules={attach} busy={working} words={words} onPick={(picked) => { const { files, problem } = addFiles(draft.files, picked, attach, words, locale); setFiles(files, problem); }} />}
-            {canReply && <Button variant="ghost" className="msgr-quiet" disabled={blocked} focusableWhenDisabled onPress={() => onCheck({ source: 'typed', id: '', title: words.preview })}>{words.preview}</Button>}
-            {links.map(({ label, href }) => <Button key={href} variant="ghost" className="msgr-quiet" href={href}>{label}</Button>)}
-          </div>
+      {canReply && !only && subjectShown && <TextField label={words.subject} maxLength={LIMITS.subject} readOnly={working} value={draft.subject ?? replySubject} onChange={(subject) => edit({ subject })} />}
+      <div className={only && 'msgr-letter'}>
+        {canReply && only && (
+          <>
+            <p className="msgr-letter__row"><span className="gf-label">{words.to}</span><span className="msgr-letter__to"><b>{conversation.name || conversation.email}</b>{conversation.name && <> &lt;{conversation.email}&gt;</>}</span></p>
+            <div className="msgr-letter__row"><TextField label={words.subject} maxLength={LIMITS.subject} readOnly={working} value={draft.subject ?? replySubject} onChange={(subject) => edit({ subject })} /></div>
+          </>
         )}
-        <p className="gf-hint" role="status">{draft.notice || cannot || (canReply ? words.sendHint : only === 'note' ? words.noteHint : '')}{draft.link && isWebLink(draft.link) && <>{' '}<DraftLink url={draft.link} words={words} /></>}</p>
-        {canNote && <Button variant={canReply ? 'outline' : 'solid'} tone={canReply ? 'neutral' : 'primary'} loading={draft.busy === 'note'} disabled={blocked && draft.busy !== 'note'} focusableWhenDisabled onPress={() => onSubmit('note')}>{only === 'note' ? words.saveNote : words.note}</Button>}
-        {canDraft && <Button variant="outline" tone="neutral" loading={draft.busy === 'draft'} disabled={blocked && draft.busy !== 'draft'} focusableWhenDisabled onPress={() => onSubmit('draft')}>{words.saveDraft}</Button>}
-        {canReply && <Button loading={draft.busy === 'reply'} disabled={blocked && draft.busy !== 'reply'} focusableWhenDisabled onPress={() => onSubmit('reply')}>{words.send}</Button>}
+        <TextField
+          multiline
+          rows={3}
+          label={canReply ? fill(words.replyLabel, { name }) : words.note}
+          showLabel={false}
+          placeholder={canReply ? fill(words.replyPlaceholder, { name }) : words.notePlaceholder}
+          maxLength={LIMITS.reply}
+          readOnly={working}
+          value={typed}
+          onChange={(text) => edit(only === 'note' ? { note: text } : { text })}
+        />
+        {attach && draft.files.length > 0 && (
+          <AttachedFiles
+            files={draft.files}
+            busy={working}
+            words={words}
+            locale={locale}
+            onRemove={(file) => {
+              const left = draft.files.filter((one) => one !== file);
+              setFiles(left);
+              if (!left.length) attachButton.current?.focus();
+            }}
+          />
+        )}
+        <div className="msgr-send">
+          {(canReply || links.length > 0) && (
+            <div className="msgr-tools">
+              {canReply && !only && !subjectShown && <Button variant="ghost" className="msgr-quiet" onPress={() => setSubjectShown(true)}>{words.subject}</Button>}
+              {canReply && !only && features.templates && <Button variant="ghost" className="msgr-quiet" disabled={working} focusableWhenDisabled onPress={() => onCheck({ source: 'template', id: '', title: words.template })}>{words.template}</Button>}
+              {attach && <AttachButton buttonRef={attachButton} rules={attach} busy={working} words={words} onPick={(picked) => { const { files, problem } = addFiles(draft.files, picked, attach, words, locale); setFiles(files, problem); }} />}
+              {canReply && <Button variant="ghost" className="msgr-quiet" disabled={blocked} focusableWhenDisabled onPress={() => onCheck({ source: 'typed', id: '', title: words.preview })}>{words.preview}</Button>}
+              {links.map(({ label, href }) => <Button key={href} variant="ghost" className="msgr-quiet" href={href}>{label}</Button>)}
+            </div>
+          )}
+          <p className="gf-hint" role="status">{only === 'note' && !draft.notice && <TabIcon of="note" />}{draft.notice || cannot || (canReply ? words.sendHint : only === 'note' ? words.noteHint : '')}{draft.link && isWebLink(draft.link) && <>{' '}<DraftLink url={draft.link} words={words} /></>}</p>
+          {canNote && <Button variant={canReply ? 'outline' : 'solid'} tone={canReply ? 'neutral' : 'primary'} loading={draft.busy === 'note'} disabled={blocked && draft.busy !== 'note'} focusableWhenDisabled onPress={() => onSubmit('note')}>{only === 'note' ? words.saveNote : words.note}</Button>}
+          {canDraft && <Button variant="outline" tone="neutral" loading={draft.busy === 'draft'} disabled={blocked && draft.busy !== 'draft'} focusableWhenDisabled onPress={() => onSubmit('draft')}>{words.saveDraft}</Button>}
+          {canReply && <Button loading={draft.busy === 'reply'} disabled={blocked && draft.busy !== 'reply'} focusableWhenDisabled onPress={() => onSubmit('reply')}>{only && <SendIcon />}{words.send}</Button>}
+        </div>
       </div>
     </div>
   );

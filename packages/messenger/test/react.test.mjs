@@ -2377,6 +2377,9 @@ test('with replyTabs a note and a reply keep their own text, and a note is never
   await s.click(s.row('Ada'));
   assert.deepEqual(s.tabs().map((el) => el.textContent), ['Reply', 'Private note', 'Send a template']);
   assert.equal(s.button('Private note'), undefined, 'only the tab');
+  assert.match(s.host.querySelector('.msgr-letter').textContent, /To.*<ada@example\.com>/, 'who gets it is in view');
+  assert.match(s.host.querySelector('.msgr-letter input').value, /^Re: /, 'and so is the subject');
+  assert.equal(s.button('Subject'), undefined);
   await s.type(s.box(), 'Yes, two places.');
   await s.click(s.tab('Private note'));
   assert.equal(s.box().value, '');
