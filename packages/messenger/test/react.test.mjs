@@ -945,6 +945,48 @@ test('while the list is in use its order stays, and New messages shows them', as
   assert.ok(document.activeElement === s.rows()[0], 'the focus goes to the first one');
 });
 
+/** Makes every frame take this long, so a check for new messages always lands before the next one. */
+function slowFrames(t, ms) {
+  const { requestAnimationFrame, cancelAnimationFrame } = globalThis;
+  t.after(() => Object.assign(globalThis, { requestAnimationFrame, cancelAnimationFrame }));
+  globalThis.requestAnimationFrame = (run) => setTimeout(() => run(performance.now()), ms);
+  globalThis.cancelAnimationFrame = (id) => clearTimeout(id);
+}
+
+test('New messages moves the focus to the first one, also when a check changes the list first', async (t) => {
+  const s = await site(t, { props: SOON });
+  await act(async () => s.row('Grace').focus());
+  await wrote(s, 'Lin Newcomer');
+  await settle(200);
+  await act(async () => s.button('New messages').focus());
+  slowFrames(t, 150);
+  const before = checks(s);
+  await s.click(s.button('New messages'));
+  assert.equal(document.activeElement, document.body, 'the button is gone, and the focus has not moved yet');
+  await settle(500);
+  assert.ok(checks(s) > before + 1, 'the list was checked meanwhile');
+  assert.equal(names(s)[0], 'Lin Newcomer');
+  assert.ok(document.activeElement === s.rows()[0], 'the focus goes to the first one');
+});
+
+test('New messages never takes the focus from where the owner went meanwhile', async (t) => {
+  const s = await site(t, { props: SOON });
+  await act(async () => s.row('Grace').focus());
+  await wrote(s, 'Lin Newcomer');
+  await settle(200);
+  await act(async () => s.button('New messages').focus());
+  slowFrames(t, 150);
+  await s.click(s.button('New messages'));
+  const search = s.host.querySelector('input[type="search"]');
+  await act(async () => search.focus());
+  await settle(500);
+  assert.ok(document.activeElement === search, 'the search box keeps it');
+  await act(async () => search.blur());
+  await wrote(s, 'Ada Example', 'Later.');
+  await settle(500);
+  assert.equal(document.activeElement, document.body, 'and nothing moves it later');
+});
+
 test('a new message in the open conversation shows there, keeps unsent text, and stays New', async (t) => {
   const s = await site(t, { props: SOON });
   await s.click(s.row('Ada'));
@@ -2319,4 +2361,132 @@ test('New email is there only when the site turned it on, email is connected, an
   assert.ok(s.button('New email'));
   await s.click(s.button('Trash'));
   assert.equal(s.button('New email'), undefined);
+});
+
+const TEMPLATE = { name: 'Visit', subject: 'Your visit', body: 'Hi {{first_name}}, see you {{visit_day}}.', format: 'text', status: 'on', updatedAt: minutesAgo(60) };
+async function tabbed(t, config = {}) {
+  const templates = createMemoryTemplates();
+  await templates.insertTemplate(TEMPLATE);
+  const s = await site(t, { features: { ...ON, templates: true }, templates, look: () => ({ name: 'Example Site' }), ...config, props: { replyTabs: true, ...config.props } });
+  const tabs = () => [...s.host.querySelectorAll('[role="tab"]')];
+  return { ...s, tabs, tab: (name) => tabs().find((el) => el.textContent === name), chosen: () => s.host.querySelector('[role="tab"][aria-selected="true"]')?.textContent };
+}
+
+test('with replyTabs a note and a reply keep their own text, and a note is never emailed', async (t) => {
+  const s = await tabbed(t);
+  await s.click(s.row('Ada'));
+  assert.deepEqual(s.tabs().map((el) => el.textContent), ['Reply', 'Private note', 'Send a template']);
+  assert.equal(s.button('Private note'), undefined, 'only the tab');
+  assert.match(s.host.querySelector('.msgr-letter').textContent, /To.*<ada@example\.com>/, 'who gets it is in view');
+  assert.match(s.host.querySelector('.msgr-letter input').value, /^Re: /, 'and so is the subject');
+  assert.equal(s.button('Subject'), undefined);
+  await s.type(s.box(), 'Yes, two places.');
+  await s.click(s.tab('Private note'));
+  assert.equal(s.box().value, '');
+  assert.equal(s.button('Send'), undefined, 'a note has no Send');
+  assert.match(s.text(), /Only you can see this/);
+  await s.type(s.box(), 'Pays late');
+  await s.click(s.tab('Reply'));
+  assert.equal(s.box().value, 'Yes, two places.');
+  await s.click(s.button('Send'));
+  assert.equal(s.mail.length, 1);
+  assert.doesNotMatch(s.mail[0].text + s.mail[0].html, /Pays late/);
+  await s.click(s.tab('Private note'));
+  assert.equal(s.box().value, 'Pays late', 'sending the reply leaves the note');
+  await s.click(s.button('Save note'));
+  assert.equal(s.mail.length, 1, 'a note is never emailed');
+  assert.match(s.host.querySelector('.msgr-said--note').textContent, /Pays late/);
+  assert.equal(s.box().value, '');
+  assert.equal(s.chosen(), 'Private note', 'it stays in its tab');
+});
+
+test('phoneIcons is off unless set, and every icon keeps its name', async (t) => {
+  const plain = await tabbed(t);
+  assert.equal(plain.host.querySelector('.msgr').hasAttribute('data-phone-icons'), false);
+  const s = await tabbed(t, { props: { phoneIcons: true } });
+  assert.equal(s.host.querySelector('.msgr').hasAttribute('data-phone-icons'), true);
+  await s.click(s.row('Ada'));
+  const words = [...s.host.querySelectorAll('.msgr-word')];
+  for (const name of ['All', 'New', 'Needs reply', 'Reply', 'Private note', 'Send a template', 'Send']) {
+    const word = words.find((el) => el.textContent === name);
+    assert.ok(word, `${name} is still there to be read out`);
+    assert.ok(word.parentElement.querySelector('svg'), `${name} has an icon to stand for it`);
+  }
+});
+
+test('with replyTabs a note that was not saved says so in its own tab only', async (t) => {
+  const s = await tabbed(t, { intercept: (method, path) => (method === 'POST' && /note/.test(path) ? refuse('No room.') : undefined) });
+  await s.click(s.row('Ada'));
+  await s.click(s.tab('Private note'));
+  await s.type(s.box(), 'Pays late');
+  await s.click(s.button('Save note'));
+  assert.match(s.host.querySelector('.msgr-box [role="alert"]').textContent, /No room/);
+  assert.equal(s.box().value, 'Pays late');
+  await s.click(s.tab('Reply'));
+  assert.equal(s.host.querySelector('.msgr-box [role="alert"]'), null);
+});
+
+test('with replyTabs the template tab keeps the tabs in view, and Send goes back to the reply', async (t) => {
+  const s = await tabbed(t);
+  await s.click(s.row('Ada'));
+  await s.click(s.tab('Send a template'));
+  await settle(100);
+  assert.equal(s.chosen(), 'Send a template');
+  assert.equal(s.host.querySelector('.msgr-timeline'), null, 'the email takes the space');
+  const day = [...s.host.querySelectorAll('.msgr-fields input')][0];
+  await s.type(day, 'Thursday');
+  await settle(500);
+  await s.click(s.button('Send'));
+  await settle(50);
+  assert.equal(s.mail.length, 1);
+  assert.match(s.mail[0].text, /see you Thursday/);
+  assert.equal(s.chosen(), 'Reply');
+  assert.equal(document.activeElement, s.box());
+});
+
+test('with replyTabs the arrow keys move between tabs and keep the focus there', async (t) => {
+  const s = await tabbed(t);
+  await s.click(s.row('Ada'));
+  const press = async (key) => { await act(async () => { document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); document.activeElement.dispatchEvent(new window.KeyboardEvent('keyup', { key, bubbles: true })); }); await settle(); };
+  await act(async () => s.tab('Reply').focus());
+  await press('ArrowRight');
+  assert.equal(s.chosen(), 'Private note');
+  assert.equal(document.activeElement, s.tab('Private note'));
+  await press('ArrowRight');
+  assert.equal(document.activeElement, s.tab('Send a template'), 'the form does not take the focus');
+  await press('ArrowLeft');
+  assert.equal(document.activeElement, s.tab('Private note'));
+});
+
+test('with replyTabs only what is possible is offered, and one thing alone has no tabs', async (t) => {
+  const s = await tabbed(t);
+  await s.click(s.row('Lin'));
+  assert.equal(s.tabs().length, 0, 'no email address: only notes');
+  await s.type(s.box(), 'Call at three');
+  await s.click(s.button('Save note'));
+  assert.match(s.host.querySelector('.msgr-said--note').textContent, /Call at three/);
+  const bare = await tabbed(t, { features: { replies: true } });
+  await bare.click(bare.row('Ada'));
+  assert.equal(bare.tabs().length, 0);
+  assert.ok(bare.button('Send'));
+});
+
+test('with replyTabs a template still being sent does not pull the owner out of a note', async (t) => {
+  let release;
+  let fail = false;
+  const s = await tabbed(t, { intercept: (_method, path) => (path.endsWith('/replies') ? new Promise((resolve) => { release = () => resolve(fail ? refuse('Not sent.') : undefined); }) : undefined) });
+  await s.click(s.row('Ada'));
+  for (fail of [true, false]) {
+    await s.click(s.tab('Send a template'));
+    await settle(100);
+    await s.type(s.host.querySelector('.msgr-fields input'), 'Thursday');
+    await settle(500);
+    await s.click(s.button('Send'));
+    await s.click(s.tab('Private note'));
+    await act(async () => release());
+    await settle(50);
+    assert.equal(s.chosen(), 'Private note');
+    assert.ok(document.activeElement !== s.box(), 'the focus is not moved into a box');
+    assert.match(s.host.querySelector('.msgr-box').textContent, fail ? /Not sent/ : /Sent/, 'and it says how it went');
+  }
 });

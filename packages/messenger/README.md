@@ -269,6 +269,8 @@ import { Messenger } from '@gemsforge/messenger/react';
 | `connectHref` | Where the owner connects email |
 | `signInHref` | The site's sign-in page, for when the sign-in ends while the page is open. It opens in a new tab. Without it the notice offers **Reload page** |
 | `links` | The site's own links for the open conversation, shown beside **Subject** and **Template**. **Example:** `links={({ email }) => (email ? [{ label: 'Invoices', href: '/invoices?to=' + encodeURIComponent(email) }] : [])}`. It is a function, so pass it from a client component |
+| `replyTabs` | Shows **Reply**, **Private note** and **Send a template** as tabs above the box. The reply is laid out like an email, with **To** and **Subject** in view. A note and a reply keep their own text, so a note is never sent by mistake. Off unless set |
+| `phoneIcons` | Below 720px of its own width, shows the lists, each row's status, the tabs and their **Send** as icons without the words. The counts stay, and screen readers still hear the names. Off unless set |
 | `locale` | Language for dates, for example `en-GB` |
 | `refreshSeconds` | Seconds between checks for new messages (default 60). `0` turns them off |
 

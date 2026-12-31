@@ -30,7 +30,7 @@ export function Views({ view: shown, counts, features, words, onChange }: ViewsP
       {views.map(([value, label, count]) => (
         <button key={value} type="button" className="msgr-view" aria-pressed={shown === value} onClick={() => onChange(value)}>
           <ViewIcon of={value} />
-          <span className="msgr-view__name">{label}</span> {count !== undefined && <span className="msgr-count">{count}</span>}
+          <span className="msgr-view__name msgr-word">{label}</span> {count !== undefined && <span className="msgr-count">{count}</span>}
         </button>
       ))}
     </div>
