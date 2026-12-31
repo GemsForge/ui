@@ -1,5 +1,16 @@
 # @gemsforge/messenger
 
+## 0.3.0
+
+### Minor Changes
+
+- 14cdf43: New `replyTabs` prop: Reply, Private note and Send a template as tabs above the box, each with its own text (issue 274). Off unless set.
+- 7154452: New `phoneIcons` prop: on a phone the lists, row statuses, reply tabs and Send show their icon without the word, and keep their names for screen readers (issue 280). Off unless set. With `replyTabs`, the reply box grows with the words, starts two lines tall on a phone, and keeps Send in sight while someone writes.
+
+### Patch Changes
+
+- b7fc152: New messages always moves the focus to the first conversation, also when the list is checked again at that moment (issue 272).
+
 ## 0.2.1
 
 ### Patch Changes
