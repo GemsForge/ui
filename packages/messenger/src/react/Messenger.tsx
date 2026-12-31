@@ -342,6 +342,7 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
   // The button that asked for them is gone by now, and the focus with it.
   useLayoutEffect(() => {
     if (!toRow.current || busy) return;
+    const first = toRow.current === 'first';
     const key = toRow.current === 'first' ? list?.conversations[0]?.key : toRow.current.key;
     // The list draws its rows a moment after this. A check can change the list before then, and this runs again: the
     // request stays until the focus was looked at.
@@ -349,7 +350,8 @@ export function Messenger({ basePath = '/api/messenger', title, words: ownWords,
       toRow.current = null;
       if (document.activeElement && document.activeElement !== document.body) return;
       const row = key && scroller.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`);
-      (row || searchBox.current)?.focus({ preventScroll: true });
+      // A row added at the end can be under the edge, so it scrolls into view.
+      (row || searchBox.current)?.focus({ preventScroll: first });
     });
     return () => cancelAnimationFrame(frame);
   }, [list, busy]);
