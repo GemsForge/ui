@@ -1,5 +1,15 @@
 # @gemsforge/messenger
 
+## 0.3.0
+
+### Minor Changes
+
+- 14cdf43: New `replyTabs` prop: Reply, Private note and Send a template as tabs above the box, each with its own text (issue 274). Off unless set.
+
+### Patch Changes
+
+- b7fc152: New messages always moves the focus to the first conversation, also when the list is checked again at that moment (issue 272).
+
 ## 0.2.1
 
 ### Patch Changes
