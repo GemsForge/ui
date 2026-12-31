@@ -412,7 +412,7 @@ export function ConversationView({ conversation, trashed, client, version, stays
             : ways.length > 1 ? (
               <Tabs className="msgr-ways" data-fills={at === 'template' || undefined} selectedKey={at!} onSelectionChange={(next) => { setWay(next as Way); if (!draft.busy) onDraft({ notice: '', link: '' }); }}>
                 <TabList className="msgr-tabs" aria-label={words.answerWith}>
-                  {ways.map((id) => <Tab key={id} id={id} className="msgr-tab" isDisabled={id === 'template' && draft.busy !== undefined}><TabIcon of={id} />{wayNames[id]}</Tab>)}
+                  {ways.map((id) => <Tab key={id} id={id} className="msgr-tab" isDisabled={id === 'template' && draft.busy !== undefined}><TabIcon of={id} /><span className="msgr-word">{wayNames[id]}</span></Tab>)}
                 </TabList>
                 {ways.map((id) => (
                   <TabPanel key={id} id={id} className="msgr-way">
@@ -623,7 +623,7 @@ function Composer({ box, detail, only, links, draft, words, locale, onDraft, onS
           <p className="gf-hint" role="status">{only === 'note' && !draft.notice && !cannot && <TabIcon of="note" />}{draft.notice || cannot || (canReply ? words.sendHint : only === 'note' ? words.noteHint : '')}{draft.link && isWebLink(draft.link) && <>{' '}<DraftLink url={draft.link} words={words} /></>}</p>
           {canNote && <Button variant={canReply ? 'outline' : 'solid'} tone={canReply ? 'neutral' : 'primary'} loading={draft.busy === 'note'} disabled={blocked && draft.busy !== 'note'} focusableWhenDisabled onPress={() => onSubmit('note')}>{only === 'note' ? words.saveNote : words.note}</Button>}
           {canDraft && <Button {...(only ? { variant: 'ghost', className: 'msgr-quiet' } : { variant: 'outline', tone: 'neutral' })} loading={draft.busy === 'draft'} disabled={blocked && draft.busy !== 'draft'} focusableWhenDisabled onPress={() => onSubmit('draft')}>{words.saveDraft}</Button>}
-          {canReply && <Button loading={draft.busy === 'reply'} disabled={blocked && draft.busy !== 'reply'} focusableWhenDisabled onPress={() => onSubmit('reply')}>{only && <SendIcon />}{words.send}</Button>}
+          {canReply && <Button loading={draft.busy === 'reply'} disabled={blocked && draft.busy !== 'reply'} focusableWhenDisabled onPress={() => onSubmit('reply')}>{only ? <><SendIcon /><span className="msgr-word">{words.send}</span></> : words.send}</Button>}
         </div>
       </div>
     </div>
