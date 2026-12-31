@@ -2456,3 +2456,23 @@ test('with replyTabs only what is possible is offered, and one thing alone has n
   assert.equal(bare.tabs().length, 0);
   assert.ok(bare.button('Send'));
 });
+
+test('with replyTabs a template still being sent does not pull the owner out of a note', async (t) => {
+  let release;
+  let fail = false;
+  const s = await tabbed(t, { intercept: (_method, path) => (path.endsWith('/replies') ? new Promise((resolve) => { release = () => resolve(fail ? refuse('Not sent.') : undefined); }) : undefined) });
+  await s.click(s.row('Ada'));
+  for (fail of [true, false]) {
+    await s.click(s.tab('Send a template'));
+    await settle(100);
+    await s.type(s.host.querySelector('.msgr-fields input'), 'Thursday');
+    await settle(500);
+    await s.click(s.button('Send'));
+    await s.click(s.tab('Private note'));
+    await act(async () => release());
+    await settle(50);
+    assert.equal(s.chosen(), 'Private note');
+    assert.ok(document.activeElement !== s.box(), 'the focus is not moved into a box');
+    assert.match(s.host.querySelector('.msgr-box').textContent, fail ? /Not sent/ : /Sent/, 'and it says how it went');
+  }
+});

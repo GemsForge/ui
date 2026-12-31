@@ -277,7 +277,14 @@ export function ConversationView({ conversation, trashed, client, version, stays
   const at = ways.includes(way) ? way : ways[0];
   // Leaving the template tab with Cancel, Edit or Send goes to the reply box. Choosing another tab keeps the focus on it.
   const toBox = useRef(false);
-  const backToReply = () => { toBox.current = true; setWay('reply'); };
+  const atNow = useRef(at);
+  atNow.current = at;
+  // A template can still be on its way when the owner has moved to another tab. They stay there.
+  const backToReply = () => {
+    if (atNow.current !== 'template') return;
+    toBox.current = true;
+    setWay('reply');
+  };
   useLayoutEffect(() => {
     if (!toBox.current) return;
     toBox.current = false;
@@ -550,8 +557,8 @@ function Composer({ box, detail, only, links, draft, words, locale, onDraft, onS
   const attach = canReply ? detail.attach : null;
   const canNote = features.notes && only !== 'reply';
   const typed = only === 'note' ? draft.note ?? '' : draft.text;
-  /** With tabs, what went wrong shows only where it happened. */
-  const problem = !only || (draft.failed === 'note') === (only === 'note') ? draft.problem : '';
+  /** With tabs, a note that wasn't saved says so in its own tab. A reply that wasn't sent says so in both. */
+  const problem = only === 'reply' && draft.failed === 'note' ? '' : draft.problem;
   const [subjectShown, setSubjectShown] = useState(draft.subject !== null);
   const attachButton = useRef<HTMLButtonElement>(null);
   const name = firstName(conversation.name);
@@ -613,7 +620,7 @@ function Composer({ box, detail, only, links, draft, words, locale, onDraft, onS
               {links.map(({ label, href }) => <Button key={href} variant="ghost" className="msgr-quiet" href={href}>{label}</Button>)}
             </div>
           )}
-          <p className="gf-hint" role="status">{only === 'note' && !draft.notice && <TabIcon of="note" />}{draft.notice || cannot || (canReply ? words.sendHint : only === 'note' ? words.noteHint : '')}{draft.link && isWebLink(draft.link) && <>{' '}<DraftLink url={draft.link} words={words} /></>}</p>
+          <p className="gf-hint" role="status">{only === 'note' && !draft.notice && !cannot && <TabIcon of="note" />}{draft.notice || cannot || (canReply ? words.sendHint : only === 'note' ? words.noteHint : '')}{draft.link && isWebLink(draft.link) && <>{' '}<DraftLink url={draft.link} words={words} /></>}</p>
           {canNote && <Button variant={canReply ? 'outline' : 'solid'} tone={canReply ? 'neutral' : 'primary'} loading={draft.busy === 'note'} disabled={blocked && draft.busy !== 'note'} focusableWhenDisabled onPress={() => onSubmit('note')}>{only === 'note' ? words.saveNote : words.note}</Button>}
           {canDraft && <Button {...(only ? { variant: 'ghost', className: 'msgr-quiet' } : { variant: 'outline', tone: 'neutral' })} loading={draft.busy === 'draft'} disabled={blocked && draft.busy !== 'draft'} focusableWhenDisabled onPress={() => onSubmit('draft')}>{words.saveDraft}</Button>}
           {canReply && <Button loading={draft.busy === 'reply'} disabled={blocked && draft.busy !== 'reply'} focusableWhenDisabled onPress={() => onSubmit('reply')}>{only && <SendIcon />}{words.send}</Button>}
