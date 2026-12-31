@@ -615,7 +615,7 @@ function Composer({ box, detail, only, links, draft, words, locale, onDraft, onS
           )}
           <p className="gf-hint" role="status">{only === 'note' && !draft.notice && <TabIcon of="note" />}{draft.notice || cannot || (canReply ? words.sendHint : only === 'note' ? words.noteHint : '')}{draft.link && isWebLink(draft.link) && <>{' '}<DraftLink url={draft.link} words={words} /></>}</p>
           {canNote && <Button variant={canReply ? 'outline' : 'solid'} tone={canReply ? 'neutral' : 'primary'} loading={draft.busy === 'note'} disabled={blocked && draft.busy !== 'note'} focusableWhenDisabled onPress={() => onSubmit('note')}>{only === 'note' ? words.saveNote : words.note}</Button>}
-          {canDraft && <Button variant="outline" tone="neutral" loading={draft.busy === 'draft'} disabled={blocked && draft.busy !== 'draft'} focusableWhenDisabled onPress={() => onSubmit('draft')}>{words.saveDraft}</Button>}
+          {canDraft && <Button {...(only ? { variant: 'ghost', className: 'msgr-quiet' } : { variant: 'outline', tone: 'neutral' })} loading={draft.busy === 'draft'} disabled={blocked && draft.busy !== 'draft'} focusableWhenDisabled onPress={() => onSubmit('draft')}>{words.saveDraft}</Button>}
           {canReply && <Button loading={draft.busy === 'reply'} disabled={blocked && draft.busy !== 'reply'} focusableWhenDisabled onPress={() => onSubmit('reply')}>{only && <SendIcon />}{words.send}</Button>}
         </div>
       </div>

@@ -805,6 +805,14 @@
       font-size: var(--fs-small);
     }
   }
+  @container msgr (max-width: 379px) {
+    .msgr-tab {
+      padding-inline: var(--space-1);
+    }
+    .msgr-letter .gf-btn .msgr-pic {
+      display: none;
+    }
+  }
   .msgr-ways[data-fills] .msgr-tabs {
     border-top: 0;
   }
@@ -907,6 +915,32 @@
     .msgr-letter__row,
     .msgr-letter__row .gf-field {
       gap: 0;
+    }
+    /* Attach, Preview, Save draft and Send on one line. */
+    .msgr-letter .msgr-send {
+      gap: 0;
+      padding: var(--space-1) var(--space-2);
+    }
+    .msgr-letter .msgr-send > [role='status']:not(:empty) {
+      padding: var(--space-1) var(--space-2);
+    }
+    .msgr-letter .msgr-send > [role='status']:empty {
+      margin: 0;
+    }
+    .msgr-letter .msgr-send:not(:has(.msgr-tools)) > [role='status'] {
+      order: 0;
+      flex: 1;
+    }
+    .msgr-letter .msgr-tools {
+      margin-inline-start: 0;
+    }
+    .msgr-letter .msgr-send .gf-btn {
+      padding-inline: var(--space-2);
+      font-size: var(--fs-small);
+    }
+    .msgr-letter .msgr-send > .gf-btn:last-child {
+      margin-inline-start: var(--space-1);
+      padding-inline: var(--space-3);
     }
     .msgr-way .msgr-quick {
       flex-wrap: nowrap;
