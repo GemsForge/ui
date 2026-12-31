@@ -8,7 +8,7 @@ const raw = (doc) => new TextDecoder('latin1').decode(renderPdf({ title: 'Letter
 const words = (pdf) => [...pdf.matchAll(/\(((?:\\.|[^\\)])*)\) Tj/g)].map((m) => m[1]).join(' ');
 const pageCount = (pdf) => pdf.match(/\/Type \/Page /g)?.length ?? 0;
 
-/** One of everything, over two pages. */
+/** One of everything, over three pages. */
 const sample = {
   title: 'Sample Agreement', business: 'Sample Studio', subtitle: 'Signed January 5, 2026', footer: 'Fingerprint: 0123456789abcdef',
   blocks: [
