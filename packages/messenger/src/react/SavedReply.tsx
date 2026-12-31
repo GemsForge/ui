@@ -39,12 +39,14 @@ export interface SavedReplyProps {
   /** Puts the words in the reply box instead. Left out while the box already holds something. */
   onEdit?: ((text: string, subject: string) => void) | undefined;
   onClose: () => void;
+  /** True in a tab that already names it: the title is only for screen readers, and the focus stays on the tab. */
+  inTab?: boolean;
 }
 
 const TYPING_DELAY = 400;
 
 /** Pick a template, fill in what is missing, see the exact email, then send it. */
-export function SavedReply({ preview, hint, files = [], locale, checking, typed, client, words, reason, canDraft, onSend, onEdit, onClose }: SavedReplyProps) {
+export function SavedReply({ preview, hint, files = [], locale, checking, typed, client, words, reason, canDraft, onSend, onEdit, onClose, inTab = false }: SavedReplyProps) {
   const { source } = checking;
   const [id, setId] = useState(checking.id);
   const [templates, setTemplates] = useState<StoredTemplate[] | null>(null);
@@ -54,7 +56,7 @@ export function SavedReply({ preview, hint, files = [], locale, checking, typed,
   const [busy, setBusy] = useState<Outcome | false>(false);
   const [attempt, setAttempt] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { heading.current?.focus(); }, []);
+  useEffect(() => { if (!inTab) heading.current?.focus(); }, []);
 
   useEffect(() => {
     if (source !== 'template' || templates) return;
@@ -109,7 +111,7 @@ export function SavedReply({ preview, hint, files = [], locale, checking, typed,
   return (
     <section className="msgr-check" aria-label={checking.title}>
       <div className="msgr-check__body">
-        <h3 ref={heading} tabIndex={-1}>{checking.title}</h3>
+        <h3 ref={heading} tabIndex={-1} className={inTab ? 'gf-visually-hidden' : undefined}>{checking.title}</h3>
         {source === 'template' && templates && (templates.length ? (
           <Field label={words.template} showLabel={false}>
             <select className="gf-input" value={id} disabled={busy !== false} onChange={(event) => { setId(event.currentTarget.value); setShown(null); change({}); }}>

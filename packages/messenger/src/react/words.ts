@@ -84,6 +84,13 @@ export const DEFAULT_WORDS = {
   send: 'Send',
   sent: 'Sent.',
   noteSaved: 'Note saved.',
+  /** With `replyTabs`: what the tabs are for, and their names. The one for notes is `note`. */
+  answerWith: 'Reply, note or template',
+  replyTab: 'Reply',
+  templateTab: 'Send a template',
+  /** In the tab for notes: the button, and what is said beside it. */
+  saveNote: 'Save note',
+  noteHint: 'Only you can see this.',
   saveDraft: 'Save draft',
   draftSaved: 'Draft saved.',
   /** The same, as a line in the history. */

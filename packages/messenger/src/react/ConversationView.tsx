@@ -1,12 +1,13 @@
 'use client';
 import { useCallback, useEffect, useLayoutEffect, useId, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { Button, Field, TextField } from '@gemsforge/ui';
 import { LIMITS, OPEN_STATUSES, isWebLink, readStatusChange } from '../rules.js';
 import { STATUSES, type Conversation, type ConversationDetail, type MailLabel, type ReplyRequest, type Status, type TimelineItem } from '../types.js';
 import { AttachButton, AttachedFiles, FileList, addFiles } from './Files.js';
 import { RequestError, type MessengerClient } from './client.js';
 import { LabelPicker, LabelTags, labelsWith } from './Labels.js';
-import { Confirm, DraftLink, Failed, Head, IconButton, Loading } from './parts.js';
+import { Confirm, DraftLink, Failed, Head, IconButton, Loading, TabIcon } from './parts.js';
 import { SavedReply, type Checking } from './SavedReply.js';
 import { deletionDay, fullTime } from './time.js';
 import { fill, firstName, reasonName, type MessengerWords } from './words.js';
@@ -23,6 +24,8 @@ export type Outcome = 'reply' | 'draft';
 /** What is typed for one person, and what happened to it. */
 export interface Draft {
   text: string;
+  /** With tabs, what is typed as a private note. Kept apart from `text`, so a note is never sent. */
+  note?: string;
   /** Null, or blank, keeps the subject that holds the email thread together. */
   subject: string | null;
   /** Files that go with it. They stay in the page until it is sent. */
@@ -60,6 +63,9 @@ export interface LabelWork {
   failed?: { text: string; wanted: WantedLabels; create: readonly string[] } | undefined;
 }
 
+/** The tabs above the box. */
+type Way = 'reply' | 'note' | 'template';
+
 /** Something to go to in the open conversation. */
 export type Asked = 'reply' | 'labels';
 
@@ -87,6 +93,8 @@ export interface ConversationViewProps {
   onDropLabels: () => void;
   /** The site's own links for this conversation. */
   links: ((conversation: Conversation) => readonly ConversationLink[]) | undefined;
+  /** Reply, note and template as tabs above the box. */
+  replyTabs: boolean;
   words: MessengerWords;
   channelNames: Readonly<Record<string, string>>;
   locale: string | undefined;
@@ -115,7 +123,7 @@ export interface ConversationViewProps {
 }
 
 /** One person: who they are, everything said, the next action, and the reply box. */
-export function ConversationView({ conversation, trashed, client, version, stays, arrivals, onNews, draft, labels, labelWork, onLabel, onCreateLabel, onRetryLabels, onDropLabels, links, words, channelNames, locale, heading, back, reason, onDraft, onSubmit, onSend, onMove, message, onMoveMessage, onLoaded, asked, onAsked }: ConversationViewProps) {
+export function ConversationView({ conversation, trashed, client, version, stays, arrivals, onNews, draft, labels, labelWork, onLabel, onCreateLabel, onRetryLabels, onDropLabels, links, replyTabs, words, channelNames, locale, heading, back, reason, onDraft, onSubmit, onSend, onMove, message, onMoveMessage, onLoaded, asked, onAsked }: ConversationViewProps) {
   const { key, name, topic, email, phone, status, nextAction } = conversation;
   const [detail, setDetail] = useState<ConversationDetail | null>(null);
   const [problem, setProblem] = useState('');
@@ -123,6 +131,7 @@ export function ConversationView({ conversation, trashed, client, version, stays
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [checking, setChecking] = useState<Checking | null>(null);
+  const [way, setWay] = useState<Way>('reply');
   const box = useRef<HTMLDivElement>(null);
   /** The newest load, so an older answer that arrives late is dropped. */
   const loads = useRef(0);
@@ -260,18 +269,60 @@ export function ConversationView({ conversation, trashed, client, version, stays
     wasChecking.current = checking !== null;
   }, [checking]);
 
+  const ways: Way[] = !replyTabs || !detail || trashed ? [] : [
+    ...(detail.canReply ? ['reply' as const] : []),
+    ...(detail.features.notes ? ['note' as const] : []),
+    ...(detail.canReply && detail.features.templates ? ['template' as const] : []),
+  ];
+  const at = ways.includes(way) ? way : ways[0];
+  // Leaving the template tab with Cancel, Edit or Send goes to the reply box. Choosing another tab keeps the focus on it.
+  const toBox = useRef(false);
+  const backToReply = () => { toBox.current = true; setWay('reply'); };
+  useLayoutEffect(() => {
+    if (!toBox.current) return;
+    toBox.current = false;
+    box.current?.querySelector('textarea')?.focus();
+  }, [at]);
+
   // A reply can be asked for before the conversation has loaded.
   useEffect(() => {
     if (!asked || (asked === 'reply' && !detail && !problem)) return;
+    if (asked === 'reply' && !checking && at !== 'reply' && ways.includes('reply')) {
+      setWay('reply');
+      return;
+    }
     if (asked === 'reply') box.current?.querySelector('textarea')?.focus();
     else if (picking) labelBox.current?.querySelector('input')?.focus();
     else setPicking(true);
     onAsked();
-  }, [asked, detail, problem]);
+  }, [asked, detail, problem, at]);
 
   const preview = useCallback((reply: ReplyRequest) => client.preview(key, reply), [client, key]);
   const features = detail?.features;
   const statuses = STATUSES.filter((value) => value !== 'spam' || features?.spam || status === 'spam');
+  const check = (what: Checking, { canDraft }: ConversationDetail, close: () => void, inTab = false) => (
+    <SavedReply
+      preview={preview}
+      checking={what}
+      files={what.source === 'quickReply' ? [] : draft.files}
+      locale={locale}
+      typed={{ text: draft.text, ...(draft.subject && { subject: draft.subject }) }}
+      client={client}
+      words={words}
+      reason={reason}
+      canDraft={canDraft}
+      onSend={async (reply, source, as) => {
+        const failure = await onSend(reply, source, as);
+        if (!failure) close();
+        return failure;
+      }}
+      onEdit={draft.text.trim() ? undefined : (text, subject) => { onDraft({ text, subject, notice: '', link: '' }); close(); }}
+      onClose={close}
+      inTab={inTab}
+    />
+  );
+  const composer = (loaded: ConversationDetail, only?: 'reply' | 'note') => <Composer box={box} detail={loaded} only={only} links={links?.(conversation) ?? NO_LINKS} draft={draft} words={words} locale={locale} onDraft={onDraft} onSubmit={onSubmit} onCheck={setChecking} />;
+  const wayNames: Record<Way, string> = { reply: words.replyTab, note: words.note, template: words.templateTab };
   return (
     <div className="msgr-talk">
       <Head
@@ -332,28 +383,11 @@ export function ConversationView({ conversation, trashed, client, version, stays
       ) : !detail ? (
         <Loading words={words} />
       ) : checking && detail.canReply ? (
-        <SavedReply
-          preview={preview}
-          checking={checking}
-          files={checking.source === 'quickReply' ? [] : draft.files}
-          locale={locale}
-          typed={{ text: draft.text, ...(draft.subject && { subject: draft.subject }) }}
-          client={client}
-          words={words}
-          reason={reason}
-          canDraft={detail.canDraft}
-          onSend={async (reply, source, as) => {
-            const failure = await onSend(reply, source, as);
-            if (!failure) setChecking(null);
-            return failure;
-          }}
-          onEdit={draft.text.trim() ? undefined : (text, subject) => { onDraft({ text, subject, notice: '', link: '' }); setChecking(null); }}
-          onClose={() => setChecking(null)}
-        />
+        check(checking, detail, () => setChecking(null))
       ) : (
         <>
-          {detail.features.nextActions && !trashed && <NextAction value={nextAction} busy={busy} words={words} onSave={(text) => change(() => client.setNextAction(key, text))} />}
-          <Timeline
+          {at !== 'template' && detail.features.nextActions && !trashed && <NextAction value={nextAction} busy={busy} words={words} onSave={(text) => change(() => client.setNextAction(key, text))} />}
+          {at !== 'template' && <Timeline
             detail={detail}
             place={place}
             words={words}
@@ -365,10 +399,21 @@ export function ConversationView({ conversation, trashed, client, version, stays
             moveMessage={detail.features.trash && (!trashed || conversation.messageCount > 1) ? (item) => (
               <IconButton quiet icon={trashed ? 'restore' : 'trash'} label={trashed ? words.restoreMessage : words.trashMessage} disabled={still || draft.busy !== undefined} onPress={() => onMoveMessage(item.id, trashed ? 'restore' : 'trash', item.emailed)} />
             ) : undefined}
-          />
+          />}
           {trashed
             ? conversation.deletedAt && <p className="msgr-box gf-hint">{fill(words.deletesOn, { date: deletionDay(conversation.deletedAt, detail.trashDays, locale) })}</p>
-            : <Composer box={box} detail={detail} links={links?.(conversation) ?? NO_LINKS} draft={draft} words={words} locale={locale} onDraft={onDraft} onSubmit={onSubmit} onCheck={setChecking} />}
+            : ways.length > 1 ? (
+              <Tabs className="msgr-ways" data-fills={at === 'template' || undefined} selectedKey={at!} onSelectionChange={(next) => { setWay(next as Way); if (!draft.busy) onDraft({ notice: '', link: '' }); }}>
+                <TabList className="msgr-tabs" aria-label={words.answerWith}>
+                  {ways.map((id) => <Tab key={id} id={id} className="msgr-tab" isDisabled={id === 'template' && draft.busy !== undefined}><TabIcon of={id} />{wayNames[id]}</Tab>)}
+                </TabList>
+                {ways.map((id) => (
+                  <TabPanel key={id} id={id} className="msgr-way">
+                    {id === 'template' ? check({ source: 'template', id: '', title: words.templateTab }, detail, backToReply, true) : composer(detail, id)}
+                  </TabPanel>
+                ))}
+              </Tabs>
+            ) : composer(detail, ways[0] === 'template' ? undefined : ways[0])}
         </>
       )}
     </div>
@@ -487,6 +532,8 @@ const NO_LINKS: readonly ConversationLink[] = [];
 interface ComposerProps {
   box: RefObject<HTMLDivElement | null>;
   detail: ConversationDetail;
+  /** With tabs, what this box is for. Without, it is for both. */
+  only: 'reply' | 'note' | undefined;
   links: readonly ConversationLink[];
   draft: Draft;
   words: MessengerWords;
@@ -496,22 +543,29 @@ interface ComposerProps {
   onCheck: (checking: Checking) => void;
 }
 
-function Composer({ box, detail, links, draft, words, locale, onDraft, onSubmit, onCheck }: ComposerProps) {
-  const { canReply, canDraft, attach, features, emailConnected, replySubject, quickReplies, conversation } = detail;
+function Composer({ box, detail, only, links, draft, words, locale, onDraft, onSubmit, onCheck }: ComposerProps) {
+  const { features, emailConnected, replySubject, quickReplies, conversation } = detail;
+  const canReply = detail.canReply && only !== 'note';
+  const canDraft = detail.canDraft && canReply;
+  const attach = canReply ? detail.attach : null;
+  const canNote = features.notes && only !== 'reply';
+  const typed = only === 'note' ? draft.note ?? '' : draft.text;
+  /** With tabs, what went wrong shows only where it happened. */
+  const problem = !only || (draft.failed === 'note') === (only === 'note') ? draft.problem : '';
   const [subjectShown, setSubjectShown] = useState(draft.subject !== null);
   const attachButton = useRef<HTMLButtonElement>(null);
   const name = firstName(conversation.name);
-  const cannot = features.replies && !canReply ? (conversation.email && !emailConnected ? words.notConnected : words.noEmail) : '';
-  if (!canReply && !features.notes) return cannot ? <p className="msgr-box gf-hint">{cannot}</p> : null;
+  const cannot = features.replies && !detail.canReply ? (conversation.email && !emailConnected ? words.notConnected : words.noEmail) : '';
+  if (!canReply && !canNote) return cannot ? <p className="msgr-box gf-hint">{cannot}</p> : null;
   const edit = (change: Partial<Draft>) => onDraft({ ...change, failed: undefined, problem: '', notice: '', link: '' });
   const working = draft.busy !== undefined;
-  const blocked = working || !draft.text.trim();
+  const blocked = working || !typed.trim();
   const setFiles = (files: File[], problem = '') => onDraft({ files, failed: undefined, problem, notice: fill(words.attached, { count: files.length }), link: '' });
   // A quick reply only says "got it", so it is offered while an answer is owed and nothing is typed or attached.
-  const quick = !draft.text && !draft.files.length && OPEN_STATUSES.includes(conversation.status) ? quickReplies : [];
+  const quick = canReply && !draft.text && !draft.files.length && OPEN_STATUSES.includes(conversation.status) ? quickReplies : [];
   return (
     <div className="msgr-box" ref={box}>
-      {draft.problem && <p className="gf-alert gf-alert--danger" role="alert">{draft.problem}</p>}
+      {problem && <p className="gf-alert gf-alert--danger" role="alert">{problem}</p>}
       {quick.length > 0 && (
         <div className="msgr-quick" role="group" aria-label={words.quickReply}>
           {quick.map(({ id, label }) => <Button key={id} variant="outline" tone="neutral" disabled={working} focusableWhenDisabled onPress={() => onCheck({ source: 'quickReply', id, title: label })}>{label}</Button>)}
@@ -526,8 +580,8 @@ function Composer({ box, detail, links, draft, words, locale, onDraft, onSubmit,
         placeholder={canReply ? fill(words.replyPlaceholder, { name }) : words.notePlaceholder}
         maxLength={LIMITS.reply}
         readOnly={working}
-        value={draft.text}
-        onChange={(text) => edit({ text })}
+        value={typed}
+        onChange={(text) => edit(only === 'note' ? { note: text } : { text })}
       />
       {attach && draft.files.length > 0 && (
         <AttachedFiles
@@ -546,14 +600,14 @@ function Composer({ box, detail, links, draft, words, locale, onDraft, onSubmit,
         {(canReply || links.length > 0) && (
           <div className="msgr-tools">
             {canReply && !subjectShown && <Button variant="ghost" className="msgr-quiet" onPress={() => setSubjectShown(true)}>{words.subject}</Button>}
-            {canReply && features.templates && <Button variant="ghost" className="msgr-quiet" disabled={working} focusableWhenDisabled onPress={() => onCheck({ source: 'template', id: '', title: words.template })}>{words.template}</Button>}
+            {canReply && !only && features.templates && <Button variant="ghost" className="msgr-quiet" disabled={working} focusableWhenDisabled onPress={() => onCheck({ source: 'template', id: '', title: words.template })}>{words.template}</Button>}
             {attach && <AttachButton buttonRef={attachButton} rules={attach} busy={working} words={words} onPick={(picked) => { const { files, problem } = addFiles(draft.files, picked, attach, words, locale); setFiles(files, problem); }} />}
             {canReply && <Button variant="ghost" className="msgr-quiet" disabled={blocked} focusableWhenDisabled onPress={() => onCheck({ source: 'typed', id: '', title: words.preview })}>{words.preview}</Button>}
             {links.map(({ label, href }) => <Button key={href} variant="ghost" className="msgr-quiet" href={href}>{label}</Button>)}
           </div>
         )}
-        <p className="gf-hint" role="status">{draft.notice || cannot || (canReply ? words.sendHint : '')}{draft.link && isWebLink(draft.link) && <>{' '}<DraftLink url={draft.link} words={words} /></>}</p>
-        {features.notes && <Button variant={canReply ? 'outline' : 'solid'} tone={canReply ? 'neutral' : 'primary'} loading={draft.busy === 'note'} disabled={blocked && draft.busy !== 'note'} focusableWhenDisabled onPress={() => onSubmit('note')}>{words.note}</Button>}
+        <p className="gf-hint" role="status">{draft.notice || cannot || (canReply ? words.sendHint : only === 'note' ? words.noteHint : '')}{draft.link && isWebLink(draft.link) && <>{' '}<DraftLink url={draft.link} words={words} /></>}</p>
+        {canNote && <Button variant={canReply ? 'outline' : 'solid'} tone={canReply ? 'neutral' : 'primary'} loading={draft.busy === 'note'} disabled={blocked && draft.busy !== 'note'} focusableWhenDisabled onPress={() => onSubmit('note')}>{only === 'note' ? words.saveNote : words.note}</Button>}
         {canDraft && <Button variant="outline" tone="neutral" loading={draft.busy === 'draft'} disabled={blocked && draft.busy !== 'draft'} focusableWhenDisabled onPress={() => onSubmit('draft')}>{words.saveDraft}</Button>}
         {canReply && <Button loading={draft.busy === 'reply'} disabled={blocked && draft.busy !== 'reply'} focusableWhenDisabled onPress={() => onSubmit('reply')}>{words.send}</Button>}
       </div>
