@@ -1,5 +1,21 @@
 # @gemsforge/ui
 
+## 0.10.0
+
+### Minor Changes
+
+- 324040f: **The default size is smaller (#289).** Text is 14px, page titles 24 to 30px, spacing is tighter, and controls are 36px with a mouse and 44px on touch screens and below 600px. From 900px, `AppShell` fills the window: the header stays in view, and the navigation and `main` scroll inside themselves, so a router must reset `main` instead of the window.
+
+  To keep the earlier sizes, for a marketing or long reading page, set `data-size="large"` on `<html>`. The MUI themes follow the new default; the Tamagui adapter for phone apps is unchanged. New token: `--target-touch` (44px).
+
+- 2ea3126: Add `Workspace`, `EditSurface` and `EditableText`: a utility page with a section menu beside the chosen section, whose words people click and change in place (issue 292).
+
+### Patch Changes
+
+- Updated dependencies [324040f]
+- Updated dependencies [2ea3126]
+  - @gemsforge/tokens@0.12.0
+
 ## 0.9.0
 
 ### Minor Changes
