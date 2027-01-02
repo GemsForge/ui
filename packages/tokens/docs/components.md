@@ -112,6 +112,9 @@ The current page is marked with `aria-current="page"`, which also styles it.
 ```
 For two to four mutually exclusive options that apply at once. Keep `aria-pressed` in step from script. Each button looks 36px high and has a 44px click area. In React, use [`SegmentedToggle`](../../ui/docs/components.md#segmentedtoggle).
 
+## Workspace and click-to-edit
+`gf-workspace` (with `__grid`, `__menu`, `__icon`, `__badge` and `__pane`) is a framed panel with a dark section menu beside the chosen section. `gf-edit-surface` (with `__bar`, `__title`, `__hint`, `__actions`, `__status` and `__stage`) is the bar over a page or email being edited. `gf-editable__text` is a piece of text changed in place. They need script, so use the React components in [`@gemsforge/ui`](../../ui/docs/components.md#workspace-editsurface-and-editabletext).
+
 ## Icon button
 ```html
 <button type="button" class="gf-btn gf-btn--secondary gf-icon-btn" aria-label="Copy"><span class="gf-btn__icon" aria-hidden="true"><svg>…</svg></span></button>

@@ -32,7 +32,7 @@ const nav = (current: Section): AppShellNavItem[] => [
 
 /** The devwiki wordmark as text: "dev" bold, "wiki" light (the logo itself is devwiki's to supply). */
 export const brand = (
-  <a href="#map" style={{ color: 'inherit', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>
+  <a href="#map" style={{ color: 'inherit', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: 'var(--target-min)' }}>
     {/* The logo mark: a dark forest circle with a bold lowercase "d." (the brief's §5; --accent is forest in the devwiki theme). */}
     <span aria-hidden="true" style={{ display: 'inline-grid', placeItems: 'center', width: '1.75em', height: '1.75em', marginInlineEnd: '0.4em', borderRadius: '50%', background: 'var(--accent)', color: 'var(--on-accent)', fontWeight: 800 }}>d.</span>
     <strong>dev</strong>

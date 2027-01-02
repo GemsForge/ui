@@ -40,7 +40,7 @@
   },
   "sizes": {
     "options": [
-      { "name": "default", "height": 44, "target": 44 },
+      { "name": "default", "height": 36, "target": 44 },
       { "name": "compact", "height": 24, "target": 24 }
     ],
     "default": "default"

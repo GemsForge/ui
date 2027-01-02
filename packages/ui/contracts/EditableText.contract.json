@@ -1,0 +1,46 @@
+{
+  "name": "EditableText",
+  "layer": "base",
+  "purpose": {
+    "use": "One piece of plain text that people click and change where it stands: a heading, a sentence or a button's words inside an EditSurface.",
+    "avoid": "A form (use TextField), or text with formatting, links or blocks (use an editor)."
+  },
+  "element": { "default": "span", "when": [{ "condition": "as is set", "element": "that element, such as h2 or p, around the editable span" }] },
+  "accessibility": {
+    "role": "textbox, on a span inside the element, so a heading stays a heading",
+    "name": "label, because there is no visible label",
+    "aria": [
+      { "attribute": "aria-label", "when": "always" },
+      { "attribute": "aria-multiline", "when": "with multiline" },
+      { "attribute": "aria-readonly", "when": "with readOnly" },
+      { "attribute": "aria-invalid", "when": "with invalid" },
+      { "attribute": "aria-describedby", "when": "when given" },
+      { "attribute": "aria-placeholder", "when": "always: the placeholder" }
+    ],
+    "checklist": ["contrast", "keyboard", "focus-visible", "names", "reflow"]
+  },
+  "variants": { "options": ["default"], "default": "default" },
+  "tones": { "options": ["neutral"], "default": "neutral" },
+  "props": [
+    { "name": "label", "type": "string", "required": true, "description": "What this text is, for example \"Heading\"." },
+    { "name": "value", "type": "string", "required": true, "description": "The plain text. The app holds it." },
+    { "name": "onChange", "type": "(value: string) => void", "required": true, "description": "Called with the new plain text after every change." },
+    { "name": "as", "type": "'span' | 'div' | 'p' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'", "default": "span", "description": "The element around the text." },
+    { "name": "multiline", "type": "boolean", "default": "false", "description": "Allow line breaks." },
+    { "name": "placeholder", "type": "string", "default": "the label", "description": "Shown while the text is empty." },
+    { "name": "readOnly", "type": "boolean", "default": "false", "description": "Shows the text without letting anyone change it." },
+    { "name": "invalid", "type": "boolean", "default": "false", "description": "Marks the text as wrong; say why in an element named by aria-describedby." }
+  ],
+  "states": ["default", "hover", "focus-visible", "disabled", "empty", "invalid", "read-only", "multiline"],
+  "slots": [],
+  "tokens": ["danger", "focus-width"],
+  "keyboard": [
+    { "keys": ["Tab", "Shift+Tab"], "action": "Moves between the editable texts." },
+    { "keys": ["Enter"], "action": "Adds a line with multiline; otherwise does nothing." },
+    { "keys": ["Escape"], "action": "Puts back the text as it was when it got focus. With nothing to undo, it does nothing here." }
+  ],
+  "motion": { "effect": "none", "reducedMotion": "none" },
+  "do": ["Give it the class and element of the real text, so it looks the same.", "For a button's words, put the button's class on a span and not on a real button."],
+  "dont": ["Don't put it inside a button or a link.", "Don't show HTML in it; the value is always plain text."],
+  "sources": ["GemsForge/ui#292 story", "The tax client admin's email editor", "@gemsforge/tokens .gf-editable"]
+}

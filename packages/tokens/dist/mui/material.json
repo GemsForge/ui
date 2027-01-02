@@ -47,32 +47,32 @@
         "h1": {
           "fontWeight": 600,
           "lineHeight": 1.08,
-          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "fontSize": "clamp(24px, 2.4vw, 30px)",
           "letterSpacing": "-0.025em"
         },
         "h2": {
           "fontWeight": 600,
           "lineHeight": 1.08,
-          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "fontSize": "20px",
           "letterSpacing": "-0.025em"
         },
         "h3": {
           "fontWeight": 600,
           "lineHeight": 1.25,
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "h4": {
           "fontWeight": 600,
           "lineHeight": 1.25,
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "body1": {
-          "fontSize": "17px",
-          "lineHeight": 1.6
+          "fontSize": "14px",
+          "lineHeight": 1.5
         },
         "body2": {
-          "fontSize": "15px",
-          "lineHeight": 1.6
+          "fontSize": "13px",
+          "lineHeight": 1.5
         },
         "caption": {
           "fontSize": "13px"
@@ -123,7 +123,10 @@
         "MuiButton": {
           "styleOverrides": {
             "root": {
-              "minHeight": 44
+              "minHeight": 36,
+              "@media (pointer: coarse), (max-width: 599.98px)": {
+                "minHeight": 44
+              }
             }
           },
           "variants": [
@@ -427,32 +430,32 @@
         "h1": {
           "fontWeight": 600,
           "lineHeight": 1.08,
-          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "fontSize": "clamp(24px, 2.4vw, 30px)",
           "letterSpacing": "-0.025em"
         },
         "h2": {
           "fontWeight": 600,
           "lineHeight": 1.08,
-          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "fontSize": "20px",
           "letterSpacing": "-0.025em"
         },
         "h3": {
           "fontWeight": 600,
           "lineHeight": 1.25,
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "h4": {
           "fontWeight": 600,
           "lineHeight": 1.25,
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "body1": {
-          "fontSize": "17px",
-          "lineHeight": 1.6
+          "fontSize": "14px",
+          "lineHeight": 1.5
         },
         "body2": {
-          "fontSize": "15px",
-          "lineHeight": 1.6
+          "fontSize": "13px",
+          "lineHeight": 1.5
         },
         "caption": {
           "fontSize": "13px"
@@ -503,7 +506,10 @@
         "MuiButton": {
           "styleOverrides": {
             "root": {
-              "minHeight": 44
+              "minHeight": 36,
+              "@media (pointer: coarse), (max-width: 599.98px)": {
+                "minHeight": 44
+              }
             }
           },
           "variants": [
@@ -810,35 +816,35 @@
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "fontSize": "clamp(24px, 2.4vw, 30px)",
           "letterSpacing": "-0.025em"
         },
         "h2": {
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "fontSize": "20px",
           "letterSpacing": "-0.025em"
         },
         "h3": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "h4": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "body1": {
-          "fontSize": "17px",
-          "lineHeight": 1.6
+          "fontSize": "14px",
+          "lineHeight": 1.5
         },
         "body2": {
-          "fontSize": "15px",
-          "lineHeight": 1.6
+          "fontSize": "13px",
+          "lineHeight": 1.5
         },
         "caption": {
           "fontSize": "13px"
@@ -889,7 +895,10 @@
         "MuiButton": {
           "styleOverrides": {
             "root": {
-              "minHeight": 44
+              "minHeight": 36,
+              "@media (pointer: coarse), (max-width: 599.98px)": {
+                "minHeight": 44
+              }
             }
           },
           "variants": [
@@ -1194,35 +1203,35 @@
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "fontSize": "clamp(24px, 2.4vw, 30px)",
           "letterSpacing": "-0.025em"
         },
         "h2": {
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "fontSize": "20px",
           "letterSpacing": "-0.025em"
         },
         "h3": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "h4": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "body1": {
-          "fontSize": "17px",
-          "lineHeight": 1.6
+          "fontSize": "14px",
+          "lineHeight": 1.5
         },
         "body2": {
-          "fontSize": "15px",
-          "lineHeight": 1.6
+          "fontSize": "13px",
+          "lineHeight": 1.5
         },
         "caption": {
           "fontSize": "13px"
@@ -1273,7 +1282,10 @@
         "MuiButton": {
           "styleOverrides": {
             "root": {
-              "minHeight": 44
+              "minHeight": 36,
+              "@media (pointer: coarse), (max-width: 599.98px)": {
+                "minHeight": 44
+              }
             }
           },
           "variants": [
@@ -1580,35 +1592,35 @@
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "fontSize": "clamp(24px, 2.4vw, 30px)",
           "letterSpacing": "-0.025em"
         },
         "h2": {
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "fontSize": "20px",
           "letterSpacing": "-0.025em"
         },
         "h3": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "h4": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "body1": {
-          "fontSize": "17px",
-          "lineHeight": 1.6
+          "fontSize": "14px",
+          "lineHeight": 1.5
         },
         "body2": {
-          "fontSize": "15px",
-          "lineHeight": 1.6
+          "fontSize": "13px",
+          "lineHeight": 1.5
         },
         "caption": {
           "fontSize": "13px"
@@ -1659,7 +1671,10 @@
         "MuiButton": {
           "styleOverrides": {
             "root": {
-              "minHeight": 44
+              "minHeight": 36,
+              "@media (pointer: coarse), (max-width: 599.98px)": {
+                "minHeight": 44
+              }
             }
           },
           "variants": [
@@ -1964,35 +1979,35 @@
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "fontSize": "clamp(24px, 2.4vw, 30px)",
           "letterSpacing": "-0.025em"
         },
         "h2": {
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "fontSize": "20px",
           "letterSpacing": "-0.025em"
         },
         "h3": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "h4": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "body1": {
-          "fontSize": "17px",
-          "lineHeight": 1.6
+          "fontSize": "14px",
+          "lineHeight": 1.5
         },
         "body2": {
-          "fontSize": "15px",
-          "lineHeight": 1.6
+          "fontSize": "13px",
+          "lineHeight": 1.5
         },
         "caption": {
           "fontSize": "13px"
@@ -2043,7 +2058,10 @@
         "MuiButton": {
           "styleOverrides": {
             "root": {
-              "minHeight": 44
+              "minHeight": 36,
+              "@media (pointer: coarse), (max-width: 599.98px)": {
+                "minHeight": 44
+              }
             }
           },
           "variants": [
@@ -2350,35 +2368,35 @@
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Bricolage Grotesque', 'Avenir Next', system-ui, sans-serif",
-          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "fontSize": "clamp(24px, 2.4vw, 30px)",
           "letterSpacing": "-0.025em"
         },
         "h2": {
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Bricolage Grotesque', 'Avenir Next', system-ui, sans-serif",
-          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "fontSize": "20px",
           "letterSpacing": "-0.025em"
         },
         "h3": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Bricolage Grotesque', 'Avenir Next', system-ui, sans-serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "h4": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Bricolage Grotesque', 'Avenir Next', system-ui, sans-serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "body1": {
-          "fontSize": "17px",
-          "lineHeight": 1.6
+          "fontSize": "14px",
+          "lineHeight": 1.5
         },
         "body2": {
-          "fontSize": "15px",
-          "lineHeight": 1.6
+          "fontSize": "13px",
+          "lineHeight": 1.5
         },
         "caption": {
           "fontSize": "13px"
@@ -2429,7 +2447,10 @@
         "MuiButton": {
           "styleOverrides": {
             "root": {
-              "minHeight": 44
+              "minHeight": 36,
+              "@media (pointer: coarse), (max-width: 599.98px)": {
+                "minHeight": 44
+              }
             }
           },
           "variants": [
@@ -2734,35 +2755,35 @@
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Bricolage Grotesque', 'Avenir Next', system-ui, sans-serif",
-          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "fontSize": "clamp(24px, 2.4vw, 30px)",
           "letterSpacing": "-0.025em"
         },
         "h2": {
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Bricolage Grotesque', 'Avenir Next', system-ui, sans-serif",
-          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "fontSize": "20px",
           "letterSpacing": "-0.025em"
         },
         "h3": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Bricolage Grotesque', 'Avenir Next', system-ui, sans-serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "h4": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Bricolage Grotesque', 'Avenir Next', system-ui, sans-serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "body1": {
-          "fontSize": "17px",
-          "lineHeight": 1.6
+          "fontSize": "14px",
+          "lineHeight": 1.5
         },
         "body2": {
-          "fontSize": "15px",
-          "lineHeight": 1.6
+          "fontSize": "13px",
+          "lineHeight": 1.5
         },
         "caption": {
           "fontSize": "13px"
@@ -2813,7 +2834,10 @@
         "MuiButton": {
           "styleOverrides": {
             "root": {
-              "minHeight": 44
+              "minHeight": 36,
+              "@media (pointer: coarse), (max-width: 599.98px)": {
+                "minHeight": 44
+              }
             }
           },
           "variants": [
@@ -3120,35 +3144,35 @@
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "fontSize": "clamp(24px, 2.4vw, 30px)",
           "letterSpacing": "-0.025em"
         },
         "h2": {
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "fontSize": "20px",
           "letterSpacing": "-0.025em"
         },
         "h3": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "h4": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "body1": {
-          "fontSize": "17px",
-          "lineHeight": 1.6
+          "fontSize": "14px",
+          "lineHeight": 1.5
         },
         "body2": {
-          "fontSize": "15px",
-          "lineHeight": 1.6
+          "fontSize": "13px",
+          "lineHeight": 1.5
         },
         "caption": {
           "fontSize": "13px"
@@ -3199,7 +3223,10 @@
         "MuiButton": {
           "styleOverrides": {
             "root": {
-              "minHeight": 44
+              "minHeight": 36,
+              "@media (pointer: coarse), (max-width: 599.98px)": {
+                "minHeight": 44
+              }
             }
           },
           "variants": [
@@ -3504,35 +3531,35 @@
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "fontSize": "clamp(24px, 2.4vw, 30px)",
           "letterSpacing": "-0.025em"
         },
         "h2": {
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "fontSize": "20px",
           "letterSpacing": "-0.025em"
         },
         "h3": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "h4": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "body1": {
-          "fontSize": "17px",
-          "lineHeight": 1.6
+          "fontSize": "14px",
+          "lineHeight": 1.5
         },
         "body2": {
-          "fontSize": "15px",
-          "lineHeight": 1.6
+          "fontSize": "13px",
+          "lineHeight": 1.5
         },
         "caption": {
           "fontSize": "13px"
@@ -3583,7 +3610,10 @@
         "MuiButton": {
           "styleOverrides": {
             "root": {
-              "minHeight": 44
+              "minHeight": 36,
+              "@media (pointer: coarse), (max-width: 599.98px)": {
+                "minHeight": 44
+              }
             }
           },
           "variants": [
@@ -3889,32 +3919,32 @@
         "h1": {
           "fontWeight": 600,
           "lineHeight": 1.08,
-          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "fontSize": "clamp(24px, 2.4vw, 30px)",
           "letterSpacing": "-0.025em"
         },
         "h2": {
           "fontWeight": 600,
           "lineHeight": 1.08,
-          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "fontSize": "20px",
           "letterSpacing": "-0.025em"
         },
         "h3": {
           "fontWeight": 600,
           "lineHeight": 1.25,
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "h4": {
           "fontWeight": 600,
           "lineHeight": 1.25,
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "body1": {
-          "fontSize": "17px",
-          "lineHeight": 1.6
+          "fontSize": "14px",
+          "lineHeight": 1.5
         },
         "body2": {
-          "fontSize": "15px",
-          "lineHeight": 1.6
+          "fontSize": "13px",
+          "lineHeight": 1.5
         },
         "caption": {
           "fontSize": "13px"
@@ -3965,7 +3995,10 @@
         "MuiButton": {
           "styleOverrides": {
             "root": {
-              "minHeight": 44
+              "minHeight": 36,
+              "@media (pointer: coarse), (max-width: 599.98px)": {
+                "minHeight": 44
+              }
             }
           },
           "variants": [
@@ -4271,32 +4304,32 @@
         "h1": {
           "fontWeight": 600,
           "lineHeight": 1.08,
-          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "fontSize": "clamp(24px, 2.4vw, 30px)",
           "letterSpacing": "-0.025em"
         },
         "h2": {
           "fontWeight": 600,
           "lineHeight": 1.08,
-          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "fontSize": "20px",
           "letterSpacing": "-0.025em"
         },
         "h3": {
           "fontWeight": 600,
           "lineHeight": 1.25,
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "h4": {
           "fontWeight": 600,
           "lineHeight": 1.25,
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "body1": {
-          "fontSize": "17px",
-          "lineHeight": 1.6
+          "fontSize": "14px",
+          "lineHeight": 1.5
         },
         "body2": {
-          "fontSize": "15px",
-          "lineHeight": 1.6
+          "fontSize": "13px",
+          "lineHeight": 1.5
         },
         "caption": {
           "fontSize": "13px"
@@ -4347,7 +4380,10 @@
         "MuiButton": {
           "styleOverrides": {
             "root": {
-              "minHeight": 44
+              "minHeight": 36,
+              "@media (pointer: coarse), (max-width: 599.98px)": {
+                "minHeight": 44
+              }
             }
           },
           "variants": [
@@ -4654,35 +4690,35 @@
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "fontSize": "clamp(24px, 2.4vw, 30px)",
           "letterSpacing": "-0.025em"
         },
         "h2": {
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "fontSize": "20px",
           "letterSpacing": "-0.025em"
         },
         "h3": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "h4": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "body1": {
-          "fontSize": "17px",
-          "lineHeight": 1.6
+          "fontSize": "14px",
+          "lineHeight": 1.5
         },
         "body2": {
-          "fontSize": "15px",
-          "lineHeight": 1.6
+          "fontSize": "13px",
+          "lineHeight": 1.5
         },
         "caption": {
           "fontSize": "13px"
@@ -4733,7 +4769,10 @@
         "MuiButton": {
           "styleOverrides": {
             "root": {
-              "minHeight": 44
+              "minHeight": 36,
+              "@media (pointer: coarse), (max-width: 599.98px)": {
+                "minHeight": 44
+              }
             }
           },
           "variants": [
@@ -5038,35 +5077,35 @@
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "fontSize": "clamp(24px, 2.4vw, 30px)",
           "letterSpacing": "-0.025em"
         },
         "h2": {
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "fontSize": "20px",
           "letterSpacing": "-0.025em"
         },
         "h3": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "h4": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "body1": {
-          "fontSize": "17px",
-          "lineHeight": 1.6
+          "fontSize": "14px",
+          "lineHeight": 1.5
         },
         "body2": {
-          "fontSize": "15px",
-          "lineHeight": 1.6
+          "fontSize": "13px",
+          "lineHeight": 1.5
         },
         "caption": {
           "fontSize": "13px"
@@ -5117,7 +5156,10 @@
         "MuiButton": {
           "styleOverrides": {
             "root": {
-              "minHeight": 44
+              "minHeight": 36,
+              "@media (pointer: coarse), (max-width: 599.98px)": {
+                "minHeight": 44
+              }
             }
           },
           "variants": [
@@ -5424,35 +5466,35 @@
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "fontSize": "clamp(24px, 2.4vw, 30px)",
           "letterSpacing": "-0.025em"
         },
         "h2": {
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "fontSize": "20px",
           "letterSpacing": "-0.025em"
         },
         "h3": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "h4": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "body1": {
-          "fontSize": "17px",
-          "lineHeight": 1.6
+          "fontSize": "14px",
+          "lineHeight": 1.5
         },
         "body2": {
-          "fontSize": "15px",
-          "lineHeight": 1.6
+          "fontSize": "13px",
+          "lineHeight": 1.5
         },
         "caption": {
           "fontSize": "13px"
@@ -5503,7 +5545,10 @@
         "MuiButton": {
           "styleOverrides": {
             "root": {
-              "minHeight": 44
+              "minHeight": 36,
+              "@media (pointer: coarse), (max-width: 599.98px)": {
+                "minHeight": 44
+              }
             }
           },
           "variants": [
@@ -5808,35 +5853,35 @@
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "fontSize": "clamp(24px, 2.4vw, 30px)",
           "letterSpacing": "-0.025em"
         },
         "h2": {
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "fontSize": "20px",
           "letterSpacing": "-0.025em"
         },
         "h3": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "h4": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "body1": {
-          "fontSize": "17px",
-          "lineHeight": 1.6
+          "fontSize": "14px",
+          "lineHeight": 1.5
         },
         "body2": {
-          "fontSize": "15px",
-          "lineHeight": 1.6
+          "fontSize": "13px",
+          "lineHeight": 1.5
         },
         "caption": {
           "fontSize": "13px"
@@ -5887,7 +5932,10 @@
         "MuiButton": {
           "styleOverrides": {
             "root": {
-              "minHeight": 44
+              "minHeight": 36,
+              "@media (pointer: coarse), (max-width: 599.98px)": {
+                "minHeight": 44
+              }
             }
           },
           "variants": [
@@ -6193,32 +6241,32 @@
         "h1": {
           "fontWeight": 600,
           "lineHeight": 1.08,
-          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "fontSize": "clamp(24px, 2.4vw, 30px)",
           "letterSpacing": "-0.025em"
         },
         "h2": {
           "fontWeight": 600,
           "lineHeight": 1.08,
-          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "fontSize": "20px",
           "letterSpacing": "-0.025em"
         },
         "h3": {
           "fontWeight": 600,
           "lineHeight": 1.25,
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "h4": {
           "fontWeight": 600,
           "lineHeight": 1.25,
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "body1": {
-          "fontSize": "17px",
-          "lineHeight": 1.6
+          "fontSize": "14px",
+          "lineHeight": 1.5
         },
         "body2": {
-          "fontSize": "15px",
-          "lineHeight": 1.6
+          "fontSize": "13px",
+          "lineHeight": 1.5
         },
         "caption": {
           "fontSize": "13px"
@@ -6269,7 +6317,10 @@
         "MuiButton": {
           "styleOverrides": {
             "root": {
-              "minHeight": 44
+              "minHeight": 36,
+              "@media (pointer: coarse), (max-width: 599.98px)": {
+                "minHeight": 44
+              }
             }
           },
           "variants": [
@@ -6576,35 +6627,35 @@
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "fontSize": "clamp(24px, 2.4vw, 30px)",
           "letterSpacing": "-0.025em"
         },
         "h2": {
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "fontSize": "20px",
           "letterSpacing": "-0.025em"
         },
         "h3": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "h4": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "body1": {
-          "fontSize": "17px",
-          "lineHeight": 1.6
+          "fontSize": "14px",
+          "lineHeight": 1.5
         },
         "body2": {
-          "fontSize": "15px",
-          "lineHeight": 1.6
+          "fontSize": "13px",
+          "lineHeight": 1.5
         },
         "caption": {
           "fontSize": "13px"
@@ -6655,7 +6706,10 @@
         "MuiButton": {
           "styleOverrides": {
             "root": {
-              "minHeight": 44
+              "minHeight": 36,
+              "@media (pointer: coarse), (max-width: 599.98px)": {
+                "minHeight": 44
+              }
             }
           },
           "variants": [
@@ -6960,35 +7014,35 @@
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "fontSize": "clamp(24px, 2.4vw, 30px)",
           "letterSpacing": "-0.025em"
         },
         "h2": {
           "fontWeight": 600,
           "lineHeight": 1.08,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "fontSize": "20px",
           "letterSpacing": "-0.025em"
         },
         "h3": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "h4": {
           "fontWeight": 600,
           "lineHeight": 1.25,
           "fontFamily": "'Cormorant Garamond', Georgia, serif",
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "body1": {
-          "fontSize": "17px",
-          "lineHeight": 1.6
+          "fontSize": "14px",
+          "lineHeight": 1.5
         },
         "body2": {
-          "fontSize": "15px",
-          "lineHeight": 1.6
+          "fontSize": "13px",
+          "lineHeight": 1.5
         },
         "caption": {
           "fontSize": "13px"
@@ -7039,7 +7093,10 @@
         "MuiButton": {
           "styleOverrides": {
             "root": {
-              "minHeight": 44
+              "minHeight": 36,
+              "@media (pointer: coarse), (max-width: 599.98px)": {
+                "minHeight": 44
+              }
             }
           },
           "variants": [
@@ -7345,32 +7402,32 @@
         "h1": {
           "fontWeight": 600,
           "lineHeight": 1.08,
-          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "fontSize": "clamp(24px, 2.4vw, 30px)",
           "letterSpacing": "-0.025em"
         },
         "h2": {
           "fontWeight": 600,
           "lineHeight": 1.08,
-          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "fontSize": "20px",
           "letterSpacing": "-0.025em"
         },
         "h3": {
           "fontWeight": 600,
           "lineHeight": 1.25,
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "h4": {
           "fontWeight": 600,
           "lineHeight": 1.25,
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "body1": {
-          "fontSize": "17px",
-          "lineHeight": 1.6
+          "fontSize": "14px",
+          "lineHeight": 1.5
         },
         "body2": {
-          "fontSize": "15px",
-          "lineHeight": 1.6
+          "fontSize": "13px",
+          "lineHeight": 1.5
         },
         "caption": {
           "fontSize": "13px"
@@ -7421,7 +7478,10 @@
         "MuiButton": {
           "styleOverrides": {
             "root": {
-              "minHeight": 44
+              "minHeight": 36,
+              "@media (pointer: coarse), (max-width: 599.98px)": {
+                "minHeight": 44
+              }
             }
           },
           "variants": [
@@ -7725,32 +7785,32 @@
         "h1": {
           "fontWeight": 600,
           "lineHeight": 1.08,
-          "fontSize": "clamp(44px, 5.6vw, 76px)",
+          "fontSize": "clamp(24px, 2.4vw, 30px)",
           "letterSpacing": "-0.025em"
         },
         "h2": {
           "fontWeight": 600,
           "lineHeight": 1.08,
-          "fontSize": "clamp(28px, 3.2vw, 42px)",
+          "fontSize": "20px",
           "letterSpacing": "-0.025em"
         },
         "h3": {
           "fontWeight": 600,
           "lineHeight": 1.25,
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "h4": {
           "fontWeight": 600,
           "lineHeight": 1.25,
-          "fontSize": "20px"
+          "fontSize": "16px"
         },
         "body1": {
-          "fontSize": "17px",
-          "lineHeight": 1.6
+          "fontSize": "14px",
+          "lineHeight": 1.5
         },
         "body2": {
-          "fontSize": "15px",
-          "lineHeight": 1.6
+          "fontSize": "13px",
+          "lineHeight": 1.5
         },
         "caption": {
           "fontSize": "13px"
@@ -7801,7 +7861,10 @@
         "MuiButton": {
           "styleOverrides": {
             "root": {
-              "minHeight": 44
+              "minHeight": 36,
+              "@media (pointer: coarse), (max-width: 599.98px)": {
+                "minHeight": 44
+              }
             }
           },
           "variants": [

@@ -48,7 +48,7 @@ export const InAppShell: Story = {
   parameters: { layout: 'fullscreen' },
   render: () => (
     <AppShell
-      brand={<a href="#studio" className="gf-cluster" style={{ color: 'inherit', textDecoration: 'none', minHeight: 44 }}><PrismMark size={20} />Studio</a>}
+      brand={<a href="#studio" className="gf-cluster" style={{ color: 'inherit', textDecoration: 'none', minHeight: 'var(--target-min)' }}><PrismMark size={20} />Studio</a>}
       nav={[{ href: '#home', label: 'Home' }, { href: '#content', label: 'Content', current: true }, { href: '#settings', label: 'Settings' }]}
     >
       <Breadcrumb items={long} />

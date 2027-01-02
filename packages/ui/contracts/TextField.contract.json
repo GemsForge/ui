@@ -26,7 +26,7 @@
   "tones": { "options": ["neutral"], "default": "neutral" },
   "sizes": {
     "options": [
-      { "name": "md", "height": 44, "target": 44 }
+      { "name": "md", "height": 36, "target": 44 }
     ],
     "default": "md"
   },

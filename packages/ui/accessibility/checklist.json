@@ -46,7 +46,7 @@
       "id": "target-size",
       "title": "Touch targets are at least 44px",
       "wcag": ["2.5.8"],
-      "rule": "Every control is at least 44 by 44 CSS pixels (--target-min), beyond WCAG's 24px minimum; a small visual control gets a larger hit area.",
+      "rule": "Every control is at least 44 by 44 CSS pixels on touch screens and below 600px, and 36 with a mouse (--target-min), beyond WCAG's 24px minimum; a small visual control gets a larger hit area.",
       "check": "automated",
       "how": "Contracts require size targets of 44 or more; the catalog smokes measure every control; axe target-size."
     },

@@ -17,7 +17,7 @@ A **base** contract (`"layer": "base"`) describes a plain component any app coul
 | `accessibility` | Role, accessible name, ARIA and the checklist items it satisfies | `{ "role", "name", "aria": [{ "attribute": "aria-…", "when" }], "checklist": ["contrast", "keyboard", …] }` (`aria` optional). `checklist` lists ids from the [accessibility checklist](../docs/accessibility.md) (`accessibility/checklist.json`); a contract with `sizes` must list `target-size`, one with motion `reduced-motion`, one with `keyboard` keys `keyboard` |
 | `variants` | Visual styles | `{ "options": ["solid", …], "default" }` |
 | `tones` | Meaning | `{ "options": ["primary", …], "default" }` |
-| `sizes` | Height and touch target in px | `{ "options": [{ "name", "height", "target" }], "default" }`; `target` is at least 44, or 24 for a size named `compact` (the opt-in `.gf-compact` density, WCAG 2.2 AA 2.5.8). Optional only for something that is not itself a control: a container (Card, Dialog), whose controls follow their own contracts, or static text (Tag) |
+| `sizes` | Height with a mouse, and target on a touch screen, in px | `{ "options": [{ "name", "height", "target" }], "default" }`; `target` is at least 44, or 24 for a size named `compact` (the opt-in `.gf-compact` density, WCAG 2.2 AA 2.5.8). Optional only for something that is not itself a control: a container (Card, Dialog), whose controls follow their own contracts, or static text (Tag) |
 | `props` | API, types, defaults | `[{ "name", "type", "description", "default"?, "required"? }]`; a required prop has no default |
 | `states` | Every state that must be styled | Must include `default`, `focus-visible` and `disabled` |
 | `slots` | Parts that can be replaced | `[{ "name", "description", "required"? }]` |
@@ -93,6 +93,7 @@ import button from '@gemsforge/ui/contracts/Button.contract.json' with { type: '
 | [`TimeBadge`](TimeBadge.contract.json) | base | Dashboard kit (`gemsforge-visuals`, GemsForge/platform#105 and catalog #156); #120 |
 | [`WhoTag`](WhoTag.contract.json) | base | Dashboard kit (`gemsforge-visuals`, GemsForge/platform#105 and catalog #156); #120 |
 | [`RenewalCountdown`](RenewalCountdown.contract.json) | base | "AI Workspace Jobs and Roles" renewal cards; dashboard kit; `.gf-renewal` |
+| [`Workspace`](Workspace.contract.json), [`EditSurface`](EditSurface.contract.json), [`EditableText`](EditableText.contract.json) | base | Portfolio Studio `WorkspaceOutline`; the tax client admin's utility pages and email editor; `.gf-workspace`, `.gf-edit-surface` and `.gf-editable`; #292 |
 | [`SettingsLayout`](SettingsLayout.contract.json) | base | Layout templates (#10); `.gf-settings` in `@gemsforge/tokens`; #186 |
 
 Button, TextField, Dialog and TagGroup are built on React Aria Components (owner decision, 7 Dec 2026); their contracts name the React Aria parts in `accessibility` and `sources`.

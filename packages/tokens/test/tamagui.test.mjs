@@ -37,13 +37,15 @@ test('themes carry Tamagui\'s standard keys and every semantic colour, as raw he
 test('tokens, fonts and media come from the scales', () => {
   const { json, tamagui } = build();
   const s = json.scales;
+  const { fs, target, space } = json.sizes.large; // phone apps keep the large size (#289)
   assert.equal(tamagui.tokens.space['4'], 16);
+  assert.equal(tamagui.tokens.space['10'], Number.parseFloat(space['10']));
   assert.equal(tamagui.tokens.space.true, 16);
-  assert.equal(tamagui.tokens.size.targetMin, Number.parseFloat(s.target.min));
+  assert.equal(tamagui.tokens.size.targetMin, Number.parseFloat(target.min));
   assert.deepEqual(tamagui.tokens.radius, { ctl: 6, card: 16, panel: 22, pill: 999, true: 6 });
   const body = tamagui.fonts.body;
   assert.equal(body.family, s.font.sans);
-  assert.equal(body.size.true, Number.parseFloat(s.fs.body));
+  assert.equal(body.size.true, Number.parseFloat(fs.body));
   assert.equal(body.size['9'], 76, 'h1 at its desktop size');
   const sizes = Object.entries(body.size).filter(([k]) => k !== 'true').map(([, v]) => v);
   assert.deepEqual(sizes, [...sizes].sort((a, b) => a - b), 'sizes ascend');
