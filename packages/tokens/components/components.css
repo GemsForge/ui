@@ -1055,6 +1055,18 @@
     display: inline-flex;
     flex: none;
   }
+  /* On a narrow frame a menu with icons is a compact grid, the icon over its label */
+  .gf-workspace__menu li:has(.gf-workspace__icon) {
+    flex-basis: 84px;
+  }
+  .gf-workspace__menu button:has(.gf-workspace__icon) {
+    flex-direction: column;
+    gap: 2px;
+    height: 100%;
+    padding: var(--space-2) var(--space-1);
+    font-size: var(--fs-caption);
+    text-align: center;
+  }
   .gf-workspace__badge {
     padding: 0 var(--space-2);
     border: 1px solid currentColor;
@@ -1085,11 +1097,17 @@
       flex-direction: column;
       flex-wrap: nowrap;
     }
-    .gf-workspace__menu li {
+    .gf-workspace__menu li:nth-child(n) {
       flex: none;
     }
-    .gf-workspace__menu button {
+    .gf-workspace__menu button:nth-child(n) {
+      flex-direction: row;
       justify-content: flex-start;
+      gap: var(--space-2);
+      height: auto;
+      padding: var(--space-1) var(--space-3);
+      font-size: var(--fs-small);
+      text-align: start;
     }
     .gf-workspace__badge {
       margin-inline-start: auto;

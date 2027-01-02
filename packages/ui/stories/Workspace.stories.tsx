@@ -16,16 +16,18 @@ const sections = [
 ] as const satisfies readonly WorkspaceSection[];
 type Section = (typeof sections)[number]['value'];
 
+const dot = <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="10" cy="10" r="7" /><path d="M10 6v4l3 2" /></svg>;
+
 const saved = { heading: 'Book a visit', message: 'Pick a time that suits you. We will email you a confirmation.', button: 'Choose a time' };
 
-function BookingPage({ start = 'page' as Section }) {
+function BookingPage({ start = 'page' as Section, icons = false }) {
   const [section, setSection] = useState<Section>(start);
   const [draft, setDraft] = useState(saved);
   const [live, setLive] = useState(saved);
   const set = (key: keyof typeof saved) => (value: string) => setDraft((d) => ({ ...d, [key]: value }));
   const changed = JSON.stringify(draft) !== JSON.stringify(live);
   return (
-    <Workspace label="Booking sections" sections={sections} value={section} onChange={setSection}>
+    <Workspace label="Booking sections" sections={icons ? sections.map((s) => ({ ...s, icon: dot })) : sections} value={section} onChange={setSection}>
       {section === 'page' ? (
         <EditSurface title="Booking page" status={changed ? 'Unsaved changes' : 'Saved'} actions={<Button disabled={!changed} onPress={() => setLive(draft)}>Publish</Button>}>
           <div style={{ display: 'grid', gap: 20, justifyItems: 'center', textAlign: 'center' }}>
@@ -74,6 +76,9 @@ export const Playground: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Booking page' }));
   },
 };
+
+/** With icons the menu is a compact grid on a phone. */
+export const WithIcons: Story = { render: () => <BookingPage icons /> };
 
 const matrix = () => (
   <div style={{ display: 'grid', gap: 32 }}>

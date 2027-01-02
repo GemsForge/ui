@@ -169,6 +169,7 @@ h(Workspace, { label: 'Booking sections', sections: [{ value: 'page', label: 'Bo
 
 - **When:** a utility page such as booking, emails or settings (GemsForge/ui#292). Use one pattern per section: an `EditSurface` for what people will see, or a short form for what they won't.
 - **Narrow frame:** the menu moves above the content when the workspace itself is under 640px wide, so it also fits beside a sidebar.
+- **Icons:** optional. On a narrow frame they sit over their labels, so a long menu stays short.
 - **Sticky header:** set `--gf-workspace-top` on the workspace to the header's height.
 - **Badge:** a few words, such as "1 to fix", shown after a section's name.
 - **Saving:** the app holds every value and decides when to save. `status` is read out when it changes.
