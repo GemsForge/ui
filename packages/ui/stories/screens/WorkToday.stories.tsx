@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, within } from 'storybook/test';
 import { AppShell, Button, Card, DashboardLayout, FlowMap, NextUp, SectionHeading, SegmentedToggle, StatusTable, WorkBoard, type AppShellNavItem } from '../../src/index.js';
-import { flowSteps, workColumns, workCounts, workGroups } from '../scanSample.js';
+import { flowSteps, workColumns, workGroups } from '../scanSample.js';
 
 // The reference for the default screen look (GemsForge/ui#301): what needs you first, a grouped table in strong status
 // color, which can show as a board, with icons, logos and initials, and a flow map. Copy it to start an app screen. Synthetic content only.
@@ -72,7 +72,7 @@ export const ErrorState: Story = {
 export const SuccessState: Story = {
   render: () => (
     <Screen>
-      <NextUp title="2 clients need you today" action={<Button>Call Jordan</Button>} counts={workCounts}>
+      <NextUp title="2 clients need you today" action={<Button>Call Jordan</Button>}>
         Start with Jordan Ellis: a form is missing and the return is late.
       </NextUp>
       <Work />

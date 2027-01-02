@@ -68,7 +68,9 @@ test('the strong table and solid pill are opt-in, and a finished row still says 
 test('a grouped table and its board take the same data', () => {
   const data = { columns: [{ label: 'Status' }, { label: 'Due' }], groups: [{ name: 'Needs you', tone: 'broken', rows: [{ header: 'A', tone: 'broken', cells: [{ value: 'Late', pill: 'broken' }, 'Jan 4'] }] }, { name: 'Done', rows: [] }] };
   const table = render(h(StatusTable, { caption: 'Work', rowHeader: 'Client', emphasis: 'strong', ...data }));
-  assert.deepEqual([...table.querySelectorAll('.gf-status-table__group')].map((r) => r.className), ['gf-status-table__group gf-st-broken'], 'a group with no tone keeps its class');
+  assert.deepEqual([...table.querySelectorAll('.gf-status-table__group')].map((r) => r.className), ['gf-status-table__group gf-st-broken'], 'an empty group is left out');
+  assert.ok(table.querySelector('.gf-status-table__group .gf-status-pill.gf-st-broken'), 'the group name is the status label');
+  assert.equal(text(table.querySelector('tbody tr:nth-child(2) th')), 'A, Needs you', 'the row reads its group, not a second word');
   const board = render(h(WorkBoard, { label: 'Work', ...data }));
   assert.equal(board.firstElementChild.getAttribute('aria-label'), 'Work');
   const columns = [...board.querySelectorAll('section')];

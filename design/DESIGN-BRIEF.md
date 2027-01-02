@@ -148,7 +148,7 @@ Sizes `--fs-meta` 12 to `--fs-h1` 24–30 (44–76 in the large size); weights `
 | Icons, logos and initials | `KindIcon`, `AppLogo`, `Initials`, beside a name with `ItemLabel` |
 | Flow map | `FlowMap` |
 
-Status color never stands alone: each label keeps its word. Client sites use the same layout in their own colors.
+Status color never stands alone: each label keeps its word. **Say it once (decided, 1 Jan 2027):** a status is written in one place, so a table grouped by status has no status column and no counts above it. Owner's words on the first version: "the status read 3 times on the table is wild work". Client sites use the same layout in their own colors.
 
 *Proposed, not decided:*
 

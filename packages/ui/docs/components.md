@@ -343,7 +343,7 @@ h(Checklist, { label: 'Setup steps', noun: 'setup steps', items: [{ title: 'Inst
 | Pick | Part |
 |---|---|
 | **What needs you** | `NextUp`: `title`, one sentence, one `action`, then `counts` (`value`, `label`, optional `status`) |
-| **Grouped table, strong color** | `StatusTable` with `groups` (each with a `tone`) and `emphasis="strong"`: group headers, rows and pills take their status color. `done: true` on a row turns it gray and strikes its name |
+| **Grouped table, strong color** | `StatusTable` with `groups` (each with a `tone`) and `emphasis="strong"`: each group's name is a solid status label and its rows are tinted. `done: true` on a row turns it gray and strikes its name |
 | **Board button** | `SegmentedToggle` beside the table, and `WorkBoard` with the same `columns` and `groups`. Use it when the work moves through stages |
 | **Icons** | `KindIcon`: an `icon` and a `color` for each kind of thing (`blue`, `purple`, `orange`, `mint`, `gold`, `gray`). Colors never mean a status |
 | **Logos** | `AppLogo`: `app` is a built-in app such as `gmail`; any other value shows a plug icon and the value |
@@ -364,6 +364,8 @@ h(StatusTable, {
 
 **Icons on pills:** a cell, a count and `StatusPill` take `icon` when the status's own icon doesn't suit the word, such as `clock` for "Late".
 
-**Words stay:** every status cell keeps its word, and the pictures are hidden from screen readers because the name sits beside them.
+**Say it once:** a status shows in one place. Groups named by status need no status column, and `NextUp` needs no `counts` above them. A cell adds only what's new, such as "Late, Jan 4".
+
+**Words stay:** every status keeps its word, and the pictures are hidden from screen readers because the name sits beside them.
 
 **Logos belong to their owners:** use one only to name the app a thing came from or connects to. They come from simple-icons 13 (CC0) and keep their own colors in every theme. `StatusPill` also takes `fill="solid"` on its own.

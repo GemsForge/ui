@@ -133,6 +133,7 @@
   },
   "do": [
     "Show one per page, first.",
+    "Leave counts out when a grouped table below already shows them.",
     "When nothing is waiting, say so with the check icon."
   ],
   "dont": [

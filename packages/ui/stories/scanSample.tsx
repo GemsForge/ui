@@ -9,18 +9,18 @@ const kind = (word: string) => {
 };
 const person = (name: string, note: string) => <ItemLabel media={<Initials name={name} />} note={note}>{name}</ItemLabel>;
 
-export const workColumns: StatusTableColumn[] = [{ label: 'Status' }, { label: 'Kind' }, { label: 'Came from' }, { label: 'Due' }];
+export const workColumns: StatusTableColumn[] = [{ label: 'Kind' }, { label: 'Came from' }, { label: 'Due' }];
 
 const workRows: StatusTableRow[] = [
-  { header: person('Jordan Ellis', 'Call about the missing form'), tone: 'broken', cells: [{ value: 'Late', pill: 'broken', icon: 'clock' }, kind('Tax return'), <AppLogo app="gmail" />, 'Jan 4'] },
-  { header: person('Priya Shah', 'Review and sign'), tone: 'broken', cells: [{ value: 'Needs you', pill: 'broken', icon: 'alert' }, kind('Letter'), <AppLogo app="google-drive" />, 'Today'] },
-  { header: person('Marcus Lee', 'Waiting for bank papers'), tone: 'watch', cells: [{ value: 'Waiting', pill: 'watch' }, kind('Tax return'), <AppLogo app="whatsapp" />, 'Jan 12'] },
-  { header: person('Ana Torres', 'Visit at 2:00 PM'), tone: 'ok', cells: [{ value: 'On track', pill: 'ok' }, kind('Booking'), <AppLogo app="google-calendar" />, 'Jan 9'] },
-  { header: person('Sam Okafor', 'Filed'), done: true, cells: [{ value: 'Done', pill: 'neutral' }, kind('Tax return'), <AppLogo app="gmail" />, 'Jan 2'] },
+  { header: person('Jordan Ellis', 'Call about the missing form'), tone: 'broken', cells: [kind('Tax return'), <AppLogo app="gmail" />, { value: 'Late, Jan 4', pill: 'broken', icon: 'clock' }] },
+  { header: person('Priya Shah', 'Review and sign'), tone: 'broken', cells: [kind('Letter'), <AppLogo app="google-drive" />, 'Today'] },
+  { header: person('Marcus Lee', 'Bank papers'), tone: 'watch', cells: [kind('Tax return'), <AppLogo app="whatsapp" />, 'Jan 12'] },
+  { header: person('Ana Torres', 'Visit at 2:00 PM'), tone: 'ok', cells: [kind('Booking'), <AppLogo app="google-calendar" />, 'Jan 9'] },
+  { header: person('Sam Okafor', 'Filed'), done: true, cells: [kind('Tax return'), <AppLogo app="gmail" />, 'Jan 2'] },
 ];
 
 export const workGroups: StatusTableGroup[] = [
-  { name: 'Needs you', tone: 'broken', rows: workRows.slice(0, 2) },
+  { name: 'Needs you', tone: 'broken', icon: 'alert', rows: workRows.slice(0, 2) },
   { name: 'Waiting on client', tone: 'watch', rows: workRows.slice(2, 3) },
   { name: 'On track', tone: 'ok', rows: workRows.slice(3, 4) },
   { name: 'Done', tone: 'neutral', rows: workRows.slice(4) },

@@ -55,8 +55,10 @@ export interface StatusTableRow {
 
 export interface StatusTableGroup {
   name: ReactNode;
-  /** Colors the group's header by status when emphasis is strong. */
+  /** With emphasis strong, the name shows as a solid status label. Rows then don't repeat it in a cell. */
   tone?: StatusTone;
+  /** The label's icon, when the status's own doesn't suit the word. */
+  icon?: DashIconName;
   rows: readonly StatusTableRow[];
 }
 
@@ -122,7 +124,7 @@ export function StatusTable({
     return () => window.removeEventListener('resize', measure);
   }, []);
   const words = { ...DEFAULT_TONE_WORDS, ...toneWords };
-  const sets: { name?: ReactNode; tone?: StatusTone; rows: readonly StatusTableRow[] }[] = groups ? groups.filter((g) => g.rows.length) : [{ rows }];
+  const sets: { name?: ReactNode; tone?: StatusTone; icon?: DashIconName; rows: readonly StatusTableRow[] }[] = groups ? groups.filter((g) => g.rows.length) : [{ rows }];
   const all = sets.flatMap((s) => s.rows);
   if (!all.length) return <p className={cx('gf-status-table__empty', density === 'compact' && 'gf-compact', className)}>{empty}</p>;
   const used = (['ok', 'watch', 'broken', 'neutral'] as const).filter((t) => all.some((r) => statusTone(r.tone) === t));
@@ -139,14 +141,14 @@ export function StatusTable({
     );
   };
 
-  const row = (r: StatusTableRow, i: number) => {
+  const row = (r: StatusTableRow, i: number, group?: string) => {
     const tone = r.done ? 'neutral' : statusTone(r.tone);
     return (
       <tr key={i} className={cx('gf-status-table__row', `gf-st-${tone}`, r.done && 'gf-status-table__row--done')}>
         <th scope="row">
           {r.definition ? <Term definition={r.definition}>{r.header}</Term> : r.header}
           <span className="gf-visually-hidden">, </span>
-          <span className={rowWords === 'hidden' ? 'gf-visually-hidden' : 'gf-status-table__word'}>{r.word ?? words[tone]}</span>
+          <span className={rowWords === 'hidden' ? 'gf-visually-hidden' : 'gf-status-table__word'}>{r.word ?? group ?? words[tone]}</span>
         </th>
         {columns.map((col, j) => cell(r.cells[j] ?? '', col, j))}
       </tr>
@@ -185,7 +187,7 @@ export function StatusTable({
               {set.name !== undefined && (
                 <tr className={cx('gf-status-table__group', set.tone && `gf-st-${statusTone(set.tone)}`)}>
                   <th scope="rowgroup" colSpan={span}>
-                    {set.name}{' '}
+                    {emphasis === 'strong' && set.tone ? cellBody({ value: set.name, pill: set.tone, icon: set.icon }) : set.name}{' '}
                     <span className="gf-status-table__count">
                       {set.rows.length}
                       <span className="gf-visually-hidden"> {countWord}</span>
@@ -194,7 +196,7 @@ export function StatusTable({
                 </tr>
               )}
               {set.rows.map((r, i) => (
-                <Fragment key={i}>{row(r, i)}</Fragment>
+                <Fragment key={i}>{row(r, i, emphasis === 'strong' && set.tone && typeof set.name === 'string' ? set.name : undefined)}</Fragment>
               ))}
             </tbody>
           ))}

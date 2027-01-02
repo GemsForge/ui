@@ -3189,7 +3189,7 @@
   }
   .gf-status-table td.gf-status-table__num:is(.gf-st-ok, .gf-st-watch, .gf-st-broken) {
     background: var(--gf-st-bg);
-    color: var(--gf-st);
+    color: var(--ink);
     font-weight: var(--fw-strong);
   }
   .gf-status-table td.gf-status-table__num.gf-st-neutral {
@@ -3994,10 +3994,12 @@
   .gf-status-table-set--strong .gf-status-table__group.gf-st-neutral > th {
     border-top-color: var(--muted);
     background: var(--surface-2);
-    color: var(--muted);
   }
   .gf-status-table-set--strong .gf-status-table__group[class*="gf-st-"] .gf-status-table__count {
-    border-color: currentcolor;
+    margin-left: 0;
+    border: 0;
+    color: var(--ink);
+    font-size: var(--fs-body);
   }
   .gf-status-table__row--done {
     background: var(--surface-2);
