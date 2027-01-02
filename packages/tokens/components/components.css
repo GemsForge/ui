@@ -1172,6 +1172,11 @@
   .gf-editable__text[aria-invalid='true'] {
     outline: 2px solid var(--danger);
   }
+  /* Focus still shows on a wrong text */
+  .gf-editable__text[aria-invalid='true']:focus {
+    outline: var(--focus-width) solid currentColor;
+    box-shadow: 0 0 0 2px var(--danger);
+  }
   .gf-editable__text[aria-readonly='true'] {
     outline-color: transparent;
     cursor: default;
