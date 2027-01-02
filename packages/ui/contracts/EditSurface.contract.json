@@ -1,0 +1,37 @@
+{
+  "name": "EditSurface",
+  "layer": "base",
+  "purpose": {
+    "use": "Shows a page, an email or a message as people will see it, ready to change in place: a bar with its name, a hint, whether it is saved, and the actions, over the thing itself. Its words are EditableText.",
+    "avoid": "Settings nobody sees, such as hours or links (use a form), or long writing with blocks and formatting (use an editor)."
+  },
+  "element": { "default": "section" },
+  "accessibility": {
+    "role": "region named by its title",
+    "name": "The title, through aria-labelledby",
+    "aria": [{ "attribute": "aria-labelledby", "when": "always: the title" }],
+    "checklist": ["contrast", "names", "reflow"]
+  },
+  "variants": { "options": ["default"], "default": "default" },
+  "tones": { "options": ["neutral"], "default": "neutral" },
+  "props": [
+    { "name": "title", "type": "ReactNode", "required": true, "description": "What is being edited, for example \"Booking page\"." },
+    { "name": "hint", "type": "ReactNode", "default": "Click any words to change them", "description": "One line on how to change it; null leaves it out." },
+    { "name": "status", "type": "ReactNode", "description": "Whether it is saved, for example \"Unsaved changes\". Read out when it changes." },
+    { "name": "actions", "type": "ReactNode", "description": "Buttons such as Save or Publish." },
+    { "name": "headingLevel", "type": "2 | 3 | 4", "default": "2", "description": "Heading level of the title." },
+    { "name": "children", "type": "ReactNode", "required": true, "description": "The thing as people will see it." }
+  ],
+  "states": ["default", "focus-visible", "disabled", "saved-status"],
+  "slots": [
+    { "name": "title", "description": "The name in the bar.", "required": true },
+    { "name": "actions", "description": "Buttons at the end of the bar." },
+    { "name": "content", "description": "The thing being edited (children).", "required": true }
+  ],
+  "tokens": ["surface", "line", "line-strong", "heading", "muted", "r-card", "fs-body", "fs-small", "fw-title", "space-*"],
+  "keyboard": [],
+  "motion": { "effect": "none", "reducedMotion": "none" },
+  "do": ["Draw the content with the real page's colours and fonts.", "Use one main action, and say in status when there is something to save."],
+  "dont": ["Don't mix form fields into the content; give them their own section.", "Don't leave links or buttons in the content working while it is being edited."],
+  "sources": ["GemsForge/ui#292 story", "@gemsforge/tokens .gf-edit-surface"]
+}
