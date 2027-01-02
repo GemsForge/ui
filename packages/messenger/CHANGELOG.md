@@ -1,5 +1,14 @@
 # @gemsforge/messenger
 
+## 0.3.1
+
+### Patch Changes
+
+- 5c243b2: The keyboard focus no longer drops to the page when Subject, Close, Clear selection, the last More, Cancel on a saved template or a Try again button goes away, and an email preview shows a focus ring (issue 283).
+- Updated dependencies [324040f]
+- Updated dependencies [2ea3126]
+  - @gemsforge/ui@0.10.0
+
 ## 0.3.0
 
 ### Minor Changes
