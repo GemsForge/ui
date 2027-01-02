@@ -62,7 +62,7 @@
   ],
   "dont": [
     "Don't use a TagGroup for static labels; use Tag.",
-    "Don't put removable tags closer than the .gf-tag-list gap (20px): the 44px hit areas would overlap a neighbour.",
+    "Don't put removable tags closer than the .gf-tag-list gap: the hit areas would overlap a neighbour.",
     "Don't use colour as the only difference between tags; the text says it."
   ],
   "sources": [

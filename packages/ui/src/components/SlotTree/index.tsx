@@ -1,7 +1,7 @@
 // SlotTree (GemsForge/ui#149). Contract: contracts/SlotTree.contract.json. A tree map of a project's
 // parts: a root label, 2 to 4 branches (small caps headings joined to the root by lines) and slot chips that
 // wrap. Each chip carries a tone (ok filled, watch dashed, broken dotted, neutral plain outline) and a word
-// suffix such as "· Open", and is a Term: focusable, 44px tall, with a tooltip of what is chosen.
+// suffix such as "· Open", and is a Term: focusable, --target-min tall, with a tooltip of what is chosen.
 // On a narrow container the branches stack under the root with a spine line. Styled by .gf-slot-tree.
 import type { CSSProperties, ReactNode } from 'react';
 import { cx } from '../../internal/cx.js';

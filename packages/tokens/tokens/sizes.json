@@ -1,0 +1,13 @@
+{
+  "$description": "Sizes a page turns on with data-size on <html>. Each one overrides scales.json values; anything it leaves out keeps the default.",
+  "large": {
+    "$description": "Marketing, client and long reading pages: the default scale until #289.",
+    "fs": {
+      "small": "15px", "body": "17px", "lead": "19px",
+      "card-title": "20px", "h3": "20px", "h2": "clamp(28px, 3.2vw, 42px)", "h1": "clamp(44px, 5.6vw, 76px)", "page": "28px", "section": "17px"
+    },
+    "lh": { "body": "1.6" },
+    "space": { "5": "20px", "6": "24px", "7": "32px", "8": "48px", "9": "64px", "10": "104px" },
+    "target": { "min": "44px" }
+  }
+}

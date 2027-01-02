@@ -19,7 +19,7 @@
   },
   "variants": { "options": ["outline", "quiet"], "default": "outline" },
   "tones": { "options": ["primary", "neutral", "danger"], "default": "neutral" },
-  "sizes": { "options": [{ "name": "md", "height": 44, "target": 44 }], "default": "md" },
+  "sizes": { "options": [{ "name": "md", "height": 36, "target": 44 }], "default": "md" },
   "props": [
     { "name": "icon", "type": "ReactNode", "required": true, "description": "The icon, for example an svg that draws in currentColor." },
     { "name": "label", "type": "string", "required": true, "description": "The button's name, read out and shown in the tooltip. Say what it does, for example \"Move to trash\"." },

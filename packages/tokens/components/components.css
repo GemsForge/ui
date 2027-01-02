@@ -5,7 +5,7 @@
  * Rules for this file:
  *   - Colours, sizes, radii, shadows and timings come from tokens (var(--…)). No raw hex values.
  *   - Everything sits in cascade layers, so a product's own unlayered CSS wins without !important.
- *   - Every control has a visible focus ring and a 44px minimum target.
+ *   - Every control has a visible focus ring and a minimum target of 36px with a mouse and 44px on touch screens and phones (--target-min).
  * Guide: docs/components.md. Catalog: catalog/index.html.
  */
 @layer gf.base, gf.components, gf.utilities;
@@ -172,7 +172,7 @@
     background: var(--dark-hover);
   }
   .gf-btn--lg {
-    min-height: 52px;
+    min-height: max(44px, calc(var(--target-min) + var(--space-2)));
     padding: 0 26px;
     font-size: 16px;
   }
@@ -466,7 +466,7 @@
     display: flex;
   }
   /* Padding rather than centring in a min-height, so wrapped and one-line links are spaced alike;
-     one line is exactly the 44px target. */
+     one line is exactly the --target-min target. */
   .gf-error-summary__list a {
     display: inline-block;
     padding-block: calc((var(--target-min) - 1.5em) / 2);
@@ -759,6 +759,32 @@
     }
   }
 
+  /* With room for it, the page stays still (#289): the header stays in view, and the navigation and main each
+     scroll inside themselves. Phones, short windows and the large size (data-size="large") scroll the page. */
+  @media (min-width: 900px) and (min-height: 481px) {
+    html:not([data-size='large']) .gf-shell {
+      height: 100dvh;
+      grid-template-rows: auto minmax(0, 1fr);
+    }
+    html:not([data-size='large']) .gf-shell .gf-shell__nav,
+    html:not([data-size='large']) .gf-shell .gf-shell__main {
+      position: static;
+      align-self: stretch;
+      min-height: 0;
+      max-height: none;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    /* The shell's header no longer covers main, so focused content needs no clearance. */
+    html:not([data-size='large']) .gf-shell--sections .gf-shell__main :where(*) {
+      scroll-margin-top: 0;
+    }
+    html:not([data-size='large']) .gf-focus__rail {
+      position: sticky;
+      top: 0;
+    }
+  }
+
   .gf-page-head {
     display: flex;
     flex-wrap: wrap;
@@ -917,7 +943,7 @@
   }
 
   /* Segmented control: a group of toggle buttons; mark the chosen one with aria-pressed="true".
-     Each button looks 36px high; its ::after makes the click area 44px (GemsForge/ui#227). The 8px row gap keeps
+     Each button looks 8px shorter than --target-min; its ::after makes up the rest of the click area (GemsForge/ui#227). The 8px row gap keeps
      wrapped rows' click areas apart. */
   .gf-segmented {
     display: inline-flex;
@@ -1004,7 +1030,7 @@
     display: inline-flex;
     flex: none;
   }
-  /* IconButton: an icon only, at least 44px square. Its name shows in .gf-tip. */
+  /* IconButton: an icon only, at least --target-min square. Its name shows in .gf-tip. */
   .gf-icon-btn {
     min-width: var(--target-min);
     padding-inline: var(--space-2);
@@ -1212,15 +1238,15 @@
     }
   }
 
-  /* Tag: a short label (gf-badge colours); a removable tag is a button with a 44px hit area */
+  /* Tag: a short label (gf-badge colours); a removable tag is a button with a --target-min hit area */
   .gf-tag {
     position: relative;
     border: 0;
     font-family: inherit;
   }
   /* The visible tag is at least 24px tall (WCAG 2.5.8), so tags side by side pass on their own boxes;
-     ::after then grows the pressable area, centred, to at least 44px each way. It reaches up to 10px
-     past each edge of the tag, so removable tags sit in .gf-tag-list (20px gaps) to keep neighbouring
+     ::after then grows the pressable area, centred, to at least --target-min each way. It reaches up to 10px
+     past each edge of the tag, so removable tags sit in .gf-tag-list (its gaps are wide enough) to keep neighbouring
      hit areas from overlapping. */
   .gf-tag--removable {
     min-width: 24px;
@@ -1414,8 +1440,8 @@
     cursor: not-allowed;
   }
   /* The remove button: a bare ×. Its ::after is placed on the tag (the nearest positioned box), centred and
-     at least 44px each way, exactly like .gf-tag--removable::after: a press anywhere on the tag, or up to
-     10px past it, removes it. The 20px gaps of .gf-tag-list keep neighbours' hit areas apart. */
+     at least --target-min each way, exactly like .gf-tag--removable::after: a press anywhere on the tag, or up to
+     10px past it, removes it. The gaps of .gf-tag-list keep neighbours' hit areas apart. */
   .gf-tag__remove {
     display: inline-flex;
     align-items: center;
@@ -1439,8 +1465,8 @@
   .gf-tag__remove:disabled {
     cursor: not-allowed;
   }
-  /* Selectable tags: the tag itself is the 44px target (::before, centred like the remove area); a remove
-     button inside then gets its own 44px area centred on the ×, painted above the tag's. */
+  /* Selectable tags: the tag itself is the --target-min target (::before, centred like the remove area); a remove
+     button inside then gets its own --target-min area centred on the ×, painted above the tag's. */
   .gf-tag-group .gf-tag--selectable {
     cursor: pointer;
   }
@@ -1483,13 +1509,13 @@
     align-items: center;
     gap: var(--space-3);
   }
-  /* A wrapping row of tags. The 20px row and column gaps keep the 44px hit areas of removable tags
+  /* A wrapping row of tags. The row and column gaps keep the --target-min hit areas of removable tags
      (24px tall, at least 24px wide) from overlapping a neighbour's. */
   .gf-tag-list {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-5);
+    gap: max(var(--space-5), calc(var(--target-min) - 24px));
     margin: 0;
     padding: 0;
     list-style: none;
@@ -2850,7 +2876,7 @@
     position: fixed;
     bottom: auto;
   }
-  /* In a table, a term is a 44px target without making the row taller. */
+  /* In a table, a term is a --target-min target without making the row taller. */
   .gf-status-table .gf-term__word {
     display: inline-flex;
     align-items: center;
@@ -3161,7 +3187,7 @@
 /*
  * Compact density (GemsForge/ui#149): add .gf-compact to a part, or to any container to make a whole page
  * dense, such as a project notebook. Type, spacing and radii step down to the notebook scale (14px body,
- * 12px captions), chips stay on one line, and targets keep the WCAG 2.2 AA minimum of 24px instead of 44px.
+ * 12px captions), chips stay on one line, and targets keep the WCAG 2.2 AA minimum of 24px instead of the default 36px (44px on touch).
  * Use it for pages read on a desktop; keep the default size for touch-first screens.
  */
 @layer gf.components {
@@ -3635,7 +3661,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2) var(--space-3);
-    min-height: 44px;
+    min-height: var(--target-min);
     cursor: pointer;
     list-style: none;
     font-weight: var(--fw-title);

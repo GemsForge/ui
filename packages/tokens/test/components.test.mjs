@@ -97,8 +97,7 @@ test('removable tag hit areas are 44px each way and do not overlap inside .gf-ta
   // The hit area reaches (target - box) / 2 past each edge, so neighbours need a gap of target - box.
   const list = block('.gf-tag-list {');
   assert.match(list, /flex-wrap: wrap/);
-  const gap = list.match(/gap: var\(--([a-z0-9-]+)\)/)[1];
-  assert.ok(px(gap) >= px('target-min') - minBox, `.gf-tag-list gap ${px(gap)}px must be at least ${px('target-min') - minBox}px`);
+  assert.ok(list.includes(`calc(var(--target-min) - ${minBox}px)`), 'the gap follows --target-min, so it widens on touch screens');
   const disabled = block('.gf-tag--removable:disabled {');
   assert.match(disabled, /cursor: not-allowed/);
   assert.match(css, /\.gf-tag--removable:hover:not\(:disabled\)/);

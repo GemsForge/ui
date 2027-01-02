@@ -16,7 +16,7 @@ const nav: AppShellNavItem[] = [
   { href: '#settings', label: 'Settings' },
 ];
 const brand = (
-  <a href="#home" style={{ color: 'inherit', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>
+  <a href="#home" style={{ color: 'inherit', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: 'var(--target-min)' }}>
     Product name
   </a>
 );

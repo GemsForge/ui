@@ -1,6 +1,6 @@
 // SectionNav (GemsForge/ui#120). Contract: contracts/SectionNav.contract.json. One plain anchor per page
 // section, placed right after the header band (owner's spec, 15 Dec 2026, GemsForge/platform#150): sticky
-// above 900px, sideways scroll on phones, 44px targets. Styled by @gemsforge/tokens .gf-section-nav.
+// above 900px, sideways scroll on phones, --target-min targets. Styled by @gemsforge/tokens .gf-section-nav.
 import { cx } from '../../internal/cx.js';
 
 export interface SectionNavItem {

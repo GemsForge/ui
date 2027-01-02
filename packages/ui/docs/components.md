@@ -25,7 +25,7 @@ h(Button, { label: 'Close', startIcon: closeIcon });   // icon-only: label becom
 | Prop | Values |
 |---|---|
 | `variant` × `tone` | `solid` / `outline` / `ghost` × `primary` / `neutral` / `danger` |
-| `size` | `md` (44px), `lg` (52px) |
+| `size` | `md` (36px), `lg` (44px); on touch screens and phones 44px and 52px |
 | `onPress` | React Aria press: click, tap, Enter or Space; ignored while `disabled` or `loading`. `onClick` still works |
 | `loading` | React Aria's pending state: spinner, `aria-disabled` (not dimmed), stays focusable, a submit button stops submitting, and the change is announced; the spinner stops under reduced motion |
 | `disabled` | Native `disabled` (skipped by Tab); presses ignored |
@@ -168,8 +168,8 @@ The tax client admin (`GemsForge-LLC/tax-client-platform`, `admin/components/ui`
 | `Button variant="ghost"` | `Button variant="ghost"` |
 | `Button variant="link"` | A plain link (`<a>`), or `Button variant="ghost"` for an action |
 | `Button tone="danger"` | `tone="danger"`, with the variant as above |
-| `Button size="small"`, `fullWidth`, `loading`, `icon` | No small size (44px minimum); `fullWidth`, `loading`, `startIcon` |
-| `IconButton icon="trash"` | `IconButton icon={<svg … />}`: pass the icon itself; 44px at every width |
+| `Button size="small"`, `fullWidth`, `loading`, `icon` | No small size (36px minimum, 44px on touch); `fullWidth`, `loading`, `startIcon` |
+| `IconButton icon="trash"` | `IconButton icon={<svg … />}`: pass the icon itself; 36px with a mouse, 44px on touch and phones |
 | `TextField hideLabel`, `onChange(value)` | `showLabel={false}`, `onChange(value)` (same signature) |
 | `Card title hint lead quiet` | Same props; `quiet` becomes `variant="quiet"` |
 | `Badge tone="new" / "contacted" / "closed"` | `Tag tone="info"` / `"accent"` / `"neutral"` (map to taste) |
@@ -237,7 +237,7 @@ h(RenewalCountdown, { name: 'Claude Max', date: '2027-01-06', estimated: true, m
 | `GF.time`, `GF.next` | `TimeBadge` | `variant: 'time'` wraps a time of day; `'countdown'` shows a name and `hours` until it runs ("Not scheduled" without a time ahead) |
 | `GF.who` | `WhoTag` | Who takes the next step: `tone: 'you'` or `'agent'` |
 | `GF.heading` | `SectionHeading` | Icon badge, heading (`level`, `id`) and one line under it |
-| `GF.nav` | `SectionNav` | Plain anchors to section ids; sticky above 900px, sideways scroll on phones, 44px targets. Unsafe ids are left out |
+| `GF.nav` | `SectionNav` | Plain anchors to section ids; sticky above 900px, sideways scroll on phones, `--target-min` targets. Unsafe ids are left out |
 | `GF.card` | `StatusCard` | A card whose border carries the status, with optional `pill`, text, up to three `facts`, `note`, `time` and `who` |
 | `GF.steps` | `StepList` | A numbered list; `you: true` marks the reader's step |
 | `GF.bars` | `BarList` | Bars on one scale with each value written out; needs a `label` |
@@ -263,7 +263,7 @@ h(DayTimeline, { lanes, label: 'When each task runs' });
 | Component | Use |
 |---|---|
 | `StatusTable` | Rows to compare. A row's `tone` tints it and draws a 4px left border (solid, dashed, dotted, plain) and its word shows in the bold row header (`rowWords: 'hidden'` when a pill already shows it). Optional `groups` (dark band with a count), `num` columns whose cells take their own `tone`, `pill` and `definition` cells, `showKey`. Scrolls sideways in its own box, with a "Swipe sideways to see all" hint on narrow screens |
-| `SlotTree` | A project's parts: `root`, 2 to 4 `branches`, slot chips with `tone` (default words Chosen, Open, Blocked, Proposed) and `chosen` in a tooltip. 44px chips; stacks on a phone |
+| `SlotTree` | A project's parts: `root`, 2 to 4 `branches`, slot chips with `tone` (default words Chosen, Open, Blocked, Proposed) and `chosen` in a tooltip. `--target-min` chips; stacks on a phone |
 | `Term` | A dotted-underlined word with a definition tooltip and optional `example`; hover, focus or tap shows it, Escape hides it, it flips upward near the bottom of the window and is never clipped by a scrolling table |
 
 **Example:** a grouped slot table.

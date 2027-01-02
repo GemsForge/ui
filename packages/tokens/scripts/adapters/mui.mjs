@@ -86,7 +86,12 @@ export function materialTheme(scales, theme, modeName) {
       // Keyboard focus shows the GemsForge ring (3:1) in addition to MUI's ripple.
       MuiButtonBase: { styleOverrides: { root: { '&.Mui-focusVisible': ring } } },
       MuiButton: {
-        styleOverrides: { root: { minHeight: px(scales.target.min) } },
+        styleOverrides: {
+          root: {
+            minHeight: px(scales.target.min),
+            [`@media (pointer: coarse), (max-width: ${px(scales.bp.sm) - 0.02}px)`]: { minHeight: px(scales.target.touch) },
+          },
+        },
         // primary.main is the accent *fill*; text, outlines and indicators use --accent-text, which is AA on every
         // surface. Each override is scoped to color="primary" (the default) so MUI's error, secondary and status
         // colours keep their own rules.
