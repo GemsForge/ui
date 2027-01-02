@@ -3189,7 +3189,7 @@
   }
   .gf-status-table td.gf-status-table__num:is(.gf-st-ok, .gf-st-watch, .gf-st-broken) {
     background: var(--gf-st-bg);
-    color: var(--ink);
+    color: var(--gf-st);
     font-weight: var(--fw-strong);
   }
   .gf-status-table td.gf-status-table__num.gf-st-neutral {
