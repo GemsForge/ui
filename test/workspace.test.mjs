@@ -17,7 +17,7 @@ const dirs = readdirSync(new URL('packages/', root), { withFileTypes: true })
 const packages = dirs.map((dir) => ({ dir, pkg: json(`packages/${dir}/package.json`) }));
 
 test('the workspace holds the library packages', () => {
-  assert.deepEqual(packages.map((p) => p.pkg.name).sort(), ['@gemsforge/dev-companion', '@gemsforge/dev-console', '@gemsforge/messenger', '@gemsforge/pdf', '@gemsforge/tokens', '@gemsforge/ui', '@gemsforge/ui-tamagui']);
+  assert.deepEqual(packages.map((p) => p.pkg.name).sort(), ['@gemsforge/dev-companion', '@gemsforge/dev-console', '@gemsforge/editor', '@gemsforge/messenger', '@gemsforge/pdf', '@gemsforge/tokens', '@gemsforge/ui', '@gemsforge/ui-tamagui']);
   assert.deepEqual(json('package.json').workspaces, ['packages/*']);
   assert.equal(json('package.json').private, true, 'the workspace root must never publish');
 });
