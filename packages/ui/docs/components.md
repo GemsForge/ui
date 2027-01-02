@@ -156,6 +156,26 @@ h(IconButton, { icon: copyIcon, label: 'Copy', variant: 'quiet', onPress: copy }
 - **Not available:** `disabled` keeps the button focusable, so its name can still be read; presses do nothing.
 - **Theme:** the tooltip opens in the nearest element with `data-theme` or `data-mode`, otherwise in the page's body. If you theme part of a page with your own CSS variables only, add `data-gf-portal` to that element.
 
+## Workspace, EditSurface and EditableText
+
+```js
+const [section, setSection] = useState('page');
+h(Workspace, { label: 'Booking sections', sections: [{ value: 'page', label: 'Booking page' }, { value: 'hours', label: 'Hours' }], value: section, onChange: setSection },
+  section === 'page'
+    ? h(EditSurface, { title: 'Booking page', status: changed ? 'Unsaved changes' : 'Saved', actions: h(Button, { onPress: publish }, 'Publish') },
+        h(EditableText, { as: 'h3', label: 'Heading', value: draft.heading, onChange: (heading) => setDraft({ ...draft, heading }) }))
+    : h(HoursForm));
+```
+
+- **When:** a utility page such as booking, emails or settings (GemsForge/ui#292). Use one pattern per section: an `EditSurface` for what people will see, or a short form for what they won't.
+- **Narrow frame:** the menu moves above the content when the workspace itself is under 640px wide, so it also fits beside a sidebar.
+- **Sticky header:** set `--gf-workspace-top` on the workspace to the header's height.
+- **Badge:** a few words, such as "1 to fix", shown after a section's name.
+- **Saving:** the app holds every value and decides when to save. `status` is read out when it changes.
+- **Plain text only:** pasted formatting is dropped. Enter does nothing unless `multiline` is set. Escape puts back the text from when it got focus.
+- **A button's words:** put the button's class on `EditableText`. Never put it inside a real button or link.
+- **Limits:** cut the value in `onChange` and the text follows, because it always shows what the app holds.
+
 ## Moving the tax client admin to these components
 
 The tax client admin (`GemsForge-LLC/tax-client-platform`, `admin/components/ui`) is the seed set. It keeps its client theme (`espresso`, `ivory` or `onyx`) and swaps imports one component at a time:
