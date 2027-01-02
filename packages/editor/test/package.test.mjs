@@ -42,3 +42,12 @@ test('the built package loads in Node and exports its public parts', async () =>
     'BlockEditor', 'EditorConflictError', 'applyStep', 'blockKinds', 'createMemoryAdapter', 'inReadingOrder', 'saveSteps', 'stableJSON',
   ]);
 });
+
+test('the CSS export has a declaration for TypeScript side-effect imports', () => {
+  const root = new URL('../', import.meta.url);
+  const manifest = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'));
+  const css = manifest.exports['./editor.css'];
+  assert.match(readFileSync(new URL(css.types, root), 'utf8'), /export\s*\{\s*\}/);
+  assert.match(readFileSync(new URL(css.default, root), 'utf8'), /block-editor/);
+  assert.ok(manifest.files.includes(css.types.replace('./', '')));
+});

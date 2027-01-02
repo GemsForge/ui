@@ -19,7 +19,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./editor.css": "./src/editor.css"
+    "./editor.css": {
+      "types": "./editor-css.d.ts",
+      "default": "./src/editor.css"
+    }
   },
   "sideEffects": [
     "*.css"
@@ -27,6 +30,7 @@
   "files": [
     "dist",
     "src",
+    "editor-css.d.ts",
     "!src/*.test.*",
     "README.md",
     "CHANGELOG.md"
