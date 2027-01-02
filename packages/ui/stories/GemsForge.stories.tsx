@@ -32,7 +32,7 @@ export const ForestBand: Story = {
   parameters: { layout: 'fullscreen' },
   render: () => (
     <AppShell
-      brand={<a href="#home" style={{ color: 'inherit', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>Journal</a>}
+      brand={<a href="#home" style={{ color: 'inherit', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: 'var(--target-min)' }}>Journal</a>}
       actions={<Button variant="ghost">Account</Button>}
       nav={[
         { href: '#home', label: 'Home', current: true },

@@ -34,6 +34,12 @@ export { DEFAULT_RENEWAL_THRESHOLDS, formatRenewalDate, renewalStatus, isCalenda
 export type { RenewalCountdownProps, RenewalLevel, RenewalState, RenewalThresholds } from './RenewalCountdown/index.js';
 export { SegmentedToggle } from './SegmentedToggle/index.js';
 export type { SegmentedToggleOption, SegmentedToggleProps } from './SegmentedToggle/index.js';
+export { EditableText } from './EditableText/index.js';
+export type { EditableTextProps } from './EditableText/index.js';
+export { EditSurface } from './EditSurface/index.js';
+export type { EditSurfaceProps } from './EditSurface/index.js';
+export { Workspace } from './Workspace/index.js';
+export type { WorkspaceProps, WorkspaceSection } from './Workspace/index.js';
 export { Tag } from './Tag/index.js';
 export type { TagProps, TagTone } from './Tag/index.js';
 export { TagGroup } from './TagGroup/index.js';

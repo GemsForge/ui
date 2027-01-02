@@ -87,10 +87,10 @@ test('folding moves focus to the summary only when focus was inside the list (#1
   el.remove();
 });
 
-test('styles: badge column beside a wrapping title, summary hidden until all done, 44px target', () => {
+test('styles: badge column beside a wrapping title, summary hidden until all done, a --target-min target', () => {
   assert.match(css, /\.gf-checklist__row \{[^}]*grid-template-columns: auto minmax\(0, 1fr\) auto/);
   assert.match(css, /\.gf-checklist > \.gf-checklist__summary \{\s*display: none/);
-  assert.match(css, /\.gf-checklist--all-done > \.gf-checklist__summary \{[^}]*min-height: 44px/);
+  assert.match(css, /\.gf-checklist--all-done > \.gf-checklist__summary \{[^}]*min-height: var\(--target-min\)/);
   const block = css.slice(css.indexOf('Checklist (GemsForge/ui#158)'));
   assert.doesNotMatch(block, /:\s*#[0-9a-f]{3,8}\b/i, 'tokens only, no raw hex');
 });

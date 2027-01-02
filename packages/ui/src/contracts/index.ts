@@ -8,7 +8,7 @@ import { join } from 'node:path';
 export const LAYERS = ['base', 'gemsforge'] as const;
 /** Every component must style at least these states. */
 export const REQUIRED_STATES = ['default', 'focus-visible', 'disabled'] as const;
-/** Minimum touch target in px, matching the --target-min token. */
+/** Minimum touch target in px, matching the --target-touch token. `height` is the size with a mouse (--target-min, 36px). */
 export const MIN_TARGET = 44;
 /** Minimum target for the opt-in compact size (.gf-compact): WCAG 2.2 AA 2.5.8, for dense desktop pages such as a project notebook. */
 export const MIN_COMPACT_TARGET = 24;

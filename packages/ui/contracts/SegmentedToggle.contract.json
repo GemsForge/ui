@@ -18,7 +18,7 @@
   },
   "variants": { "options": ["default"], "default": "default" },
   "tones": { "options": ["primary"], "default": "primary" },
-  "sizes": { "options": [{ "name": "md", "height": 44, "target": 44 }], "default": "md" },
+  "sizes": { "options": [{ "name": "md", "height": 36, "target": 44 }], "default": "md" },
   "props": [
     { "name": "label", "type": "string", "required": true, "description": "Names the group, for example \"Insights period\"." },
     { "name": "options", "type": "{ value: T; label: string }[]", "required": true, "description": "The choices in order; each value is unique." },

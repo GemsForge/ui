@@ -1,0 +1,42 @@
+{
+  "name": "Workspace",
+  "layer": "base",
+  "purpose": {
+    "use": "A utility page with several sections, such as booking, emails or settings: one framed panel with the section menu beside the chosen section. The menu moves on top when the frame is narrower than 640px.",
+    "avoid": "The app's main navigation (use AppShell), sections with their own addresses (use SettingsLayout), jump links on one long page (use SectionNav), or a list whose items open a record (use ListDetailLayout)."
+  },
+  "element": { "default": "div" },
+  "accessibility": {
+    "role": "none for the frame; it holds one navigation landmark with a list of buttons, then the chosen section",
+    "name": "label names the navigation; each button is named by its label and badge",
+    "aria": [
+      { "attribute": "aria-label", "when": "always, on the navigation" },
+      { "attribute": "aria-current", "when": "on the chosen section's button (\"true\")" },
+      { "attribute": "aria-controls", "when": "always, on every button: the pane" }
+    ],
+    "checklist": ["contrast", "keyboard", "focus-visible", "target-size", "names", "reflow"]
+  },
+  "variants": { "options": ["default"], "default": "default" },
+  "tones": { "options": ["neutral"], "default": "neutral" },
+  "props": [
+    { "name": "label", "type": "string", "required": true, "description": "Names the section menu, for example \"Booking sections\"." },
+    { "name": "sections", "type": "{ value: T; label: string; icon?: ReactNode; badge?: string }[]", "required": true, "description": "The sections in order; each value is unique. badge is a short status in words, such as \"1 to fix\"." },
+    { "name": "value", "type": "T", "required": true, "description": "The section being shown. The app holds it." },
+    { "name": "onChange", "type": "(value: T) => void", "required": true, "description": "Called with a section's value when it is pressed." },
+    { "name": "children", "type": "ReactNode", "required": true, "description": "The chosen section: an EditSurface, which fills the pane, or a form." }
+  ],
+  "states": ["default", "hover", "focus-visible", "disabled", "current", "badge", "narrow"],
+  "slots": [
+    { "name": "sections", "description": "One button per section.", "required": true },
+    { "name": "content", "description": "The chosen section (children).", "required": true }
+  ],
+  "tokens": ["surface", "line-strong", "dark", "dark-hover", "on-dark", "focus-on-dark", "focus-width", "r-card", "r-ctl", "r-pill", "sh-1", "target-min", "fs-small", "fs-caption", "fw-title", "space-*"],
+  "keyboard": [
+    { "keys": ["Tab", "Shift+Tab"], "action": "Moves through the sections, then the chosen section's content, in the same order at every width." },
+    { "keys": ["Enter", "Space"], "action": "Shows the focused section. Focus stays on its button." }
+  ],
+  "motion": { "effect": "none", "reducedMotion": "none" },
+  "do": ["Put the page's h1 above it, and start each section with a heading below that.", "Keep an unsaved edit when someone changes section, or ask first.", "Set --gf-workspace-top on it to the height of a sticky page header."],
+  "dont": ["Don't put one workspace inside another.", "Don't put actions such as Save in the menu.", "Don't say a section needs attention by colour alone; use badge."],
+  "sources": ["GemsForge/ui#292 story", "GemsForge/professional-portfolio WorkspaceOutline (#235)", "The tax client admin's utility pages", "@gemsforge/tokens .gf-workspace"]
+}

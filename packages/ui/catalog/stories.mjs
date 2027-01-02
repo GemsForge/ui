@@ -10,6 +10,7 @@ import {
   SlotTree, StatusTable, Term,
   Lanes, MeterCard, QAGrid, Recap,
   Checklist,
+  EditableText, EditSurface, Workspace,
 } from '@gemsforge/ui';
 import { SearchForm, SettingsForm, SignInForm, SignUpForm } from '@gemsforge/ui/forms';
 
@@ -21,7 +22,7 @@ const nav = [
   { href: '#entries', label: 'Entries', icon: star },
   { href: '#settings', label: 'Settings', icon: star },
 ];
-const brand = h('a', { href: '#home', className: 'gf-cluster', style: { color: 'inherit', minHeight: 44 } }, h(PrismMark, { size: 20 }), 'Logbook');
+const brand = h('a', { href: '#home', className: 'gf-cluster', style: { color: 'inherit', minHeight: 'var(--target-min)' } }, h(PrismMark, { size: 20 }), 'Logbook');
 const groupNav = [
   { label: 'Content', items: ['Pages', 'Posts', 'Media', 'Comments'].map((l, i) => ({ href: `#${l.toLowerCase()}`, label: l, current: i === 0 })) },
   { label: 'People', items: ['Clients', 'Leads', 'Team', 'Inbox'].map((l) => ({ href: `#${l.toLowerCase()}`, label: l })) },
@@ -110,6 +111,17 @@ export const stories = [
     render: () => h(AppShell, { brand, nav },
       h(SettingsLayout, { title: 'Settings', sections: [{ href: '#profile', label: 'Profile', current: true }, { href: '#security', label: 'Security' }] },
         h(Card, { title: 'Profile' }, h(SettingsForm, { onSubmit: noop, defaultValues: { name: 'Alex Sample', email: 'alex@example.com' } })))),
+  },
+  {
+    name: 'workspace',
+    components: ['AppShell', 'Workspace', 'EditSurface', 'EditableText'],
+    render: () => h(AppShell, { brand, nav },
+      h(DashboardLayout, { title: 'Booking' },
+        h(Workspace, { label: 'Booking sections', value: 'page', onChange: noop, style: { gridColumn: '1 / -1' }, sections: [{ value: 'page', label: 'Booking page' }, { value: 'hours', label: 'Hours', badge: '1 to fix' }, { value: 'off', label: 'Days off' }] },
+          h(EditSurface, { title: 'Booking page', status: 'Unsaved changes', actions: h(Button, null, 'Publish') },
+            h(EditableText, { as: 'h3', label: 'Heading', value: 'Book a visit', onChange: noop }),
+            h(EditableText, { as: 'p', label: 'Message', multiline: true, value: 'Pick a time that suits you.', onChange: noop }),
+            h(EditableText, { className: 'gf-btn', label: 'Button', value: 'Choose a time', onChange: noop }))))),
   },
   {
     name: 'breadcrumb',

@@ -36,7 +36,7 @@ What the theme sets:
 
 Component overrides:
 - **Focus:** keyboard focus draws the `--focus` ring (`--focus-width`, `--focus-offset`) on every `ButtonBase`.
-- **Button height:** buttons are at least `--target-min` (44px) tall.
+- **Button height:** buttons are at least `--target-min` (36px) tall, and 44px on touch screens and below 600px.
 - **Radii:** cards use `--r-card` and dialogs `--r-panel`.
 - **Input borders:** outlined inputs rest on `--control-line` (3:1 against `--bg` and `--surface`). MUI's hover, focus, error and disabled borders still apply.
 - **Text and indicator colour:** `primary.main` is the accent *fill*. Wherever MUI uses `primary` as a text, line or indicator colour, the theme uses `--accent-text` instead, because in some themes (the gold client themes) the fill fails contrast on the page (below 3:1). This covers text and outlined buttons, icon buttons, links (including plain `<a>` under `CssBaseline`), checked and indeterminate checkboxes, checked radios, checked switches (thumb and track), selected tabs and the tab indicator, focused input borders, `Input` and `FilledInput` focus underlines, focused labels, sliders, and linear and circular progress (the linear track uses `--tint`).
@@ -95,7 +95,7 @@ The names follow Tamagui's sub-theme convention (`<root>_<name>`). A light-only 
 | `placeholderColor`, `outlineColor` | `--muted`, `--focus` |
 | every semantic colour | the same name in camelCase: `surface2`, `accentText`, `onAccent`, `controlLine`, `danger`, … |
 | `tokens.space` | `--space-1` … `--space-10` as numbers, keys `1` to `10` (`true` is `4`, 16px) |
-| `tokens.size` | the space steps, plus `targetMin` (44), `layoutWrap` and `layoutSide` |
+| `tokens.size` | the space steps, plus `targetMin` (44), `layoutWrap` and `layoutSide`. Space and type are the [large size](tokens.md#sizes), because phone apps keep it |
 | `tokens.radius` | `ctl`, `card`, `panel`, `pill` (`true` is `ctl`) |
 | `fonts.body`, `fonts.mono` | `--font-sans` and `--font-mono` over the `--fs` scale, keys `1` (12px) to `9` (h1, 76px at desktop), `true` the body size; heading sizes use `--fw-title` and `--lh-title` or `--lh-tight`, display sizes `--tracking-display` |
 | `media` | `sm` below `--bp-sm`; `md`, `lg`, `xl` from `--bp-sm`, `--bp-md`, `--bp-lg`; `reducedMotion` |

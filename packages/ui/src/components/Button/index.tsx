@@ -27,7 +27,7 @@ export interface ButtonProps extends PassThrough, Pick<RACLinkProps, 'target' | 
   variant?: ButtonVariant;
   /** Meaning. Danger only for destructive actions, and never as the only cue. */
   tone?: ButtonTone;
-  /** md is 44px, lg is 52px; both meet the touch target. */
+  /** md is 36px and lg is 44px with a mouse; 44px and 52px on touch screens and phones. */
   size?: 'md' | 'lg';
   /** Native type; defaults to button so it never submits a form by accident. */
   type?: 'button' | 'submit' | 'reset';
