@@ -47,6 +47,15 @@ export const Focus: Story = {
       <Card title="Notes" variant="raised"><p>Follow up on the budget by Friday. Send the revised scope after the call.</p></Card>
     </FocusLayout>),
 };
+// The app size (#289): compact type, spacing and controls. From 900px the page stays still and main scrolls.
+export const AppSize: Story = {
+  globals: { size: 'app' },
+  render: () => shell('entries',
+    <FocusLayout title="Client call notes" lead="Edited this morning." actions={<Button variant="outline">Share</Button>} railLabel="About this entry"
+      rail={<><Card title="Tags" variant="quiet"><p>Work, Clients</p></Card><Card title="Linked entries" variant="quiet"><p>Weekly review</p></Card></>}>
+      <div className="gf-stack">{Array.from({ length: 12 }, (_, i) => <Card key={i} title={`Note ${i + 1}`}><p>Follow up on the budget by Friday. Send the revised scope after the call.</p><Button variant="outline">Open note {i + 1}</Button></Card>)}</div>
+    </FocusLayout>),
+};
 export const ListAndDetail: Story = {
   render: () => shell('entries', <ListDetailLayout title="Entries" list={list} detail={<Card title="Client call notes"><p>Follow up on the budget by Friday.</p></Card>} />),
 };

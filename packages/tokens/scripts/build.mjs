@@ -9,7 +9,7 @@
 //   dist/tamagui/tamagui.json Tamagui tokens, fonts, media and themes (scripts/adapters/tamagui.mjs)
 //   docs/contrast.md         the contrast report
 //   dist/brand/              brand exports for design and video tools, and the brand sheet (scripts/brand.mjs, #13)
-// Sources: brand.json (layer 1, the brand kit), palettes.json, scales.json, contract.json (semantic colours),
+// Sources: brand.json (layer 1, the brand kit), palettes.json, scales.json, sizes.json (opt-in sizes), contract.json (semantic colours),
 // content.json (content, highlight and code colours with their defaults, #157), slots.json (theme names
 // products and clients may add) and themes/*.json. Theme values may reference {brand.<name>} or
 // {palette.<family>.<step>}.
@@ -38,6 +38,7 @@ const strip = (obj) => Object.fromEntries(Object.entries(obj).filter(([k]) => !k
 export function loadTokens() {
   const contract = read('tokens/contract.json');
   const scales = read('tokens/scales.json');
+  const sizes = read('tokens/sizes.json');
   const brand = read('tokens/brand.json');
   const palettes = read('tokens/palettes.json');
   const slots = read('tokens/slots.json');
@@ -47,7 +48,7 @@ export function loadTokens() {
     .sort()
     .map((f) => read(`tokens/themes/${f}`))
     .sort((a, b) => (b.default ? 1 : 0) - (a.default ? 1 : 0));
-  return { contract, scales, brand, palettes, slots, content, themes };
+  return { contract, scales, sizes, brand, palettes, slots, content, themes };
 }
 
 /** Resolves a {brand.x} or {palette.family.step} reference; other values are returned as they are. */
@@ -161,10 +162,23 @@ function sourceProblems({ brand, palettes, slots, content, themes }) {
   return problems;
 }
 
+/** Problems with sizes.json: a value that overrides nothing in scales.json, or a control under WCAG's 24px. */
+function sizeProblems({ scales, sizes }) {
+  const problems = [];
+  for (const [size, groups] of Object.entries(strip(sizes ?? {}))) {
+    if (!/^[a-z][a-z0-9-]*$/.test(size)) problems.push(`sizes.json: "${size}" must be a lowercase name.`);
+    for (const [group, values] of Object.entries(strip(groups)))
+      for (const k of Object.keys(values)) if (scales[group]?.[k] === undefined) problems.push(`sizes.json: ${size} sets --${group}-${k}, which is not in scales.json.`);
+    const target = groups.target?.min;
+    if (target !== undefined && !(Number.parseFloat(target) >= 24)) problems.push(`sizes.json: ${size} --target-min is ${target}, needs 24px or more (WCAG 2.2, 2.5.8).`);
+  }
+  return problems;
+}
+
 /** Problems with the token source: missing or unknown tokens, bad colours, failing contrast. */
 export function validate(tokens) {
   const { contract, content } = tokens;
-  const problems = sourceProblems(tokens);
+  const problems = [...sourceProblems(tokens), ...sizeProblems(tokens)];
   const themes = resolveThemes(tokens, { lenient: true });
   const names = Object.keys(contract.color);
   const known = [...names, ...contentNames(content)];
@@ -222,10 +236,24 @@ function colorBlock(selectors, vars, scheme, fonts) {
   return `${selectors.join(',\n')} {\n  color-scheme: ${scheme};\n${decls(vars)}\n  --text: var(--ink);${font}\n}\n`;
 }
 
+/** Opt-in sizes (sizes.json): [data-size="<name>"] overrides; controls go back to the default target on touch and phones. */
+function sizesCss(scales, sizes) {
+  let css = '';
+  for (const [name, groups] of Object.entries(strip(sizes))) {
+    const selector = `[data-size="${name}"]`;
+    css += `\n/* Size: ${name}. Opt in on <html>. */\n${selector} {\n${decls(scaleVars(strip(groups)))}\n}\n`;
+    if (groups.target?.min) {
+      const phone = `${Number.parseFloat(scales.bp.sm) - 0.02}px`;
+      css += `@media (pointer: coarse), (max-width: ${phone}) {\n  ${selector} {\n    --target-min: ${scales.target.min};\n  }\n}\n`;
+    }
+  }
+  return css;
+}
+
 /** CSS for a set of (resolved) themes; the first is the page default. Brand kit variables appear only with the brand theme. */
-export function themesCss(scales, themes, brand = null) {
+export function themesCss(scales, themes, brand = null, sizes = {}) {
   const [first] = themes;
-  let css = HEADER + '\n/* Scales: type, space, shape, depth, motion, breakpoints */\n:root {\n' + decls(scaleVars(scales)) + '\n}\n';
+  let css = HEADER + '\n/* Scales: type, space, shape, depth, motion, breakpoints */\n:root {\n' + decls(scaleVars(scales)) + '\n}\n' + sizesCss(scales, sizes);
   if (brand && themes.some((t) => t.kind === 'brand')) {
     css += '\n/* Layer 1: the GemsForge brand kit. Read-only: themes reference it, never redefine it. */\n:root {\n' + decls(Object.fromEntries(BRAND_KEYS.map((k) => [`brand-${k}`, brand[k]]))) + '\n}\n';
   }
@@ -292,9 +320,9 @@ function dtcg(tokens) {
 
 export function outputs(tokens) {
   const themes = resolveThemes(tokens);
-  const files = { 'dist/tokens.css': themesCss(tokens.scales, themes, tokens.brand) };
-  for (const t of themes) files[`dist/themes/${t.name}.css`] = themesCss(tokens.scales, [t], tokens.brand);
-  const json = { brand: strip(tokens.brand), palettes: strip(tokens.palettes), slots: strip(tokens.slots), scales: strip(tokens.scales), themes: {} };
+  const files = { 'dist/tokens.css': themesCss(tokens.scales, themes, tokens.brand, tokens.sizes) };
+  for (const t of themes) files[`dist/themes/${t.name}.css`] = themesCss(tokens.scales, [t], tokens.brand, tokens.sizes);
+  const json = { brand: strip(tokens.brand), palettes: strip(tokens.palettes), slots: strip(tokens.slots), scales: strip(tokens.scales), sizes: Object.fromEntries(Object.entries(strip(tokens.sizes)).map(([k, v]) => [k, strip(v)])), themes: {} };
   for (const t of themes) json.themes[t.name] = { label: t.label, kind: t.kind, default: !!t.default, ...(t.fonts ? { fonts: t.fonts } : {}), modes: t.modes };
   files['dist/tokens.json'] = JSON.stringify(json, null, 2) + '\n';
   Object.assign(files, muiOutputs(json));

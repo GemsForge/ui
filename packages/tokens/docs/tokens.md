@@ -99,6 +99,36 @@ Every value and ratio is in [contrast.md](contrast.md).
 | Breakpoints | `--bp-sm` 600px · `--bp-md` 900px · `--bp-lg` 1200px, for scripts and tools (CSS media and container queries can't read custom properties) |
 | Effect | Depth (`--sh-1` to `--sh-3`) and motion are the v0 effect tokens; gem effects such as shimmer arrive with their components (#8) |
 
+## App size
+
+**Why:** the default scale suits a marketing or reading page (17px text, 44 to 76px page titles, 44px controls). An app built on it comes out too tall, and the page scrolls when it shouldn't (owner, 1 Jan 2027, #289).
+
+**Turn it on:** set the attribute on `<html>`. Components and your own CSS follow, because both read the same tokens.
+
+```html
+<html lang="en" data-theme="devwiki" data-size="app">
+```
+
+| Token | Default | App size |
+|---|---|---|
+| `--fs-body` · `--fs-small` | 17 · 15 | 14 · 13 |
+| `--fs-h1` · `--fs-page` | 44–76 · 28 | 24–30 · 24 |
+| `--fs-h2` · `--fs-h3`, `--fs-card-title` | 28–42 · 20 | 20 · 16 |
+| `--fs-lead` · `--fs-section` | 19 · 17 | 15 · 14 |
+| `--lh-body` | 1.6 | 1.5 |
+| `--space-5` to `--space-10` | 20 · 24 · 32 · 48 · 64 · 104 | 16 · 20 · 24 · 32 · 40 · 56 |
+| `--target-min` | 44 | 36 with a mouse; 44 on a touch screen or below 600px |
+
+**Which size to use:**
+
+- **App size:** a screen someone works in, such as a dashboard, an editor or a learning tool.
+- **Default:** marketing, client and long reading pages.
+- **`gf-compact`:** one dense part or a project notebook, read on a desktop. It goes on an element inside the page; don't put both on the same element.
+
+**In your own CSS:** use the tokens instead of fixed pixels: `font-size: var(--fs-body)`, `gap: var(--space-5)`, `min-height: var(--target-min)`. Fixed pixels ignore the app size.
+
+**Adding a size:** add a group to `tokens/sizes.json`. It may only override tokens that exist in `scales.json`, and controls stay at 24px or more, or the build fails.
+
 ## Where the values come from
 
 | Source | Taken |

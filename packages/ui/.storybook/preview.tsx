@@ -12,6 +12,9 @@ const withTheme: Decorator = (Story, context) => {
   const mode = String(context.globals.mode ?? 'auto');
   if (mode === 'auto') delete root.dataset.mode;
   else root.dataset.mode = mode;
+  const size = String(context.globals.size ?? 'default');
+  if (size === 'default') delete root.dataset.size;
+  else root.dataset.size = size;
   root.lang = 'en';
   return <Story />;
 };
@@ -21,8 +24,9 @@ const preview: Preview = {
   globalTypes: {
     theme: { description: 'Theme', toolbar: { title: 'Theme', icon: 'paintbrush', items: THEMES, dynamicTitle: true } },
     mode: { description: 'Mode', toolbar: { title: 'Mode', icon: 'mirror', items: [{ value: 'auto', title: 'Match browser' }, ...MODES], dynamicTitle: true } },
+    size: { description: 'Size', toolbar: { title: 'Size', icon: 'grow', items: [{ value: 'default', title: 'Default size' }, { value: 'app', title: 'App size' }], dynamicTitle: true } },
   },
-  initialGlobals: { theme: 'gemsforge', mode: 'auto' },
+  initialGlobals: { theme: 'gemsforge', mode: 'auto', size: 'default' },
   parameters: { layout: 'padded', controls: { expanded: true } },
 };
 

@@ -27,6 +27,7 @@ Only these are the owner's decisions. Rows carried over from earlier work cite w
 | Mood, in order | **M2 precise**, **M3 warm and human**, **M5 confident**. The first wins conflicts | "I like the precise for the button shape and the code like text. Merging 3 and 2 could be nice." (7 Dec 2026) | `design/picker-mood.html` (round 1, #29) |
 | Control corners | **R6, 6px**: `--r-ctl` is 6px for buttons, fields and every other control, in every theme. Client themes follow it. Card, panel and pill corners are unchanged | "Not too round and not too square." (22 Dec 2026) | `design/picker-corners.html` (#65) |
 | Default density | **L3, focus + side rail**: one main object with a slim rail beside it for context; the rail drops below on phones. The owner also liked L4 (compact list) | "I like L3 and L4. Tough pick." (7 Dec 2026) | `design/picker-density.html` (round 1, #29) |
+| App size | **Opt-in `data-size="app"`**: each app turns on compact type, spacing and controls, and its page doesn't scroll on a laptop. Existing apps and marketing pages keep the default until they are switched. The exact values are proposed | "could we standardize sizing so that we don't run into this issue every time we develop UI?" and "I shouldn't have to scroll the page."; picked "Add an app size that each app turns on" (1 Jan 2027) | #289; `packages/tokens/docs/tokens.md` (App size) |
 | Never-list | **Never:** N8 gem-shaped panels; N11 warm beige or linen pages. **Fine:** N1, N3, N5, N6, N7, N14. **Unsure:** N2, N4, N9, N10, N12, N13 (settled 23 Dec 2026, next row) | No words given (7 Dec 2026); the answer was given as Never / Fine / Unsure per item | `design/picker-never.html` (round 1, #29) |
 | Never-list, the six Unsure items | **Never:** N4 a marketing landing page inside an app; N9 prism hues as text, fills or status; N10 purple/blue gradients, glassmorphism, neon glows. **Fine:** N2 same-size grids; N12 Title Case and exclamation marks; N13 bubbly or rounded display fonts | Answers chosen per item, no further words (23 Dec 2026). On N2 the owner first said "The proposed \"Never\" option look wrong. I'm so confused. I unsure of what I chose.", then, asked whether a screen like the equal-tile example is ever wanted: "A is fine" | `design/picker-never-unsure.html`, answers in chat on 23 Dec 2026, recorded in [#183](https://github.com/GemsForge/ui/issues/183) |
 | Per-app heading fonts | Product themes may override only their heading font. devwiki: Bricolage Grotesque ("slightly irregular … editorial"); Aura Logbook may keep its own heading serif (Cormorant Garamond) | devwiki: "slightly irregular … editorial" (devwiki brief). Aura: not quoted | GemsForge/dev-wiki-api `design/DESIGN-BRIEF.md`, `design/aura-serif-picker.html`; milestone decision update ("may keep its own heading serif") |
@@ -129,7 +130,7 @@ Sizes `--fs-meta` 12 to `--fs-h1` 44–76; weights `--fw-body` 400, `--fw-title`
 
 ### Access (proposed defaults, from the token scales)
 
-`--focus-width` 3px, `--focus-offset` 3px, `--target-min` 44px; text 4.5:1 and controls 3:1 on every surface (`contrast.md`).
+`--focus-width` 3px, `--focus-offset` 3px, `--target-min` 44px (36px with a mouse in the app size, #289); text 4.5:1 and controls 3:1 on every surface (`contrast.md`).
 
 ## 6. Layout principles
 

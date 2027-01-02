@@ -32,6 +32,29 @@ test('the validator catches a missing token and a failing pair', () => {
   assert.ok(validate(unknown).some((p) => p.includes('--sparkle is not in tokens/contract.json')));
 });
 
+test('the app size is opt-in, reaches every stylesheet, and is touch-sized on touch and phones (#289)', () => {
+  const { sizes, themes, scales } = loadTokens();
+  const rule = /\[data-size="app"\] \{([^}]*)\}/;
+  for (const file of ['dist/tokens.css', ...themes.map((t) => `dist/themes/${t.name}.css`)]) {
+    const css = read(file);
+    const app = rule.exec(css)[1];
+    assert.match(app, /--fs-body: 14px;/, file);
+    assert.match(app, /--target-min: 36px;/, file);
+    assert.match(css, /@media \(pointer: coarse\), \(max-width: 599\.98px\) \{\s*\[data-size="app"\] \{\s*--target-min: 44px;/, file);
+    assert.ok(css.indexOf('[data-size="app"]') > css.indexOf(`--fs-body: ${scales.fs.body}`), `${file}: the size comes after the scale it overrides`);
+  }
+  assert.equal(JSON.parse(read('dist/tokens.json')).sizes.app.target.min, sizes.app.target.min);
+});
+
+test('the validator catches a size that overrides nothing and a control under 24px', () => {
+  const unknown = structuredClone(loadTokens());
+  unknown.sizes.app.fs.huge = '90px';
+  assert.ok(validate(unknown).some((p) => p.includes('app sets --fs-huge')));
+  const tiny = structuredClone(loadTokens());
+  tiny.sizes.app.target.min = '20px';
+  assert.ok(validate(tiny).some((p) => p.includes('--target-min is 20px')));
+});
+
 test('dist/ and docs/contrast.md are up to date', () => {
   execFileSync(process.execPath, [new URL('../scripts/build.mjs', import.meta.url).pathname, '--check'], { stdio: 'pipe' });
 });
