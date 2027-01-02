@@ -1,5 +1,5 @@
 // KindIcon (GemsForge/ui#301). Contract: contracts/KindIcon.contract.json. An icon on a colored tile, one color for
-// each kind of thing. Decorative: the kind's word sits beside it. Styled by @gemsforge/tokens .gf-kind-icon.
+// each kind of thing. Decorative: for a heading or a flow map step, not a table cell or a card. Styled by @gemsforge/tokens .gf-kind-icon.
 import { cx } from '../../internal/cx.js';
 import { DashIcon, type DashIconName } from '../../internal/dashboard.js';
 

@@ -2,18 +2,18 @@
   "name": "Initials",
   "layer": "base",
   "purpose": {
-    "use": "A round badge with a person's initials, so a row is easy to find again.",
+    "use": "A round badge with a person's initials, in place of the name where there is no room for it.",
     "avoid": "A company or app (use AppLogo)."
   },
   "element": {
     "default": "span"
   },
   "accessibility": {
-    "role": "none",
-    "name": "Hidden from assistive technology; the full name must sit beside it.",
+    "role": "img",
+    "name": "The full name, which the tooltip also shows.",
     "aria": [
       {
-        "attribute": "aria-hidden",
+        "attribute": "aria-label",
         "when": "always"
       }
     ],
@@ -69,10 +69,10 @@
     "reducedMotion": "none"
   },
   "do": [
-    "Put the full name beside it."
+    "Use it for a person the reader already knows, such as who owns a task."
   ],
   "dont": [
-    "Don't use it as the only name."
+    "Don't put it beside the full name."
   ],
   "sources": [
     "Owner's picks, 1 Jan 2027: design/DESIGN-BRIEF.md, Default screen look",

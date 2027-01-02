@@ -35,13 +35,13 @@ const matrices: Record<string, ReactNode> = {
   ItemLabel: (
     <Matrix
       contract={itemLabel}
-      render={(p) => <ItemLabel media={<Initials name="Jordan Ellis" />} note="Call about the missing form" {...p}>Jordan Ellis</ItemLabel>}
-      states={{ 'no-picture': { media: undefined }, 'no-note': { note: undefined } }}
+      render={(p) => <ItemLabel note="Call about the missing form" {...p}>Jordan Ellis</ItemLabel>}
+      states={{ 'no-note': { note: undefined } }}
       notApplicable={still}
     />
   ),
-  KindIcon: <Matrix contract={kindIcon} propNames={{ tones: 'color' }} render={(p) => <ItemLabel media={<KindIcon icon="file" {...p} />}>Tax return</ItemLabel>} notApplicable={still} />,
-  Initials: <Matrix contract={initials} render={(p) => <ItemLabel media={<Initials name="Priya Shah" {...p} />}>Priya Shah</ItemLabel>} notApplicable={still} />,
+  KindIcon: <Matrix contract={kindIcon} propNames={{ tones: 'color' }} render={(p) => <KindIcon icon="file" {...p} />} notApplicable={still} />,
+  Initials: <Matrix contract={initials} render={(p) => <Initials name="Priya Shah" {...p} />} notApplicable={still} />,
   WorkBoard: (
     <Matrix
       contract={workBoard}

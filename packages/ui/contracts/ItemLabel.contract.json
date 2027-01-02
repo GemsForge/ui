@@ -2,7 +2,7 @@
   "name": "ItemLabel",
   "layer": "base",
   "purpose": {
-    "use": "A picture, a name and one short line, in a table's row header or cell.",
+    "use": "A name over one short line, in a table's row header or cell.",
     "avoid": "A whole card (use StatusCard)."
   },
   "element": {
@@ -31,11 +31,6 @@
   },
   "props": [
     {
-      "name": "media",
-      "type": "ReactNode",
-      "description": "Initials, a KindIcon or an AppLogo."
-    },
-    {
       "name": "children",
       "type": "ReactNode",
       "description": "The name.",
@@ -51,14 +46,9 @@
     "default",
     "focus-visible",
     "disabled",
-    "no-picture",
     "no-note"
   ],
   "slots": [
-    {
-      "name": "media",
-      "description": "The picture."
-    },
     {
       "name": "children",
       "description": "The name."
@@ -70,7 +60,6 @@
   ],
   "tokens": [
     "ink",
-    "space-*",
     "fs-caption",
     "fw-title",
     "fw-body"
@@ -91,7 +80,8 @@
     "Keep the note to a few words."
   ],
   "dont": [
-    "Don't put a sentence in the name."
+    "Don't put a sentence in the name.",
+    "Don't add a picture beside the name."
   ],
   "sources": [
     "Owner's picks, 1 Jan 2027: design/DESIGN-BRIEF.md, Default screen look",

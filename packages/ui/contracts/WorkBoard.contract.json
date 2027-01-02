@@ -117,7 +117,8 @@
     "Order the columns the way the work moves."
   ],
   "dont": [
-    "Don't drag cards as the only way to change a status."
+    "Don't drag cards as the only way to change a status.",
+    "Don't put a picture and its word together on a card."
   ],
   "sources": [
     "Owner's picks, 1 Jan 2027: design/DESIGN-BRIEF.md, Default screen look",

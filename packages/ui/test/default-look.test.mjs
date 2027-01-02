@@ -29,25 +29,24 @@ test('FlowMap reads each step, in order, with who does it', () => {
   assert.equal(body.querySelectorAll('.gf-flow-map__who--you').length, 1);
 });
 
-test('Initials come from the first and last word, and pictures are hidden from assistive technology', () => {
+test('Initials come from the first and last word and read as the full name', () => {
   assert.deepEqual(['Jordan Ellis', 'Ana Maria de Torres', 'Cher', '  ', 'élan vital'].map(initialsOf), ['JE', 'AT', 'C', '?', 'ÉV']);
-  const body = render(h(ItemLabel, { media: h(Initials, { name: 'Jordan Ellis' }), note: 'Call back' }, 'Jordan Ellis'));
-  assert.equal(body.querySelector('.gf-initials').getAttribute('aria-hidden'), 'true');
-  assert.equal(text(body.querySelector('.gf-item-label__text')), 'Jordan Ellis, Call back');
+  const badge = render(h(Initials, { name: 'Jordan Ellis' })).firstElementChild;
+  assert.deepEqual([badge.getAttribute('role'), badge.getAttribute('aria-label')], ['img', 'Jordan Ellis']);
+  assert.equal(text(render(h(ItemLabel, { note: 'Call back' }, 'Jordan Ellis'))), 'Jordan Ellis, Call back');
   const icon = render(h(KindIcon, { icon: 'file', color: 'constructor' })).firstElementChild;
   assert.equal(icon.className, 'gf-kind-icon gf-kind-gray', 'an unknown color is gray');
   assert.equal(icon.getAttribute('aria-hidden'), 'true');
 });
 
-test('AppLogo names the app, keeps the name when hidden, and falls back to a plug for an unknown app', () => {
-  const known = render(h(AppLogo, { app: 'google-drive', labelHidden: true }));
-  assert.equal(text(known), 'Google Drive');
-  assert.ok(known.querySelector('.gf-visually-hidden'));
+test('AppLogo is a logo or a word, never both', () => {
+  const known = render(h(AppLogo, { app: 'google-drive' })).firstElementChild;
+  assert.deepEqual([text(known), known.getAttribute('aria-label'), known.title], ['', 'Google Drive', 'Google Drive']);
   assert.ok(known.querySelector('path[fill^="#"]'));
   for (const app of ['Front desk', 'toString']) {
     const other = render(h(AppLogo, { app }));
     assert.equal(text(other), app);
-    assert.ok(other.querySelector('.gf-dash-icon'));
+    assert.equal(other.querySelector('svg'), null);
   }
 });
 
@@ -70,6 +69,7 @@ test('a grouped table and its board take the same data', () => {
   const table = render(h(StatusTable, { caption: 'Work', rowHeader: 'Client', emphasis: 'strong', ...data }));
   assert.deepEqual([...table.querySelectorAll('.gf-status-table__group')].map((r) => r.className), ['gf-status-table__group gf-st-broken'], 'an empty group is left out');
   assert.ok(table.querySelector('.gf-status-table__group .gf-status-pill.gf-st-broken'), 'the group name is the status label');
+  assert.equal(table.querySelector('.gf-status-pill svg'), null, 'a strong label is a word with no icon');
   assert.equal(text(table.querySelector('tbody tr:nth-child(2) th')), 'A, Needs you', 'the row reads its group, not a second word');
   const board = render(h(WorkBoard, { label: 'Work', ...data }));
   assert.equal(board.firstElementChild.getAttribute('aria-label'), 'Work');
@@ -78,5 +78,8 @@ test('a grouped table and its board take the same data', () => {
   assert.deepEqual([...columns[0].querySelectorAll('dl > div')].map(text), ['StatusLate', 'DueJan 4']);
   assert.equal(columns[0].querySelectorAll('dt')[0].className, 'gf-visually-hidden', 'a pill needs no visible label');
   assert.equal(columns[0].querySelectorAll('dt')[1].className, '');
+  assert.equal(board.querySelector('.gf-status-pill svg'), null);
+  const quiet = render(h(WorkBoard, { label: 'Work', ...data, columns: [{ label: 'Status' }, { label: 'Due', cardLabel: false }] }));
+  assert.equal(quiet.querySelectorAll('dt')[1].className, 'gf-visually-hidden', 'a column can hide its label on a card');
   assert.equal(text(columns[1].querySelector('p')), 'Nothing here.');
 });

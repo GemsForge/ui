@@ -184,7 +184,7 @@ export const stories = [
         statusLabels: { ok: { label: 'Always current', meaning: 'Gets the newest version every time.' }, watch: { label: 'Snapshot copy', meaning: 'Keeps its own copy, so it can fall behind.' }, broken: { label: "Doesn't reach", meaning: 'This helper never sees it.' } },
         columns: [{ id: 'live', title: 'Where rules live', icon: 'file' }, { id: 'travel', title: 'How they travel', icon: 'send' }, { id: 'read', title: 'Who reads them', icon: 'users' }],
         nodes: [
-          { id: 'handbook', column: 'live', title: 'Studio handbook', subtitle: 'v2.4', status: 'ok', icon: 'book', details: [{ label: 'When', text: 'Every session.', icon: 'clock' }] },
+          { id: 'handbook', column: 'live', title: 'Studio handbook', subtitle: 'v2.4', status: 'ok', icon: 'book', details: [{ label: 'When', text: 'Every session.' }] },
           { id: 'notes', column: 'live', title: 'Saved notes', status: 'broken', icon: 'save' },
           { id: 'sync', column: 'travel', title: 'Nightly copy', status: 'watch', icon: 'copy', times: ['2:00 AM'] },
           { id: 'writer', column: 'read', title: 'Writing helper', status: 'ok', icon: 'code' },
@@ -218,7 +218,7 @@ export const stories = [
           h(StatusCard, { title: 'Weekly digest', icon: 'cal', tone: 'broken', pill: "Doesn't reach", who: { tone: 'you', text: 'reconnect the digest' } }),
           h(StatusCard, { title: 'Archive' }, 'No status yet.')),
         h('p', { className: 'gf-cluster' }, h(StatusPill, { status: 'ok' }), h(StatusPill, { status: 'watch' }), h(StatusPill, { status: 'broken' }), h(WhoTag, { tone: 'you' }, 'approve the release'), h(WhoTag, null, 'opens the pull request')),
-        h(SectionHeading, { id: 'schedule', icon: 'clock', title: 'What runs today?' }),
+        h(SectionHeading, { id: 'schedule', title: 'What runs today?' }),
         h('p', { className: 'gf-cluster' }, h(TimeBadge, null, '8:39 AM'), h(TimeBadge, { variant: 'countdown', hours: 1.5 }, 'Morning check'), h(TimeBadge, { variant: 'countdown', hours: 30, tone: 'watch' }, 'Nightly copy'), h(TimeBadge, { variant: 'countdown', tone: 'broken' }, 'Weekly digest')),
         h(DayTimeline, { label: 'When each task runs', now: { day: 1, hour: 13.5 }, lanes: [
           { name: 'Morning check', icon: 'eye', status: 'ok', note: 'Runs fine', times: [[7, 22], [16, 22]] },
@@ -297,9 +297,9 @@ export const stories = [
       h(NextUp, { title: '1 client needs you today', action: h(Button, null, 'Call Jordan'), counts: [{ value: 1, label: 'Waiting', status: 'watch' }, { value: 1, label: 'Done' }] }, 'A form is missing.'),
       h(StatusTable, { caption: 'Work', rowHeader: 'Client', emphasis: 'strong', rowWords: 'hidden', columns: [{ label: 'Status' }, { label: 'Kind' }, { label: 'Came from' }],
         rows: [
-          { header: h(ItemLabel, { media: h(Initials, { name: 'Jordan Ellis' }), note: 'Call back' }, 'Jordan Ellis'), tone: 'broken', cells: [{ value: 'Late', pill: 'broken', icon: 'clock' }, h(ItemLabel, { media: h(KindIcon, { icon: 'file', color: 'blue' }) }, 'Tax return'), h(AppLogo, { app: 'gmail' })] },
-          { header: h(ItemLabel, { media: h(Initials, { name: 'Marcus Lee' }) }, 'Marcus Lee'), tone: 'watch', cells: [{ value: 'Waiting', pill: 'watch' }, h(ItemLabel, { media: h(KindIcon, { icon: 'cal', color: 'orange' }) }, 'Booking'), h(AppLogo, { app: 'whatsapp' })] },
-          { header: h(ItemLabel, { media: h(Initials, { name: 'Sam Okafor' }) }, 'Sam Okafor'), done: true, cells: [{ value: 'Done', pill: 'neutral' }, h(ItemLabel, { media: h(KindIcon, { icon: 'file', color: 'blue' }) }, 'Tax return'), h(AppLogo, { app: 'gmail' })] }] }),
+          { header: h(ItemLabel, { note: 'Call back' }, 'Jordan Ellis'), tone: 'broken', cells: [{ value: 'Late', pill: 'broken' }, 'Tax return', h(AppLogo, { app: 'gmail' })] },
+          { header: 'Marcus Lee', tone: 'watch', cells: [{ value: 'Waiting', pill: 'watch' }, 'Booking', h(AppLogo, { app: 'whatsapp' })] },
+          { header: 'Sam Okafor', done: true, cells: [{ value: 'Done', pill: 'neutral' }, 'Tax return', h(AppLogo, { app: 'gmail' })] }] }),
       h(FlowMap, { label: 'How a return gets filed', steps: [{ title: 'Papers come in', icon: 'folder', color: 'blue', who: 'Client' }, { title: 'You check', icon: 'eye', color: 'orange', who: 'You', you: true }] })),
   },
 ];

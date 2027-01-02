@@ -7,7 +7,7 @@
 // box on narrow screens. Styled by @gemsforge/tokens .gf-status-table.
 import { Fragment, isValidElement, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { cx } from '../../internal/cx.js';
-import { DEFAULT_STATUS_LABELS, StatusPill, dashStatus, statusTone, type DashIconName, type DashStatus, type StatusTone } from '../../internal/dashboard.js';
+import { DEFAULT_STATUS_LABELS, StatusPill, dashStatus, statusTone, type DashStatus, type StatusTone } from '../../internal/dashboard.js';
 import { Term } from '../Term/index.js';
 import { DEFAULT_TONE_WORDS } from './helpers.js';
 
@@ -21,6 +21,8 @@ export interface StatusTableColumn {
   num?: boolean;
   /** A definition for the heading, shown as a Term. */
   definition?: ReactNode;
+  /** In a WorkBoard card, false hides the label beside a plain value that speaks for itself. Screen readers still read it. */
+  cardLabel?: boolean;
 }
 
 /** A cell's content, with options. A plain value (text, number or element) is also a cell. */
@@ -30,8 +32,6 @@ export interface StatusTableCellObject {
   tone?: StatusTone;
   /** Shows the value as a StatusPill in this status; the value (text or a number) is the pill's word. neutral is a plain pill with no icon. */
   pill?: StatusTone;
-  /** The pill's icon, when the status's own doesn't suit the word, for example clock for "Late". */
-  icon?: DashIconName;
   /** Shows the value as a Term with this definition. */
   definition?: ReactNode;
   example?: ReactNode;
@@ -57,8 +57,6 @@ export interface StatusTableGroup {
   name: ReactNode;
   /** With emphasis strong, the name shows as a solid status label. Rows then don't repeat it in a cell. */
   tone?: StatusTone;
-  /** The label's icon, when the status's own doesn't suit the word. */
-  icon?: DashIconName;
   rows: readonly StatusTableRow[];
 }
 
@@ -87,7 +85,7 @@ export interface StatusTableProps {
   hint?: string;
   /** Shown instead of the table when there are no rows. Default "Nothing to compare yet." */
   empty?: ReactNode;
-  /** strong: the whole row takes its status color and pills are solid, the default look for app screens. Default soft. */
+  /** strong: the whole row takes its status color and pills are solid words with no icon, the default look for app screens. Default soft. */
   emphasis?: 'soft' | 'strong';
   /** compact: the dense notebook size (14px text, one-line chips, 24px targets). Same as .gf-compact on a container. Default default. */
   density?: 'default' | 'compact';
@@ -97,12 +95,16 @@ export interface StatusTableProps {
 export const isCellObject = (c: StatusTableCell): c is StatusTableCellObject =>
   typeof c === 'object' && c !== null && !isValidElement(c) && !Array.isArray(c) && 'value' in (c as object);
 
-/** A cell's contents: its pill, its term or its plain value. Also used by WorkBoard. */
-export function cellBody(c: StatusTableCell): ReactNode {
+/** A cell's contents: its pill, its term or its plain value. wordOnly leaves the icon out of a pill. Also used by WorkBoard. */
+export function cellBody(c: StatusTableCell, wordOnly = false): ReactNode {
   if (!isCellObject(c)) return c;
   const { value, pill } = c;
   if (pill === 'neutral') return <span className="gf-status-pill">{value}</span>;
-  if (pill) return <StatusPill status={dashStatus(pill)} icon={c.icon} label={typeof value === 'string' || typeof value === 'number' ? String(value) : DEFAULT_STATUS_LABELS[dashStatus(pill)].label} />;
+  if (pill) {
+    const status = dashStatus(pill);
+    const label = typeof value === 'string' || typeof value === 'number' ? String(value) : DEFAULT_STATUS_LABELS[status].label;
+    return wordOnly ? <span className={`gf-status-pill gf-st-${status}`}>{label}</span> : <StatusPill status={status} label={label} />;
+  }
   if (c.definition) return <Term definition={c.definition} example={c.example}>{value}</Term>;
   return value;
 }
@@ -124,7 +126,7 @@ export function StatusTable({
     return () => window.removeEventListener('resize', measure);
   }, []);
   const words = { ...DEFAULT_TONE_WORDS, ...toneWords };
-  const sets: { name?: ReactNode; tone?: StatusTone; icon?: DashIconName; rows: readonly StatusTableRow[] }[] = groups ? groups.filter((g) => g.rows.length) : [{ rows }];
+  const sets: { name?: ReactNode; tone?: StatusTone; rows: readonly StatusTableRow[] }[] = groups ? groups.filter((g) => g.rows.length) : [{ rows }];
   const all = sets.flatMap((s) => s.rows);
   if (!all.length) return <p className={cx('gf-status-table__empty', density === 'compact' && 'gf-compact', className)}>{empty}</p>;
   const used = (['ok', 'watch', 'broken', 'neutral'] as const).filter((t) => all.some((r) => statusTone(r.tone) === t));
@@ -135,7 +137,7 @@ export function StatusTable({
     const tone = obj?.tone !== undefined ? statusTone(obj.tone) : null;
     return (
       <td key={i} className={cx(col?.num && 'gf-status-table__num', tone && `gf-st-${tone}`)}>
-        {cellBody(c)}
+        {cellBody(c, emphasis === 'strong')}
         {tone && <span className="gf-visually-hidden">, {words[tone]}</span>}
       </td>
     );
@@ -187,7 +189,7 @@ export function StatusTable({
               {set.name !== undefined && (
                 <tr className={cx('gf-status-table__group', set.tone && `gf-st-${statusTone(set.tone)}`)}>
                   <th scope="rowgroup" colSpan={span}>
-                    {emphasis === 'strong' && set.tone ? cellBody({ value: set.name, pill: set.tone, icon: set.icon }) : set.name}{' '}
+                    {emphasis === 'strong' && set.tone ? cellBody({ value: set.name, pill: set.tone }, true) : set.name}{' '}
                     <span className="gf-status-table__count">
                       {set.rows.length}
                       <span className="gf-visually-hidden"> {countWord}</span>

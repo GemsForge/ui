@@ -2,15 +2,15 @@
   "name": "KindIcon",
   "layer": "base",
   "purpose": {
-    "use": "A colored icon tile that tells kinds of things apart at a glance, such as tax returns and letters.",
-    "avoid": "A status (use StatusPill) or a person (use Initials)."
+    "use": "A colored icon tile for a section heading or a flow map step.",
+    "avoid": "A table cell or a board card (write the kind as a word), or a status (use StatusPill)."
   },
   "element": {
     "default": "span"
   },
   "accessibility": {
     "role": "none",
-    "name": "Hidden from assistive technology; the kind's word must sit beside it.",
+    "name": "Hidden from assistive technology; the heading or step gives the name.",
     "aria": [
       {
         "attribute": "aria-hidden",
@@ -92,7 +92,7 @@
   ],
   "dont": [
     "Don't use a kind color to mean good, late or broken.",
-    "Don't show it without the kind's word nearby."
+    "Don't put it in a table cell or a board card."
   ],
   "sources": [
     "Owner's picks, 1 Jan 2027: design/DESIGN-BRIEF.md, Default screen look",

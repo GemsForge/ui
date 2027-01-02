@@ -1,5 +1,5 @@
 // Initials (GemsForge/ui#301). Contract: contracts/Initials.contract.json. A round badge with a person's initials.
-// Decorative: the full name sits beside it. Styled by @gemsforge/tokens .gf-initials.
+// It stands in for the name where there is no room for it. Styled by @gemsforge/tokens .gf-initials.
 import { cx } from '../../internal/cx.js';
 
 export interface InitialsProps {
@@ -15,10 +15,10 @@ export function initialsOf(name: string): string {
   return ends.map((w) => [...(w ?? '')][0] ?? '').join('').toUpperCase() || '?';
 }
 
-/** A person's initials in a round badge. */
+/** A person's initials in a round badge, in place of the name. */
 export function Initials({ name, className }: InitialsProps) {
   return (
-    <span className={cx('gf-initials', className)} aria-hidden="true">
+    <span className={cx('gf-initials', className)} role="img" aria-label={name} title={name}>
       {initialsOf(name)}
     </span>
   );

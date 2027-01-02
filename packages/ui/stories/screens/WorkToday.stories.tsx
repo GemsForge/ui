@@ -5,7 +5,7 @@ import { AppShell, Button, Card, DashboardLayout, FlowMap, NextUp, SectionHeadin
 import { flowSteps, workColumns, workGroups } from '../scanSample.js';
 
 // The reference for the default screen look (GemsForge/ui#301): what needs you first, a grouped table in strong status
-// color, which can show as a board, with icons, logos and initials, and a flow map. Copy it to start an app screen. Synthetic content only.
+// color, which can show as a board, each cell a word or a logo and never both, and a flow map. Copy it to start an app screen. Synthetic content only.
 const meta = { title: 'Screens/WorkToday', parameters: { layout: 'fullscreen' } } satisfies Meta;
 export default meta;
 type Story = StoryObj<typeof meta>;

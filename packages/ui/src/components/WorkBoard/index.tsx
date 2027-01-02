@@ -40,11 +40,11 @@ export function WorkBoard({ label, columns, groups, headingLevel = 3, empty = 'N
                     {columns.map((col, k) => {
                       const c = r.cells[k];
                       if (c === undefined || c === null || c === '') return null;
-                      const plain = typeof (isCellObject(c) ? c.value : c) !== 'object' && !(isCellObject(c) && c.pill);
+                      const plain = typeof (isCellObject(c) ? c.value : c) !== 'object' && !(isCellObject(c) && c.pill) && col.cardLabel !== false;
                       return (
                         <div key={k}>
                           <dt className={plain ? undefined : 'gf-visually-hidden'}>{col.label}</dt>
-                          <dd>{cellBody(c)}</dd>
+                          <dd>{cellBody(c, true)}</dd>
                         </div>
                       );
                     })}

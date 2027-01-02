@@ -345,9 +345,9 @@ h(Checklist, { label: 'Setup steps', noun: 'setup steps', items: [{ title: 'Inst
 | **What needs you** | `NextUp`: `title`, one sentence, one `action`, then `counts` (`value`, `label`, optional `status`) |
 | **Grouped table, strong color** | `StatusTable` with `groups` (each with a `tone`) and `emphasis="strong"`: each group's name is a solid status label and its rows are tinted. `done: true` on a row turns it gray and strikes its name |
 | **Board button** | `SegmentedToggle` beside the table, and `WorkBoard` with the same `columns` and `groups`. Use it when the work moves through stages |
-| **Icons** | `KindIcon`: an `icon` and a `color` for each kind of thing (`blue`, `purple`, `orange`, `mint`, `gold`, `gray`). Colors never mean a status |
-| **Logos** | `AppLogo`: `app` is a built-in app such as `gmail`; any other value shows a plug icon and the value |
-| **Initials** | `Initials`: `name`. `ItemLabel` puts any of the three beside a name and one short `note` |
+| **Icons** | `KindIcon`: for a heading or a flow map step, not a table cell or a card. An `icon` and a `color` (`blue`, `purple`, `orange`, `mint`, `gold`, `gray`). Colors never mean a status |
+| **Logos** | `AppLogo`: `app` is a built-in app such as `gmail`; any other value shows as a word. Its name is in the tooltip and read aloud |
+| **Initials** | `Initials`: `name`, for a person where the name doesn't fit. Where it does, `ItemLabel` shows the name over one short `note` |
 | **Flow map** | `FlowMap`: three to five `steps` (`title`, `icon`, `color`, `who`, `you`). It turns into a column in a narrow frame |
 
 **Example:** one row.
@@ -356,16 +356,16 @@ h(Checklist, { label: 'Setup steps', noun: 'setup steps', items: [{ title: 'Inst
 h(StatusTable, {
   caption: 'Work', rowHeader: 'Client', emphasis: 'strong', rowWords: 'hidden', columns: [{ label: 'Status' }, { label: 'Came from' }],
   rows: [{
-    header: h(ItemLabel, { media: h(Initials, { name: 'Jordan Ellis' }), note: 'Call back' }, 'Jordan Ellis'),
-    tone: 'broken', cells: [{ value: 'Late', pill: 'broken', icon: 'clock' }, h(AppLogo, { app: 'gmail' })],
+    header: h(ItemLabel, { note: 'Call back' }, 'Jordan Ellis'),
+    tone: 'broken', cells: [{ value: 'Late', pill: 'broken' }, h(AppLogo, { app: 'gmail' })],
   }],
 });
 ```
 
-**Icons on pills:** a cell, a count and `StatusPill` take `icon` when the status's own icon doesn't suit the word, such as `clock` for "Late".
+**Icon or text, not both:** in a table or board each thing is a picture or a word. An app is its logo; people, kinds and statuses are words. Strong status labels have no icon. On a board card, a column with `cardLabel: false` hides its label when the value speaks for itself.
 
 **Say it once:** a status shows in one place. Groups named by status need no status column, and `NextUp` needs no `counts` above them. A cell adds only what's new, such as "Late, Jan 4".
 
-**Words stay:** every status keeps its word, and the pictures are hidden from screen readers because the name sits beside them.
+**Words stay:** every status keeps its word, and a logo or initials badge reads as its full name.
 
 **Logos belong to their owners:** use one only to name the app a thing came from or connects to. They come from simple-icons 13 (CC0) and keep their own colors in every theme. `StatusPill` also takes `fill="solid"` on its own.

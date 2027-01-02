@@ -28,7 +28,7 @@
           "props": {
             "emphasis": "strong"
           },
-          "content": "Work grouped by status, most urgent first: initials and name, kind icon, app logo, due date"
+          "content": "Work grouped by status, most urgent first: name and next step, kind as a word, app as its logo, due date"
         },
         {
           "component": "SegmentedToggle",
