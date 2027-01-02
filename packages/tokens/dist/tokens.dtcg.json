@@ -104,37 +104,38 @@
       },
       "small": {
         "$type": "dimension",
-        "$value": "15px"
+        "$value": "13px"
       },
       "body": {
         "$type": "dimension",
-        "$value": "17px"
+        "$value": "14px"
       },
       "lead": {
         "$type": "dimension",
-        "$value": "19px"
+        "$value": "15px"
       },
       "card-title": {
         "$type": "dimension",
-        "$value": "20px"
+        "$value": "16px"
       },
       "h3": {
         "$type": "dimension",
-        "$value": "20px"
+        "$value": "16px"
       },
       "h2": {
-        "$value": "clamp(28px, 3.2vw, 42px)"
+        "$type": "dimension",
+        "$value": "20px"
       },
       "h1": {
-        "$value": "clamp(44px, 5.6vw, 76px)"
+        "$value": "clamp(24px, 2.4vw, 30px)"
       },
       "page": {
         "$type": "dimension",
-        "$value": "28px"
+        "$value": "24px"
       },
       "section": {
         "$type": "dimension",
-        "$value": "17px"
+        "$value": "14px"
       }
     },
     "fw": {
@@ -159,7 +160,7 @@
         "$value": "1.25"
       },
       "body": {
-        "$value": "1.6"
+        "$value": "1.5"
       }
     },
     "tracking": {
@@ -189,27 +190,27 @@
       },
       "5": {
         "$type": "dimension",
-        "$value": "20px"
+        "$value": "16px"
       },
       "6": {
         "$type": "dimension",
-        "$value": "24px"
+        "$value": "20px"
       },
       "7": {
         "$type": "dimension",
-        "$value": "32px"
+        "$value": "24px"
       },
       "8": {
         "$type": "dimension",
-        "$value": "48px"
+        "$value": "32px"
       },
       "9": {
         "$type": "dimension",
-        "$value": "64px"
+        "$value": "40px"
       },
       "10": {
         "$type": "dimension",
-        "$value": "104px"
+        "$value": "56px"
       }
     },
     "r": {
@@ -274,6 +275,10 @@
     },
     "target": {
       "min": {
+        "$type": "dimension",
+        "$value": "36px"
+      },
+      "touch": {
         "$type": "dimension",
         "$value": "44px"
       }

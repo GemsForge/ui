@@ -14,7 +14,7 @@
   },
   "variants": { "options": ["default"], "default": "default" },
   "tones": { "options": ["neutral"], "default": "neutral" },
-  "sizes": { "options": [{ "name": "md", "height": 44, "target": 44 }], "default": "md" },
+  "sizes": { "options": [{ "name": "md", "height": 36, "target": 44 }], "default": "md" },
   "props": [
     { "name": "items", "type": "{ label: string; href?: string }[]", "required": true, "description": "The trail, top level first and the current page last. The last item is never a link, even with an href; an earlier item without an href is plain text." },
     { "name": "label", "type": "string", "default": "Breadcrumb", "description": "Names the navigation landmark; translate it with the page." },

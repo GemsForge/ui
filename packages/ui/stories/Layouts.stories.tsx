@@ -28,7 +28,7 @@ const nav = (current: string): AppShellNavItem[] => [
   { href: '#entries', label: 'Entries', icon: icon('M4 5h12M4 10h12M4 15h8'), current: current === 'entries' },
   { href: '#settings', label: 'Settings', icon: icon('M10 6a4 4 0 100 8 4 4 0 000-8z'), current: current === 'settings' },
 ];
-const brand = <a href="#home" className="gf-cluster" style={{ color: 'inherit', textDecoration: 'none', minHeight: 44 }}><PrismMark size={20} />Logbook</a>;
+const brand = <a href="#home" className="gf-cluster" style={{ color: 'inherit', textDecoration: 'none', minHeight: 'var(--target-min)' }}><PrismMark size={20} />Logbook</a>;
 const shell = (current: string, children: ReactNode) => <AppShell brand={brand} actions={<Button variant="ghost">Account</Button>} nav={nav(current)}>{children}</AppShell>;
 const entries = ['Morning pages', 'Client call notes', 'Weekly review'];
 const list = <ul className="gf-nav" style={{ flexDirection: 'column' }}>{entries.map((e, i) => <li key={e}><a className="gf-nav-link" href="#e" aria-current={i === 1 ? 'page' : undefined}>{e}</a></li>)}</ul>;
@@ -47,9 +47,8 @@ export const Focus: Story = {
       <Card title="Notes" variant="raised"><p>Follow up on the budget by Friday. Send the revised scope after the call.</p></Card>
     </FocusLayout>),
 };
-// The app size (#289): compact type, spacing and controls. From 900px the page stays still and main scrolls.
-export const AppSize: Story = {
-  globals: { size: 'app' },
+// Long content (#289): from 900px the page stays still and main scrolls.
+export const LongContent: Story = {
   render: () => shell('entries',
     <FocusLayout title="Client call notes" lead="Edited this morning." actions={<Button variant="outline">Share</Button>} railLabel="About this entry"
       rail={<><Card title="Tags" variant="quiet"><p>Work, Clients</p></Card><Card title="Linked entries" variant="quiet"><p>Weekly review</p></Card></>}>
@@ -89,7 +88,7 @@ const sectionNav = (current: string): AppShellNavGroup[] => [
   { label: 'People', items: ['Clients', 'Leads', 'Team', 'Inbox'].map((l) => ({ href: `#${l.toLowerCase()}`, label: l, current: l === current })) },
   { label: 'Settings', items: ['Brand', 'Billing', 'Domains', 'Exports'].map((l) => ({ href: `#${l.toLowerCase()}`, label: l, current: l === current })) },
 ];
-const studioBrand = <a href="#pages" className="gf-cluster" style={{ color: 'inherit', textDecoration: 'none', minHeight: 44 }}><PrismMark size={20} />Studio</a>;
+const studioBrand = <a href="#pages" className="gf-cluster" style={{ color: 'inherit', textDecoration: 'none', minHeight: 'var(--target-min)' }}><PrismMark size={20} />Studio</a>;
 const pages = ['Home', 'About', 'Services', 'Pricing', 'Contact', 'Careers', 'Blog index', 'Privacy'];
 function PagesScreen() {
   return (

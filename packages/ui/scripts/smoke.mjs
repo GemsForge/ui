@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Accessibility smoke of the @gemsforge/ui catalog stories (GemsForge/ui#11), run in CI by the
 // accessibility job. Each story is rendered to static HTML and checked in every theme and mode at
-// desktop (1280) and phone (390) widths: axe (WCAG 2.2 A and AA), 44px targets, horizontal overflow,
+// desktop (1280) and phone (390) widths: axe (WCAG 2.2 A and AA), targets of 36px at 1280 and 44px at 390, horizontal overflow,
 // and the skip link being the first Tab stop on whole pages. Exits 1 on any failure.
 // Needs the built package (npm run build) and `playwright` and `axe-core` resolvable from the current
 // directory (not package dependencies): `npm i --no-save playwright axe-core`.
@@ -53,21 +53,23 @@ for (const story of selected) {
       await page.addScriptTag({ content: axeSource });
       const result = await page.evaluate(() => window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] }));
       for (const v of result.violations) failures.push(`${tag}: axe ${v.id} (${v.impact}) on ${v.nodes.length} node(s), first ${v.nodes[0].target}`);
-      const small = await page.evaluate(() =>
+      const min = width < 600 ? 44 : 36; // --target-min: touch-sized below --bp-sm (#289)
+      const small = await page.evaluate((min) =>
         [...document.querySelectorAll('button, input:not([type="checkbox"]):not([type="radio"]), select, textarea, a[href]')]
           .filter((el) => el.offsetParent !== null && !el.classList.contains('gf-skip') && !el.closest('p, li:not(.gf-nav li)'))
           .map((el) => {
             const r = el.getBoundingClientRect();
             let height = r.height;
-            // The TagGroup remove button draws its 44px area with ::after (components.css .gf-tag__remove).
+            // The TagGroup remove button draws its hit area with ::after (components.css .gf-tag__remove).
             if (el.classList.contains('gf-tag__remove')) height = Math.max(height, parseFloat(getComputedStyle(el, '::after').minHeight) || 0);
             // So does a segmented control button, past its own box (.gf-segmented button::after).
             if (el.matches('.gf-segmented button')) height = Math.max(height, parseFloat(getComputedStyle(el, '::after').height) || 0);
             return { el: el.textContent.trim().slice(0, 24) || el.getAttribute('aria-label'), height: Math.round(height) };
           })
-          .filter((x) => x.height < 44),
+          .filter((x) => x.height < min),
+        min,
       );
-      if (small.length) failures.push(`${tag}: targets under 44px ${JSON.stringify(small)}`);
+      if (small.length) failures.push(`${tag}: targets under ${min}px ${JSON.stringify(small)}`);
       if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) failures.push(`${tag}: scrolls sideways`);
       if (await page.$('.gf-skip')) {
         await page.keyboard.press('Tab');

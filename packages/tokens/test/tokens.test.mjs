@@ -32,27 +32,36 @@ test('the validator catches a missing token and a failing pair', () => {
   assert.ok(validate(unknown).some((p) => p.includes('--sparkle is not in tokens/contract.json')));
 });
 
-test('the app size is opt-in, reaches every stylesheet, and is touch-sized on touch and phones (#289)', () => {
-  const { sizes, themes, scales } = loadTokens();
-  const rule = /\[data-size="app"\] \{([^}]*)\}/;
+test('the default fits an app screen, with touch-sized controls on touch and phones; large is opt-in (#289)', () => {
+  const { sizes, themes } = loadTokens();
   for (const file of ['dist/tokens.css', ...themes.map((t) => `dist/themes/${t.name}.css`)]) {
     const css = read(file);
-    const app = rule.exec(css)[1];
-    assert.match(app, /--fs-body: 14px;/, file);
-    assert.match(app, /--target-min: 36px;/, file);
-    assert.match(css, /@media \(pointer: coarse\), \(max-width: 599\.98px\) \{\s*\[data-size="app"\] \{\s*--target-min: 44px;/, file);
-    assert.ok(css.indexOf('[data-size="app"]') > css.indexOf(`--fs-body: ${scales.fs.body}`), `${file}: the size comes after the scale it overrides`);
+    const root = /:root \{([^}]*)\}/.exec(css)[1];
+    assert.match(root, /--fs-body: 14px;/, file);
+    assert.match(root, /--fs-h1: clamp\(24px, 2\.4vw, 30px\);/, file);
+    assert.match(root, /--target-min: 36px;/, file);
+    assert.match(css, /@media \(pointer: coarse\), \(max-width: 599\.98px\) \{\s*:root \{\s*--target-min: 44px;/, file);
+    const large = /\[data-size="large"\] \{([^}]*)\}/.exec(css);
+    assert.match(large[1], /--fs-body: 17px;/, file);
+    assert.match(large[1], /--target-min: 44px;/, file);
+    assert.ok(large.index > css.indexOf('(pointer: coarse)'), `${file}: the size comes after the scale it overrides`);
   }
-  assert.equal(JSON.parse(read('dist/tokens.json')).sizes.app.target.min, sizes.app.target.min);
+  assert.equal(JSON.parse(read('dist/tokens.json')).sizes.large.target.min, sizes.large.target.min);
 });
 
 test('the validator catches a size that overrides nothing and a control under 24px', () => {
   const unknown = structuredClone(loadTokens());
-  unknown.sizes.app.fs.huge = '90px';
-  assert.ok(validate(unknown).some((p) => p.includes('app sets --fs-huge')));
+  unknown.sizes.large.fs.huge = '90px';
+  assert.ok(validate(unknown).some((p) => p.includes('large sets --fs-huge')));
   const tiny = structuredClone(loadTokens());
-  tiny.sizes.app.target.min = '20px';
+  tiny.sizes.large.target.min = '20px';
   assert.ok(validate(tiny).some((p) => p.includes('--target-min is 20px')));
+});
+
+test('a size with controls under the touch target gets its own touch rule', () => {
+  const tokens = structuredClone(loadTokens());
+  tokens.sizes.mid = { target: { min: '40px' } };
+  assert.match(outputs(tokens)['dist/tokens.css'], /max-width: 599\.98px\) \{\s*\[data-size="mid"\] \{\s*--target-min: 44px;/);
 });
 
 test('dist/ and docs/contrast.md are up to date', () => {

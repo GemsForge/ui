@@ -122,7 +122,7 @@ test('outputs tokens.css and a DTCG file that keeps brand aliases', () => {
   assert.deepEqual(dtcg.scale.fw.title, { $type: 'fontWeight', $value: 600 });
   assert.deepEqual(dtcg.scale.space['4'], { $type: 'dimension', $value: '16px' });
   assert.deepEqual(dtcg.scale.ease.standard, { $type: 'cubicBezier', $value: [0.2, 0, 0, 1] });
-  assert.deepEqual(dtcg.scale.fs.h1, { $value: 'clamp(44px, 5.6vw, 76px)' }, 'non-px CSS values stay untyped');
+  assert.deepEqual(dtcg.scale.fs.h1, { $value: 'clamp(24px, 2.4vw, 30px)' }, 'non-px CSS values stay untyped');
   const pkg = JSON.parse(read('package.json'));
   assert.equal(pkg.exports['./tokens.dtcg.json'], './dist/tokens.dtcg.json');
 });

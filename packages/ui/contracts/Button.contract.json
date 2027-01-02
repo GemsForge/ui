@@ -25,8 +25,8 @@
   "tones": { "options": ["primary", "neutral", "danger"], "default": "primary" },
   "sizes": {
     "options": [
-      { "name": "md", "height": 44, "target": 44 },
-      { "name": "lg", "height": 52, "target": 52 }
+      { "name": "md", "height": 36, "target": 44 },
+      { "name": "lg", "height": 44, "target": 52 }
     ],
     "default": "md"
   },
@@ -34,7 +34,7 @@
     { "name": "children", "type": "ReactNode", "description": "The label text. Required except for an icon-only button, which has no visible text and sets label instead." },
     { "name": "variant", "type": "'solid' | 'outline' | 'ghost'", "default": "solid", "description": "Visual weight. Solid for the main action, outline for secondary actions, ghost on images or dark bands." },
     { "name": "tone", "type": "'primary' | 'neutral' | 'danger'", "default": "primary", "description": "Meaning. Danger only for destructive actions, and never as the only cue." },
-    { "name": "size", "type": "'md' | 'lg'", "default": "md", "description": "Height; both meet the 44px touch target." },
+    { "name": "size", "type": "'md' | 'lg'", "default": "md", "description": "Height: 36px or 44px with a mouse, 44px or 52px on touch screens and phones." },
     { "name": "type", "type": "'button' | 'submit' | 'reset'", "default": "button", "description": "Native button type. Defaults to button so it never submits a form by accident. A loading or focusable-disabled button renders type=\"button\"." },
     { "name": "onPress", "type": "(event: PressEvent) => void", "description": "React Aria press handler: runs on click, tap, Enter or Space. Not called while disabled or loading." },
     { "name": "href", "type": "string", "description": "Renders the button as a link to this address." },
@@ -81,7 +81,7 @@
   "sources": [
     "GemsForge/GemsForgeAPI Console/packages/ui/src/components/ui/GemButton.tsx (tone prop, outlined and quiet variants, type=\"button\" default)",
     "GemsForge/GemsForgeAPI Console/COMPONENT_API.md (props describe meaning; typed, constrained unions)",
-    "@gemsforge/tokens components.css .gf-btn (44px minimum height, one primary per view, disabled guidance)",
+    "@gemsforge/tokens components.css .gf-btn (--target-min height, one primary per view, disabled guidance)",
     "React Aria Components Button (onPress, isDisabled, isPending) and Link (owner decision, 7 Dec 2026: React Aria Components is the headless primitive library for the interactive base components)"
   ]
 }

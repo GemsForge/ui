@@ -24,7 +24,7 @@ const preview: Preview = {
   globalTypes: {
     theme: { description: 'Theme', toolbar: { title: 'Theme', icon: 'paintbrush', items: THEMES, dynamicTitle: true } },
     mode: { description: 'Mode', toolbar: { title: 'Mode', icon: 'mirror', items: [{ value: 'auto', title: 'Match browser' }, ...MODES], dynamicTitle: true } },
-    size: { description: 'Size', toolbar: { title: 'Size', icon: 'grow', items: [{ value: 'default', title: 'Default size' }, { value: 'app', title: 'App size' }], dynamicTitle: true } },
+    size: { description: 'Size', toolbar: { title: 'Size', icon: 'grow', items: [{ value: 'default', title: 'Default size' }, { value: 'large', title: 'Large size' }], dynamicTitle: true } },
   },
   initialGlobals: { theme: 'gemsforge', mode: 'auto', size: 'default' },
   parameters: { layout: 'padded', controls: { expanded: true } },

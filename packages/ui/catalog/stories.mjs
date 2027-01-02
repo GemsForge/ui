@@ -21,7 +21,7 @@ const nav = [
   { href: '#entries', label: 'Entries', icon: star },
   { href: '#settings', label: 'Settings', icon: star },
 ];
-const brand = h('a', { href: '#home', className: 'gf-cluster', style: { color: 'inherit', minHeight: 44 } }, h(PrismMark, { size: 20 }), 'Logbook');
+const brand = h('a', { href: '#home', className: 'gf-cluster', style: { color: 'inherit', minHeight: 'var(--target-min)' } }, h(PrismMark, { size: 20 }), 'Logbook');
 const groupNav = [
   { label: 'Content', items: ['Pages', 'Posts', 'Media', 'Comments'].map((l, i) => ({ href: `#${l.toLowerCase()}`, label: l, current: i === 0 })) },
   { label: 'People', items: ['Clients', 'Leads', 'Team', 'Inbox'].map((l) => ({ href: `#${l.toLowerCase()}`, label: l })) },

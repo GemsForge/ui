@@ -32,7 +32,7 @@ function Live() {
   const [done, setDone] = useState<boolean[]>(titles.map((_, i) => i < 3));
   const items = titles.map((t, i) => ({
     title: (
-      <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center', minHeight: 44 }}>
+      <label style={{ display: 'inline-flex', gap: 8, alignItems: 'center', minHeight: 'var(--target-min)' }}>
         <input type="checkbox" checked={done[i]} onChange={(e) => setDone(done.map((d, j) => (j === i ? e.target.checked : d)))} />
         {t}
       </label>

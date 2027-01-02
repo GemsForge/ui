@@ -236,16 +236,19 @@ function colorBlock(selectors, vars, scheme, fonts) {
   return `${selectors.join(',\n')} {\n  color-scheme: ${scheme};\n${decls(vars)}\n  --text: var(--ink);${font}\n}\n`;
 }
 
-/** Opt-in sizes (sizes.json): [data-size="<name>"] overrides; controls go back to the default target on touch and phones. */
+/** Controls take the touch target on a touch screen and below --bp-sm. */
+function touchCss(scales, selector) {
+  return `@media (pointer: coarse), (max-width: ${Number.parseFloat(scales.bp.sm) - 0.02}px) {\n  ${selector} {\n    --target-min: ${scales.target.touch};\n  }\n}\n`;
+}
+
+/** Opt-in sizes (sizes.json): [data-size="<name>"] overrides the scales. */
 function sizesCss(scales, sizes) {
   let css = '';
   for (const [name, groups] of Object.entries(strip(sizes))) {
     const selector = `[data-size="${name}"]`;
     css += `\n/* Size: ${name}. Opt in on <html>. */\n${selector} {\n${decls(scaleVars(strip(groups)))}\n}\n`;
-    if (groups.target?.min) {
-      const phone = `${Number.parseFloat(scales.bp.sm) - 0.02}px`;
-      css += `@media (pointer: coarse), (max-width: ${phone}) {\n  ${selector} {\n    --target-min: ${scales.target.min};\n  }\n}\n`;
-    }
+    // The override above outranks the default's touch rule, so a size with smaller controls needs its own.
+    if (Number.parseFloat(groups.target?.min) < Number.parseFloat(scales.target.touch)) css += touchCss(scales, selector);
   }
   return css;
 }
@@ -253,7 +256,7 @@ function sizesCss(scales, sizes) {
 /** CSS for a set of (resolved) themes; the first is the page default. Brand kit variables appear only with the brand theme. */
 export function themesCss(scales, themes, brand = null, sizes = {}) {
   const [first] = themes;
-  let css = HEADER + '\n/* Scales: type, space, shape, depth, motion, breakpoints */\n:root {\n' + decls(scaleVars(scales)) + '\n}\n' + sizesCss(scales, sizes);
+  let css = HEADER + '\n/* Scales: type, space, shape, depth, motion, breakpoints */\n:root {\n' + decls(scaleVars(scales)) + '\n}\n' + touchCss(scales, ':root') + sizesCss(scales, sizes);
   if (brand && themes.some((t) => t.kind === 'brand')) {
     css += '\n/* Layer 1: the GemsForge brand kit. Read-only: themes reference it, never redefine it. */\n:root {\n' + decls(Object.fromEntries(BRAND_KEYS.map((k) => [`brand-${k}`, brand[k]]))) + '\n}\n';
   }

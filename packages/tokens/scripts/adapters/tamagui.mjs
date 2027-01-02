@@ -55,7 +55,8 @@ function bodyFont(scales, family) {
 
 /** The `tamagui.json` object: { tokens, fonts, media, themes, steps }. */
 export function tamaguiAdapter(json) {
-  const s = json.scales;
+  // Phone apps keep the large size (#289): the default is sized for a laptop window, and a phone screen is touch-first.
+  const s = Object.fromEntries(Object.entries(json.scales).map(([group, values]) => [group, { ...values, ...json.sizes.large[group] }]));
   const space = Object.fromEntries(Object.entries(s.space).map(([k, v]) => [k, px(v)]));
   space.true = space['4'];
   const themes = {};

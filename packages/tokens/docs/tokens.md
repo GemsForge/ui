@@ -87,45 +87,45 @@ Every value and ratio is in [contrast.md](contrast.md).
 | Group | Tokens |
 |---|---|
 | Font | `--font-sans` (Avenir Next, Figtree fallback), `--font-serif` (Georgia, display only), `--font-mono`; `--font-heading` only when a theme overrides it. Platforms, licences and setup: [fonts.md](fonts.md) |
-| Size | `--fs-meta` 12 · `--fs-caption` 13 · `--fs-small` 15 · `--fs-body` 17 · `--fs-lead` 19 · `--fs-card-title`/`--fs-h3` 20 · `--fs-h2` 28–42 · `--fs-h1` 44–76; admin: `--fs-page` 28, `--fs-section` 17 |
-| Weight, leading | `--fw-body` 400 · `--fw-title` 600 · `--fw-strong` 700; `--lh-tight` 1.08 · `--lh-title` 1.25 · `--lh-body` 1.6 |
-| Space | `--space-1` 4 · 8 · 12 · 16 · 20 · 24 · 32 · 48 · 64 · `--space-10` 104 |
+| Size | `--fs-meta` 12 · `--fs-caption` 13 · `--fs-small` 13 · `--fs-body` 14 · `--fs-lead` 15 · `--fs-card-title`/`--fs-h3` 16 · `--fs-h2` 20 · `--fs-h1` 24–30; admin: `--fs-page` 24, `--fs-section` 14. Larger: [Sizes](#sizes) |
+| Weight, leading | `--fw-body` 400 · `--fw-title` 600 · `--fw-strong` 700; `--lh-tight` 1.08 · `--lh-title` 1.25 · `--lh-body` 1.5 |
+| Space | `--space-1` 4 · 8 · 12 · 16 · 16 · 20 · 24 · 32 · 40 · `--space-10` 56 |
 | Shape | `--r-ctl` 6 · `--r-card` 16 · `--r-panel` 22 · `--r-pill` |
 | Depth | `--sh-1` resting · `--sh-2` hover · `--sh-3` floating panels |
 | Motion | `--dur-fast` 120ms · `--dur-base` 200ms · `--ease-standard` |
-| Access | `--focus-width` 3px · `--focus-offset` 3px · `--target-min` 44px |
+| Access | `--focus-width` 3px · `--focus-offset` 3px · `--target-min` 36px, or `--target-touch` 44px on touch screens and below 600px |
 | Prism (decorative) | `--prism-orchid`, `--prism-tide`, `--prism-leaf`, `--prism-sun`, `--prism-rose`. These are for the PrismMark and thin GemsForge accents only (G1); never for text, fills behind text or status |
 | Layout | `--layout-wrap` 1180px · `--layout-measure` 68ch · `--layout-side` 240px (sidebar) · `--layout-narrow` 440px (auth and first-run column) |
 | Breakpoints | `--bp-sm` 600px · `--bp-md` 900px · `--bp-lg` 1200px, for scripts and tools (CSS media and container queries can't read custom properties) |
 | Effect | Depth (`--sh-1` to `--sh-3`) and motion are the v0 effect tokens; gem effects such as shimmer arrive with their components (#8) |
 
-## App size
+## Sizes
 
-**Why:** the default scale suits a marketing or reading page (17px text, 44 to 76px page titles, 44px controls). An app built on it comes out too tall, and the page scrolls when it shouldn't (owner, 1 Jan 2027, #289).
+**Default:** sized for a screen someone works in, so it fits a laptop window (owner, 1 Jan 2027, #289). Until then the default was the large size below.
 
-**Turn it on:** set the attribute on `<html>`. Components and your own CSS follow, because both read the same tokens.
+**Large, for a marketing, client or long reading page:** set the attribute on `<html>`. Components and your own CSS follow, because both read the same tokens.
 
 ```html
-<html lang="en" data-theme="devwiki" data-size="app">
+<html lang="en" data-theme="gemsforge" data-size="large">
 ```
 
-| Token | Default | App size |
+| Token | Default | `large` |
 |---|---|---|
-| `--fs-body` · `--fs-small` | 17 · 15 | 14 · 13 |
-| `--fs-h1` · `--fs-page` | 44–76 · 28 | 24–30 · 24 |
-| `--fs-h2` · `--fs-h3`, `--fs-card-title` | 28–42 · 20 | 20 · 16 |
-| `--fs-lead` · `--fs-section` | 19 · 17 | 15 · 14 |
-| `--lh-body` | 1.6 | 1.5 |
-| `--space-5` to `--space-10` | 20 · 24 · 32 · 48 · 64 · 104 | 16 · 20 · 24 · 32 · 40 · 56 |
-| `--target-min` | 44 | 36 with a mouse; 44 on a touch screen or below 600px |
+| `--fs-body` · `--fs-small` | 14 · 13 | 17 · 15 |
+| `--fs-h1` · `--fs-page` | 24–30 · 24 | 44–76 · 28 |
+| `--fs-h2` · `--fs-h3`, `--fs-card-title` | 20 · 16 | 28–42 · 20 |
+| `--fs-lead` · `--fs-section` | 15 · 14 | 19 · 17 |
+| `--lh-body` | 1.5 | 1.6 |
+| `--space-5` to `--space-10` | 16 · 20 · 24 · 32 · 40 · 56 | 20 · 24 · 32 · 48 · 64 · 104 |
+| `--target-min` | 36 with a mouse; 44 on a touch screen or below 600px | 44 |
 
-**Which size to use:**
+**Updating an app from 0.11 or earlier:** its text, spacing and controls get smaller. To keep the old look, set `data-size="large"`. In `AppShell`, `main` now scrolls instead of the window ([layouts.md](../../ui/docs/layouts.md#the-page-stays-still)).
 
-- **App size:** a screen someone works in, such as a dashboard, an editor or a learning tool.
-- **Default:** marketing, client and long reading pages.
-- **`gf-compact`:** one dense part or a project notebook, read on a desktop. It goes on an element inside the page; don't put both on the same element.
+**Smaller still, `gf-compact`:** one dense part or a project notebook, read on a desktop. It goes on an element inside the page, not on `<html>`.
 
-**In your own CSS:** use the tokens instead of fixed pixels: `font-size: var(--fs-body)`, `gap: var(--space-5)`, `min-height: var(--target-min)`. Fixed pixels ignore the app size.
+**MUI and Tamagui:** the MUI themes use the default. The Tamagui adapter, for phone apps, keeps the large size.
+
+**In your own CSS:** use the tokens instead of fixed pixels: `font-size: var(--fs-body)`, `gap: var(--space-5)`, `min-height: var(--target-min)`. Fixed pixels ignore the size.
 
 **Adding a size:** add a group to `tokens/sizes.json`. It may only override tokens that exist in `scales.json`, and controls stay at 24px or more, or the build fails.
 

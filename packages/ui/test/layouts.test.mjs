@@ -77,16 +77,16 @@ test('breakpoints and widths come from tokens', () => {
   for (const [kind, px] of widths) assert.ok((kind === 'min' && px === md) || (kind === 'max' && px === sm - 1), `${kind}-width ${px}px is a token breakpoint`);
   for (const name of ['layout-side', 'layout-measure', 'layout-narrow']) assert.match(layoutCss, new RegExp(`var\\(--${name}\\)`), `uses --${name}`);
   const code = layoutCss.replace(/\/\*[\s\S]*?\*\//g, '');
-  // 481 is the app size's minimum window height (#289), a media query and not spacing.
+  // 481 is the minimum window height for panes that scroll (#289), a media query and not spacing.
   const raw = [...code.matchAll(/(?<![\w-])(\d+)px/g)].map((m) => Number(m[1])).filter((n) => ![1, 2, 4, 20, 481, 599, 900].includes(n));
   assert.deepEqual(raw, [], 'spacing uses --space-*, not raw pixels');
 });
 
-test('in the app size, main and the navigation scroll instead of the page (#289)', () => {
+test('main and the navigation scroll instead of the page, except in the large size (#289)', () => {
   const block = layoutCss.slice(layoutCss.indexOf('@media (min-width: 900px) and (min-height: 481px)'));
-  assert.match(block, /\[data-size='app'\] \.gf-shell \{[^}]*height: 100dvh;/);
-  assert.match(block, /\[data-size='app'\] \.gf-shell \.gf-shell__main \{[^}]*overflow-y: auto;/);
-  // Every rule that makes the shell a fixed height is opt-in.
+  assert.match(block, /html:not\(\[data-size='large'\]\) \.gf-shell \{[^}]*height: 100dvh;/);
+  assert.match(block, /html:not\(\[data-size='large'\]\) \.gf-shell \.gf-shell__main \{[^}]*overflow-y: auto;/);
+  // No other rule gives the shell a fixed height, so phones and the large size scroll the page.
   assert.equal(layoutCss.replace(block, '').match(/^\s*height: 100dvh;/m), null);
 });
 

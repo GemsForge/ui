@@ -14,7 +14,7 @@ const nav: AppShellNavItem[] = [
   { href: '#settings', label: 'Settings' },
 ];
 const brand = (
-  <a href="#home" className="gf-cluster" style={{ color: 'inherit', textDecoration: 'none', minHeight: 44 }}>
+  <a href="#home" className="gf-cluster" style={{ color: 'inherit', textDecoration: 'none', minHeight: 'var(--target-min)' }}>
     <PrismMark size={20} />
     Logbook
   </a>

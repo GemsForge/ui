@@ -35,9 +35,9 @@ Keep to five destinations so the tab bar fits a phone. Mark the current page wit
 
 `main` has `tabindex="-1"`, so the skip link moves focus into it. It shows no outline, because it is a container, not a control. The page's own content has room at the bottom, so nothing sits under the tab bar.
 
-## App size: the page stays still
+## The page stays still
 
-With `data-size="app"` on `<html>` ([token guide](../../tokens/docs/tokens.md#app-size), #289), `AppShell` fills the window from 900px wide. The header stays in view, and the navigation and `main` each scroll inside themselves. `FocusLayout` keeps its rail in view. Phones and windows under 481px tall scroll as a normal page.
+`AppShell` (#289) fills the window from 900px wide. The header stays in view, and the navigation and `main` each scroll inside themselves. `FocusLayout` keeps its rail in view. Phones, windows under 481px tall and pages in the [large size](../../tokens/docs/tokens.md#sizes) scroll as a normal page.
 
 **When the page changes:** the window no longer scrolls, so a router that resets the window leaves `main` where it was. Reset it yourself:
 
