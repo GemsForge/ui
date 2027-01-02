@@ -11,6 +11,7 @@ import {
   Lanes, MeterCard, QAGrid, Recap,
   Checklist,
   EditableText, EditSurface, Workspace,
+  AppLogo, FlowMap, Initials, ItemLabel, KindIcon, NextUp, WorkBoard,
 } from '@gemsforge/ui';
 import { SearchForm, SettingsForm, SignInForm, SignUpForm } from '@gemsforge/ui/forms';
 
@@ -286,5 +287,19 @@ export const stories = [
         { title: 'Open the app and choose the workspace folder for this project', done: true },
         { title: 'Send your first message', done: false }] }),
       h(Checklist, { label: 'Done steps', items: [{ title: 'Install', done: true }, { title: 'Sign in', done: true }] })),
+  },
+  {
+    // The default screen look (#301): what needs you, one strong table with pictures, and a flow map.
+    name: 'default-look',
+    components: ['NextUp', 'StatusTable', 'ItemLabel', 'Initials', 'KindIcon', 'AppLogo', 'FlowMap', 'WorkBoard'],
+    render: () => page(
+      h(WorkBoard, { label: 'Work by status', headingLevel: 2, columns: [{ label: 'Due' }], groups: [{ name: 'Needs you', tone: 'broken', rows: [{ header: 'Priya Shah', tone: 'broken', cells: ['Today'] }] }, { name: 'Done', tone: 'neutral', rows: [] }] }),
+      h(NextUp, { title: '1 client needs you today', action: h(Button, null, 'Call Jordan'), counts: [{ value: 1, label: 'Waiting', status: 'watch' }, { value: 1, label: 'Done' }] }, 'A form is missing.'),
+      h(StatusTable, { caption: 'Work', rowHeader: 'Client', emphasis: 'strong', rowWords: 'hidden', columns: [{ label: 'Status' }, { label: 'Kind' }, { label: 'Came from' }],
+        rows: [
+          { header: h(ItemLabel, { media: h(Initials, { name: 'Jordan Ellis' }), note: 'Call back' }, 'Jordan Ellis'), tone: 'broken', cells: [{ value: 'Late', pill: 'broken', icon: 'clock' }, h(ItemLabel, { media: h(KindIcon, { icon: 'file', color: 'blue' }) }, 'Tax return'), h(AppLogo, { app: 'gmail' })] },
+          { header: h(ItemLabel, { media: h(Initials, { name: 'Marcus Lee' }) }, 'Marcus Lee'), tone: 'watch', cells: [{ value: 'Waiting', pill: 'watch' }, h(ItemLabel, { media: h(KindIcon, { icon: 'cal', color: 'orange' }) }, 'Booking'), h(AppLogo, { app: 'whatsapp' })] },
+          { header: h(ItemLabel, { media: h(Initials, { name: 'Sam Okafor' }) }, 'Sam Okafor'), done: true, cells: [{ value: 'Done', pill: 'neutral' }, h(ItemLabel, { media: h(KindIcon, { icon: 'file', color: 'blue' }) }, 'Tax return'), h(AppLogo, { app: 'gmail' })] }] }),
+      h(FlowMap, { label: 'How a return gets filed', steps: [{ title: 'Papers come in', icon: 'folder', color: 'blue', who: 'Client' }, { title: 'You check', icon: 'eye', color: 'orange', who: 'You', you: true }] })),
   },
 ];

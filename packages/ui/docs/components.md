@@ -335,3 +335,35 @@ h(Recap, { done: [{ lead: 'Shipped search', link: 'https://example.com/pull/12',
 h(Checklist, { label: 'Setup steps', noun: 'setup steps', items: [{ title: 'Install', done: true }, { title: 'Sign in', done: true }] });
 // "2 of 2 setup steps done · Show the steps"
 ```
+
+## Default screen look (#301)
+
+**Why:** every app screen starts from the owner's picks of 1 Jan 2027 (`design/DESIGN-BRIEF.md`, section 6), so nobody has to ask for an easy-to-scan screen. The whole screen to copy is the Storybook story **Screens / WorkToday**.
+
+| Pick | Part |
+|---|---|
+| **What needs you** | `NextUp`: `title`, one sentence, one `action`, then `counts` (`value`, `label`, optional `status`) |
+| **Grouped table, strong color** | `StatusTable` with `groups` (each with a `tone`) and `emphasis="strong"`: group headers, rows and pills take their status color. `done: true` on a row turns it gray and strikes its name |
+| **Board button** | `SegmentedToggle` beside the table, and `WorkBoard` with the same `columns` and `groups`. Use it when the work moves through stages |
+| **Icons** | `KindIcon`: an `icon` and a `color` for each kind of thing (`blue`, `purple`, `orange`, `mint`, `gold`, `gray`). Colors never mean a status |
+| **Logos** | `AppLogo`: `app` is a built-in app such as `gmail`; any other value shows a plug icon and the value |
+| **Initials** | `Initials`: `name`. `ItemLabel` puts any of the three beside a name and one short `note` |
+| **Flow map** | `FlowMap`: three to five `steps` (`title`, `icon`, `color`, `who`, `you`). It turns into a column in a narrow frame |
+
+**Example:** one row.
+
+```js
+h(StatusTable, {
+  caption: 'Work', rowHeader: 'Client', emphasis: 'strong', rowWords: 'hidden', columns: [{ label: 'Status' }, { label: 'Came from' }],
+  rows: [{
+    header: h(ItemLabel, { media: h(Initials, { name: 'Jordan Ellis' }), note: 'Call back' }, 'Jordan Ellis'),
+    tone: 'broken', cells: [{ value: 'Late', pill: 'broken', icon: 'clock' }, h(AppLogo, { app: 'gmail' })],
+  }],
+});
+```
+
+**Icons on pills:** a cell, a count and `StatusPill` take `icon` when the status's own icon doesn't suit the word, such as `clock` for "Late".
+
+**Words stay:** every status cell keeps its word, and the pictures are hidden from screen readers because the name sits beside them.
+
+**Logos belong to their owners:** use one only to name the app a thing came from or connects to. They come from simple-icons 13 (CC0) and keep their own colors in every theme. `StatusPill` also takes `fill="solid"` on its own.

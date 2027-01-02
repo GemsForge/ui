@@ -1,0 +1,87 @@
+{
+  "name": "AppLogo",
+  "layer": "base",
+  "purpose": {
+    "use": "Names the app a thing came from or connects to, with its real logo.",
+    "avoid": "The reader's own brand (use the site's logo) or a kind of thing (use KindIcon)."
+  },
+  "element": {
+    "default": "span"
+  },
+  "accessibility": {
+    "role": "none",
+    "name": "The app's name in words beside the logo, or hidden when labelHidden.",
+    "checklist": [
+      "contrast",
+      "names",
+      "keyboard"
+    ]
+  },
+  "variants": {
+    "options": [
+      "default"
+    ],
+    "default": "default"
+  },
+  "tones": {
+    "options": [
+      "neutral"
+    ],
+    "default": "neutral"
+  },
+  "props": [
+    {
+      "name": "app",
+      "type": "string",
+      "description": "A built-in app, such as gmail or google-calendar. Anything else shows a plug icon and the value as its name.",
+      "required": true
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "description": "The words beside the logo. Defaults to the app's name."
+    },
+    {
+      "name": "labelHidden",
+      "type": "boolean",
+      "description": "Hides the words visually; screen readers still read them.",
+      "default": "false"
+    }
+  ],
+  "states": [
+    "default",
+    "focus-visible",
+    "disabled",
+    "unknown-app"
+  ],
+  "slots": [],
+  "tokens": [
+    "surface",
+    "line",
+    "muted",
+    "brand-off-white",
+    "space-*"
+  ],
+  "keyboard": [
+    {
+      "keys": [
+        "Tab"
+      ],
+      "action": "Never a tab stop."
+    }
+  ],
+  "motion": {
+    "effect": "none",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Keep the app's own color; a theme never recolors a logo."
+  ],
+  "dont": [
+    "Don't use a logo as decoration or to suggest a partnership."
+  ],
+  "sources": [
+    "Owner's picks, 1 Jan 2027: design/DESIGN-BRIEF.md, Default screen look",
+    "GemsForge/ui#301"
+  ]
+}

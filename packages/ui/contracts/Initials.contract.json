@@ -1,0 +1,81 @@
+{
+  "name": "Initials",
+  "layer": "base",
+  "purpose": {
+    "use": "A round badge with a person's initials, so a row is easy to find again.",
+    "avoid": "A company or app (use AppLogo)."
+  },
+  "element": {
+    "default": "span"
+  },
+  "accessibility": {
+    "role": "none",
+    "name": "Hidden from assistive technology; the full name must sit beside it.",
+    "aria": [
+      {
+        "attribute": "aria-hidden",
+        "when": "always"
+      }
+    ],
+    "checklist": [
+      "contrast",
+      "names",
+      "keyboard"
+    ]
+  },
+  "variants": {
+    "options": [
+      "default"
+    ],
+    "default": "default"
+  },
+  "tones": {
+    "options": [
+      "neutral"
+    ],
+    "default": "neutral"
+  },
+  "props": [
+    {
+      "name": "name",
+      "type": "string",
+      "description": "The full name. The first letters of its first and last word show.",
+      "required": true
+    }
+  ],
+  "states": [
+    "default",
+    "focus-visible",
+    "disabled"
+  ],
+  "slots": [],
+  "tokens": [
+    "dark",
+    "on-dark",
+    "r-pill",
+    "fs-meta",
+    "fw-strong"
+  ],
+  "keyboard": [
+    {
+      "keys": [
+        "Tab"
+      ],
+      "action": "Never a tab stop."
+    }
+  ],
+  "motion": {
+    "effect": "none",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Put the full name beside it."
+  ],
+  "dont": [
+    "Don't use it as the only name."
+  ],
+  "sources": [
+    "Owner's picks, 1 Jan 2027: design/DESIGN-BRIEF.md, Default screen look",
+    "GemsForge/ui#301"
+  ]
+}

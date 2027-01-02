@@ -1,0 +1,145 @@
+{
+  "name": "NextUp",
+  "layer": "base",
+  "purpose": {
+    "use": "The top of an app page: the one thing that needs the reader now, its action, and the other counts under it.",
+    "avoid": "A page with nothing to act on, such as a form, or a marketing page."
+  },
+  "element": {
+    "default": "section"
+  },
+  "accessibility": {
+    "role": "region",
+    "name": "Named by its title, which is a heading.",
+    "aria": [
+      {
+        "attribute": "aria-labelledby",
+        "when": "always, pointing at the title"
+      }
+    ],
+    "checklist": [
+      "contrast",
+      "names",
+      "reflow",
+      "keyboard"
+    ]
+  },
+  "variants": {
+    "options": [
+      "default"
+    ],
+    "default": "default"
+  },
+  "tones": {
+    "options": [
+      "neutral"
+    ],
+    "default": "neutral"
+  },
+  "props": [
+    {
+      "name": "title",
+      "type": "ReactNode",
+      "description": "What needs the reader, in a few words.",
+      "required": true
+    },
+    {
+      "name": "children",
+      "type": "ReactNode",
+      "description": "One sentence: what to do first."
+    },
+    {
+      "name": "action",
+      "type": "ReactNode",
+      "description": "One button or link that starts it."
+    },
+    {
+      "name": "icon",
+      "type": "string",
+      "description": "Icon name from the dashboard set. Use check when nothing is waiting.",
+      "default": "alert"
+    },
+    {
+      "name": "counts",
+      "type": "{ value: number | string; label: string; status?: 'ok' | 'watch' | 'broken'; icon?: string }[]",
+      "description": "The other counts, shown under it.",
+      "default": "[]"
+    },
+    {
+      "name": "countsLabel",
+      "type": "string",
+      "description": "Accessible name of the counts.",
+      "default": "Everything else"
+    },
+    {
+      "name": "headingLevel",
+      "type": "2 | 3 | 4",
+      "description": "Heading level of the title.",
+      "default": 2
+    }
+  ],
+  "states": [
+    "default",
+    "focus-visible",
+    "disabled",
+    "nothing-waiting"
+  ],
+  "slots": [
+    {
+      "name": "action",
+      "description": "One button or link."
+    },
+    {
+      "name": "counts",
+      "description": "A number and a pill for each other status."
+    }
+  ],
+  "tokens": [
+    "dark",
+    "on-dark",
+    "on-dark-muted",
+    "accent",
+    "focus-on-dark",
+    "surface-2",
+    "muted",
+    "ok",
+    "ok-bg",
+    "warn",
+    "warn-bg",
+    "danger",
+    "danger-bg",
+    "r-card",
+    "r-pill",
+    "space-*",
+    "font-heading",
+    "fs-h2",
+    "fs-body",
+    "fs-caption",
+    "fw-title",
+    "fw-strong",
+    "lh-title"
+  ],
+  "keyboard": [
+    {
+      "keys": [
+        "Tab"
+      ],
+      "action": "Moves to the action, when there is one."
+    }
+  ],
+  "motion": {
+    "effect": "none",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Show one per page, first.",
+    "When nothing is waiting, say so with the check icon."
+  ],
+  "dont": [
+    "Don't add a second action; put it in the list below."
+  ],
+  "sources": [
+    "Owner's picks, 1 Jan 2027: design/DESIGN-BRIEF.md, Default screen look",
+    "GemsForge/ui#301"
+  ]
+}

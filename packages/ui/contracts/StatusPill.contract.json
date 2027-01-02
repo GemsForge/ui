@@ -44,6 +44,17 @@
       "description": "The page's word for the status, for example \"Always current\". Defaults to the kit's word."
     },
     {
+      "name": "icon",
+      "type": "string",
+      "description": "Icon name from the dashboard set, when the status's own icon doesn't suit the word, such as clock for Late."
+    },
+    {
+      "name": "fill",
+      "type": "'tint' | 'solid'",
+      "description": "solid: a full-strength label, for a table or card where status should stand out.",
+      "default": "tint"
+    },
+    {
       "name": "density",
       "type": "'default' | 'compact'",
       "description": "compact: the dense notebook size (14px text, one-line chips, 24px targets). Same as .gf-compact on a container.",
@@ -74,7 +85,8 @@
     "space-*",
     "fs-caption",
     "fw-title",
-    "surface-2"
+    "surface-2",
+    "surface"
   ],
   "keyboard": [
     {
@@ -98,6 +110,7 @@
     "GemsForge/platform#105 dashboard kit (gemsforge-visuals), approved by the owner 13 Dec 2026",
     "GemsForge/platform#156 dashboard component catalog (components.json)",
     "GemsForge/ui#120",
-    "Owner's request, 18 Dec 2026: a compact size so notebook parts match the first notebook"
+    "Owner's request, 18 Dec 2026: a compact size so notebook parts match the first notebook",
+    "GemsForge/ui#301"
   ]
 }

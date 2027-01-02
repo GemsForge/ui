@@ -28,6 +28,7 @@ Only these are the owner's decisions. Rows carried over from earlier work cite w
 | Control corners | **R6, 6px**: `--r-ctl` is 6px for buttons, fields and every other control, in every theme. Client themes follow it. Card, panel and pill corners are unchanged | "Not too round and not too square." (22 Dec 2026) | `design/picker-corners.html` (#65) |
 | Default density | **L3, focus + side rail**: one main object with a slim rail beside it for context; the rail drops below on phones. The owner also liked L4 (compact list) | "I like L3 and L4. Tough pick." (7 Dec 2026) | `design/picker-density.html` (round 1, #29) |
 | Default size | **Small by default**: 14px text, 24 to 30px page titles and 36px controls (44px on touch), and an app's page doesn't scroll on a laptop. The earlier, larger sizes are opt-in with `data-size="large"`. The exact values are the agent's proposal, which the owner liked | "That normal size is ridiculously large." and "I like your suggestion, but that should be the default, not compact." (1 Jan 2027). This replaces the opt-in app size picked earlier the same day | #289; `packages/tokens/docs/tokens.md` (Sizes) |
+| Default screen look | Every app screen: **grouped table** (columns, grouped by status) for a list, with a **Board** button that shows the same work as a board when it moves through stages; **strong** status color (solid labels, whole row tinted); **what needs you** at the top with one clear next step and counts below; **icons, logos and initials** (a colored icon for each kind, real app logos, an initials badge for each client); a **flow map** to explain a process | "I prefer easy to scan and digestable content", then the five picks, no further words (1 Jan 2027). For lists the first pick was one table; the owner then said "I meant grouped table and board" and chose "Grouped table, with a Board button". The agent had suggested medium color | `design/picker-app-style.html`, answers in chat on 1 Jan 2027, recorded in [#301](https://github.com/GemsForge/ui/issues/301) |
 | Never-list | **Never:** N8 gem-shaped panels; N11 warm beige or linen pages. **Fine:** N1, N3, N5, N6, N7, N14. **Unsure:** N2, N4, N9, N10, N12, N13 (settled 23 Dec 2026, next row) | No words given (7 Dec 2026); the answer was given as Never / Fine / Unsure per item | `design/picker-never.html` (round 1, #29) |
 | Never-list, the six Unsure items | **Never:** N4 a marketing landing page inside an app; N9 prism hues as text, fills or status; N10 purple/blue gradients, glassmorphism, neon glows. **Fine:** N2 same-size grids; N12 Title Case and exclamation marks; N13 bubbly or rounded display fonts | Answers chosen per item, no further words (23 Dec 2026). On N2 the owner first said "The proposed \"Never\" option look wrong. I'm so confused. I unsure of what I chose.", then, asked whether a screen like the equal-tile example is ever wanted: "A is fine" | `design/picker-never-unsure.html`, answers in chat on 23 Dec 2026, recorded in [#183](https://github.com/GemsForge/ui/issues/183) |
 | Per-app heading fonts | Product themes may override only their heading font. devwiki: Bricolage Grotesque ("slightly irregular … editorial"); Aura Logbook may keep its own heading serif (Cormorant Garamond) | devwiki: "slightly irregular … editorial" (devwiki brief). Aura: not quoted | GemsForge/dev-wiki-api `design/DESIGN-BRIEF.md`, `design/aura-serif-picker.html`; milestone decision update ("may keep its own heading serif") |
@@ -74,6 +75,8 @@ Both keep the decided G1 rule: the **prism mark** is the one gem; prism hues app
 3. **M5, confident.** Professional and assured: direct statements, solid forest fills, clear calls to action.
 
 **Control corners, decided (22 Dec 2026, `design/picker-corners.html`, #65):** "the button shape" is a **6px** corner (R6), the one in the M2 sample. Owner's words: "Not too round and not too square." It is the shared `--r-ctl`, so client themes follow it too (owner's answer in the same picker: "Follow the new corner").
+
+**What "nothing decorative" means (proposed, 1 Jan 2027):** icons, app logos, initials and status color carry information, so they belong on a screen. A picture that only fills space doesn't.
 
 *Proposed, not decided (how to read "merging 3 and 2"):*
 
@@ -136,6 +139,17 @@ Sizes `--fs-meta` 12 to `--fs-h1` 24–30 (44–76 in the large size); weights `
 
 **Decided (7 Dec 2026, `design/picker-density.html`):** the default density is **L3, focus + side rail**: one main object, with a slim rail beside it for context (filters, related items), which drops below the main object on phones. Owner's words: "I like L3 and L4. Tough pick." In `@gemsforge/ui` this is `FocusLayout`.
 
+**Default screen look, decided (1 Jan 2027, `design/picker-app-style.html`, #301).** Copy the Storybook story **Screens / WorkToday** to start.
+
+| Pick | Part |
+|---|---|
+| What needs you, first on the page | `NextUp` |
+| Grouped table, strong color, with a Board button | `StatusTable` with `groups` and `emphasis="strong"`, `SegmentedToggle`, `WorkBoard` |
+| Icons, logos and initials | `KindIcon`, `AppLogo`, `Initials`, beside a name with `ItemLabel` |
+| Flow map | `FlowMap` |
+
+Status color never stands alone: each label keeps its word. Client sites use the same layout in their own colors.
+
 *Proposed, not decided:*
 
 - L4 (compact list: a tight table with short rows) for screens whose main object is a list of records, such as admin and console tables, since the owner liked it too. The table is then the one leading object, with the rail beside it.
@@ -182,6 +196,7 @@ The owner marked these **Fine**, so they are not never items for GemsForge (devw
 |---|---|
 | `design/picker-signature.html`, `picker-mood.html`, `picker-density.html`, `picker-never.html` | Round 1 pickers (#29), on GemsForge content, light and dark, built from `@gemsforge/tokens` (a dated snapshot of the GemsForge theme; regenerate with `node design/pickers/build.mjs` after a token change) |
 | `design/picker-never-unsure.html` | The six Unsure never-list items (#183), each allowed (A) and banned (B), light and dark. A dated token snapshot; regenerate with `node design/pickers/build-never-unsure.mjs` |
+| `design/picker-app-style.html` | Default screen look picker (#301): five questions on a made-up practice, with the picks recorded above. A dated snapshot |
 | `design/picker-corners.html` | Control corner picker (#65): 10, 8, 6 and 4px on the real controls, with the Espresso client theme. A dated snapshot from before the change |
 | `packages/tokens/catalog/index.html` | Token catalog: colours, type, space, buttons, cards, badges, dialog, alerts |
 | `packages/ui` Storybook (`npm run storybook -w @gemsforge/ui`) | Component and screen stories, including GlowCard, BannerHeader and the EntriesDashboard screen |

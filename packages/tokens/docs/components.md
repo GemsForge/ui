@@ -152,3 +152,6 @@ For pages without React, the markup `Checklist` renders: `details.gf-checklist[d
 - Colours, sizes and timings only through tokens; tests reject raw hex, `rgb()` and unknown `var(--…)` names.
 - Inside a `@layer`; `!important` only in the reduced-motion reset.
 - 44px targets, visible focus, and an entry in the catalog; then `npm test` and `npm run smoke`.
+
+## Default screen look (#301)
+`gf-next-up`, `gf-flow-map`, `gf-item-label`, `gf-kind-icon` (with `gf-kind-<color>`), `gf-initials`, `gf-app-logo` and `gf-work-board` need no script. Add `gf-status-table-set--strong` to a `gf-status-table-set` for full-strength rows and pills, `gf-status-table__row--done` to a finished row, and `gf-status-pill--solid` to a single pill. Use the React components in [`@gemsforge/ui`](../../ui/docs/components.md#default-screen-look-301) for the full markup.

@@ -1,0 +1,96 @@
+{
+  "name": "WorkToday",
+  "purpose": "The reference for the default screen look (GemsForge/ui#301): a small practice's work for today, easy to scan. Synthetic content.",
+  "frame": {
+    "template": "AppShell",
+    "regions": {
+      "brand": {
+        "content": "The site's own name or logo, linking home"
+      },
+      "nav": {
+        "content": "Today (current), Clients, Settings"
+      }
+    }
+  },
+  "template": "DashboardLayout",
+  "regions": {
+    "title": {
+      "content": "Today"
+    },
+    "content": {
+      "components": [
+        {
+          "component": "NextUp",
+          "content": "2 clients need you today, one action, then the other counts"
+        },
+        {
+          "component": "StatusTable",
+          "props": {
+            "emphasis": "strong"
+          },
+          "content": "Work grouped by status, most urgent first: initials and name, status, kind icon, app logo, due date"
+        },
+        {
+          "component": "SegmentedToggle",
+          "content": "Table or Board"
+        },
+        {
+          "component": "WorkBoard",
+          "content": "The same groups as columns, when Board is pressed"
+        },
+        {
+          "component": "FlowMap",
+          "content": "How a return gets filed, in four steps with who does each"
+        }
+      ]
+    }
+  },
+  "states": {
+    "loading": {
+      "description": "One card says \"Loading today's work\"."
+    },
+    "empty": {
+      "description": "Nothing is waiting: NextUp says so with a check, and the flow map explains where work comes from.",
+      "regions": {
+        "content": {
+          "components": [
+            {
+              "component": "NextUp",
+              "content": "Nothing needs you today"
+            },
+            {
+              "component": "FlowMap",
+              "content": "How a return gets filed"
+            }
+          ]
+        }
+      }
+    },
+    "error": {
+      "description": "The work didn't load: NextUp says so and offers Try again.",
+      "regions": {
+        "content": {
+          "components": [
+            {
+              "component": "NextUp",
+              "content": "Today's work didn't load, with Try again"
+            }
+          ]
+        }
+      }
+    },
+    "success": {
+      "description": "What needs you, the table and the flow map are shown."
+    }
+  },
+  "breakpoints": [
+    {
+      "at": "base",
+      "description": "The action drops under its sentence, the table scrolls in its own box, and the flow map turns into a column."
+    },
+    {
+      "at": "md",
+      "description": "Navigation becomes a sidebar; the flow map is one row."
+    }
+  ]
+}

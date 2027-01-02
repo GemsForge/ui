@@ -43,6 +43,7 @@ const matrices: Record<string, ReactNode> = {
         grouped: { groups: slotGroups, rows: undefined, rowWords: 'hidden', countWord: 'slots' },
         'every tone': { rows: [...toned('ok').slice(0, 1), ...toned('watch').slice(0, 1), ...toned('broken').slice(0, 1), ...toned('neutral').slice(0, 1)] },
         empty: { rows: [], empty: 'No slots yet.' },
+        done: { rows: flat.slice(0, 2).map((r, i) => (i ? r : { ...r, done: true, word: 'Finished' })) },
       }}
       notApplicable={{ disabled: text, scrolling: 'shown on a narrow screen: the table scrolls inside its own box' }}
     />

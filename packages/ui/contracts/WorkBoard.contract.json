@@ -1,0 +1,126 @@
+{
+  "name": "WorkBoard",
+  "layer": "base",
+  "purpose": {
+    "use": "The board view of work that moves through stages: one column for each group, one card for each row, from the same data as a grouped StatusTable.",
+    "avoid": "A list with no stages (use StatusTable), or counts only (use StageBoard)."
+  },
+  "element": {
+    "default": "div"
+  },
+  "accessibility": {
+    "role": "region",
+    "name": "label names the region; each column is a section named by its heading.",
+    "aria": [
+      {
+        "attribute": "aria-label",
+        "when": "always"
+      }
+    ],
+    "checklist": [
+      "contrast",
+      "keyboard",
+      "names",
+      "reflow"
+    ]
+  },
+  "variants": {
+    "options": [
+      "default"
+    ],
+    "default": "default"
+  },
+  "tones": {
+    "options": [
+      "neutral"
+    ],
+    "default": "neutral"
+  },
+  "props": [
+    {
+      "name": "label",
+      "type": "string",
+      "required": true,
+      "description": "Accessible name."
+    },
+    {
+      "name": "columns",
+      "type": "StatusTableColumn[]",
+      "required": true,
+      "description": "The StatusTable's columns: each card shows its cells in this order."
+    },
+    {
+      "name": "groups",
+      "type": "StatusTableGroup[]",
+      "required": true,
+      "description": "The StatusTable's groups: one board column each, empty ones included."
+    },
+    {
+      "name": "headingLevel",
+      "type": "2 | 3 | 4",
+      "default": 3,
+      "description": "Heading level of the column names."
+    },
+    {
+      "name": "empty",
+      "type": "ReactNode",
+      "default": "Nothing here.",
+      "description": "Shown in a column with no cards."
+    }
+  ],
+  "states": [
+    "default",
+    "focus-visible",
+    "disabled",
+    "empty"
+  ],
+  "slots": [
+    {
+      "name": "groups",
+      "description": "The columns and their cards."
+    }
+  ],
+  "tokens": [
+    "surface",
+    "surface-2",
+    "ink",
+    "muted",
+    "line",
+    "ok",
+    "ok-bg",
+    "warn",
+    "warn-bg",
+    "danger",
+    "danger-bg",
+    "r-card",
+    "r-pill",
+    "space-*",
+    "fs-body",
+    "fs-caption",
+    "fw-title",
+    "fw-strong"
+  ],
+  "keyboard": [
+    {
+      "keys": [
+        "Tab"
+      ],
+      "action": "Moves to the board, which then scrolls with the arrow keys, and to any control in a card."
+    }
+  ],
+  "motion": {
+    "effect": "none",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Offer it beside the table with a SegmentedToggle, and keep the same rows in both.",
+    "Order the columns the way the work moves."
+  ],
+  "dont": [
+    "Don't drag cards as the only way to change a status."
+  ],
+  "sources": [
+    "Owner's picks, 1 Jan 2027: design/DESIGN-BRIEF.md, Default screen look",
+    "GemsForge/ui#301"
+  ]
+}

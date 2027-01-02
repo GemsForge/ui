@@ -36,9 +36,9 @@ function runCheck(dirs) {
   }
 }
 
-test('the shipped contracts are valid: the seeds (Button, TextField), the v0 components, the form kit, the app shell, the settings layout, the dashboard parts and the day rail and stage board, and the workspace', () => {
+test('the shipped contracts are valid: the seeds (Button, TextField), the v0 components, the form kit, the app shell, the settings layout, the dashboard parts and the day rail and stage board, the workspace and the default look', () => {
   const loaded = loadContracts(contractsDir);
-  assert.deepEqual([...loaded.keys()], ['AppShell', 'BannerHeader', 'BarList', 'Breadcrumb', 'Button', 'Card', 'Checklist', 'DayRail', 'DayTimeline', 'Dialog', 'EditSurface', 'EditableText', 'ErrorSummary', 'Field', 'FieldGroup', 'Form', 'FormActions', 'GlowCard', 'Icon', 'IconButton', 'Lanes', 'MeterCard', 'PrismMark', 'ProcessMap', 'QACard', 'Recap', 'RenewalCountdown', 'SectionHeading', 'SectionNav', 'SegmentedToggle', 'SettingsLayout', 'SlotTree', 'StageBoard', 'StatTile', 'StatusCard', 'StatusKey', 'StatusPill', 'StatusTable', 'StepList', 'Tag', 'TagGroup', 'Term', 'TextField', 'TimeBadge', 'WhoTag', 'Workspace']);
+  assert.deepEqual([...loaded.keys()], ['AppLogo', 'AppShell', 'BannerHeader', 'BarList', 'Breadcrumb', 'Button', 'Card', 'Checklist', 'DayRail', 'DayTimeline', 'Dialog', 'EditSurface', 'EditableText', 'ErrorSummary', 'Field', 'FieldGroup', 'FlowMap', 'Form', 'FormActions', 'GlowCard', 'Icon', 'IconButton', 'Initials', 'ItemLabel', 'KindIcon', 'Lanes', 'MeterCard', 'NextUp', 'PrismMark', 'ProcessMap', 'QACard', 'Recap', 'RenewalCountdown', 'SectionHeading', 'SectionNav', 'SegmentedToggle', 'SettingsLayout', 'SlotTree', 'StageBoard', 'StatTile', 'StatusCard', 'StatusKey', 'StatusPill', 'StatusTable', 'StepList', 'Tag', 'TagGroup', 'Term', 'TextField', 'TimeBadge', 'WhoTag', 'WorkBoard', 'Workspace']);
   assert.deepEqual(checkContracts({ contractsDir, tokens }), []);
 });
 
