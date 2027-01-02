@@ -13,6 +13,7 @@ The shared GemsForge design system: tokens, themes and components that every Gem
 | [`@gemsforge/dev-companion`](packages/dev-companion/README.md) | `gf-dev`: starts an app's services from `gemsforge.dev.json` and answers the console on loopback only; `./hosted` serves FIT/staging with health and test sign-in, never process controls | **0.1.0**, published (first release in #80, published in #122) |
 | [`@gemsforge/messenger`](packages/messenger/README.md) | The shared messenger: conversation rules, an API for a site's Worker, the React screens, and the tests for a site's storage | Core and server (#206), screens (#207), templates, quick replies and trash (#208), drafts (#215), deleting one message (#216), several at once and keyboard shortcuts (#210), writing to someone first (#217), files (#219); previewing a template (#258); a readable preview without a look (#266); reply tabs (#274); icons only on a phone (#280); **0.3.0** (#277; publishes with the next release; 0.2.1 published with #269) |
 | [`@gemsforge/pdf`](packages/pdf/README.md) | A small PDF writer for branded letters and forms, with no library or font file; each site passes its own colors and logo | **0.1.0** (#285; publishes with the next release) |
+| [`@gemsforge/editor`](packages/editor/README.md) | A page editor made of blocks (documents, grid pages and canvases), built on Tiptap; each app passes its own saving, files and theme | **0.1.0** (#291; publishes with the next release) |
 
 A package marked `private` is never published; the first three are published since [#47](https://github.com/GemsForge/ui/issues/47), and the dev console pair since [#122](https://github.com/GemsForge/ui/issues/122). The messenger has been published since [#251](https://github.com/GemsForge/ui/issues/251).
 
@@ -36,6 +37,7 @@ The packages are published privately to **GitHub Packages** (`https://npm.pkg.gi
    npm install @gemsforge/ui react-aria-components   # React components (React 18 or 19)
    npm install @gemsforge/messenger                 # the shared messenger, from its first release (React 18 or 19)
    npm install @gemsforge/pdf                       # the PDF writer, from its first release (no other packages needed)
+   npm install @gemsforge/editor                    # the block editor, from its first release (React 19)
    npm install @gemsforge/ui-tamagui                # Tamagui components (Tamagui 3, React 19, Day.js)
    npm install -D @gemsforge/dev-console @gemsforge/dev-companion   # dev console for local and FIT builds
    ```
