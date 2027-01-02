@@ -68,20 +68,20 @@
     },
     {
       "name": "columns",
-      "type": "{ label: ReactNode; num?: boolean; definition?: ReactNode }[]",
-      "description": "The other columns. num right-aligns numbers; definition shows the heading as a Term.",
+      "type": "{ label: ReactNode; num?: boolean; definition?: ReactNode; cardLabel?: boolean }[]",
+      "description": "The other columns. num right-aligns numbers; definition shows the heading as a Term; cardLabel false hides the label on a WorkBoard card.",
       "required": true
     },
     {
       "name": "rows",
-      "type": "{ header: ReactNode; definition?: ReactNode; tone?: 'ok' | 'watch' | 'broken' | 'neutral'; word?: string; cells: (ReactNode | { value: ReactNode; tone?: 'ok' | 'watch' | 'broken' | 'neutral'; pill?: 'ok' | 'watch' | 'broken'; definition?: ReactNode; example?: ReactNode })[] }[]",
-      "description": "Ungrouped rows; one cell per column. A row with no tone is neutral.",
+      "type": "{ header: ReactNode; definition?: ReactNode; tone?: 'ok' | 'watch' | 'broken' | 'neutral'; word?: string; done?: boolean; cells: (ReactNode | { value: ReactNode; tone?: 'ok' | 'watch' | 'broken' | 'neutral'; pill?: 'ok' | 'watch' | 'broken' | 'neutral'; definition?: ReactNode; example?: ReactNode })[] }[]",
+      "description": "Ungrouped rows; one cell per column. A row with no tone is neutral. done turns a finished row gray and strikes its name.",
       "default": "[]"
     },
     {
       "name": "groups",
-      "type": "{ name: ReactNode; rows: StatusTableRow[] }[]",
-      "description": "Groups, each with a dark header row and a count. Used instead of rows; empty groups are left out."
+      "type": "{ name: ReactNode; tone?: 'ok' | 'watch' | 'broken' | 'neutral'; rows: StatusTableRow[] }[]",
+      "description": "Groups, each with a dark header row and a count. Used instead of rows; empty groups are left out. With emphasis strong, tone shows a group's name as a solid status label."
     },
     {
       "name": "toneWords",
@@ -120,6 +120,12 @@
       "default": "Nothing to compare yet."
     },
     {
+      "name": "emphasis",
+      "type": "'soft' | 'strong'",
+      "description": "strong: the whole row takes its status color and pills are solid words with no icon, the default look for app screens.",
+      "default": "soft"
+    },
+    {
       "name": "density",
       "type": "'default' | 'compact'",
       "description": "compact: the dense notebook size (14px text, one-line chips, 24px targets). Same as .gf-compact on a container.",
@@ -131,7 +137,8 @@
     "focus-visible",
     "disabled",
     "empty",
-    "scrolling"
+    "scrolling",
+    "done"
   ],
   "slots": [
     {
@@ -183,7 +190,9 @@
   },
   "do": [
     "Give every row a tone, or none for neutral, and name the tones for the page with toneWords.",
-    "Use a number cell's own tone for a count to act on, such as a red 0 or an amber count to fix."
+    "Use a number cell's own tone for a count to act on, such as a red 0 or an amber count to fix.",
+    "Use emphasis strong on an app screen. Say each status once: groups named by status need no status column.",
+    "Show each thing as a word or a picture, never both: an app as its AppLogo, a kind or a person as a word."
   ],
   "dont": [
     "Don't hide the row word unless a pill in the row already shows it.",
@@ -192,6 +201,7 @@
   "sources": [
     "GemsForge/ui#149",
     "Owner's request, 18 Dec 2026: library parts for the project notebook",
-    "Owner's request, 18 Dec 2026: a compact size so notebook parts match the first notebook"
+    "Owner's request, 18 Dec 2026: a compact size so notebook parts match the first notebook",
+    "GemsForge/ui#301"
   ]
 }

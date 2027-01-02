@@ -1,0 +1,85 @@
+{
+  "name": "AppLogo",
+  "layer": "base",
+  "purpose": {
+    "use": "Shows the app a thing came from or connects to, with its real logo in place of its name.",
+    "avoid": "The reader's own brand (use the site's logo) or a kind of thing (use KindIcon)."
+  },
+  "element": {
+    "default": "span"
+  },
+  "accessibility": {
+    "role": "img",
+    "name": "The app's name, which the tooltip also shows. An app with no built-in logo is a plain word.",
+    "checklist": [
+      "contrast",
+      "names",
+      "keyboard"
+    ],
+    "aria": [
+      {
+        "attribute": "aria-label",
+        "when": "the logo shows"
+      }
+    ]
+  },
+  "variants": {
+    "options": [
+      "default"
+    ],
+    "default": "default"
+  },
+  "tones": {
+    "options": [
+      "neutral"
+    ],
+    "default": "neutral"
+  },
+  "props": [
+    {
+      "name": "app",
+      "type": "string",
+      "description": "A built-in app, such as gmail or google-calendar. Anything else shows as a word.",
+      "required": true
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "description": "The name screen readers and the tooltip give. Defaults to the app's name."
+    }
+  ],
+  "states": [
+    "default",
+    "focus-visible",
+    "disabled",
+    "unknown-app"
+  ],
+  "slots": [],
+  "tokens": [
+    "line",
+    "brand-off-white"
+  ],
+  "keyboard": [
+    {
+      "keys": [
+        "Tab"
+      ],
+      "action": "Never a tab stop."
+    }
+  ],
+  "motion": {
+    "effect": "none",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Keep the app's own color; a theme never recolors a logo."
+  ],
+  "dont": [
+    "Don't use a logo as decoration or to suggest a partnership.",
+    "Don't write the app's name beside it."
+  ],
+  "sources": [
+    "Owner's picks, 1 Jan 2027: design/DESIGN-BRIEF.md, Default screen look",
+    "GemsForge/ui#301"
+  ]
+}

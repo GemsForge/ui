@@ -1,0 +1,81 @@
+{
+  "name": "Initials",
+  "layer": "base",
+  "purpose": {
+    "use": "A round badge with a person's initials, in place of the name where there is no room for it.",
+    "avoid": "A company or app (use AppLogo)."
+  },
+  "element": {
+    "default": "span"
+  },
+  "accessibility": {
+    "role": "img",
+    "name": "The full name, which the tooltip also shows.",
+    "aria": [
+      {
+        "attribute": "aria-label",
+        "when": "always"
+      }
+    ],
+    "checklist": [
+      "contrast",
+      "names",
+      "keyboard"
+    ]
+  },
+  "variants": {
+    "options": [
+      "default"
+    ],
+    "default": "default"
+  },
+  "tones": {
+    "options": [
+      "neutral"
+    ],
+    "default": "neutral"
+  },
+  "props": [
+    {
+      "name": "name",
+      "type": "string",
+      "description": "The full name. The first letters of its first and last word show.",
+      "required": true
+    }
+  ],
+  "states": [
+    "default",
+    "focus-visible",
+    "disabled"
+  ],
+  "slots": [],
+  "tokens": [
+    "dark",
+    "on-dark",
+    "r-pill",
+    "fs-meta",
+    "fw-strong"
+  ],
+  "keyboard": [
+    {
+      "keys": [
+        "Tab"
+      ],
+      "action": "Never a tab stop."
+    }
+  ],
+  "motion": {
+    "effect": "none",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Use it for a person the reader already knows, such as who owns a task."
+  ],
+  "dont": [
+    "Don't put it beside the full name."
+  ],
+  "sources": [
+    "Owner's picks, 1 Jan 2027: design/DESIGN-BRIEF.md, Default screen look",
+    "GemsForge/ui#301"
+  ]
+}

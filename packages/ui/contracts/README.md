@@ -94,6 +94,7 @@ import button from '@gemsforge/ui/contracts/Button.contract.json' with { type: '
 | [`WhoTag`](WhoTag.contract.json) | base | Dashboard kit (`gemsforge-visuals`, GemsForge/platform#105 and catalog #156); #120 |
 | [`RenewalCountdown`](RenewalCountdown.contract.json) | base | "AI Workspace Jobs and Roles" renewal cards; dashboard kit; `.gf-renewal` |
 | [`Workspace`](Workspace.contract.json), [`EditSurface`](EditSurface.contract.json), [`EditableText`](EditableText.contract.json) | base | Portfolio Studio `WorkspaceOutline`; the tax client admin's utility pages and email editor; `.gf-workspace`, `.gf-edit-surface` and `.gf-editable`; #292 |
+| [`NextUp`](NextUp.contract.json), [`FlowMap`](FlowMap.contract.json), [`ItemLabel`](ItemLabel.contract.json), [`KindIcon`](KindIcon.contract.json), [`Initials`](Initials.contract.json), [`AppLogo`](AppLogo.contract.json), [`WorkBoard`](WorkBoard.contract.json) | base | The owner's default look picks, 1 Jan 2027 (`design/DESIGN-BRIEF.md`); logos from simple-icons 13 (CC0); #301 |
 | [`SettingsLayout`](SettingsLayout.contract.json) | base | Layout templates (#10); `.gf-settings` in `@gemsforge/tokens`; #186 |
 
 Button, TextField, Dialog and TagGroup are built on React Aria Components (owner decision, 7 Dec 2026); their contracts name the React Aria parts in `accessibility` and `sources`.

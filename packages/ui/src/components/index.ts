@@ -83,6 +83,21 @@ export { checklistSummary } from './Checklist/helpers.js';
 export type { ChecklistItem, ChecklistProps } from './Checklist/index.js';
 export { Term } from './Term/index.js';
 export type { TermProps } from './Term/index.js';
+// Default screen look (GemsForge/ui#301)
+export { AppLogo } from './AppLogo/index.js';
+export type { AppLogoName, AppLogoProps } from './AppLogo/index.js';
+export { FlowMap } from './FlowMap/index.js';
+export type { FlowMapProps, FlowMapStep } from './FlowMap/index.js';
+export { Initials, initialsOf } from './Initials/index.js';
+export type { InitialsProps } from './Initials/index.js';
+export { ItemLabel } from './ItemLabel/index.js';
+export type { ItemLabelProps } from './ItemLabel/index.js';
+export { KIND_COLORS, KindIcon } from './KindIcon/index.js';
+export type { KindColor, KindIconProps } from './KindIcon/index.js';
+export { WorkBoard } from './WorkBoard/index.js';
+export type { WorkBoardProps } from './WorkBoard/index.js';
+export { NextUp } from './NextUp/index.js';
+export type { NextUpCount, NextUpProps } from './NextUp/index.js';
 // Dashboard cards (GemsForge/ui#151)
 export { Lanes } from './Lanes/index.js';
 export type { Lane, LaneStep, LanesProps } from './Lanes/index.js';

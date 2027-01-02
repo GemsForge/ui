@@ -1,0 +1,90 @@
+{
+  "name": "ItemLabel",
+  "layer": "base",
+  "purpose": {
+    "use": "A name over one short line, in a table's row header or cell.",
+    "avoid": "A whole card (use StatusCard)."
+  },
+  "element": {
+    "default": "span"
+  },
+  "accessibility": {
+    "role": "none",
+    "name": "The name and the note, read as text.",
+    "checklist": [
+      "contrast",
+      "names",
+      "keyboard"
+    ]
+  },
+  "variants": {
+    "options": [
+      "default"
+    ],
+    "default": "default"
+  },
+  "tones": {
+    "options": [
+      "neutral"
+    ],
+    "default": "neutral"
+  },
+  "props": [
+    {
+      "name": "children",
+      "type": "ReactNode",
+      "description": "The name.",
+      "required": true
+    },
+    {
+      "name": "note",
+      "type": "ReactNode",
+      "description": "One short line under the name, such as the next step."
+    }
+  ],
+  "states": [
+    "default",
+    "focus-visible",
+    "disabled",
+    "no-note"
+  ],
+  "slots": [
+    {
+      "name": "children",
+      "description": "The name."
+    },
+    {
+      "name": "note",
+      "description": "The short line."
+    }
+  ],
+  "tokens": [
+    "ink",
+    "fs-caption",
+    "fw-title",
+    "fw-body"
+  ],
+  "keyboard": [
+    {
+      "keys": [
+        "Tab"
+      ],
+      "action": "Never a tab stop."
+    }
+  ],
+  "motion": {
+    "effect": "none",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Keep the note to a few words."
+  ],
+  "dont": [
+    "Don't put a sentence in the name.",
+    "Don't add a picture beside the name."
+  ],
+  "sources": [
+    "Owner's picks, 1 Jan 2027: design/DESIGN-BRIEF.md, Default screen look",
+    "GemsForge/ui#301"
+  ]
+}

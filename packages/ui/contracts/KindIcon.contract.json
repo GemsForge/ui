@@ -1,0 +1,101 @@
+{
+  "name": "KindIcon",
+  "layer": "base",
+  "purpose": {
+    "use": "A colored icon tile for a section heading or a flow map step.",
+    "avoid": "A table cell or a board card (write the kind as a word), or a status (use StatusPill)."
+  },
+  "element": {
+    "default": "span"
+  },
+  "accessibility": {
+    "role": "none",
+    "name": "Hidden from assistive technology; the heading or step gives the name.",
+    "aria": [
+      {
+        "attribute": "aria-hidden",
+        "when": "always"
+      }
+    ],
+    "checklist": [
+      "contrast",
+      "names",
+      "keyboard"
+    ]
+  },
+  "variants": {
+    "options": [
+      "default"
+    ],
+    "default": "default"
+  },
+  "tones": {
+    "options": [
+      "blue",
+      "purple",
+      "orange",
+      "mint",
+      "gold",
+      "gray"
+    ],
+    "default": "gray"
+  },
+  "props": [
+    {
+      "name": "icon",
+      "type": "string",
+      "description": "Icon name from the dashboard set.",
+      "required": true
+    },
+    {
+      "name": "color",
+      "type": "'blue' | 'purple' | 'orange' | 'mint' | 'gold' | 'gray'",
+      "description": "One color for each kind, the same everywhere in an app.",
+      "default": "gray"
+    }
+  ],
+  "states": [
+    "default",
+    "focus-visible",
+    "disabled"
+  ],
+  "slots": [],
+  "tokens": [
+    "text-blue",
+    "highlight-blue",
+    "text-purple",
+    "highlight-purple",
+    "text-orange",
+    "highlight-orange",
+    "text-mint",
+    "highlight-mint",
+    "text-gold",
+    "highlight-gold",
+    "text-gray",
+    "highlight-gray",
+    "r-ctl"
+  ],
+  "keyboard": [
+    {
+      "keys": [
+        "Tab"
+      ],
+      "action": "Never a tab stop."
+    }
+  ],
+  "motion": {
+    "effect": "none",
+    "reducedMotion": "none"
+  },
+  "do": [
+    "Give each kind one color and keep it across the app."
+  ],
+  "dont": [
+    "Don't use a kind color to mean good, late or broken.",
+    "Don't put it in a table cell or a board card."
+  ],
+  "sources": [
+    "Owner's picks, 1 Jan 2027: design/DESIGN-BRIEF.md, Default screen look",
+    "GemsForge/ui#301"
+  ]
+}

@@ -21,6 +21,8 @@ export interface StatusTableColumn {
   num?: boolean;
   /** A definition for the heading, shown as a Term. */
   definition?: ReactNode;
+  /** In a WorkBoard card, false hides the label beside a plain value that speaks for itself. Screen readers still read it. */
+  cardLabel?: boolean;
 }
 
 /** A cell's content, with options. A plain value (text, number or element) is also a cell. */
@@ -28,8 +30,8 @@ export interface StatusTableCellObject {
   value: ReactNode;
   /** Colours this cell (number cells): fill, colour and a hidden word. */
   tone?: StatusTone;
-  /** Shows the value as a StatusPill in this status; the value (text or a number) is the pill's word. */
-  pill?: DashStatus;
+  /** Shows the value as a StatusPill in this status; the value (text or a number) is the pill's word. neutral is a plain pill with no icon. */
+  pill?: StatusTone;
   /** Shows the value as a Term with this definition. */
   definition?: ReactNode;
   example?: ReactNode;
@@ -45,12 +47,16 @@ export interface StatusTableRow {
   tone?: StatusTone;
   /** The row's tone word; defaults to toneWords. */
   word?: string;
+  /** Finished: the row turns gray and its name is struck through. Say so in a cell or the row's word too. */
+  done?: boolean;
   /** One cell per column after the header column. */
   cells: readonly StatusTableCell[];
 }
 
 export interface StatusTableGroup {
   name: ReactNode;
+  /** With emphasis strong, the name shows as a solid status label. Rows then don't repeat it in a cell. */
+  tone?: StatusTone;
   rows: readonly StatusTableRow[];
 }
 
@@ -79,18 +85,34 @@ export interface StatusTableProps {
   hint?: string;
   /** Shown instead of the table when there are no rows. Default "Nothing to compare yet." */
   empty?: ReactNode;
+  /** strong: the whole row takes its status color and pills are solid words with no icon, the default look for app screens. Default soft. */
+  emphasis?: 'soft' | 'strong';
   /** compact: the dense notebook size (14px text, one-line chips, 24px targets). Same as .gf-compact on a container. Default default. */
   density?: 'default' | 'compact';
   className?: string;
 }
 
-const isCellObject = (c: StatusTableCell): c is StatusTableCellObject =>
+export const isCellObject = (c: StatusTableCell): c is StatusTableCellObject =>
   typeof c === 'object' && c !== null && !isValidElement(c) && !Array.isArray(c) && 'value' in (c as object);
+
+/** A cell's contents: its pill, its term or its plain value. wordOnly leaves the icon out of a pill. Also used by WorkBoard. */
+export function cellBody(c: StatusTableCell, wordOnly = false): ReactNode {
+  if (!isCellObject(c)) return c;
+  const { value, pill } = c;
+  if (pill === 'neutral') return <span className="gf-status-pill">{value}</span>;
+  if (pill) {
+    const status = dashStatus(pill);
+    const label = typeof value === 'string' || typeof value === 'number' ? String(value) : DEFAULT_STATUS_LABELS[status].label;
+    return wordOnly ? <span className={`gf-status-pill gf-st-${status}`}>{label}</span> : <StatusPill status={status} label={label} />;
+  }
+  if (c.definition) return <Term definition={c.definition} example={c.example}>{value}</Term>;
+  return value;
+}
 
 /** Rows to compare, each tinted and bordered by its tone. */
 export function StatusTable({
   caption, captionHidden = false, rowHeader, columns, rows = [], groups, toneWords, rowWords = 'visible', showKey = false,
-  countWord = 'rows', hint = 'Swipe sideways to see all', empty = 'Nothing to compare yet.', density = 'default', className,
+  countWord = 'rows', hint = 'Swipe sideways to see all', empty = 'Nothing to compare yet.', emphasis = 'soft', density = 'default', className,
 }: StatusTableProps) {
   const uid = useId();
   const wrap = useRef<HTMLDivElement>(null);
@@ -104,7 +126,7 @@ export function StatusTable({
     return () => window.removeEventListener('resize', measure);
   }, []);
   const words = { ...DEFAULT_TONE_WORDS, ...toneWords };
-  const sets: { name?: ReactNode; rows: readonly StatusTableRow[] }[] = groups ? groups.filter((g) => g.rows.length) : [{ rows }];
+  const sets: { name?: ReactNode; tone?: StatusTone; rows: readonly StatusTableRow[] }[] = groups ? groups.filter((g) => g.rows.length) : [{ rows }];
   const all = sets.flatMap((s) => s.rows);
   if (!all.length) return <p className={cx('gf-status-table__empty', density === 'compact' && 'gf-compact', className)}>{empty}</p>;
   const used = (['ok', 'watch', 'broken', 'neutral'] as const).filter((t) => all.some((r) => statusTone(r.tone) === t));
@@ -112,27 +134,23 @@ export function StatusTable({
 
   const cell = (c: StatusTableCell, col: StatusTableColumn | undefined, i: number) => {
     const obj = isCellObject(c) ? c : null;
-    const value = obj ? obj.value : (c as ReactNode);
     const tone = obj?.tone !== undefined ? statusTone(obj.tone) : null;
-    let body: ReactNode = value;
-    if (obj?.pill) body = <StatusPill status={dashStatus(obj.pill)} label={typeof value === 'string' || typeof value === 'number' ? String(value) : DEFAULT_STATUS_LABELS[dashStatus(obj.pill)].label} />;
-    else if (obj?.definition) body = <Term definition={obj.definition} example={obj.example}>{value}</Term>;
     return (
       <td key={i} className={cx(col?.num && 'gf-status-table__num', tone && `gf-st-${tone}`)}>
-        {body}
+        {cellBody(c, emphasis === 'strong')}
         {tone && <span className="gf-visually-hidden">, {words[tone]}</span>}
       </td>
     );
   };
 
-  const row = (r: StatusTableRow, i: number) => {
-    const tone = statusTone(r.tone);
+  const row = (r: StatusTableRow, i: number, group?: string) => {
+    const tone = r.done ? 'neutral' : statusTone(r.tone);
     return (
-      <tr key={i} className={`gf-status-table__row gf-st-${tone}`}>
+      <tr key={i} className={cx('gf-status-table__row', `gf-st-${tone}`, r.done && 'gf-status-table__row--done')}>
         <th scope="row">
           {r.definition ? <Term definition={r.definition}>{r.header}</Term> : r.header}
           <span className="gf-visually-hidden">, </span>
-          <span className={rowWords === 'hidden' ? 'gf-visually-hidden' : 'gf-status-table__word'}>{r.word ?? words[tone]}</span>
+          <span className={rowWords === 'hidden' ? 'gf-visually-hidden' : 'gf-status-table__word'}>{r.word ?? group ?? words[tone]}</span>
         </th>
         {columns.map((col, j) => cell(r.cells[j] ?? '', col, j))}
       </tr>
@@ -140,7 +158,7 @@ export function StatusTable({
   };
 
   return (
-    <div className={cx('gf-status-table-set', density === 'compact' && 'gf-compact', className)} data-ready={ready ? '' : undefined} data-overflow={overflow ? '' : undefined}>
+    <div className={cx('gf-status-table-set', emphasis === 'strong' && 'gf-status-table-set--strong', density === 'compact' && 'gf-compact', className)} data-ready={ready ? '' : undefined} data-overflow={overflow ? '' : undefined}>
       {showKey && (
         <ul className="gf-status-table__key" aria-label="Row key">
           {used.map((t) => (
@@ -169,9 +187,9 @@ export function StatusTable({
           {sets.map((set, g) => (
             <tbody key={g}>
               {set.name !== undefined && (
-                <tr className="gf-status-table__group">
+                <tr className={cx('gf-status-table__group', set.tone && `gf-st-${statusTone(set.tone)}`)}>
                   <th scope="rowgroup" colSpan={span}>
-                    {set.name}{' '}
+                    {emphasis === 'strong' && set.tone ? cellBody({ value: set.name, pill: set.tone }, true) : set.name}{' '}
                     <span className="gf-status-table__count">
                       {set.rows.length}
                       <span className="gf-visually-hidden"> {countWord}</span>
@@ -180,7 +198,7 @@ export function StatusTable({
                 </tr>
               )}
               {set.rows.map((r, i) => (
-                <Fragment key={i}>{row(r, i)}</Fragment>
+                <Fragment key={i}>{row(r, i, emphasis === 'strong' && set.tone && typeof set.name === 'string' ? set.name : undefined)}</Fragment>
               ))}
             </tbody>
           ))}

@@ -76,10 +76,10 @@ export function DashIcon({ name }: { name: DashIconName | string }) {
 export const dashStatus = (status: unknown): DashStatus => (DASH_STATUSES.includes(status as DashStatus) ? (status as DashStatus) : 'watch');
 
 /** The status pill: icon, word and colour. */
-export function StatusPill({ status, label, className }: { status: DashStatus; label: string; className?: string }) {
+export function StatusPill({ status, label, icon, className }: { status: DashStatus; label: string; icon?: DashIconName; className?: string }) {
   return (
     <span className={`gf-status-pill gf-st-${status}${className ? ` ${className}` : ''}`}>
-      <DashIcon name={STATUS_ICON[status]} />
+      <DashIcon name={icon ?? STATUS_ICON[status]} />
       {label}
     </span>
   );
